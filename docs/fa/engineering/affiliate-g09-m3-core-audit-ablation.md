@@ -1,8 +1,8 @@
 # جداسازی Core/Audit و آزمایش کنترل‌شده فضای حالت G09 M3
 
-- شناسه سند: LOT-AFFILIATE-G09-M3-CORE-AUDIT-ABLATION-001
-- نسخه: ۰.۱.۰
-- وضعیت: مشخصات پژوهشی تشخیصی؛ نه تغییر معیار پذیرش
+**شناسه سند:** LOT-AFFILIATE-G09-M3-CORE-AUDIT-ABLATION-001  
+**نسخه:** ۰.۱.۱  
+**وضعیت:** مشخصات پژوهشی تشخیصی؛ نه تغییر معیار پذیرش
 - خط مبنا: Head شاخه PR #81 با SHA برابر با `a0e89d11012aeef6bd25959bdf38dc92eae29654`
 - شاخه تشخیصی: `research/g09-m3-core-audit-ablation`
 
