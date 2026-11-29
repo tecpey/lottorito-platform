@@ -1,7 +1,7 @@
 # G09 M3 Core/Audit Separation and Controlled State-Space Ablation
 
 **Document ID:** LOT-AFFILIATE-G09-M3-CORE-AUDIT-ABLATION-001  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Status:** Diagnostic research specification; not an acceptance change
 - Baseline: PR #81 head `a0e89d11012aeef6bd25959bdf38dc92eae29654`
 - Diagnostic branch: `research/g09-m3-core-audit-ablation`
@@ -202,7 +202,7 @@ Runner and workflow:
 - `scripts/formal/run_g09_m3_a1.sh`
 - `.github/workflows/formal-g09-m3-a1.yml`
 
-The diagnostic budget is 600 seconds, with the same pinned TLA+ Tools v1.7.4/TLC 2.19, Java heap, worker count, seed, and fingerprint setting as the baseline runner. A timeout is recorded as incomplete and is never reported as PASS. The dedicated workflow avoids triggering the 45-minute integrated M3 baseline workflow.
+The runner now executes A0 and A1 sequentially on the same GitHub-hosted runner, with a 600-second budget per variant and identical pinned TLA+ Tools v1.7.4/TLC 2.19, Java heap, worker count, seed, and fingerprint settings. It records last observed state statistics, depth, exit status, and outcome in a TSV summary. A timeout is recorded as incomplete and is never reported as PASS. Sequential execution avoids A0/A1 CPU and memory contention within the paired experiment. The dedicated workflow avoids triggering the 45-minute integrated M3 baseline workflow.
 
 **Execution status:** model and runner committed to the diagnostic branch; TLC execution result is pending. No A1 performance claim or proof result is made yet.
 
