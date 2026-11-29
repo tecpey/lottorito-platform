@@ -177,6 +177,19 @@ A1 اکنون در فایل‌های `formal/A1WorkerLeaseGeneration.tla` و `fo
 - Snapshot آخرین رکورد در همان Transition بازنویسی می‌شود؛
 - تخصیص Sequence رویداد با فرمول `acceptedMutationCount + Cardinality(claimEvents) + 1` حفظ می‌شود.
 
+
+### رابطه State الزامی از A0 به A1
+
+رابطه Refinement زیر باید اثبات شود و نباید فرض گرفته شود:
+
+- در State مرجع، `acceptedMutationCount = Cardinality(acceptedHistory)`؛
+- اگر History مرجع خالی باشد، A1 مقدار `NoAcceptedMutation` را نگه می‌دارد؛
+- در غیر این صورت، `lastAcceptedMutation` برابر با یکتاترین رکورد مرجع دارای بیشترین Event Sequence است؛
+- `claimEvents` در هر دو Projection یکسان است؛
+- تمام متغیرهای غیرتاریخی State بدون تغییر نگاشت می‌شوند.
+
+چون Sequence هر Accepted Record از مجموع Count فعلی عملیات پذیرفته‌شده و Cardinality رویدادهای Claim به‌علاوه یک تخصیص می‌یابد و هر Claim Event دقیقاً یک بار Cardinality را افزایش می‌دهد، این نگاشت مبنای استقرایی معقولی دارد. بااین‌حال اثبات باید تمام Actionها، به‌ویژه Competing Reclaim، Protected Mutation پذیرفته‌شده و Guard ردشده را پوشش دهد. اجرای TLC مدل A1 به‌تنهایی این تعهد Refinement را برآورده نمی‌کند.
+
 Snapshot آخرین رکورد فقط برای Invariantهای ایمنی Event-local کافی است؛ زیرا TLC Invariantها را در تک‌تک Stateهای قابل‌دستیابی بررسی می‌کند. بنابراین اگر یک Mutation پذیرفته‌شده ناقض خاصیت باشد، Successor State ناقض پیش از آنکه Transition بعدی Snapshot را بازنویسی کند، قابل مشاهده خواهد بود. این استدلال **بازسازی کامل جریان تاریخی Eventها** را اثبات نمی‌کند.
 
 A1 کنترل‌های فشرده زیر را نگه می‌دارد:
