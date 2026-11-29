@@ -84,6 +84,31 @@ Retains the event semantics that require historical evidence:
 
 Audit must consume the same transition semantics or a precisely specified event alphabet. A separately invented event producer is not acceptable.
 
+
+## 6A. Initial invariant allocation (working map)
+
+This is an allocation map, not a claim that the candidate replacement has been implemented or proved.
+
+| Existing invariant / property | Proposed owner | Required compact evidence or proof boundary |
+|---|---|---|
+| `TypeOK` | Core | Types and bounds for the compact operational state |
+| `RequestLockCoherence` | Core | Request/lock protocol remains unchanged |
+| `SingleClaimOwner` | Core | Current state, owner, token and lease relation |
+| `GenerationHighWaterNeverRegresses` | Core | Current generation equals monotonic high-water value |
+| `NewClaimHasCurrentOwnerAndToken` | Core | Current-state consistency |
+| `InitialClaimOnlyFromReady` | Core + Audit | Guard/transition source-state check plus event source-state reconstruction |
+| `ClaimTokenNeverReused` | Core + Audit | Core consumed-token set; Audit independently checks the event stream |
+| `ClaimEventCountMatchesGeneration` | Core + Audit | Core scalar claim counter; Audit event cardinality compared with final generation |
+| `ClaimTokenIsLatest` | Core + Audit | Core current-token consistency; Audit reconstructs latest committed token |
+| `HeartbeatDoesNotAdvanceGeneration` | Core + Audit | Core last-transition summary/action check; Audit verifies every heartbeat event |
+| `EveryAcceptedMutationWasAuthorized` | Audit + bridge | Full accepted-event evidence; Core guard semantics and event correspondence |
+| `LeaseNeverRenewedAfterExpiry` | Core + Audit | Core authoritative-time guard; Audit verifies every heartbeat record |
+| `LifecycleEventSequenceUnique` | Audit | Full event sequence uniqueness |
+| `LifecycleEventSequenceComplete` | Audit | No gaps/duplicates across the accepted event stream |
+| `GuardFailureHasZeroMutation` | Core | Must be upgraded in Stage 2 to compare the full protected tuple, not only mutationCount |
+
+The cross-model bridge must prove that the Core's consumed-token set, claim counter, current token/generation and event sequence are exactly the projection of accepted events emitted by the same transition relation. If this cannot be established, the relevant property remains in the integrated model and is not considered discharged by the split.
+
 ## 7. Refinement and consistency obligations
 
 Separate Core and Audit PASS results are insufficient. Before treating the decomposition as evidence, establish:
