@@ -164,6 +164,35 @@ Next:
 4. Implement A2 as a separate branch commit only after A1's source diff and measurements are recorded.
 5. Add the explicit mapping/trace-conformance checker before considering A3.
 
+
+## 10A. A1 implementation boundary (diagnostic candidate)
+
+A1 is now represented by `formal/A1WorkerLeaseGeneration.tla` and `formal/A1WorkerLeaseGeneration.cfg`. The source was derived from the PR #81 baseline model. Its operational actions, guards, constants, workers, timing bounds, request/lock interleavings, and claim-event records are intended to remain unchanged.
+
+The sole history-representation change is:
+- replace the unbounded-in-shape `acceptedHistory` set of full records with `acceptedMutationCount` and one `lastAcceptedMutation` record;
+- increment the count exactly once on each accepted protected mutation;
+- overwrite the last-record snapshot on that same transition;
+- preserve event-sequence allocation as `acceptedMutationCount + Cardinality(claimEvents) + 1`.
+
+The latest-record snapshot is sufficient for event-local safety invariants only because TLC checks invariants on every reached state: a violating accepted mutation creates a violating successor state before a later transition can overwrite the snapshot. This argument does **not** establish reconstruction of the complete historical event stream.
+
+A1 retains compact-state checks for:
+- accepted mutation authorization fields;
+- heartbeat generation non-advancement;
+- heartbeat lease non-renewal after expiry;
+- observed claim-event sequence uniqueness and sequence bounds.
+
+Full historical sequence completeness, reconstruction of every accepted operation, and independent replay remain Audit/bridge obligations. The A1 configuration is diagnostic, not an acceptance replacement.
+
+Runner and workflow:
+- `scripts/formal/run_g09_m3_a1.sh`
+- `.github/workflows/formal-g09-m3-a1.yml`
+
+The diagnostic budget is 600 seconds, with the same pinned TLA+ Tools v1.7.4/TLC 2.19, Java heap, worker count, seed, and fingerprint setting as the baseline runner. A timeout is recorded as incomplete and is never reported as PASS. The dedicated workflow avoids triggering the 45-minute integrated M3 baseline workflow.
+
+**Execution status:** model and runner committed to the diagnostic branch; TLC execution result is pending. No A1 performance claim or proof result is made yet.
+
 ## 11. References
 
 - Leslie Lamport, *Specifying Systems* (TLA+ state machines, refinement, invariants).
