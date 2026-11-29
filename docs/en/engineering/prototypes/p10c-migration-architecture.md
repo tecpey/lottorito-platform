@@ -82,8 +82,8 @@ Minimum evidence: per-scope counts; exact debit/credit totals per currency; sour
 | C2 Snapshot/backfill | Source | None | Snapshot boundary fixed; backfill complete or within defined delta window |
 | C3 Catch up | Source | None | Lag within approved threshold; no unresolved apply errors |
 | C4 Validate | Source | Read-only shadow | Reconciliation, security, performance and business sign-offs pass |
-| C5 Freeze/fence | Temporarily frozen | Read-only | Writers/jobs/webhooks fenced; final delta drained; no stale source writer |
-| C6 Promote | Target | Target | Atomic authority switch, sequence/identity readiness, health gates, smoke and ledger checks |
+| C5 Freeze/fence | Source remains authoritative; business writes are temporarily stopped | Read-only shadow; not authoritative | Fence source/target business writers, jobs and webhooks; keep only the authorized delta applier active while final delta drains and reconciles, then fence it; no stale source writer; abort resumes source writes only after proving no target-only committed effects exist |
+| C6 Promote | Authority transfers atomically from source to target; source becomes read-only | Target becomes sole authoritative writer | Atomic authority switch, sequence/identity readiness, health gates, smoke and ledger checks; verify fencing prevents stale source writes |
 | C7 Observe | Target | Target | Monitoring and business reconciliation pass; source retained read-only |
 | C8 Contract | Target | Target | Rollback/retention window expired; old clients/jobs retired; destructive cleanup explicitly approved |
 
