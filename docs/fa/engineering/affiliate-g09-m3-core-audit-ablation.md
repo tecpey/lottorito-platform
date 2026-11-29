@@ -166,6 +166,35 @@ PASS مستقل Core و Audit کافی نیست. پیش از استفاده از
 ۴. A2 فقط پس از ثبت Diff و اندازه‌گیری A1، در Commit جداگانه پیاده‌سازی شود.  
 ۵. پیش از بررسی A3، Checker صریح Mapping/Trace Conformance اضافه شود.
 
+
+## ۱۰-الف. مرز پیاده‌سازی A1 (Candidate تشخیصی)
+
+A1 اکنون در فایل‌های `formal/A1WorkerLeaseGeneration.tla` و `formal/A1WorkerLeaseGeneration.cfg` پیاده‌سازی اولیه شده است. منبع آن مدل خط مبنای PR #81 است. Actionهای عملیاتی، Guardها، Constantها، Workerها، کران‌های زمانی، Interleaving درخواست/قفل و رکوردهای Claim Event باید بدون تغییر باقی بمانند.
+
+تنها تغییر در نمایش History چنین است:
+- مجموعه `acceptedHistory` شامل رکوردهای کامل، با `acceptedMutationCount` و یک رکورد `lastAcceptedMutation` جایگزین شده است؛
+- Count دقیقاً یک بار در هر Protected Mutation پذیرفته‌شده افزایش می‌یابد؛
+- Snapshot آخرین رکورد در همان Transition بازنویسی می‌شود؛
+- تخصیص Sequence رویداد با فرمول `acceptedMutationCount + Cardinality(claimEvents) + 1` حفظ می‌شود.
+
+Snapshot آخرین رکورد فقط برای Invariantهای ایمنی Event-local کافی است؛ زیرا TLC Invariantها را در تک‌تک Stateهای قابل‌دستیابی بررسی می‌کند. بنابراین اگر یک Mutation پذیرفته‌شده ناقض خاصیت باشد، Successor State ناقض پیش از آنکه Transition بعدی Snapshot را بازنویسی کند، قابل مشاهده خواهد بود. این استدلال **بازسازی کامل جریان تاریخی Eventها** را اثبات نمی‌کند.
+
+A1 کنترل‌های فشرده زیر را نگه می‌دارد:
+- فیلدهای مجوز Mutation پذیرفته‌شده؛
+- عدم افزایش Generation در Heartbeat؛
+- عدم تمدید Lease پس از انقضا در Heartbeat؛
+- یکتایی و محدوده Sequenceهای مشاهده‌شده Claim Eventها.
+
+کامل بودن Sequence تاریخی، بازسازی تمام عملیات پذیرفته‌شده و Replay مستقل همچنان تعهد Audit/Bridge هستند. Config مربوط به A1 تشخیصی است و جایگزین معیار پذیرش نیست.
+
+Runner و Workflow:
+- `scripts/formal/run_g09_m3_a1.sh`
+- `.github/workflows/formal-g09-m3-a1.yml`
+
+بودجه تشخیصی ۶۰۰ ثانیه است و نسخه Pin‌شده TLA+ Tools v1.7.4/TLC 2.19، Heap جاوا، تعداد Worker، Seed و Fingerprint با Runner خط مبنا یکسان نگه داشته شده‌اند. Timeout به‌عنوان اجرای ناقص ثبت می‌شود و هرگز PASS گزارش نمی‌شود. Workflow اختصاصی نیز مانع اجرای ناخواسته Workflow یکپارچه ۴۵ دقیقه‌ای M3 خواهد شد.
+
+**وضعیت اجرا:** مدل و Runner روی شاخه تشخیصی Commit شده‌اند؛ نتیجه اجرای TLC هنوز در انتظار است. فعلاً هیچ ادعای بهبود عملکرد یا اثبات A1 مطرح نمی‌شود.
+
 ## ۱۱. منابع
 
 - Leslie Lamport، کتاب *Specifying Systems* (ماشین حالت TLA+، Refinement و Invariant).
