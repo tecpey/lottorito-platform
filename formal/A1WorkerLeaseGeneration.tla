@@ -114,7 +114,7 @@ Init ==
     /\ lastGuardFailed = FALSE
     /\ lastFailureMutationCount = 0
     /\ acceptedMutationCount = 0
-    /\ lastAcceptedMutation = "none"
+    /\ lastAcceptedMutation = NoAcceptedMutation
     /\ claimEvents = {}
 
 InitialClaimSourceState == "ready"
@@ -583,14 +583,14 @@ TypeOK ==
     /\ lastFailureMutationCount \in (0..10)
     /\ acceptedMutationCount \in (0..10)
     /\ lastAcceptedMutation \in
-       ({"none"} \cup
-        (Workers \X {"worker-service"} \X (0..MaxGeneration) \X
-         ({NoToken} \cup TokenValues) \X (0..MaxTime) \X (0..(MaxTime + LeaseDuration)) \X
-         (0..1) \X (0..MaxGeneration) \X ({NoToken} \cup TokenValues) \X
-         (0..1) \X {"ready", "claimed"} \X WorkStates \X
-         {"tenant-A", "tenant-B"} \X {"installation-A", "installation-B"} \X
-         (0..MaxTime) \X (0..MaxTime) \X ProtectedOps \X
-         (0..MaxGeneration) \X (1..10) \X (1..12)))
+       ((Workers \cup {NoWorker}) \X {"worker-service"} \X
+        (0..MaxGeneration) \X ({NoToken} \cup TokenValues) \X
+        (0..MaxTime) \X (0..(MaxTime + LeaseDuration)) \X
+        (0..1) \X (0..MaxGeneration) \X ({NoToken} \cup TokenValues) \X
+        (0..1) \X {"ready", "claimed"} \X WorkStates \X
+        {"tenant-A", "tenant-B"} \X {"installation-A", "installation-B"} \X
+        (0..MaxTime) \X (0..MaxTime) \X ProtectedOps \X
+        (0..MaxGeneration) \X (1..10) \X (1..12))
     /\ claimEvents \subseteq
        ((0..MaxGeneration) \X (1..MaxGeneration) \X Workers \X
         {"worker-service"} \X ({NoToken} \cup TokenValues) \X TokenValues \X
