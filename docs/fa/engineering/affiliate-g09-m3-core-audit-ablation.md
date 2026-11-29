@@ -1,7 +1,7 @@
 # جداسازی Core/Audit و آزمایش کنترل‌شده فضای حالت G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-CORE-AUDIT-ABLATION-001  
-**نسخه:** ۰.۱.۱  
+**نسخه:** ۰.۱.۲  
 **وضعیت:** مشخصات پژوهشی تشخیصی؛ نه تغییر معیار پذیرش
 - خط مبنا: Head شاخه PR #81 با SHA برابر با `a0e89d11012aeef6bd25959bdf38dc92eae29654`
 - شاخه تشخیصی: `research/g09-m3-core-audit-ablation`
@@ -204,7 +204,7 @@ Runner و Workflow:
 - `scripts/formal/run_g09_m3_a1.sh`
 - `.github/workflows/formal-g09-m3-a1.yml`
 
-بودجه تشخیصی ۶۰۰ ثانیه است و نسخه Pin‌شده TLA+ Tools v1.7.4/TLC 2.19، Heap جاوا، تعداد Worker، Seed و Fingerprint با Runner خط مبنا یکسان نگه داشته شده‌اند. Timeout به‌عنوان اجرای ناقص ثبت می‌شود و هرگز PASS گزارش نمی‌شود. Workflow اختصاصی نیز مانع اجرای ناخواسته Workflow یکپارچه ۴۵ دقیقه‌ای M3 خواهد شد.
+Runner اکنون A0 و A1 را به‌صورت ترتیبی روی یک GitHub-hosted Runner اجرا می‌کند؛ برای هر Variant بودجه ۶۰۰ ثانیه‌ای و تنظیمات یکسان TLA+ Tools v1.7.4/TLC 2.19، Heap جاوا، تعداد Worker، Seed و Fingerprint اعمال می‌شود. آخرین آمار State مشاهده‌شده، Depth، Exit Status و Outcome در فایل TSV ثبت می‌شوند. Timeout به‌عنوان اجرای ناقص ثبت می‌شود و هرگز PASS گزارش نمی‌شود. اجرای ترتیبی مانع رقابت CPU و حافظه بین A0 و A1 در آزمایش جفت‌شده است. Workflow اختصاصی نیز مانع اجرای ناخواسته Workflow یکپارچه ۴۵ دقیقه‌ای M3 خواهد شد.
 
 **وضعیت اجرا:** مدل و Runner روی شاخه تشخیصی Commit شده‌اند؛ نتیجه اجرای TLC هنوز در انتظار است. فعلاً هیچ ادعای بهبود عملکرد یا اثبات A1 مطرح نمی‌شود.
 
