@@ -27,7 +27,7 @@ NoOwner == "none"
 NoToken == "no-token"
 TokenValues == {"claim-token-alpha", "claim-token-beta", "claim-token-gamma"}
 NoAcceptedMutation ==
-    <<CHOOSE w \\in Workers : TRUE, "worker-service", 0, NoToken,
+    <<CHOOSE w : w \\in Workers, "worker-service", 0, NoToken,
       0, 0, 0, 0, NoToken, 0, "ready", "ready", TenantID,
       InstallationID, 0, 0, "heartbeat", 0, 1, 1>>
 WrongToken(t) ==
