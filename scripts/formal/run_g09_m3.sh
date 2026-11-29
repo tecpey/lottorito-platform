@@ -18,7 +18,7 @@ sha256sum formal/G09M3WorkerLeaseGeneration.tla formal/G09M3*.cfg | tee "$OUT_DI
 
 run_case() {
   local name="$1" config="$2" expected="$3"
-  local log="$OUT_DIR/$name.log" meta="${RUNNER_TEMP:-/tmp}/g09-m3-meta-$name" status=0
+  local log="$OUT_DIR/$name.log" meta="$OUT_DIR/meta-$name" status=0
   rm -rf "$meta"
   mkdir -p "$meta"
   printf '\n===== TLC case: %s (expected: %s) =====\n' "$name" "$expected"
@@ -49,7 +49,7 @@ run_case mutant_wrong_token formal/G09M3MutantWrongToken.cfg EveryAcceptedMutati
 run_case mutant_wrong_tenant formal/G09M3MutantWrongTenant.cfg EveryAcceptedMutationWasAuthorized
 run_case mutant_wrong_installation formal/G09M3MutantWrongInstallation.cfg EveryAcceptedMutationWasAuthorized
 run_case mutant_stale_lifecycle formal/G09M3MutantStaleLifecycle.cfg EveryAcceptedMutationWasAuthorized
-run_case mutant_stale_state formal/G09M3MutantStaleState.cfg EveryAcceptedMutationWasAuthorized
+run_case mutant_stale_state formal/G09M3MutantStaleState.cfg InitialClaimOnlyFromReady
 run_case mutant_expired_heartbeat formal/G09M3MutantExpiredHeartbeat.cfg EveryAcceptedMutationWasAuthorized
 run_case mutant_heartbeat_generation formal/G09M3MutantHeartbeatGeneration.cfg HeartbeatDoesNotAdvanceGeneration
 run_case mutant_guard_mutation formal/G09M3MutantGuardMutation.cfg GuardFailureHasZeroMutation

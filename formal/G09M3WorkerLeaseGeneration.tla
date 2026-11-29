@@ -6,11 +6,10 @@ CONSTANTS
     LeaseDuration,
     Mutation
 
-Ops == {"none", "claim", "heartbeat", "start_processing",
+Ops == {"none", "initial_claim", "reclaim", "heartbeat",
         "complete", "retry", "park"}
 RequestStates == {"idle", "waiting", "locked"}
-WorkStates == {"ready", "claimed", "processing", "completed",
-               "failed", "quarantined"}
+WorkStates == {"ready", "claimed", "completed", "quarantined"}
 Mutations == {"none", "prelock_time", "worker_clock", "stale_generation",
               "wrong_token", "wrong_tenant", "wrong_installation",
               "stale_lifecycle", "stale_state", "expired_heartbeat",
@@ -32,7 +31,7 @@ WrongToken(t) ==
     ELSE "claim-token-alpha"
 MaxGeneration == 2
 MaxTime == 2
-ProtectedOps == {"heartbeat", "start_processing", "complete", "retry", "park"}
+ProtectedOps == {"heartbeat", "complete", "retry", "park"}
 WorkerPermutations == Permutations(Workers)
 
 VARIABLES
@@ -111,11 +110,12 @@ Init ==
     /\ acceptedHistory = {}
     /\ claimEvents = {}
 
-(* Processing remains lease-bearing; expired processing claims are reclaimable.
-   This is an explicit refinement requiring ADR-001 owner reconciliation. *)
-ClaimEligible ==
-    \/ workState = "ready"
-    \/ (workState \in {"claimed", "processing"} /\ persistenceTime >= leaseExpiry)
+InitialClaimSourceState == "ready"
+ReclaimSourceState == "claimed"
+
+ReclaimEligible ==
+    /\ workState = ReclaimSourceState
+    /\ persistenceTime >= leaseExpiry
 
 UsedClaimTokens ==
     {e[6] : e \in claimEvents}
@@ -137,9 +137,7 @@ StartRequest(w, op) ==
     /\ op \in Ops \ {"none"}
     /\ requestState = "idle"
     /\ requestWorker = NoOwner
-    /\ (op = "claim" => ClaimEligible)
-    /\ (op \in ProtectedOps => workState \in {"claimed", "processing"})
-    /\ (op = "claim" \/ workerGeneration[w] > 0)
+    /\ (op = "initial_claim" \/ op = "reclaim" \/ workerGeneration[w] > 0)
     /\ requestState' = "waiting"
     /\ requestWorker' = w
     /\ requestOp' = op
@@ -150,7 +148,10 @@ StartRequest(w, op) ==
          IF Mutation = "wrong_token" /\ op \in ProtectedOps
          THEN WrongToken(workerToken[w]) ELSE workerToken[w]
     /\ requestLifecycle' = workerLifecycle[w]
-    /\ requestExpectedState' = workState
+    /\ requestExpectedState' =
+         CASE op = "initial_claim" -> InitialClaimSourceState
+           [] op = "reclaim" -> ReclaimSourceState
+           [] OTHER -> "claimed"
     /\ requestTenant' =
          IF Mutation = "wrong_tenant" /\ op \in ProtectedOps
          THEN "tenant-B" ELSE TenantID
@@ -232,7 +233,7 @@ CompetingReclaim(w, token) ==
     /\ requestState = "waiting"
     /\ requestWorker \in Workers \ {w}
     /\ lockOwner = NoOwner
-    /\ workState \in {"claimed", "processing"}
+    /\ workState = "claimed"
     /\ persistenceTime >= leaseExpiry
     /\ claimGeneration < MaxGeneration
     /\ mutationCount < 10
@@ -254,18 +255,33 @@ CompetingReclaim(w, token) ==
        requestPreLockValid, lockAcquireTime, lockOwner, blockerAvailable,
        lastFailureMutationCount, acceptedHistory>>
 
-ApplyClaim(w, token) ==
+InitialClaimGuard(w) ==
+    /\ (Mutation = "stale_state" \/ requestExpectedState = workState)
+    /\ claimOwner = NoOwner
+    /\ claimToken = NoToken
+    /\ leaseExpiry = 0
+    /\ claimGeneration < MaxGeneration
+    /\ requestTenant = TenantID
+    /\ requestInstallation = InstallationID
+
+ReclaimGuard(w) ==
+    /\ requestExpectedState = workState
+    /\ ReclaimEligible
+    /\ claimOwner # NoOwner
+    /\ claimToken \in TokenValues
+    /\ claimGeneration < MaxGeneration
+    /\ requestTenant = TenantID
+    /\ requestInstallation = InstallationID
+
+InitialClaim(w, token) ==
     /\ w \in Workers
     /\ token \in FreshTokenValues
     /\ lockOwner = w
     /\ requestState = "locked"
     /\ requestWorker = w
-    /\ requestOp = "claim"
-    /\ ClaimEligible
-    /\ claimGeneration < MaxGeneration
+    /\ requestOp = "initial_claim"
+    /\ InitialClaimGuard(w)
     /\ mutationCount < 10
-    /\ requestTenant = TenantID
-    /\ requestInstallation = InstallationID
     /\ claimGeneration' = claimGeneration + 1
     /\ generationHighWater' = claimGeneration + 1
     /\ claimOwner' = PrincipalOf(w)
@@ -276,8 +292,37 @@ ApplyClaim(w, token) ==
     /\ workerToken' = [workerToken EXCEPT ![w] = token]
     /\ workerLifecycle' = [workerLifecycle EXCEPT ![w] = lifecycleVersion]
     /\ mutationCount' = mutationCount + 1
-    /\ claimEvents' = claimEvents \cup
-         {ClaimEventRecord(w, IF workState = "ready" THEN "claim" ELSE "reclaim", token)}
+    /\ claimEvents' = claimEvents \cup {ClaimEventRecord(w, "claim", token)}
+    /\ requestState' = "idle"
+    /\ requestWorker' = NoOwner
+    /\ requestOp' = "none"
+    /\ lockOwner' = NoOwner
+    /\ lastGuardFailed' = FALSE
+    /\ UNCHANGED <<lifecycleVersion, persistenceTime, workerClock,
+       requestGeneration, requestToken, requestLifecycle, requestExpectedState,
+       requestTenant, requestInstallation, requestStartTime, requestPreLockValid,
+       lockAcquireTime, blockerAvailable, lastFailureMutationCount, acceptedHistory>>
+
+Reclaim(w, token) ==
+    /\ w \in Workers
+    /\ token \in FreshTokenValues
+    /\ lockOwner = w
+    /\ requestState = "locked"
+    /\ requestWorker = w
+    /\ requestOp = "reclaim"
+    /\ ReclaimGuard(w)
+    /\ mutationCount < 10
+    /\ claimGeneration' = claimGeneration + 1
+    /\ generationHighWater' = claimGeneration + 1
+    /\ claimOwner' = PrincipalOf(w)
+    /\ claimToken' = token
+    /\ leaseExpiry' = persistenceTime + LeaseDuration
+    /\ workState' = "claimed"
+    /\ workerGeneration' = [workerGeneration EXCEPT ![w] = claimGeneration + 1]
+    /\ workerToken' = [workerToken EXCEPT ![w] = token]
+    /\ workerLifecycle' = [workerLifecycle EXCEPT ![w] = lifecycleVersion]
+    /\ mutationCount' = mutationCount + 1
+    /\ claimEvents' = claimEvents \cup {ClaimEventRecord(w, "reclaim", token)}
     /\ requestState' = "idle"
     /\ requestWorker' = NoOwner
     /\ requestOp' = "none"
@@ -293,9 +338,10 @@ RejectClaim(w) ==
     /\ lockOwner = w
     /\ requestState = "locked"
     /\ requestWorker = w
-    /\ requestOp = "claim"
-    /\ (~ClaimEligible \/ claimGeneration = MaxGeneration
-        \/ requestTenant # TenantID \/ requestInstallation # InstallationID)
+    /\ requestOp \in {"initial_claim", "reclaim"}
+    /\ IF requestOp = "initial_claim"
+          THEN ~InitialClaimGuard(w)
+          ELSE ~ReclaimGuard(w)
     /\ requestState' = "idle"
     /\ requestWorker' = NoOwner
     /\ requestOp' = "none"
@@ -343,16 +389,6 @@ AdvanceLifecycleVersion ==
        lockAcquireTime, lockOwner, blockerAvailable, mutationCount, lastGuardFailed,
        lastFailureMutationCount, acceptedHistory, claimEvents>>
 
-CompetingStartProcessingRecord(w) ==
-    <<w, claimOwner, claimGeneration, claimToken, persistenceTime, leaseExpiry,
-      lifecycleVersion, workerGeneration[w], workerToken[w], workerLifecycle[w],
-      workState, workState, TenantID, InstallationID, persistenceTime,
-      persistenceTime, "start_processing", claimGeneration, mutationCount + 1,
-      NextEventSequence>>
-
-(* An independently authorized current claimant wins the serialization point
-   while an older request waits. This atomic acquire/guard/mutate/release action
-   records the competing mutation in the same authorization history oracle. *)
 OwnerGuard(w) == claimOwner = PrincipalOf(w)
 ExpectedStateGuard(expectedState) == expectedState = workState
 GenerationGuard(generation) == generation = claimGeneration
@@ -362,49 +398,62 @@ TenantGuard(tenant) == tenant = TenantID
 InstallationGuard(installation) == installation = InstallationID
 LeaseGuard(observedTime) == observedTime < leaseExpiry
 
-CompetingAuthorizedStartProcessing(w) ==
-    /\ w \in Workers
-    /\ requestState = "waiting"
-    /\ requestWorker \in Workers \ {w}
-    /\ lockOwner = NoOwner
-    /\ workState = "claimed"
+HeartbeatGuard(w) ==
     /\ OwnerGuard(w)
     /\ ExpectedStateGuard("claimed")
-    /\ GenerationGuard(workerGeneration[w])
-    /\ TokenGuard(workerToken[w])
-    /\ LifecycleGuard(workerLifecycle[w])
-    /\ TenantGuard(TenantID)
-    /\ InstallationGuard(InstallationID)
-    /\ LeaseGuard(persistenceTime)
-    /\ mutationCount < 10
-    /\ workState' = "processing"
-    /\ mutationCount' = mutationCount + 1
-    /\ acceptedHistory' = acceptedHistory \cup {CompetingStartProcessingRecord(w)}
-    /\ lastGuardFailed' = FALSE
-    /\ UNCHANGED <<claimGeneration, generationHighWater, claimOwner, claimToken,
-       leaseExpiry, lifecycleVersion, persistenceTime, workerClock, workerGeneration,
-       workerToken, workerLifecycle, requestState, requestWorker, requestOp,
-       requestGeneration, requestToken, requestLifecycle, requestExpectedState,
-       requestTenant, requestInstallation, requestStartTime, requestPreLockValid,
-       lockAcquireTime, lockOwner, blockerAvailable, lastFailureMutationCount,
-       claimEvents>>
-
-GuardOK(w) ==
-    /\ OwnerGuard(w)
-    /\ (Mutation = "stale_state" \/ ExpectedStateGuard(requestExpectedState))
-    /\ workState \in {"claimed", "processing"}
-    /\ (Mutation = "stale_generation" \/ GenerationGuard(requestGeneration))
-    /\ (Mutation = "wrong_token" \/ TokenGuard(requestToken))
-    /\ (Mutation = "stale_lifecycle" \/ LifecycleGuard(requestLifecycle))
-    /\ (Mutation = "wrong_tenant" \/ TenantGuard(requestTenant))
-    /\ (Mutation = "wrong_installation" \/ InstallationGuard(requestInstallation))
+    /\ workState = "claimed"
+    /\ GenerationGuard(requestGeneration)
+    /\ TokenGuard(requestToken)
+    /\ LifecycleGuard(requestLifecycle)
+    /\ TenantGuard(requestTenant)
+    /\ InstallationGuard(requestInstallation)
     /\ IF Mutation = "prelock_time"
           THEN requestPreLockValid
        ELSE IF Mutation = "worker_clock"
           THEN LeaseGuard(persistenceTime + workerClock[w])
-       ELSE IF Mutation = "expired_heartbeat" /\ requestOp = "heartbeat"
+       ELSE IF Mutation = "expired_heartbeat"
           THEN TRUE
        ELSE LeaseGuard(persistenceTime)
+
+CompleteGuard(w) ==
+    /\ OwnerGuard(w)
+    /\ ExpectedStateGuard("claimed")
+    /\ workState = "claimed"
+    /\ GenerationGuard(requestGeneration)
+    /\ TokenGuard(requestToken)
+    /\ LifecycleGuard(requestLifecycle)
+    /\ TenantGuard(requestTenant)
+    /\ InstallationGuard(requestInstallation)
+    /\ LeaseGuard(persistenceTime)
+
+ScheduleRetryGuard(w) ==
+    /\ OwnerGuard(w)
+    /\ ExpectedStateGuard("claimed")
+    /\ workState = "claimed"
+    /\ GenerationGuard(requestGeneration)
+    /\ TokenGuard(requestToken)
+    /\ LifecycleGuard(requestLifecycle)
+    /\ TenantGuard(requestTenant)
+    /\ InstallationGuard(requestInstallation)
+    /\ LeaseGuard(persistenceTime)
+
+WorkerParkGuard(w) ==
+    /\ OwnerGuard(w)
+    /\ ExpectedStateGuard("claimed")
+    /\ workState = "claimed"
+    /\ GenerationGuard(requestGeneration)
+    /\ TokenGuard(requestToken)
+    /\ LifecycleGuard(requestLifecycle)
+    /\ TenantGuard(requestTenant)
+    /\ InstallationGuard(requestInstallation)
+    /\ LeaseGuard(persistenceTime)
+
+ProtectedTransitionGuard(w) ==
+    CASE requestOp = "heartbeat" -> HeartbeatGuard(w)
+      [] requestOp = "complete" -> CompleteGuard(w)
+      [] requestOp = "retry" -> ScheduleRetryGuard(w)
+      [] requestOp = "park" -> WorkerParkGuard(w)
+      [] OTHER -> FALSE
 
 ProtectedMutationRecord(w) ==
     <<w, claimOwner, claimGeneration, claimToken, persistenceTime, leaseExpiry,
@@ -421,11 +470,10 @@ ApplyProtectedTransition(w) ==
     /\ requestState = "locked"
     /\ requestWorker = w
     /\ requestOp \in ProtectedOps
-    /\ GuardOK(w)
+    /\ ProtectedTransitionGuard(w)
     /\ mutationCount < 10
     /\ workState' =
-         IF requestOp = "start_processing" THEN "processing"
-         ELSE IF requestOp = "complete" THEN "completed"
+         IF requestOp = "complete" THEN "completed"
          ELSE IF requestOp = "retry" THEN "ready"
          ELSE IF requestOp = "park" THEN "quarantined"
          ELSE workState
@@ -461,7 +509,7 @@ RejectProtectedTransition(w) ==
     /\ requestState = "locked"
     /\ requestWorker = w
     /\ requestOp \in ProtectedOps
-    /\ ~GuardOK(w)
+    /\ ~ProtectedTransitionGuard(w)
     /\ requestState' = "idle"
     /\ requestWorker' = NoOwner
     /\ requestOp' = "none"
@@ -481,7 +529,8 @@ Next ==
     \/ \E w \in Workers : \E op \in Ops \ {"none"} : StartRequest(w, op)
     \/ \E w \in Workers : AcquireSerializationPoint(w)
     \/ \E w \in Workers : ReleaseSerializationPoint(w)
-    \/ \E w \in Workers : \E token \in FreshTokenValues : ApplyClaim(w, token)
+    \/ \E w \in Workers : \E token \in FreshTokenValues : InitialClaim(w, token)
+    \/ \E w \in Workers : \E token \in FreshTokenValues : Reclaim(w, token)
     \/ \E w \in Workers : RejectClaim(w)
     \/ \E w \in Workers : \E token \in FreshTokenValues : CompetingReclaim(w, token)
     \/ \E w \in Workers : ApplyProtectedTransition(w)
@@ -491,7 +540,6 @@ Next ==
     \/ AdvancePersistenceTime
     \/ \E w \in Workers : \E skew \in (-1)..1 : SetWorkerClockSkew(w, skew)
     \/ AdvanceLifecycleVersion
-    \/ \E w \in Workers : CompetingAuthorizedStartProcessing(w)
 
 Spec == Init /\ [][Next]_vars
 
@@ -514,7 +562,7 @@ TypeOK ==
     /\ requestGeneration \in (0..MaxGeneration)
     /\ requestToken \in ({NoToken} \cup TokenValues)
     /\ requestLifecycle \in (0..1)
-    /\ requestExpectedState \in {"ready", "claimed", "processing"}
+    /\ requestExpectedState \in {"ready", "claimed"}
     /\ requestTenant \in {"tenant-A", "tenant-B"}
     /\ requestInstallation \in {"installation-A", "installation-B"}
     /\ requestStartTime \in (0..MaxTime)
@@ -545,9 +593,9 @@ RequestLockCoherence ==
     /\ (requestState = "locked" => requestWorker \in Workers /\ lockOwner = requestWorker)
 
 SingleClaimOwner ==
-    /\ (workState \in {"ready", "completed", "failed", "quarantined"}
+    /\ (workState \in {"ready", "completed", "quarantined"}
         => claimOwner = NoOwner /\ claimToken = NoToken /\ leaseExpiry = 0)
-    /\ (workState \in {"claimed", "processing"}
+    /\ (workState = "claimed"
         => claimOwner = "worker-service" /\ claimToken \in TokenValues)
 
 GenerationHighWaterNeverRegresses ==
@@ -566,8 +614,11 @@ ClaimEventWellFormed ==
         /\ e[12] = TenantID
         /\ e[13] = InstallationID
         /\ IF e[14] = "claim"
-              THEN e[11] = "ready"
-              ELSE e[11] \in {"claimed", "processing"} /\ e[7] >= e[8]
+              THEN TRUE
+              ELSE e[11] = "claimed" /\ e[7] >= e[8]
+
+InitialClaimOnlyFromReady ==
+    \A e \in claimEvents : e[14] = "claim" => e[11] = "ready"
 
 ClaimTokenNeverReused ==
     \A e1, e2 \in claimEvents :
@@ -590,9 +641,9 @@ LifecycleEventSequenceComplete ==
 
 ClaimTokenIsLatest ==
     /\ (workState = "ready" /\ claimGeneration = 0 => claimToken = NoToken)
-    /\ (workState \in {"claimed", "processing"} =>
+    /\ (workState = "claimed" =>
           \E e \in claimEvents : e[2] = claimGeneration /\ e[6] = claimToken)
-    /\ (workState \in {"completed", "failed", "quarantined"} => claimToken = NoToken)
+    /\ (workState \in {"completed", "quarantined"} => claimToken = NoToken)
 
 HeartbeatDoesNotAdvanceGeneration ==
     \A e \in acceptedHistory :
@@ -620,7 +671,7 @@ LeaseNeverRenewedAfterExpiry ==
 
 NewClaimHasCurrentOwnerAndToken ==
     /\ (claimGeneration = 0 => claimOwner = NoOwner)
-    /\ (claimGeneration > 0 /\ workState \in {"claimed", "processing"}
+    /\ (claimGeneration > 0 /\ workState = "claimed"
         => claimOwner = "worker-service" /\ claimToken \in TokenValues)
 
 =============================================================================
