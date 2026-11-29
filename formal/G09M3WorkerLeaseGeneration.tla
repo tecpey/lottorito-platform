@@ -256,7 +256,7 @@ CompetingReclaim(w, token) ==
        lastFailureMutationCount, acceptedHistory>>
 
 InitialClaimGuard(w) ==
-    /\ (Mutation = "stale_state" \/ ExpectedStateGuard(requestExpectedState))
+    /\ (Mutation = "stale_state" \/ requestExpectedState = workState)
     /\ claimOwner = NoOwner
     /\ claimToken = NoToken
     /\ leaseExpiry = 0
@@ -265,7 +265,7 @@ InitialClaimGuard(w) ==
     /\ requestInstallation = InstallationID
 
 ReclaimGuard(w) ==
-    /\ ExpectedStateGuard(requestExpectedState)
+    /\ requestExpectedState = workState
     /\ ReclaimEligible
     /\ claimOwner # NoOwner
     /\ claimToken \in TokenValues
