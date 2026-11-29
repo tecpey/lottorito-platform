@@ -86,6 +86,31 @@ A1/A2/A3 تا پیش از انجام تعهدات Refinement و Trace Equivalenc
 
 Audit باید همان معنای Transitionها یا یک Event Alphabet دقیقاً تعریف‌شده را مصرف کند. ساخت یک Event Producer مستقل با معنای متفاوت پذیرفته نیست.
 
+
+## ۶-الف. نگاشت اولیه Invariantها (نقشه کاری)
+
+این جدول صرفاً تخصیص مسئولیت است؛ به معنی پیاده‌سازی یا اثبات جایگزین پیشنهادی نیست.
+
+| Invariant / خاصیت فعلی | مسئول پیشنهادی | شواهد فشرده یا مرز اثبات لازم |
+|---|---|---|
+| `TypeOK` | Core | Type و Boundهای State عملیاتی فشرده |
+| `RequestLockCoherence` | Core | پروتکل Request/Lock بدون تغییر |
+| `SingleClaimOwner` | Core | رابطه State جاری، Owner، Token و Lease |
+| `GenerationHighWaterNeverRegresses` | Core | برابری Generation جاری با High-water یکنواخت |
+| `NewClaimHasCurrentOwnerAndToken` | Core | سازگاری State جاری |
+| `InitialClaimOnlyFromReady` | Core + Audit | بررسی Source State در Guard/Transition و بازسازی Source State از Event |
+| `ClaimTokenNeverReused` | Core + Audit | مجموعه Tokenهای مصرف‌شده در Core؛ بررسی مستقل Event Stream در Audit |
+| `ClaimEventCountMatchesGeneration` | Core + Audit | شمارنده Scalar در Core؛ تطبیق Cardinality رویدادها با Generation نهایی در Audit |
+| `ClaimTokenIsLatest` | Core + Audit | سازگاری Token جاری در Core؛ بازسازی آخرین Token Commit‌شده در Audit |
+| `HeartbeatDoesNotAdvanceGeneration` | Core + Audit | خلاصه آخرین Transition/بررسی Action در Core؛ بررسی تمام Eventهای Heartbeat در Audit |
+| `EveryAcceptedMutationWasAuthorized` | Audit + Bridge | شواهد کامل Event پذیرفته‌شده؛ معنای Guard در Core و تطبیق Event |
+| `LeaseNeverRenewedAfterExpiry` | Core + Audit | Guard مبتنی بر زمان مرجع در Core؛ بررسی تمام رکوردهای Heartbeat در Audit |
+| `LifecycleEventSequenceUnique` | Audit | یکتایی Sequence کامل Eventها |
+| `LifecycleEventSequenceComplete` | Audit | نبود Gap یا Duplicate در Event Stream پذیرفته‌شده |
+| `GuardFailureHasZeroMutation` | Core | در Stage 2 باید به مقایسه Tuple محافظت‌شده کامل ارتقا یابد، نه فقط mutationCount |
+
+Bridge بین مدل‌ها باید اثبات کند که مجموعه Tokenهای مصرف‌شده، شمارنده Claim، Token/Generation جاری و Sequence در Core دقیقاً Projection رویدادهای پذیرفته‌شده‌ای هستند که همان Transition Relation تولید کرده است. اگر این رابطه قابل اثبات نباشد، خاصیت مربوطه در مدل یکپارچه باقی می‌ماند و جداسازی آن را حل‌شده تلقی نمی‌کنیم.
+
 ## ۷. تعهدات Refinement و سازگاری
 
 PASS مستقل Core و Audit کافی نیست. پیش از استفاده از جداسازی به‌عنوان Evidence باید این موارد برقرار شود:
