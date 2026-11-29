@@ -24,10 +24,11 @@ TenantID == "tenant-A"
 InstallationID == "installation-A"
 PrincipalOf(w) == "worker-service"
 NoOwner == "none"
+NoWorker == "no-worker"
 NoToken == "no-token"
 TokenValues == {"claim-token-alpha", "claim-token-beta", "claim-token-gamma"}
 NoAcceptedMutation ==
-    <<CHOOSE w : w \\in Workers, "worker-service", 0, NoToken,
+    <<NoWorker, "worker-service", 0, NoToken,
       0, 0, 0, 0, NoToken, 0, "ready", "ready", TenantID,
       InstallationID, 0, 0, "heartbeat", 0, 1, 1>>
 WrongToken(t) ==
