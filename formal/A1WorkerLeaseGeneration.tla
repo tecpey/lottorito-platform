@@ -26,6 +26,10 @@ PrincipalOf(w) == "worker-service"
 NoOwner == "none"
 NoToken == "no-token"
 TokenValues == {"claim-token-alpha", "claim-token-beta", "claim-token-gamma"}
+NoAcceptedMutation ==
+    <<CHOOSE w \\in Workers : TRUE, "worker-service", 0, NoToken,
+      0, 0, 0, 0, NoToken, 0, "ready", "ready", TenantID,
+      InstallationID, 0, 0, "heartbeat", 0, 1, 1>>
 WrongToken(t) ==
     IF t = "claim-token-alpha" THEN "claim-token-beta"
     ELSE "claim-token-alpha"
