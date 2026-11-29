@@ -18,7 +18,7 @@ sha256sum formal/G09M3WorkerLeaseGeneration.tla formal/G09M3*.cfg | tee "$OUT_DI
 
 run_case() {
   local name="$1" config="$2" expected="$3"
-  local log="$OUT_DIR/$name.log" meta="${RUNNER_TEMP:-/tmp}/g09-m3-meta-$name" status=0
+  local log="$OUT_DIR/$name.log" meta="$OUT_DIR/meta-$name" status=0
   rm -rf "$meta"
   mkdir -p "$meta"
   printf '\n===== TLC case: %s (expected: %s) =====\n' "$name" "$expected"
