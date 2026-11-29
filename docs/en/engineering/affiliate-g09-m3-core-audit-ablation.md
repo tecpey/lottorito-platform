@@ -175,6 +175,19 @@ The sole history-representation change is:
 - overwrite the last-record snapshot on that same transition;
 - preserve event-sequence allocation as `acceptedMutationCount + Cardinality(claimEvents) + 1`.
 
+
+### Required A0-to-A1 state relation
+
+The candidate refinement relation must be proved, not assumed:
+
+- `acceptedMutationCount = Cardinality(acceptedHistory)` in the reference state;
+- if the reference history is empty, A1 stores `NoAcceptedMutation`;
+- otherwise `lastAcceptedMutation` equals the unique reference record with the greatest event sequence;
+- `claimEvents` is identical in both projections;
+- all non-history state variables map identically.
+
+Because each accepted record's sequence is allocated from the current accepted count plus claim-event cardinality plus one, and each claim event increments the latter cardinality exactly once, the mapping has a plausible inductive basis. The proof still must cover every action, especially competing reclaim, accepted protected mutations, and rejected guards. A1's TLC run alone does not discharge this refinement obligation.
+
 The latest-record snapshot is sufficient for event-local safety invariants only because TLC checks invariants on every reached state: a violating accepted mutation creates a violating successor state before a later transition can overwrite the snapshot. This argument does **not** establish reconstruction of the complete historical event stream.
 
 A1 retains compact-state checks for:
