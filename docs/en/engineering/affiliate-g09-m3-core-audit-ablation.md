@@ -1,8 +1,8 @@
 # G09 M3 Core/Audit Separation and Controlled State-Space Ablation
 
-- Document ID: LOT-AFFILIATE-G09-M3-CORE-AUDIT-ABLATION-001
-- Version: 0.1.0
-- Status: Diagnostic research specification; not an acceptance change
+**Document ID:** LOT-AFFILIATE-G09-M3-CORE-AUDIT-ABLATION-001  
+**Version:** 0.1.1  
+**Status:** Diagnostic research specification; not an acceptance change
 - Baseline: PR #81 head `a0e89d11012aeef6bd25959bdf38dc92eae29654`
 - Diagnostic branch: `research/g09-m3-core-audit-ablation`
 
