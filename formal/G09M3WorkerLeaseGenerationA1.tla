@@ -167,7 +167,7 @@ StartRequest(w, op) ==
        claimToken, leaseExpiry, lifecycleVersion, persistenceTime, workerClock,
        workerGeneration, workerToken, workerLifecycle, lockAcquireTime, lockOwner,
        blockerAvailable, mutationCount, lastFailureMutationCount, acceptedMutationCount,
-       claimEvents>>
+       claimEvents, lastAcceptedMutation>>
 
 AcquireSerializationBlocker ==
     /\ lockOwner = NoOwner
@@ -180,7 +180,7 @@ AcquireSerializationBlocker ==
        requestOp, requestGeneration, requestToken, requestLifecycle,
        requestExpectedState, requestTenant, requestInstallation, requestStartTime,
        requestPreLockValid, lockAcquireTime, mutationCount, lastGuardFailed,
-       lastFailureMutationCount, acceptedMutationCount, claimEvents>>
+       lastFailureMutationCount, acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 ReleaseSerializationBlocker ==
     /\ lockOwner = "external"
@@ -191,7 +191,7 @@ ReleaseSerializationBlocker ==
        requestOp, requestGeneration, requestToken, requestLifecycle,
        requestExpectedState, requestTenant, requestInstallation, requestStartTime,
        requestPreLockValid, lockAcquireTime, blockerAvailable, mutationCount,
-       lastGuardFailed, lastFailureMutationCount, acceptedMutationCount, claimEvents>>
+       lastGuardFailed, lastFailureMutationCount, acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 AcquireSerializationPoint(w) ==
     /\ w \in Workers
@@ -207,7 +207,7 @@ AcquireSerializationPoint(w) ==
        requestGeneration, requestToken, requestLifecycle, requestExpectedState,
        requestTenant, requestInstallation, requestStartTime, requestPreLockValid,
        blockerAvailable, mutationCount, lastGuardFailed, lastFailureMutationCount,
-       acceptedMutationCount, claimEvents>>
+       acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 ReleaseSerializationPoint(w) ==
     /\ w \in Workers
@@ -224,7 +224,7 @@ ReleaseSerializationPoint(w) ==
        requestToken, requestLifecycle, requestExpectedState, requestTenant,
        requestInstallation, requestStartTime, requestPreLockValid, lockAcquireTime,
        blockerAvailable, mutationCount, lastGuardFailed, lastFailureMutationCount,
-       acceptedMutationCount, claimEvents>>
+       acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 (* The competing claimant can win the serialization point while the old
    request is still waiting. This atomic action models lock acquisition,
@@ -255,7 +255,7 @@ CompetingReclaim(w, token) ==
        requestWorker, requestOp, requestGeneration, requestToken, requestLifecycle,
        requestExpectedState, requestTenant, requestInstallation, requestStartTime,
        requestPreLockValid, lockAcquireTime, lockOwner, blockerAvailable,
-       lastFailureMutationCount, acceptedMutationCount>>
+       lastFailureMutationCount, acceptedMutationCount, lastAcceptedMutation>>
 
 InitialClaimGuard(w) ==
     /\ (Mutation = "stale_state" \/ requestExpectedState = workState)
@@ -303,7 +303,7 @@ InitialClaim(w, token) ==
     /\ UNCHANGED <<lifecycleVersion, persistenceTime, workerClock,
        requestGeneration, requestToken, requestLifecycle, requestExpectedState,
        requestTenant, requestInstallation, requestStartTime, requestPreLockValid,
-       lockAcquireTime, blockerAvailable, lastFailureMutationCount, acceptedMutationCount>>
+       lockAcquireTime, blockerAvailable, lastFailureMutationCount, acceptedMutationCount, lastAcceptedMutation>>
 
 Reclaim(w, token) ==
     /\ w \in Workers
@@ -333,7 +333,7 @@ Reclaim(w, token) ==
     /\ UNCHANGED <<lifecycleVersion, persistenceTime, workerClock,
        requestGeneration, requestToken, requestLifecycle, requestExpectedState,
        requestTenant, requestInstallation, requestStartTime, requestPreLockValid,
-       lockAcquireTime, blockerAvailable, lastFailureMutationCount, acceptedMutationCount>>
+       lockAcquireTime, blockerAvailable, lastFailureMutationCount, acceptedMutationCount, lastAcceptedMutation>>
 
 RejectClaim(w) ==
     /\ w \in Workers
@@ -355,7 +355,7 @@ RejectClaim(w) ==
        workerGeneration, workerToken, workerLifecycle, requestGeneration,
        requestToken, requestLifecycle, requestExpectedState, requestTenant,
        requestInstallation, requestStartTime, requestPreLockValid, lockAcquireTime,
-       blockerAvailable, mutationCount, acceptedMutationCount, claimEvents>>
+       blockerAvailable, mutationCount, acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 AdvancePersistenceTime ==
     /\ persistenceTime < MaxTime
@@ -366,7 +366,7 @@ AdvancePersistenceTime ==
        requestGeneration, requestToken, requestLifecycle, requestExpectedState,
        requestTenant, requestInstallation, requestStartTime, requestPreLockValid,
        lockAcquireTime, lockOwner, blockerAvailable, mutationCount, lastGuardFailed,
-       lastFailureMutationCount, acceptedMutationCount, claimEvents>>
+       lastFailureMutationCount, acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 SetWorkerClockSkew(w, skew) ==
     /\ w \in Workers
@@ -378,7 +378,7 @@ SetWorkerClockSkew(w, skew) ==
        requestGeneration, requestToken, requestLifecycle, requestExpectedState,
        requestTenant, requestInstallation, requestStartTime, requestPreLockValid,
        lockAcquireTime, lockOwner, blockerAvailable, mutationCount, lastGuardFailed,
-       lastFailureMutationCount, acceptedMutationCount, claimEvents>>
+       lastFailureMutationCount, acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 AdvanceLifecycleVersion ==
     /\ lifecycleVersion < 1
@@ -389,7 +389,7 @@ AdvanceLifecycleVersion ==
        requestGeneration, requestToken, requestLifecycle, requestExpectedState,
        requestTenant, requestInstallation, requestStartTime, requestPreLockValid,
        lockAcquireTime, lockOwner, blockerAvailable, mutationCount, lastGuardFailed,
-       lastFailureMutationCount, acceptedMutationCount, claimEvents>>
+       lastFailureMutationCount, acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 OwnerGuard(w) == claimOwner = PrincipalOf(w)
 ExpectedStateGuard(expectedState) == expectedState = workState
@@ -526,7 +526,7 @@ RejectProtectedTransition(w) ==
        workerGeneration, workerToken, workerLifecycle, requestGeneration,
        requestToken, requestLifecycle, requestExpectedState, requestTenant,
        requestInstallation, requestStartTime, requestPreLockValid, lockAcquireTime,
-       blockerAvailable, acceptedMutationCount, claimEvents>>
+       blockerAvailable, acceptedMutationCount, claimEvents, lastAcceptedMutation>>
 
 Next ==
     \/ \E w \in Workers : \E op \in Ops \ {"none"} : StartRequest(w, op)
@@ -634,16 +634,16 @@ ClaimEventCountMatchesGeneration ==
     Cardinality(claimEvents) = claimGeneration
 
 ObservedEventSequencesWithinBounds ==
-    /\\ \A e \\in claimEvents :
+    /\ \A e \in claimEvents :
           e[15] <= acceptedMutationCount + Cardinality(claimEvents)
-    /\\ (acceptedMutationCount > 0 =>
+    /\ (acceptedMutationCount > 0 =>
           lastAcceptedMutation[20] <= acceptedMutationCount + Cardinality(claimEvents))
 
 LifecycleEventSequenceUnique ==
-    /\\ \A c1, c2 \\in claimEvents :
+    /\ \A c1, c2 \in claimEvents :
           c1 # c2 => c1[15] # c2[15]
-    /\\ (acceptedMutationCount > 0 =>
-          \A c \\in claimEvents : c[15] # lastAcceptedMutation[20])
+    /\ (acceptedMutationCount > 0 =>
+          \A c \in claimEvents : c[15] # lastAcceptedMutation[20])
 
 ClaimTokenIsLatest ==
     /\ (workState = "ready" /\ claimGeneration = 0 => claimToken = NoToken)
@@ -653,29 +653,30 @@ ClaimTokenIsLatest ==
 
 HeartbeatDoesNotAdvanceGeneration ==
     acceptedMutationCount = 0
-    \\/ lastAcceptedMutation[17] # "heartbeat"
-    \\/ lastAcceptedMutation[3] = lastAcceptedMutation[18]
+    \/ lastAcceptedMutation[17] # "heartbeat"
+    \/ lastAcceptedMutation[3] = lastAcceptedMutation[18]
 
 EveryAcceptedMutationWasAuthorized ==
     acceptedMutationCount = 0
-    \\/
-    /\\ lastAcceptedMutation[2] = "worker-service"
-    /\\ lastAcceptedMutation[3] = lastAcceptedMutation[8]
-    /\\ lastAcceptedMutation[4] = lastAcceptedMutation[9]
-    /\\ lastAcceptedMutation[7] = lastAcceptedMutation[10]
-    /\\ lastAcceptedMutation[11] = lastAcceptedMutation[12]
-    /\\ lastAcceptedMutation[5] < lastAcceptedMutation[6]
-    /\\ lastAcceptedMutation[13] = TenantID
-    /\\ lastAcceptedMutation[14] = InstallationID
-    /\\ lastAcceptedMutation[15] <= lastAcceptedMutation[5]
-    /\\ lastAcceptedMutation[16] <= lastAcceptedMutation[15]
+    \/
+    /\ lastAcceptedMutation[2] = "worker-service"
+    /\ lastAcceptedMutation[3] = lastAcceptedMutation[8]
+    /\ lastAcceptedMutation[4] = lastAcceptedMutation[9]
+    /\ lastAcceptedMutation[7] = lastAcceptedMutation[10]
+    /\ lastAcceptedMutation[11] = lastAcceptedMutation[12]
+    /\ lastAcceptedMutation[5] < lastAcceptedMutation[6]
+    /\ lastAcceptedMutation[13] = TenantID
+    /\ lastAcceptedMutation[14] = InstallationID
+    /\ lastAcceptedMutation[15] <= lastAcceptedMutation[5]
+    /\ lastAcceptedMutation[16] <= lastAcceptedMutation[15]
 
 GuardFailureHasZeroMutation ==
     ~lastGuardFailed \/ mutationCount = lastFailureMutationCount
 
 LeaseNeverRenewedAfterExpiry ==
-    \A e \in acceptedMutationCount :
-        e[17] = "heartbeat" => e[5] < e[6]
+    acceptedMutationCount = 0
+    \/ lastAcceptedMutation[17] # "heartbeat"
+    \/ lastAcceptedMutation[5] < lastAcceptedMutation[6]
 
 NewClaimHasCurrentOwnerAndToken ==
     /\ (claimGeneration = 0 => claimOwner = NoOwner)
