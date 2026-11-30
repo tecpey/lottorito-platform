@@ -12,7 +12,7 @@
 ---
 
 ## 1. Executive Summary &amp; Positioning
-Lottorito is independent, API-first B2B infrastructure for partner programs, multi-level affiliate/agent networks, attribution, commissions, wallets, and operational reporting. 
+Lottorito is independent, API-first B2B infrastructure for partner programs, multi-level affiliate/agent networks, attribution, commissions, wallets, and operational reporting.
 
 Unlike consumer-facing lottery games (which rely on sparkling numbers, crossed fingers, or jackpot celebration iconography), Lottorito’s brand identity reflects enterprise reliability, cryptographic ledger accuracy, and seamless partner federation.
 
@@ -41,8 +41,8 @@ The official logomark consists of two interlocking, facing **L** glyphs:
 ## 4. UI/UX Multi-Tenant &amp; White-Labeling Guidelines
 
 Per `LOT-ARCH-001`, `LOT-DATA-001`, and `LOT-DASH-001`:
-1. **White-Label Boundary:** Operators and tenants may inject custom CSS variables, custom tenant favicons, and localized logos for player-facing and affiliate portals.
-2. **Platform Attribution:** Technical ledger receipts, cryptographic audit logs, administrative system interfaces, and core platform API headers must maintain strict Lottorito brand provenance.
+1. **White-Label Boundary:** Tenant-facing themes, logos, domains, and localized content are configurable only through approved, versioned tenant assets and a controlled preview-and-publication flow. Branding does not alter tenant identity, legal identity, eligibility, or authorization. Do not permit arbitrary CSS, HTML, or scripts; the Chat Widget requires separate entitlement and validated installation-level tokens.
+2. **Platform Attribution:** Preserve Lottorito platform ownership and technical traceability. Contract-approved tenant branding does not rewrite tenant identity or system records. Show visible Lottorito attribution where required by contract.
 3. **Bidirectional Script Support (RTL/LTR):**
    - English documentation and interfaces render LTR with the mark preceding the wordmark on the left.
    - Persian documentation and interfaces render RTL (`dir="rtl"`). The mark does not flip horizontally (preserving directional geometry), but component placement aligns with natural Persian reading order.

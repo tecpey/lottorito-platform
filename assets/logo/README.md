@@ -34,7 +34,7 @@
 
 - **Concept:** Two interlocking, facing **L** glyphs representing bidirectional trust between the core Lottorito platform and independent partner operators.
 - **Typography Rhythm:** The 45° diagonal cut on the mark's lower and upper limbs mirrors the crossbar terminations of the custom lowercase `t` letterforms.
-- **White-Label Constraint:** White-label partners may configure custom UI themes, but technical provenance, ledger records, and core platform attribution retain the immutable Lottorito identity mark.
+- **White-Label Constraint:** Tenant themes and logos may be configured only through approved, versioned assets and controlled preview and publication. Branding does not alter tenant or legal identity, eligibility, or authorization; arbitrary CSS, HTML, and scripts are not permitted. Preserve Lottorito ownership and technical traceability, with visible attribution where contractually required.
 
 ## Bilingual Companion
 - مستندات راهنمای فارسی این دارایی‌ها در پوشه متناظر دوزبانه پروژه طبق استاندارد `AGENTS.md` معتبر است.
