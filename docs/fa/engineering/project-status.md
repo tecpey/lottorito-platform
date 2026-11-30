@@ -1,8 +1,14 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۵۷.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۷
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۵۸.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۳۰
 
-## نقطه ادامه جاری — چارچوب آمادگی عملیاتی و Verification در P-10F (۲۰۲۶-۱۱-۲۶)
+## نقطه ادامه جاری — Commit اصلاحات P-10 و یافته CI در G09 M3 (۲۰۲۶-۱۱-۳۰)
+
+- Commit اصلاحات `5897d14597c7da56841110f8bd56862f1cab1c3b` بدون force به شاخه `spike/p10f-operational-readiness-verification` ارسال شد. این Commit جداسازی تراکنش Inventory در P-10B را شفاف می‌کند (`REPEATABLE READ READ ONLY` همراه ثبت محدودیت‌های MVCC Snapshot و DDL هم‌زمان برای DBA)، ردیف‌های C5 Freeze/Fence و C6 Promote در P-10C را دقیق می‌کند (مرجعیت مبدأ در Freeze، تنها Delta Applier مجاز، انتقال اتمیک مرجعیت، راستی‌آزمایی جلوگیری از نوشتن Writer قدیمی) و Header سند LOT-OPS-001 را در هر دو زبان بازسازی می‌کند. بررسی‌های محلی `git diff --check` و `python3 scripts/check_docs.py` با ۶۴ جفت Markdown دوزبانه و ۱۵۰ لینک موفق شدند. Documentation Governance روی Head دقیق جدید در [اجرای 46300439712](https://github.com/tecpey/lottorito-platform/actions/runs/46300439712) موفق شد. PR #74 روی همین Head باز، Draft و Mergeنشده باقی می‌ماند.
+- یافته CI در G09 M3: روی Head `97ce1249` شاخه PR #76، ریشه چک قرمز تاریخی به Commit `72560c0a` می‌رسد که تعریف `ApplyProtectedTransition`/`RejectProtectedTransition` را حذف کرد ولی ارجاع `Next` به آن‌ها باقی ماند (خطای TLC با پیام Unknown Operator)؛ Commit بعدی `97ce1249` هر دو تعریف را بازگرداند، پس Head فعلی از نظر معنایی سالم است. اجرای مجدد با workflow_dispatch ([اجرای 46496949944](https://github.com/tecpey/lottorito-platform/actions/runs/46496949944)) به‌دلیل `timeout-minutes` سمت ۲۰ دقیقه‌ای خود Job، هنگام درگیری با همان Case اول TLC (`baseline` با انتظار PASS) لغو شد؛ هیچ خطای Semantic گزارش نشد. همه اجراهای اخیر Workflow M3 یا لغوشده (۳۵) یا شکست‌خورده (۵) هستند و هیچ Success ثبت نشده؛ مدل M3 هنوز در بودجه ۲۰ دقیقه‌ای Job کامل نشده است. حل این موضوع نیازمند تصمیم مالک میان افزایش بودجه Job با شواهد اندازه‌گیری State Space یا کوچک‌سازی دامنه مدل است؛ در وضعیت فعلی مخزن هیچ تغییری در مدل یا Workflow انجام نشد.
+- هیچ Inventory منبع، اتصال دیتابیس، Merge، Deploy یا دسترسی Production انجام نشده است. اجرای P-10B تا معرفی محیط منبع مشخص و مجوز فقط‌خواندنی محدود مسدود است.
+
+## نقطه ادامه قبلی — چارچوب آمادگی عملیاتی و Verification در P-10F (۲۰۲۶-۱۱-۲۶)
 
 - P-10F چارچوب اطمینان دوزبانه و مستقل از منبع را در شاخه spike/p10f-operational-readiness-verification و روی Head مربوط به P-10E با شناسه 33274ea5b8e48d861167d27474b074b4d206738c تعریف می‌کند. این چارچوب Evidence طراحی، پیاده‌سازی، تست خودکار، محیط، عملیات Production و ارزیابی مستقل را تفکیک می‌کند؛ وضعیت بلوغ کنترل، رکورد Evidence، نگاشت چارچوب‌ها، Gateهای انتشار G0 تا G6، پذیرش دامنه‌های پرریسک، Exception، RACI و مشاهده پس از انتشار را مشخص می‌کند.
 - هیچ پیاده‌سازی، کنترل Production، Gate انتشار، ادعای Compliance یا Certification تأیید نشده است. به هیچ سیستم Production، داده مشتری/بازیکن/پرداخت، Credential، Pipeline انتشار یا Evidence عملیاتی زنده دسترسی نشده است. Test، Scan، Deploy، Migration یا عملیات Production اجرا نشده است.
