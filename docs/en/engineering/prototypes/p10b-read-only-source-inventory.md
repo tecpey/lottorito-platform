@@ -106,8 +106,12 @@ The DBA validates query load and metadata completeness. Data/domain owners valid
 The following is a **reviewable template**, not an instruction to connect to any environment. Run only after Section 2 authorization. It uses catalog/metadata views and does not query business-row contents. Confirm compatibility with the source PostgreSQL major version and have the DBA approve timeouts and replica selection.
 
 ```sql
-BEGIN READ ONLY;
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
+-- Catalog queries after the first query share one MVCC snapshot.
+-- Statistics views can still be approximate, stale, or use their own cached snapshots.
+-- Internal catalog access and physical-size functions may not follow that snapshot;
+-- concurrent DDL can cause inconsistent results or errors. Coordinate with the DBA.
 -- Example guardrails for a small metadata pass; DBA may tighten them.
 SET LOCAL statement_timeout = '5s';
 SET LOCAL lock_timeout = '1s';

@@ -1,12 +1,25 @@
+# وضعیت واقعی پروژه و نقطه ادامه کار
+
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۵۸.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۳۰
+
+## نقطه ادامه جاری — Commit اصلاحات P-10 و یافته CI در G09 M3 (۲۰۲۶-۱۱-۳۰)
+
+- Commit اصلاحات `5897d14597c7da56841110f8bd56862f1cab1c3b` بدون force به شاخه `spike/p10f-operational-readiness-verification` ارسال شد. این Commit جداسازی تراکنش Inventory در P-10B را شفاف می‌کند (`REPEATABLE READ READ ONLY` همراه ثبت محدودیت‌های MVCC Snapshot و DDL هم‌زمان برای DBA)، ردیف‌های C5 Freeze/Fence و C6 Promote در P-10C را دقیق می‌کند (مرجعیت مبدأ در Freeze، تنها Delta Applier مجاز، انتقال اتمیک مرجعیت، راستی‌آزمایی جلوگیری از نوشتن Writer قدیمی) و Header سند LOT-OPS-001 را در هر دو زبان بازسازی می‌کند. بررسی‌های محلی `git diff --check` و `python3 scripts/check_docs.py` با ۶۴ جفت Markdown دوزبانه و ۱۵۰ لینک موفق شدند. Documentation Governance روی Head دقیق جدید در [اجرای 46300439712](https://github.com/tecpey/lottorito-platform/actions/runs/46300439712) موفق شد. PR #74 روی همین Head باز، Draft و Mergeنشده باقی می‌ماند.
+- یافته CI در G09 M3: روی Head `97ce1249` شاخه PR #76، ریشه چک قرمز تاریخی به Commit `72560c0a` می‌رسد که تعریف `ApplyProtectedTransition`/`RejectProtectedTransition` را حذف کرد ولی ارجاع `Next` به آن‌ها باقی ماند (خطای TLC با پیام Unknown Operator)؛ Commit بعدی `97ce1249` هر دو تعریف را بازگرداند، پس Head فعلی از نظر معنایی سالم است. اجرای مجدد با workflow_dispatch ([اجرای 46496949944](https://github.com/tecpey/lottorito-platform/actions/runs/46496949944)) به‌دلیل `timeout-minutes` سمت ۲۰ دقیقه‌ای خود Job، هنگام درگیری با همان Case اول TLC (`baseline` با انتظار PASS) لغو شد؛ هیچ خطای Semantic گزارش نشد. همه اجراهای اخیر Workflow M3 یا لغوشده (۳۵) یا شکست‌خورده (۵) هستند و هیچ Success ثبت نشده؛ مدل M3 هنوز در بودجه ۲۰ دقیقه‌ای Job کامل نشده است. حل این موضوع نیازمند تصمیم مالک میان افزایش بودجه Job با شواهد اندازه‌گیری State Space یا کوچک‌سازی دامنه مدل است؛ در وضعیت فعلی مخزن هیچ تغییری در مدل یا Workflow انجام نشد.
+- تمرین آمادگی محلی P-10B (۲۰۲۶-۱۱-۳۰): یک نمونه PostgreSQL 19.0 جاسازی‌شده (npm `embedded-postgres` نسخه ۱۹.۰.۰-beta.20، darwin-arm64، مسیر داده در `/tmp`، پورت ۵۵۴۳۲، persistent=false) با داده‌های ترکیبی `ledger.entries`/`ledger.accounts` راه‌اندازی شد. قالب Query فقط‌متادیتای بخش ۴ داخل تراکنش `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY` اجرا شد: نسخه سرور، حجم دیتابیس، کاتالوگ روابط (`pg_class` همراه تخمین حجم/مالک)، `information_schema.columns` (۹ ستون)، `pg_constraint` (۱۲ قید) و `pg_extension` همگی موفق پاسخ دادند. خروجی صراحتاً با برچسب `synthetic-local-embedded; estimates only; no business rows read` ثبت شده است. این تمرین فقط صحت سینتکس Query و حصارکشی Snapshot را نشان می‌دهد؛ اجرای Inventory واقعی P-10B محسوب نمی‌شود و همچنان نیازمند محیط منبع مشخص و مجوز فقط‌خواندنی محدود است. هیچ Endpoint واقعی تماس گرفته نشد.
+- هیچ Inventory از منبع واقعی، هیچ اتصال دیتابیس بیرونی، هیچ Merge، Deploy یا دسترسی Production انجام نشده است. اجرای P-10B تا معرفی محیط منبع مشخص و مجوز فقط‌خواندنی محدود مسدود است.
+
+## نقطه ادامه قبلی — چارچوب آمادگی عملیاتی و Verification در P-10F (۲۰۲۶-۱۱-۲۶)
+
+- P-10F چارچوب اطمینان دوزبانه و مستقل از منبع را در شاخه spike/p10f-operational-readiness-verification و روی Head مربوط به P-10E با شناسه 33274ea5b8e48d861167d27474b074b4d206738c تعریف می‌کند. این چارچوب Evidence طراحی، پیاده‌سازی، تست خودکار، محیط، عملیات Production و ارزیابی مستقل را تفکیک می‌کند؛ وضعیت بلوغ کنترل، رکورد Evidence، نگاشت چارچوب‌ها، Gateهای انتشار G0 تا G6، پذیرش دامنه‌های پرریسک، Exception، RACI و مشاهده پس از انتشار را مشخص می‌کند.
+- هیچ پیاده‌سازی، کنترل Production، Gate انتشار، ادعای Compliance یا Certification تأیید نشده است. به هیچ سیستم Production، داده مشتری/بازیکن/پرداخت، Credential، Pipeline انتشار یا Evidence عملیاتی زنده دسترسی نشده است. Test، Scan، Deploy، Migration یا عملیات Production اجرا نشده است.
+- مرز شواهد P-10A تا P-10E بدون تغییر باقی است. P-10F روش Verification ادعاهای آینده را تعریف می‌کند؛ Blockerهای پیاده‌سازی قبلی را نمی‌بندد و مجوز انتشار Production نیست.
+
 ## نقطه ادامه جاری — معماری قابلیت اطمینان و بازیابی بحران P-10E (۲۰۲۶-۱۱-۲۶)
 
 - P-10E خط مبنای طراحی دوزبانه و مستقل از منبع Reliability/Resilience/DR را در شاخه spike/p10e-reliability-dr-architecture و مستقیماً روی Head مربوط به PR شماره ۷۲ از P-10D با شناسه f183e8838474ffc53fee448044e1fc0dab48f5d6 اضافه می‌کند. سند RTO/RPO تحت مالکیت کسب‌وکار (همه مقادیر TBD)، مرجعیت/قابلیت بازیابی داده، حفاظت Backup، PITR/WAL در PostgreSQL، دوام Redis/Queue، سازگاری بین‌سیستمی، Fencing بازیابی مالی، Tenant Restore، Failover/Failback، SLI/SLO، ظرفیت، تمرین DR و شواهد پذیرش را تعریف می‌کند.
 - فقط طراحی است: هیچ Backup زنده، توپولوژی Production، تنظیم Database/Redis/Queue/Object/KMS، Restore، Failover، تمرین DR یا داده Production بررسی/دسترسی نشده است. هیچ RTO/RPO تصویب نشده، Vendor/Topology انتخاب نشده و Merge، Deploy یا عملیات Production مجاز نیست.
 - P-10B پروتکل Inventory منبعِ اجرا‌نشده؛ P-10C معماری مهاجرت مستقل از منبع؛ P-10D خط مبنای امنیت/حاکمیت مستقل از منبع است. P-10E بازیابی مالی یا Migration را تصویب نمی‌کند.
-
-# وضعیت واقعی پروژه و نقطه ادامه کار
-
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۵۵.۰ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۶
 
 ## نقطه ادامه جاری — معماری امنیت و حاکمیت P-10D (۲۰۲۶-۱۱-۲۶)
 
@@ -22,8 +35,6 @@
 - هیچ فناوری مبدأ/مقصد، Schema عملیاتی، RPO/RTO، حجم، هدف Downtime، Dual-write، پیاده‌سازی CDC یا سیاست حسابداری انتخاب نشده است. دسترسی Production، DDL/DML، Backfill، Replication، Merge یا Deploy انجام نشده است.
 - P-10C دروازه اجرای P-10B را حذف نمی‌کند. برای اجرای Inventory همچنان محیط مشخص و مجوز صریح و محدود فقط‌خواندنی از مالک لازم است. برنامه مهاجرت مختص منبع تا زمان وجود شواهد P-10B و داوری مالک مسدود است.
 
-
-## وضعیت تأییدشده مخزن
 
 ## نقطه ادامه جاری — خط مبنای راستی‌آزمایی‌شده P-10A (۲۰۲۶-۱۱-۲۶)
 

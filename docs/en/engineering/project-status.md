@@ -1,12 +1,25 @@
+# Verified Project Status and Continuation Point
+
+**Document ID:** LOT-OPS-001 | **Version:** 1.58.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-30
+
+## Current continuation — P-10 remediation commit and G09 M3 CI finding (2026-11-30)
+
+- Remediation commit `5897d14597c7da56841110f8bd56862f1cab1c3b` was pushed without force to `spike/p10f-operational-readiness-verification`. It clarifies the P-10B inventory transaction isolation (`REPEATABLE READ READ ONLY` with MVCC-snapshot and concurrent-DDL limitations documented for the DBA), tightens the P-10C C5/C5 freeze/fence and C6 promote rows (source authority during freeze, single authorized delta applier, atomic authority transfer, stale-writer fencing verification), and re-anchors the LOT-OPS-001 header in both languages. Local `git diff --check` passed; `python3 scripts/check_docs.py` passed with 64 bilingual Markdown pairs and 150 local links. Documentation Governance passed on the new exact head in [run 46300439712](https://github.com/tecpey/lottorito-platform/actions/runs/46300439712). PR #74 remains Open/Draft/unmerged on this head.
+- G09 M3 CI finding: on PR #76 head `97ce1249`, the historical red check traces to commit `72560c0a`, which deleted the `ApplyProtectedTransition`/`RejectProtectedTransition` definitions while `Next` still referenced them (TLC "Unknown operator"); follow-up commit `97ce1249` restored both definitions, so the current head is semantically intact. A workflow_dispatch rerun ([run 46496949944](https://github.com/tecpey/lottorito-platform/actions/runs/46496949944)) was cancelled by the job's own 20-minute `timeout-minutes` while still inside the first TLC case (`baseline`, expected PASS); no semantic error was reported. All recent G09 M3 workflow runs are cancelled (35) or failed (5) with no recorded success; the M3 model has not yet completed within the 20-minute job budget. Resolving this requires an owner decision between increasing the job budget with measured state-space evidence or reducing the model scope; no change was made to the model or workflow in this repository state.
+- P-10B local readiness rehearsal (2026-11-30): an embedded PostgreSQL 19.0 instance (npm `embedded-postgres` 19.0.0-beta.20, darwin-arm64, data dir under `/tmp`, port 55432, persistent=false) was booted with a synthetic `ledger.entries`/`ledger.accounts` seed. The Section 4 metadata-only query template was executed inside a `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY` transaction: server version, database size, relation catalog (`pg_class` with size/owner estimates), `information_schema.columns` (9 columns), `pg_constraint` (12 constraints) and `pg_extension` all returned successfully against the synthetic catalog. Output is explicitly labeled `synthetic-local-embedded; estimates only; no business rows read`. This validates query syntax and snapshot fencing only; it does NOT constitute P-10B source-inventory execution, which still requires the named source environment and scoped read-only authorization. No real endpoint was contacted.
+- No source inventory of a real source, no external database connection, no merge, deployment or production access occurred. P-10B execution remains blocked until a named source environment and scoped read-only authorization exist.
+
+## Previous continuation — P-10F operational readiness and verification framework (2026-11-26)
+
+- P-10F defines a bilingual, source-neutral assurance framework on branch spike/p10f-operational-readiness-verification, stacked on P-10E head 33274ea5b8e48d861167d27474b074b4d206738c. It separates design, implementation, automated test, environment, production operational and independent-assurance evidence; defines control maturity states, evidence records, cross-framework mapping, G0–G6 release gates, high-risk domain acceptance, exceptions, RACI and post-release observation.
+- No implementation, production control, release gate, compliance claim or certification is asserted. No production system, customer/player/payment data, credentials, deployment pipeline or live operational evidence was accessed. No tests, scans, deploys, migrations or production actions were run.
+- P-10A–P-10E remain at their previously recorded evidence boundaries. P-10F defines how future claims are to be verified; it does not close prior implementation blockers or authorize production release.
+
 ## Current continuation — P-10E reliability and disaster recovery architecture (2026-11-26)
 
 - P-10E adds a bilingual, source-neutral reliability/resilience/DR design baseline on branch spike/p10e-reliability-dr-architecture, stacked directly on P-10D PR #72 head f183e8838474ffc53fee448044e1fc0dab48f5d6. It defines business-owned RTO/RPO (all values TBD), data authority/recoverability, backup protection, PostgreSQL PITR/WAL, Redis/queue durability, cross-system consistency, financial recovery fencing, tenant-scoped restore, failover/failback, SLI/SLO, capacity, DR exercises and acceptance evidence.
 - Design-only: no live backup, production topology, database/Redis/queue/object/KMS configuration, restore, failover, DR exercise or production data was inspected or accessed. No RTO/RPO is approved; no vendor/topology is selected; no merge, deployment or production operation is authorized.
 - P-10B remains an unexecuted source-inventory protocol; P-10C remains source-neutral migration architecture; P-10D remains source-neutral security/governance design. P-10E does not approve financial recovery or migration.
-
-# Verified Project Status and Continuation Point
-
-**Document ID:** LOT-OPS-001 | **Version:** 1.55.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-26
 
 ## Current continuation — P-10D security and governance architecture (2026-11-26)
 
@@ -22,8 +35,6 @@
 - No source/target technology, production schema, RPO/RTO, volume, downtime target, dual-write, CDC implementation or accounting policy is selected. No production access, DDL/DML, backfill, replication, merge or deployment was performed.
 - P-10C does not remove the P-10B execution gate. A named environment and explicit owner-approved scoped read-only authorization are still required before inventory execution. A source-specific migration plan remains blocked until P-10B evidence and owner adjudication exist.
 
-
-## Verified repository state
 
 ## Current continuation — P-10A verified baseline (2026-11-26)
 

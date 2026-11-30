@@ -106,8 +106,12 @@ DBA بار Query و کامل‌بودن Metadata را تأیید می‌کند. 
 محتوای زیر **قالب قابل‌بازبینی** است، نه دستور اتصال به محیطی مشخص. فقط پس از مجوز بخش ۲ اجرا شود. از Viewهای Catalog/Metadata استفاده می‌کند و محتوای ردیف‌های کسب‌وکار را Query نمی‌کند. سازگاری با Major Version منبع را تأیید کنید و Timeout و انتخاب Replica را به تأیید DBA برسانید.
 
 ```sql
-BEGIN READ ONLY;
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
+-- Queryهای Catalog پس از نخستین Query از یک MVCC Snapshot مشترک استفاده می‌کنند.
+-- Viewهای آماری همچنان می‌توانند تخمینی، قدیمی یا دارای Snapshot Cache مستقل باشند.
+-- دسترسی داخلی به Catalog و Functionهای اندازه فیزیکی ممکن است از آن Snapshot پیروی نکنند؛
+-- DDL هم‌زمان می‌تواند نتیجه ناسازگار یا خطا ایجاد کند. با DBA هماهنگ کنید.
 -- Guardrail نمونه برای Inventory کوچک Metadata؛ DBA می‌تواند محدودتر کند.
 SET LOCAL statement_timeout = '5s';
 SET LOCAL lock_timeout = '1s';

@@ -82,8 +82,8 @@ Mapping برای رکورد پذیرفته‌شده باید کامل و برا�
 | C2 Snapshot/Backfill | مبدأ | هیچ‌کدام | مرز Snapshot ثابت؛ Backfill کامل یا در Delta Window تعریف‌شده |
 | C3 Catch-up | مبدأ | هیچ‌کدام | Lag در آستانه مصوب؛ بدون Apply Error حل‌نشده |
 | C4 Validate | مبدأ | Shadow فقط‌خواندنی | Reconciliation، امنیت، Performance و تأیید کسب‌وکار موفق |
-| C5 Freeze/Fence | مبدأ موقتاً متوقف | فقط‌خواندنی | Writer/Job/Webhookها Fence؛ Delta نهایی تخلیه؛ Writer قدیمی فعال نباشد |
-| C6 Promote | مقصد | مقصد | تغییر اتمیک مرجعیت، آمادگی Sequence/Identity، Health Gate، Smoke و Ledger Check |
+| C5 Freeze/Fence | مبدأ همچنان مرجع است؛ نوشتن کسب‌وکار موقتاً متوقف می‌شود | Shadow فقط‌خواندنی و غیرمرجع | Writerهای کسب‌وکار، Jobها و Webhookهای مبدأ/مقصد Fence شوند؛ فقط Delta Applier مجاز هنگام تخلیه و تطبیق Delta نهایی فعال بماند، سپس Fence شود؛ Writer قدیمی فعالی نماند؛ Abort فقط پس از اثبات نبود Effect ثبت‌شده مختص مقصد، نوشتن مبدأ را ازسر می‌گیرد |
+| C6 Promote | مرجعیت به‌صورت اتمیک از مبدأ به مقصد منتقل می‌شود؛ مبدأ فقط‌خواندنی می‌شود | مقصد تنها Writer مرجع می‌شود | تغییر اتمیک مرجعیت، آمادگی Sequence/Identity، Health Gate، Smoke و Ledger Check؛ جلوگیری از نوشتن Writer قدیمی راستی‌آزمایی شود |
 | C7 Observe | مقصد | مقصد | پایش و Reconciliation کسب‌وکار موفق؛ مبدأ فقط‌خواندنی بماند |
 | C8 Contract | مقصد | مقصد | پایان پنجره Rollback؛ بازنشستگی Client/Job قدیمی؛ تأیید صریح پاک‌سازی مخرب |
 
