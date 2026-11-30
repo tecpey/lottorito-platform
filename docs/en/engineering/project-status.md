@@ -1,18 +1,14 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 0.3.0 | **Reviewed:** 2026-11-23
+**Document ID:** LOT-OPS-001 | **Version:** 0.4.0 | **Reviewed:** 2026-11-30
 
 ## Verified state at the latest review
-- Repository `tecpey/lottorito-platform` is Public and uses `main` as its default branch, per the owner's decision.
-- GitHub connection reported admin, maintain, push, pull, and triage permissions.
+- Repository `tecpey/lottorito-platform` is Public and uses `main` as its default branch, per the owner's decision (observed head: `874a2d8b8f0132d17f45e864e36eaf2456eeeed2`).
 - `AGENTS.md`, root README, and `docs/fa` / `docs/en` READMEs exist.
-- Foundational product, architecture, commission, wallet/ledger, partner integration, security, glossary, roadmap, and project-status documents exist.
-- The conceptual data model/ERD, final-roundtable protocol, and initial bilingual audit report are on branch `docs/domain-data-model-v1`.
-- PR #7 is Open and Draft with 8 changed files; it has not been merged.
-- Latest reviewed PR head: `4d3714e7181c32e8519aba4ea49bdcfc5aae2879`.
-- Issue #8 tracks the final roundtable; Issue #9 tracks the initial documentation audit; Issues #10–#14 track new gaps in Attribution, QA, Threat Model/Data Governance, UX, and SRE.
 - Official vector brand assets and favicon are committed in `assets/logo/` with dual-theme SVG support and documented in bilingual specification `LOT-BRAND-001`.
-- An initial content review of documentation has been completed; the final independent roundtable and specialist product audit have not been conducted.
+- PR #75 (brand identity, base `main`) is Open, non-Draft, mergeable, and carries the bilingual white-label/attribution hardening commit `817b45600ce2405e50b51e996b99ea6fa9e5cf24` (2026-11-30): tenant themes/logos are configurable only through approved, versioned assets and a controlled preview-and-publication flow; branding does not alter tenant or legal identity, eligibility, or authorization; arbitrary CSS/HTML/scripts are excluded; the Chat Widget requires separate entitlement and validated installation-level tokens. Persian and English versions were updated in the same commit.
+- Separate workstream (repo `lottorito-platform` formal models, tracked in project PRs #76/#83): the G09 M3 TLC job budget was raised from 20 to 90 minutes in Draft PR #83 after run `46496949944` was cancelled mid-baseline by the 20-minute job timeout with no semantic error; measurement run `46502971323` was in progress at this review. No merge, deployment, or production access occurred.
+- Issues #10–#14 continue to track Attribution, QA, Threat Model/Data Governance, UX, and SRE gaps; Issue #8 tracks the final roundtable; Issue #9 tracks the initial documentation audit.
 
 ## Initial audit conclusion
 The documentation foundation is suitable for detailed design, but the actual partner contract and sandbox, complete OpenAPI/Event Contract, financial definitions, Attribution, QA Strategy, Threat Model/Data Governance, UX, and SRE/Operations require further work. See `LOT-AUDIT-DOC-001`.
