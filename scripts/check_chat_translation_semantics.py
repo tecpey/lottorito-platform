@@ -24,7 +24,7 @@ ATOM_FIELDS = {
 }
 POLARITIES = {"positive", "negative", "unresolved"}
 RISK_TIERS = {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
-ANCHOR_COLUMNS = {"anchor_id", "scenario_id", "construct", "expected_invariant", "controlled_error_mutant", "risk_tier", "reviewer_task", "execution_status"}
+ANCHOR_COLUMNS = {"anchor_id", "scenario_id", "construct", "expected_invariant", "controlled_error_mutant", "risk_tier", "reviewer_task", "execution_status", "potential_error_severity"}
 
 
 def load_json(path: Path):
@@ -75,6 +75,8 @@ def main() -> int:
         errors.append("Anchor IDs must be non-empty and unique")
     if any(r.get("execution_status") != "SPECIFIED_NOT_EXECUTED" for r in anchor_rows):
         errors.append("Anchor specifications must not be marked executed")
+    if any(r.get("potential_error_severity") not in {"CRITICAL", "MAJOR", "MINOR"} for r in anchor_rows):
+        errors.append("Anchor potential_error_severity must be CRITICAL, MAJOR or MINOR")
 
     source_by_id = {r.get("scenario_id", ""): r for r in source_rows}
     if len(source_rows) != 48 or len(source_by_id) != 48 or "" in source_by_id:
