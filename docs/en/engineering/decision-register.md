@@ -1,6 +1,6 @@
 # Lottorito Decision Register
 
-**Document ID:** LOT-ADR-REG-001 | **Version:** 1.3.0 | **Status:** Maintained register; entries retain their individual authority state
+**Document ID:** LOT-ADR-REG-001 | **Version:** 1.4.0 | **Status:** Maintained register; entries retain their individual authority state
 
 ## How to read this register
 This register prevents agents from turning discussion, examples or proposals into product rules. A record is not approved merely because it is listed here. The state and authority column govern. Evidence must be linked for every change.
@@ -51,6 +51,7 @@ This register prevents agents from turning discussion, examples or proposals int
 
 | LDR-036 | Full 12-locale translation coverage and future locale extensibility | Owner direction / architecture proposed | Live Chat translation targets all 12 LOT-I18N-001 locales and all 132 directed non-identity pairs; future BCP 47 locales must be registerable without hard-coded enums or message-schema redesign. LOT-CHAT-LANG-001 defines pair-level qualification, registry lifecycle and onboarding. | The initial six-direction tranche is sequencing only. No pair is considered enabled without exact capability, quality, privacy, security and operational evidence. No provider or runtime is approved. |
 | LDR-037 | 132-direction translation qualification and benchmark | Proposed | LOT-CHAT-QUAL-001 defines pair-specific capability, human MQM quality qualification, statistical sampling and operational/privacy gates. LOT-CHAT-CORPUS-001 defines the 48-case challenge-suite and separate representative-corpus design; its CSV is a scenario seed inventory, not multilingual gold data. All 132 pair rows begin unassessed; no provider, pair or runtime is approved. | Owner/product/support/finance/security/privacy review required to approve risk tiers, tolerances, sample plans and release criteria before qualification. |
+| LDR-038 | Case-level translation test contracts and evaluation reliability | Proposed | LOT-CHAT-TEST-CONTRACT-001 and its 48-row CSV convert LOT-CHAT-CORPUS-001 seeds into case-level semantic, protected-data, behavior, deterministic and human-review assertions. Critical failures are non-compensatory; side-by-side judgment complements but does not replace MQM-style analysis. | This is an execution-ready specification only. Locale-native fixtures, target references, annotator calibration, validator/harness and benchmarks remain incomplete; no provider, route or production enablement is approved. |
 
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
