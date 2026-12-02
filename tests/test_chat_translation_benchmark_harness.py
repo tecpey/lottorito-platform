@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
-    HarnessError, MockProviderAdapter, _protected_tokens_match, execute_run, load_dataset, write_artifacts
+    HarnessError, MockProviderAdapter, _protected_tokens_match, execute_run, load_dataset, main, write_artifacts
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +89,14 @@ class HarnessTests(unittest.TestCase):
             self.assertNotIn("source_text", parsed_results[0])
             with self.assertRaises(HarnessError):
                 write_artifacts(output_dir, manifest, results)
+
+    def test_cli_writes_offline_smoke_artifacts(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "cli-run"
+            exit_code = main(["--input", str(FIXTURE), "--output-dir", str(output_dir)])
+            self.assertEqual(exit_code, 0)
+            self.assertTrue((output_dir / "manifest.json").is_file())
+            self.assertTrue((output_dir / "results.jsonl").is_file())
 
     def test_dataset_rejects_duplicate_case_ids(self):
         bad = dict(self.dataset)
