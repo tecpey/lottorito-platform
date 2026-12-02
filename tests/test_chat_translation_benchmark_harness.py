@@ -24,6 +24,9 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(manifest["external_network_used"])
         self.assertFalse(manifest["customer_data_used"])
         self.assertIsNone(manifest["cost_usd"])
+        self.assertEqual(manifest["protocol_document_id"], "LOT-CHAT-MODEL-BENCHMARK-001")
+        self.assertEqual(manifest["input_schema_id"], "LOT-CHAT-BENCHMARK-HARNESS-INPUT-001")
+        self.assertEqual(manifest["retryable_categories"], ["rate_limit", "server_overloaded", "transient_timeout"])
 
     def test_order_is_deterministic_for_seed(self):
         first = MockProviderAdapter(self.dataset["cases"])
@@ -83,6 +86,7 @@ class HarnessTests(unittest.TestCase):
             ]
             self.assertEqual(parsed_manifest["dataset_sha256"], self.digest)
             self.assertEqual(len(parsed_results), 4)
+            self.assertNotIn("source_text", parsed_results[0])
             with self.assertRaises(HarnessError):
                 write_artifacts(output_dir, manifest, results)
 
