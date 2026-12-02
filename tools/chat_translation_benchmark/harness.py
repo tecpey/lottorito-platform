@@ -96,6 +96,7 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
         "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",
         "MOCK_PROVIDER_FAILURE",
         "MOCK_PROTECTED_TOKEN_REJECTED",
+        "MOCK_RESPONSE_REJECTED",
     }
     for case in cases:
         required = {
@@ -237,7 +238,11 @@ def execute_run(
                 "validation": validation_reason,
             })
             if not valid:
-                final_status = "MOCK_PROTECTED_TOKEN_REJECTED"
+                final_status = (
+                    "MOCK_PROTECTED_TOKEN_REJECTED"
+                    if validation_reason.startswith("PROTECTED_TOKEN")
+                    else "MOCK_RESPONSE_REJECTED"
+                )
                 reason = validation_reason
                 output_text = response.get("text") if isinstance(response, dict) else None
                 usage = response.get("usage") if isinstance(response, dict) else None
