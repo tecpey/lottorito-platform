@@ -1,6 +1,6 @@
 # Lottorito Decision Register
 
-**Document ID:** LOT-ADR-REG-001 | **Version:** 1.7.0 | **Status:** Maintained register; entries retain their individual authority state
+**Document ID:** LOT-ADR-REG-001 | **Version:** 1.8.0 | **Status:** Maintained register; entries retain their individual authority state
 
 ## How to read this register
 This register prevents agents from turning discussion, examples or proposals into product rules. A record is not approved merely because it is listed here. The state and authority column govern. Evidence must be linked for every change.
@@ -75,3 +75,14 @@ Prioritize jurisdiction/operating model and initial Lottery product boundary; pr
 **Artifacts:** LOT-CHAT-LOCALE-AUTHORING-001 (`docs/en/architecture/chat-translation-locale-authoring.md`, Persian counterpart, and `chat-translation-locale-authoring.json`); validator `scripts/check_chat_translation_locale_authoring.py`, integrated into Documentation Governance.
 
 **Non-claims:** Locale authoring and native review remain NOT_STARTED; approval remains NOT_APPROVED. No locale-native source, gold reference, reviewer qualification, translation benchmark, provider route or runtime support is asserted. Script/locale tags do not select a market or dialect. Representative sampling remains separate from the fixed challenge suite.
+
+
+## LDR-042 — Author and reviewer qualification framework
+
+**State:** Proposed qualification policy; no candidate assessed or authorized.
+
+**Position:** Qualification is role-, locale/variety- and domain-scoped. Separate LSA, SAR, TQE and ADJ roles; use evidence dossiers, blind synthetic performance tasks, independent assessment, supervised pilot, conflict controls and non-compensatory critical gates. Do not equate native-speaker status, degree, certificate or LLM score with competence. Do not set universal score thresholds before pilot and uncertainty analysis.
+
+**Artifacts:** LOT-CHAT-AUTHOR-QUALIFICATION-001 (English/Persian specification and machine-readable role matrix); validator `scripts/check_chat_translation_author_qualification.py`, integrated into Documentation Governance.
+
+**Non-claims:** Zero candidate assessments, zero evidenced qualified people, zero calibration runs; no locale is approved for native content production or release. The framework is project policy, not ISO/EMT/ATA certification or conformity claim.
