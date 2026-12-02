@@ -61,6 +61,10 @@ Translation must be an enhancement to durable chat delivery, not a dependency in
 - For unsupported or uncertain source language, request clarification or show the original; do not fabricate a translation.
 - RTL/LTR presentation must be applied to each rendered language correctly, including bidirectional isolation for embedded numbers, IDs and Latin text.
 
+### 5.1 Language portfolio and extensibility
+
+The translation target is the complete 12-locale portfolio in LOT-I18N-001 and all 132 directed non-identity pairs, not only the initial Persian-centric evaluation tranche. The locale registry is open-ended: future valid BCP 47 locales must be addable without hard-coded language enums or message-schema redesign. UI localization, conversation-language preference, detected message language and translation-pair qualification remain separate concepts. Only pair-qualified routes may be enabled or advertised. See LOT-CHAT-LANG-001 for the normative registry, lifecycle and acceptance contract.
+
 ## 6. Domain terminology and semantic safeguards
 
 Translation quality is especially consequential for financial support and account operations. Each tenant may maintain a versioned, permission-controlled glossary for approved product names, payment terms, currencies, transaction states and domain vocabulary. Platform-wide protected terminology must not be silently overridden by a tenant glossary.
@@ -123,4 +127,4 @@ Provider selection, model selection, data residency, exact retention, opt-in/out
 
 ## 11. Related documents
 
-LOT-CHAT-WIDGET-001; LOT-COMMS-001; LOT-I18N-001; LOT-CHAT-TRANSLATION-EVAL-001; LOT-PROVIDER-EVAL-001; LOT-SEC-TM-001; LOT-QA-001; LOT-API-001.
+LOT-CHAT-WIDGET-001; LOT-COMMS-001; LOT-I18N-001; LOT-CHAT-LANG-001; LOT-CHAT-TRANSLATION-EVAL-001; LOT-PROVIDER-EVAL-001; LOT-SEC-TM-001; LOT-QA-001; LOT-API-001.
