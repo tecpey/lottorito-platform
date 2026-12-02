@@ -89,3 +89,7 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 - [LOT-CHAT-LOCALE-AUTHORING-001 — Locale-native source authoring briefs](architecture/chat-translation-locale-authoring.md): intent-first independent source realization for all 12 locales; no native content or locale approval is claimed.
 
 - [LOT-CHAT-AUTHOR-QUALIFICATION-001 — Author and reviewer qualification](architecture/chat-translation-author-qualification.md): role-scoped evidence-based qualification; no candidate is assessed or approved.
+
+
+## Live Chat qualification assessment
+- [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Qualification assessment blueprint](architecture/chat-translation-qualification-assessment.md) and [machine-readable role/task blueprint](architecture/chat-translation-qualification-assessment.json): four separate role instruments, validity/reliability/fairness evidence, secure item-bank boundary and pilot-first thresholds; no candidate or locale is approved.
