@@ -199,6 +199,11 @@ Model دقیق Metric، نسخه Package، Precision، روش Reference و پی�
 
 ## ۱۱. مراجع پژوهشی و محدودیت‌ها
 
+- LOT-CHAT-LANG-001، قرارداد رجیستری زبان و توسعه‌پذیری ترجمه چت: `chat-translation-language-registry.md`
+- IETF RFC 5646 / BCP 47: https://www.rfc-editor.org/rfc/rfc5646
+- IETF RFC 4647: https://www.rfc-editor.org/rfc/rfc4647
+- Unicode CLDR: https://www.unicode.org/reports/tr35/
+
 - ISO 5060:2024: https://www.iso.org/standard/80701.html
 - Freitag و همکاران، Experts, Errors, and Context: https://research.google/pubs/experts-errors-and-context-a-large-scale-study-of-human-evaluation-for-machine-translation/
 - Zouhar و همکاران، Pitfalls and Outlooks in Using COMET، WMT 2024: https://www2.statmt.org/wmt24/pdf/2024.wmt-1.121.pdf
