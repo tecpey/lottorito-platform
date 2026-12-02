@@ -101,3 +101,7 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 ### Benchmark مدل‌های ترجمه Live Chat
 - [LOT-CHAT-MODEL-BENCHMARK-001 — پروتکل کنترل‌شده Benchmark مدل‌ها](architecture/chat-model-benchmark.md) و [رجیستری ماشین‌خوان پروتکل](../en/architecture/chat-model-benchmark.json): مقایسه جفت‌شده و کور، ارزیابی انسانی MQM، ناورداهای بحرانی، عدم قطعیت و هزینه هر ترجمه پذیرفته‌شده؛ هنوز اجرا نشده و هیچ مدلی تأیید نشده است.
+
+
+### Harness آفلاین Benchmark ترجمه Live Chat
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — مشخصات Harness آفلاین Mock](architecture/chat-translation-benchmark-harness.md)، [Schema ورودی](../en/architecture/chat-translation-benchmark-input.schema.json)، Fixture مصنوعی پنج‌موردی و Runner محلی. بدون Adapter شبکه/API و بدون شواهد کیفیت ترجمه.
