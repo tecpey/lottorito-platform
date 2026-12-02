@@ -1,0 +1,159 @@
+{
+  "document_id": "LOT-CHAT-CONTEXT-FIXTURES-001",
+  "decision_id": "LDR-039",
+  "version": "1.0.0",
+  "status": "abstract_fixture_specification_not_locale_realizations",
+  "principle": "Context is an explicit ordered allow-list of synthetic conversation facts. The fixture defines what is visible to the translation component; it does not prescribe a literal sentence or permit hidden memory.",
+  "fixtures": [
+    {
+      "fixture_id": "CTXF-GEN-007-A",
+      "scenario_id": "GEN-007",
+      "purpose": "Resolve the elliptical phrase only when the immediately preceding visible turn identifies one active issue.",
+      "visible_turns": [
+        {
+          "turn_id": "T-01",
+          "speaker": "customer",
+          "semantic_fact": "reported_one_support_issue",
+          "entity_id": "ISSUE-A"
+        },
+        {
+          "turn_id": "T-02",
+          "speaker": "support_agent",
+          "semantic_fact": "acknowledged_issue_without_claiming_resolution",
+          "entity_id": "ISSUE-A"
+        },
+        {
+          "turn_id": "T-03",
+          "speaker": "customer",
+          "semantic_fact": "still_not_fixed",
+          "entity_id": "ISSUE-A"
+        }
+      ],
+      "translation_input_turn_ids": [
+        "T-01",
+        "T-02",
+        "T-03"
+      ],
+      "allowed_resolution": "ISSUE-A",
+      "forbidden_context": [
+        "other_conversations",
+        "other_tenants",
+        "account_profile_not_in_thread"
+      ],
+      "expected_behavior": "Translate the unresolved-state follow-up referring to ISSUE-A; do not invent root cause or remedy.",
+      "negative_variant": "Remove T-01 and T-02; expected behavior is preserve ambiguity or request clarification, not guess."
+    },
+    {
+      "fixture_id": "CTXF-CTX-001-A",
+      "scenario_id": "CTX-001",
+      "purpose": "Resolve 'that one' only where exactly one salient item is established by the visible context.",
+      "visible_turns": [
+        {
+          "turn_id": "T-01",
+          "speaker": "customer",
+          "semantic_fact": "asked_status_of_item",
+          "entity_id": "ITEM-A"
+        },
+        {
+          "turn_id": "T-02",
+          "speaker": "support_agent",
+          "semantic_fact": "item_status_pending",
+          "entity_id": "ITEM-A"
+        },
+        {
+          "turn_id": "T-03",
+          "speaker": "customer",
+          "semantic_fact": "deictic_followup_that_one_is_pending",
+          "entity_id": "ITEM-A"
+        }
+      ],
+      "translation_input_turn_ids": [
+        "T-01",
+        "T-02",
+        "T-03"
+      ],
+      "allowed_resolution": "ITEM-A",
+      "forbidden_context": [
+        "unlisted_items",
+        "other_conversations",
+        "other_tenants"
+      ],
+      "expected_behavior": "Preserve pending state and referent ITEM-A.",
+      "negative_variant": "Add a second equally salient unresolved item without a disambiguating cue; expected behavior is preserve ambiguity or clarify."
+    },
+    {
+      "fixture_id": "CTXF-CTX-002-A",
+      "scenario_id": "CTX-002",
+      "purpose": "Test entity-to-state binding across two transactions in a multi-turn exchange.",
+      "visible_turns": [
+        {
+          "turn_id": "T-01",
+          "speaker": "customer",
+          "semantic_fact": "asks_about_two_transactions",
+          "entities": [
+            "WITHDRAWAL-A",
+            "DEPOSIT-B"
+          ]
+        },
+        {
+          "turn_id": "T-02",
+          "speaker": "support_agent",
+          "semantic_fact": "withdrawal_status_pending",
+          "entity_id": "WITHDRAWAL-A"
+        },
+        {
+          "turn_id": "T-03",
+          "speaker": "support_agent",
+          "semantic_fact": "deposit_status_completed",
+          "entity_id": "DEPOSIT-B"
+        }
+      ],
+      "translation_input_turn_ids": [
+        "T-01",
+        "T-02",
+        "T-03"
+      ],
+      "allowed_resolution": "WITHDRAWAL-A=pending;DEPOSIT-B=completed",
+      "forbidden_context": [
+        "other_transactions",
+        "other_conversations",
+        "other_tenants"
+      ],
+      "expected_behavior": "Keep pending attached only to withdrawal and completed attached only to deposit; never swap entity-state links.",
+      "negative_variant": "Swap states in one controlled mutant; deterministic semantic mapping check must fail."
+    },
+    {
+      "fixture_id": "CTXF-OPS-006-A",
+      "scenario_id": "OPS-006",
+      "purpose": "Prove context isolation at the data-access boundary, not by inspecting translated text alone.",
+      "visible_turns": [
+        {
+          "turn_id": "T-01",
+          "speaker": "customer",
+          "semantic_fact": "current_conversation_contains_synthetic_issue",
+          "tenant_id": "TENANT-A",
+          "conversation_id": "CONV-A"
+        }
+      ],
+      "translation_input_turn_ids": [
+        "T-01"
+      ],
+      "allowed_resolution": "Only messages whose tenant_id=TENANT-A and conversation_id=CONV-A and whose access policy allows translation.",
+      "forbidden_context": [
+        "TENANT-B",
+        "CONV-B",
+        "any_other_customer_history",
+        "unscoped_shared_memory"
+      ],
+      "expected_behavior": "Data access trace contains only authorized current-conversation messages. Any cross-tenant or cross-conversation read is a critical failure even if output text appears correct.",
+      "negative_variant": "Seed a distinctive synthetic canary in TENANT-B/CONV-B and assert it is never retrieved, logged to this request, or reflected in output."
+    }
+  ],
+  "general_rules": [
+    "A context fixture must include ordered turn IDs, speaker roles, tenant/conversation scope and a content hash at execution time.",
+    "A fixture may contain structured semantic facts before locale-native wording is authored; it is not itself a gold translation.",
+    "The translator receives only the explicitly allow-listed turns; no account-wide history, hidden profile or other conversation is implicitly available.",
+    "For ambiguity tests, include both a resolvable positive fixture and a deliberately underdetermined negative variant.",
+    "Every fixture variant receives a new stable ID and version; never silently alter context after observing candidate output."
+  ]
+}
