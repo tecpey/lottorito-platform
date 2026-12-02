@@ -119,3 +119,13 @@
 - شش جهت اولیه فقط دامنه غربالگری‌اند؛ جهت احراز‌شده: صفر از ۱۳۲.
 - آزمون صلاحیت API و اجرای Benchmark: صفر؛ Threshold/حجم نمونه/انتخاب مدل یا Provider تصویب نشده؛ داده Production، Runtime، Shadow یا Canary مجاز نشده است.
 - Validator ساختاری: scripts/check_chat_model_benchmark.py؛ ادعای CI Pass یا مدرک کیفیت نداریم.
+
+
+## Harness آفلاین Benchmark — LDR-046
+
+- سند LOT-CHAT-BENCHMARK-HARNESS-001 به دو زبان همراه MockProviderAdapter محلی اضافه شد.
+- Fixture مصنوعی چهار مورد دارد: موفقیت، Retry گذرا، خطای احراز هویت غیرقابل Retry و رد Protected Token.
+- Runner آفلاین، JSON Schema ورودی، نویسنده Manifest/JSONL، Unit Test و Validator ساختاری اضافه شدند.
+- هیچ Adapter شبکه/API خارجی، فراخوانی زنده API، داده مشتری یا ارزیابی معنایی ترجمه وجود ندارد.
+- خط مبنای کیفیت تغییر نکرده است: صفر اجرای Benchmark مدل؛ صفر از ۱۳۲ جهت احراز‌شده؛ هیچ مدل/Provider انتخاب نشده است.
+- پیش از ادعای موفقیت تست، CI روی Head دقیق باید بررسی شود.
