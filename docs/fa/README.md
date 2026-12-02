@@ -89,3 +89,7 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 - [LOT-CHAT-LOCALE-AUTHORING-001 — راهنمای تألیف مستقل متن مبدأ برای ۱۲ Locale](architecture/chat-translation-locale-authoring.md): تولید مستقل متن مبدأ بر اساس قصد معنایی؛ بدون ادعای وجود محتوای بومی یا تأیید Locale.
 
 - [LOT-CHAT-AUTHOR-QUALIFICATION-001 — چارچوب احراز صلاحیت نویسندگان و بازبین‌ها](architecture/chat-translation-author-qualification.md): صلاحیت مبتنی بر شواهد و تفکیک نقش؛ هیچ نامزدی ارزیابی یا تأیید نشده است.
+
+
+## ارزیابی احراز صلاحیت Live Chat
+- [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Blueprint ارزیابی احراز صلاحیت](architecture/chat-translation-qualification-assessment.md) و [Blueprint ماشین‌خوان نقش/تکلیف](architecture/chat-translation-qualification-assessment.json): چهار ابزار مستقل، شواهد اعتبار/پایایی/انصاف، مرز بانک سؤال امن و تعیین آستانه پس از پایلوت؛ هیچ نامزد یا Locale تأیید نشده است.
