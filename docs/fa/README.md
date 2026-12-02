@@ -93,3 +93,7 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 ## ارزیابی احراز صلاحیت Live Chat
 - [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Blueprint ارزیابی احراز صلاحیت](architecture/chat-translation-qualification-assessment.md) و [Blueprint ماشین‌خوان نقش/تکلیف](architecture/chat-translation-qualification-assessment.json): چهار ابزار مستقل، شواهد اعتبار/پایایی/انصاف، مرز بانک سؤال امن و تعیین آستانه پس از پایلوت؛ هیچ نامزد یا Locale تأیید نشده است.
+
+
+### موتور هوشمند ترجمه Live Chat
+- [LOT-CHAT-AI-ENGINE-001 — معماری موتور ترجمه هوشمند](architecture/chat-ai-translation-engine.md) — معماری مستقل از Provider، ارزیابی کاندید OpenAI Responses API، حاکمیت Benchmark مدل‌ها و کنترل‌های حریم خصوصی/هزینه/Fallback. هیچ مدل یا Runtime تصویب نشده است.
