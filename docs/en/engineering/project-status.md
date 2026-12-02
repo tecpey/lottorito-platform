@@ -90,3 +90,11 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - No universal score threshold is set before pilot evidence and uncertainty analysis. Native-speaker status, degrees, certificates or LLM scores alone do not qualify a person.
 - Baseline: zero candidate assessments, zero evidenced qualified personnel and zero calibration runs; no locale approved for source production or release. This is not ISO/EMT/ATA certification or conformity evidence.
 - Validator is wired into Documentation Governance; exact-head CI must be checked separately. No people were assessed and no runtime/provider/deployment scope changed.
+
+
+## Live Chat qualification assessment package — 2026-12-02
+- Added LOT-CHAT-QUALIFICATION-ASSESSMENT-001 (EN/FA), machine-readable role/task blueprint and `scripts/check_chat_translation_qualification_assessment.py`; LDR-043 records the proposed assessment design.
+- Four separate performance instruments are specified for LSA, SAR, TQE and ADJ, with construct coverage, candidate administration, behaviorally anchored pilot rubric, independent scoring, critical non-compensatory gates, adjudication, fairness and measurement analysis.
+- The programme explicitly treats validity, reliability and fairness as evidence claims. No pass mark, minimum sample size or reliability threshold is approved before pilot data and uncertainty analysis.
+- The repository is public; secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes and personal dossiers are excluded from public files. A private operational item-bank system has not been selected or created.
+- Baseline: blueprint only; no forms administered, secure item bank created, assessor calibration, pilot or measurement study; zero candidates assessed and zero qualified people evidenced; no locale approved. Validator is structural only; exact-head CI must be checked separately.
