@@ -58,7 +58,7 @@ A token mismatch is a hard harness rejection and is not retried. Exact string oc
 
 A successful offline run writes manifest.json (immutable run metadata and dataset digest) and results.jsonl (one record per case, including outcome, attempts, request IDs, idempotency key, source hash, output hash, protected-token result and semantic_evaluation=NOT_EVALUATED).
 
-Writes use temporary files followed by atomic replacement. The output directory must be new or empty; existing artifacts are not silently overwritten. Raw source text is not copied into result records. The smoke fixture itself is synthetic and version-controlled.
+Each file is staged and atomically replaced; results.jsonl is published before manifest.json, which is the final commit marker and contains the results digest. Consumers must reject a run without a valid manifest and matching results hash. The output directory must be new or empty; existing artifacts are not silently overwritten. Neither raw source text nor output text is copied into result records. The offline runner also rejects every adapter type except the exact MockProviderAdapter class. The smoke fixture itself is synthetic and version-controlled.
 
 A future live adapter must separately specify server-side secret injection/rotation, no API key or Authorization header in logs, payload minimization/redaction, endpoint/region/retention/store and contractual privacy review, tenant/policy/cache authorization before external egress, provider request ID/internal trace ID correlation, usage/rate-limit/billing telemetry, cancellation/deadline/retry/circuit-breaker/budget behavior.
 
