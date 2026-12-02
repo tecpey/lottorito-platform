@@ -124,3 +124,14 @@ GPT-6 Luna، GPT-6.1 Terra/Sol و GPT-6.2 Sol/Astra همچنان کاندیده�
 **اسناد:** LOT-CHAT-MODEL-BENCHMARK-001 فارسی/انگلیسی، رجیستری ماشینی پروتکل و scripts/check_chat_model_benchmark.py متصل به Documentation Governance.
 
 **مواردی که ادعا نمی‌شوند:** اعتبارسنجی ساختاری، اعتبار آماری، پایایی Annotation، کیفیت ترجمه، دسترسی مدل، حریم خصوصی، امنیت یا آمادگی Production را اثبات نمی‌کند.
+
+
+## LDR-046 — قرارداد Harness آفلاین Benchmark
+
+**وضعیت:** به‌صورت Harness محلی Mock پیاده‌سازی شده؛ هیچ Adapter API خارجی یا درخواست زنده پیاده‌سازی یا مجاز نشده است.
+
+سند LOT-CHAT-BENCHMARK-HARNESS-001 تصویب می‌شود. بسته فقط ورودی صریحاً SYNTHETIC را می‌پذیرد، MockProviderAdapter قطعی را اجرا می‌کند، Manifest و نتایج JSONL می‌سازد، Idempotency Key ثابت هر Case را در تلاش‌های محدود حفظ می‌کند، فقط دسته‌های گذرای صریح را Retry می‌کند، خطای شکل پاسخ/Protected Token را بدون Retry رد می‌کند و ارزیابی معنایی را NOT_EVALUATED ثبت می‌کند. Harness باید مستقل از Provider بماند؛ افزودن هر Adapter زنده نیازمند تغییر جداگانه، بازبینی و مجوز است.
+
+**اسناد:** مشخصات دوزبانه Harness، JSON Input Schema، Fixture مصنوعی پنج‌موردی، Runner آفلاین Python، Unit Test و Validator ساختاری. Documentation Governance، Validator و آزمون‌های آفلاین را اجرا می‌کند.
+
+**مواردی که ادعا نمی‌شوند:** این Harness API فراخوانی نمی‌کند، متن ترجمه نمی‌کند، کیفیت معنایی را نمی‌سنجد، هیچ مدل/جهتی را احراز نمی‌کند، جداسازی Tenant یا انطباق حریم خصوصی را اثبات نمی‌کند و مجوز پردازش Production نمی‌دهد. خط مبنا همچنان صفر API Call، صفر اجرای Benchmark مدل و صفر از ۱۳۲ جهت احراز‌شده است.
