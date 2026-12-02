@@ -92,16 +92,15 @@ Each result must record retrieval date, API/version, model, endpoint/region, loc
 
 ## 4. Language and direction coverage
 
-LOT-I18N-001 target locales: en, zh-Hans, es, hi, ru, ar, fr, pt-BR, ja, de, fa, tr.
+LOT-I18N-001 target locales: en, zh-Hans, es, hi, ru, ar, fr, pt-BR, ja, de, fa, tr. Full target coverage is all 132 directed non-identity pairs, with independent qualification in each direction. The initial six-direction tranche is sequencing only.
 
 Coverage is a matrix, not a count. Record separately: UI locale; source detection; source and target translation; exact source-target pair; glossary/customization; LLM/adaptive; regional endpoint; and quality evidence by pair and domain.
 
-The first commercial evaluation tier focuses on Persian, Turkish, Arabic and English:
-- Persian ↔ Turkish;
-- Persian ↔ Arabic;
-- Persian ↔ English.
+**Full product target:** all 12 LOT-I18N-001 locales and all 132 directed non-identity source→target pairs. The six Persian/Turkish/Arabic/English directions are only the first evaluation tranche; they do not narrow the product requirement, the architecture contract or the final acceptance matrix.
 
-These create six directions. Remaining locales must pass capability discovery and receive pair-specific quality evidence before being marketed as translation-enabled. Twelve supported locales do not prove equal quality for all 132 directed non-identity pairs in a complete 12-locale matrix.
+The 132 directions must each have an explicit record for provider capability, model/API/feature, region, quality evidence, glossary behavior, privacy eligibility and enablement status. A→B and B→A are separate results. No aggregate score can qualify an untested direction. See LOT-CHAT-LANG-001 for the registry, pair lifecycle and future-locale onboarding contract.
+
+The initial screening corpus may start with 1,200 utterances across the six priority directions, but this is not sufficient to qualify the remaining 126 directions. Expand the corpus and native-review program to cover every direction before claiming complete 12-locale translation coverage. Where evidence is missing, show the pair as unavailable or explicitly fallback-only; never imply universal coverage.
 
 No silent English pivot is allowed. Any pivot route must be declared, benchmarked end-to-end and approved; it must not be presented as direct translation.
 
@@ -197,6 +196,11 @@ A candidate failing any hard gate is ineligible regardless of aggregate score. P
 Explicit owner/legal/security decisions remain required for initial production locales and dialects; approved processing jurisdictions and data residency; customer notice/consent and retention/deletion of source and derived text; tenant-selected versus platform-approved providers; glossary authoring roles; agent confirmation or bilingual escalation for high-risk categories; monthly budget, tenant quota and p95/p99 SLO; and fallback behavior when a pair/provider is unavailable.
 
 ## 11. Research references and limitations
+
+- LOT-CHAT-LANG-001, Chat Translation Language Registry and Extensibility Contract: `chat-translation-language-registry.md`
+- IETF RFC 5646 / BCP 47: https://www.rfc-editor.org/rfc/rfc5646
+- IETF RFC 4647: https://www.rfc-editor.org/rfc/rfc4647
+- Unicode CLDR: https://www.unicode.org/reports/tr35/
 
 - ISO 5060:2024: https://www.iso.org/standard/80701.html
 - Freitag et al., Experts, Errors, and Context: https://research.google/pubs/experts-errors-and-context-a-large-scale-study-of-human-evaluation-for-machine-translation/
