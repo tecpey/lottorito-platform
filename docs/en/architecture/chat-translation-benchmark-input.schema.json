@@ -24,7 +24,7 @@
           "target_locale": {"type": "string", "minLength": 2},
           "source_text": {"type": "string", "minLength": 1},
           "protected_tokens": {"type": "array", "items": {"type": "string", "minLength": 1}},
-          "expected_status": {"enum": ["MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS", "MOCK_PROVIDER_FAILURE", "MOCK_PROTECTED_TOKEN_REJECTED"]},
+          "expected_status": {"enum": ["MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS", "MOCK_PROVIDER_FAILURE", "MOCK_PROTECTED_TOKEN_REJECTED", "MOCK_RESPONSE_REJECTED"]},
           "mock_sequence": {
             "type": "array",
             "minItems": 1,
