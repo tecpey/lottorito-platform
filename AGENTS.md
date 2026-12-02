@@ -77,3 +77,14 @@ A task is done only when implementation exists, relevant tests pass, documentati
 - Use two independent qualified human annotators plus a third adjudicator for material disagreements/critical cases; report agreement and uncertainty.
 - Challenge-suite scores are not prevalence estimates. Representative sample size must be risk/power/uncertainty-based; do not invent fixed N or universal thresholds.
 - Current baseline remains zero API eligibility tests, zero benchmark runs, zero qualified directions, no representative corpus approval, no model selection, no production data authorization, no runtime/shadow/canary.
+
+
+## Live Chat offline benchmark harness controls — LDR-046
+- Keep the harness local-only and synthetic-only. Do not add a live provider/network adapter under this decision.
+- Never put real customer/player data, credentials, secure assessment keys, private reviewer notes or seeded human-assessment mutants in public fixtures.
+- Preserve exact model-independent run manifests, input digests, deterministic case order, run-scoped idempotency keys and bounded retry policy.
+- Retry only explicitly classified transient failures; authentication, quota/billing, invalid request, policy/refusal, unknown and output-validation failures are non-retryable.
+- Never retry protected-token or semantic validation failures automatically.
+- Treat token-preservation checks as a narrow integrity control, not semantic translation quality. Keep semantic_evaluation=NOT_EVALUATED until independently implemented and validated.
+- Every artifact must state whether network/customer data was used; this mock implementation must keep both false.
+- Adding a live adapter requires a separate reviewed PR, API/privacy/security review and explicit owner authorization.
