@@ -1,6 +1,6 @@
 # مستندات فارسی Lottorito
 
-**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۱.۵.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۱.۶.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
 
@@ -79,3 +79,5 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 ## تضمین کیفیت ترجمه Live Chat
 - [مشخصات Corpus مرجع و مجموعه چالشی](architecture/chat-translation-reference-corpus.md) و [کاتالوگ قراردادهای آزمون در سطح Case](architecture/chat-translation-test-contracts.md) مدل شواهد را تعریف می‌کنند. CSV چهل‌وهشت‌ردیفی [قراردادهای آزمون](architecture/chat-translation-test-contracts.csv) مشخص شده اما اجرا نشده است؛ Fixtureهای بومی Locale، مراجع انسانی و Harness اجرایی همچنان باقی‌اند.
+
+- [مشخصات اتم‌سازی معنایی و Fixtureهای Context](architecture/chat-translation-semantic-atoms.md)، [۸۴ اتم معنایی ساختاریافته](architecture/chat-translation-semantic-atoms.json) و [چهار Fixture مرتب‌شده Context](architecture/chat-translation-context-fixtures.json) Oracle معنایی آزمون را تعریف می‌کنند؛ این فایل‌ها داده طلایی بومی Locale یا شاهد اجرای آزمون نیستند.
