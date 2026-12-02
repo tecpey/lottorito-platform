@@ -49,6 +49,8 @@ This register prevents agents from turning discussion, examples or proposals int
 
 | LDR-035 | Translation provider evaluation and benchmark | Research baseline / proposed protocol | LOT-CHAT-TRANSLATION-EVAL-001 defines an evidence hierarchy, candidate shortlist, language-direction coverage, domain corpus, MQM-style human review, automatic diagnostics, operational measurements and release gates. Google and Azure are primary evaluation candidates; DeepL is conditional; NLLB-200 is research-only pending licensing review. | No provider is selected or approved. Capability, exact language directions, quality, privacy, region, contract, cost and reliability must pass controlled evaluation and owner review before integration or production use. |
 
+| LDR-036 | Full 12-locale translation coverage and future locale extensibility | Owner direction / architecture proposed | Live Chat translation targets all 12 LOT-I18N-001 locales and all 132 directed non-identity pairs; future BCP 47 locales must be registerable without hard-coded enums or message-schema redesign. LOT-CHAT-LANG-001 defines pair-level qualification, registry lifecycle and onboarding. | The initial six-direction tranche is sequencing only. No pair is considered enabled without exact capability, quality, privacy, security and operational evidence. No provider or runtime is approved. |
+
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
 2. Identify the decision owner and affected documents/domains.
