@@ -46,3 +46,12 @@ A task is done only when implementation exists, relevant tests pass, documentati
 - Qualification is locale/variety-, role- and domain-scoped. Never infer qualification from native-speaker claims, degrees, certificates or LLM scores alone.
 - Critical semantic, financial, security, privacy and integrity failures are non-compensatory. Do not invent pass thresholds before pilot evidence and uncertainty analysis.
 - Current baseline: no candidates assessed, no qualified people evidenced, no calibration run; no locale is authorized for native source production or release.
+
+
+## Live Chat qualification assessment controls
+- Follow LOT-CHAT-QUALIFICATION-ASSESSMENT-001 / LDR-043 alongside LDR-042 for candidate assessment design.
+- Keep separate role instruments for LSA, SAR, TQE and ADJ; preserve independent raw ratings, annotations, disagreements and adjudication events.
+- Treat validity, reliability and fairness as evidence requirements; do not infer them from the presence of a rubric or structural validator.
+- Do not set pass marks, minimum sample sizes or reliability thresholds before pilot evidence and uncertainty analysis.
+- The repository is public: never commit secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes or personal dossiers. Use only an approved private controlled bank; no provider is currently selected.
+- Current baseline remains blueprint only: no candidates assessed, no forms piloted, no calibration or measurement study, no qualified people evidenced and no locale approved.
