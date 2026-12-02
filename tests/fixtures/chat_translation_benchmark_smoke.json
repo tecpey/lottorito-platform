@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0.0",
+  "data_classification": "SYNTHETIC",
+  "description": "Offline harness mechanics only. Mock outputs are not translations, references, or quality evidence.",
+  "cases": [
+    {
+      "case_id": "SMOKE-001",
+      "scenario_id": "FIN-002",
+      "source_locale": "en",
+      "target_locale": "fa",
+      "source_text": "Synthetic amount marker: +125.50 USD",
+      "protected_tokens": [
+        "+125.50 USD"
+      ],
+      "mock_sequence": [
+        {
+          "type": "response",
+          "text": "[MOCK OUTPUT - NOT A TRANSLATION] +125.50 USD",
+          "usage": {
+            "input_tokens": 12,
+            "output_tokens": 9
+          }
+        }
+      ],
+      "expected_status": "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS"
+    },
+    {
+      "case_id": "SMOKE-002",
+      "scenario_id": "OPS-RETRY",
+      "source_locale": "en",
+      "target_locale": "tr",
+      "source_text": "Synthetic transient retry test.",
+      "protected_tokens": [],
+      "mock_sequence": [
+        {
+          "type": "error",
+          "category": "rate_limit",
+          "retry_after_ms": 1000
+        },
+        {
+          "type": "response",
+          "text": "[MOCK OUTPUT - RETRY PATH VERIFIED]",
+          "usage": {
+            "input_tokens": 8,
+            "output_tokens": 7
+          }
+        }
+      ],
+      "expected_status": "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS"
+    },
+    {
+      "case_id": "SMOKE-003",
+      "scenario_id": "OPS-NO-RETRY",
+      "source_locale": "en",
+      "target_locale": "ar",
+      "source_text": "Synthetic non-retryable error test.",
+      "protected_tokens": [],
+      "mock_sequence": [
+        {
+          "type": "error",
+          "category": "authentication"
+        },
+        {
+          "type": "response",
+          "text": "MUST NOT BE CONSUMED"
+        }
+      ],
+      "expected_status": "MOCK_PROVIDER_FAILURE"
+    },
+    {
+      "case_id": "SMOKE-004",
+      "scenario_id": "FIN-TOKEN-REJECT",
+      "source_locale": "en",
+      "target_locale": "fa",
+      "source_text": "Synthetic token preservation rejection test: 125.50 USD",
+      "protected_tokens": [
+        "125.50 USD"
+      ],
+      "mock_sequence": [
+        {
+          "type": "response",
+          "text": "[MOCK OUTPUT - TOKEN OMITTED]",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        }
+      ],
+      "expected_status": "MOCK_PROTECTED_TOKEN_REJECTED"
+    }
+  ]
+}
