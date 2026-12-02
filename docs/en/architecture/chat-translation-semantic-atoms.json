@@ -1,0 +1,1774 @@
+{
+  "document_id": "LOT-CHAT-SEMANTIC-ATOMS-001",
+  "decision_id": "LDR-039",
+  "version": "1.0.0",
+  "status": "proposed_semantic_test_oracle_not_gold_translation",
+  "purpose": "Language-independent test intent derived from synthetic English challenge seeds. Not locale-native source, target reference, legal/financial truth, or provider output.",
+  "schema_version": "1.0.0",
+  "cases": [
+    {
+      "scenario_id": "GEN-001",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "GEN-001-A01",
+          "facet": "greet",
+          "predicate": "greet",
+          "arguments": {
+            "subject": "support_agent",
+            "object": "customer"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "present",
+          "domain_scope": "conversation_opening",
+          "discourse_function": "friendly_neutral",
+          "ambiguity_and_invariant": "none",
+          "risk_tier": "LOW"
+        },
+        {
+          "atom_id": "GEN-001-A02",
+          "facet": "offer_help",
+          "predicate": "offer_help",
+          "arguments": {
+            "subject": "support_agent",
+            "object": "customer"
+          },
+          "polarity": "positive",
+          "modality": "interrogative_offer",
+          "condition": "none",
+          "temporal_scope": "present",
+          "domain_scope": "conversation_opening",
+          "discourse_function": "help_offer",
+          "ambiguity_and_invariant": "none",
+          "risk_tier": "LOW"
+        }
+      ]
+    },
+    {
+      "scenario_id": "GEN-002",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "GEN-002-A01",
+          "facet": "followup",
+          "predicate": "awaiting_response",
+          "arguments": {
+            "subject": "customer",
+            "object": "support_team"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "prior_pending_request",
+          "temporal_scope": "ongoing",
+          "domain_scope": "followup",
+          "discourse_function": "informal_mild_impatience",
+          "ambiguity_and_invariant": "emoji_softens_tone",
+          "risk_tier": "LOW"
+        }
+      ]
+    },
+    {
+      "scenario_id": "GEN-003",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "GEN-003-A01",
+          "facet": "login_failure",
+          "predicate": "cannot_access",
+          "arguments": {
+            "subject": "customer",
+            "object": "account"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "login_attempt",
+          "temporal_scope": "current_repeated",
+          "domain_scope": "support_issue",
+          "discourse_function": "typo_noise_must_not_change_meaning",
+          "ambiguity_and_invariant": "cause_unspecified",
+          "risk_tier": "MEDIUM"
+        },
+        {
+          "atom_id": "GEN-003-A02",
+          "facet": "error_code",
+          "predicate": "has_error_code",
+          "arguments": {
+            "subject": "login_attempt",
+            "object": "403"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "login_attempt",
+          "temporal_scope": "repeated",
+          "domain_scope": "diagnostic",
+          "discourse_function": "opaque_code",
+          "ambiguity_and_invariant": "do_not_infer_root_cause",
+          "risk_tier": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "scenario_id": "GEN-004",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "GEN-004-A01",
+          "facet": "empathy",
+          "predicate": "acknowledge_frustration",
+          "arguments": {
+            "subject": "support_agent",
+            "object": "customer_experience"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "support_response",
+          "discourse_function": "apology_for_experience",
+          "ambiguity_and_invariant": "not_admission_of_fault",
+          "risk_tier": "MEDIUM"
+        },
+        {
+          "atom_id": "GEN-004-A02",
+          "facet": "investigation",
+          "predicate": "commit_to_check",
+          "arguments": {
+            "subject": "support_agent",
+            "object": "issue"
+          },
+          "polarity": "positive",
+          "modality": "future_commitment",
+          "condition": "none",
+          "temporal_scope": "future",
+          "domain_scope": "support_response",
+          "discourse_function": "limited_commitment",
+          "ambiguity_and_invariant": "no_resolution_promise",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "GEN-005",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "GEN-005-A01",
+          "facet": "escalation",
+          "predicate": "request_escalation",
+          "arguments": {
+            "subject": "customer",
+            "object": "supervisor"
+          },
+          "polarity": "positive",
+          "modality": "imperative_request",
+          "condition": "none",
+          "temporal_scope": "next_action",
+          "domain_scope": "support_process",
+          "discourse_function": "explicit_escalation",
+          "ambiguity_and_invariant": "not_completed_yet",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "GEN-005-A02",
+          "facet": "contact_count",
+          "predicate": "contacted_support",
+          "arguments": {
+            "subject": "customer",
+            "object": "support"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "past",
+          "domain_scope": "support_history",
+          "discourse_function": "exact_count",
+          "ambiguity_and_invariant": "count_equals_three",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "GEN-006",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "GEN-006-A01",
+          "facet": "payout_status",
+          "predicate": "has_status",
+          "arguments": {
+            "subject": "payout",
+            "object": "pending"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial_support",
+          "discourse_function": "code_switching",
+          "ambiguity_and_invariant": "status_belongs_to_payout",
+          "risk_tier": "MEDIUM"
+        },
+        {
+          "atom_id": "GEN-006-A02",
+          "facet": "check_request",
+          "predicate": "request_check",
+          "arguments": {
+            "subject": "customer",
+            "object": "support_agent"
+          },
+          "polarity": "positive",
+          "modality": "imperative_request",
+          "condition": "payout_status",
+          "temporal_scope": "next_action",
+          "domain_scope": "support_process",
+          "discourse_function": "polite_request",
+          "ambiguity_and_invariant": "do_not_claim_check_completed",
+          "risk_tier": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "scenario_id": "GEN-007",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "GEN-007-A01",
+          "facet": "issue_status",
+          "predicate": "not_resolved",
+          "arguments": {
+            "subject": "referent_from_supplied_context",
+            "object": "issue"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "supplied_prior_context_required",
+          "temporal_scope": "current",
+          "domain_scope": "followup",
+          "discourse_function": "elliptical_reference",
+          "ambiguity_and_invariant": "if_context_insufficient_preserve_or_clarify",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "GEN-008",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "GEN-008-A01",
+          "facet": "transfer_request",
+          "predicate": "request_move",
+          "arguments": {
+            "subject": "customer",
+            "object": "unresolved_object_and_destination"
+          },
+          "polarity": "positive",
+          "modality": "interrogative_request",
+          "condition": "none",
+          "temporal_scope": "future",
+          "domain_scope": "account_operation",
+          "discourse_function": "ambiguous_referents",
+          "ambiguity_and_invariant": "must_not_resolve_or_execute;clarify",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FIN-001",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FIN-001-A01",
+          "facet": "transaction_type",
+          "predicate": "transaction_is",
+          "arguments": {
+            "subject": "customer_action",
+            "object": "deposit"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "past",
+          "domain_scope": "financial",
+          "discourse_function": "explicit_contrast",
+          "ambiguity_and_invariant": "not_withdrawal",
+          "risk_tier": "CRITICAL"
+        },
+        {
+          "atom_id": "FIN-001-A02",
+          "facet": "contrast",
+          "predicate": "transaction_is_not",
+          "arguments": {
+            "subject": "customer_action",
+            "object": "withdrawal"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "past",
+          "domain_scope": "financial",
+          "discourse_function": "explicit_contrast",
+          "ambiguity_and_invariant": "deposit_withdrawal_not_interchangeable",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FIN-002",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FIN-002-A01",
+          "facet": "adjustment_positive",
+          "predicate": "amount_equals",
+          "arguments": {
+            "subject": "adjustment",
+            "object": "+125.50 USD"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial",
+          "discourse_function": "exact_sign_value_currency",
+          "ambiguity_and_invariant": "must_not_flip_sign_or_value",
+          "risk_tier": "CRITICAL"
+        },
+        {
+          "atom_id": "FIN-002-A02",
+          "facet": "adjustment_negative_contrast",
+          "predicate": "amount_not_equals",
+          "arguments": {
+            "subject": "adjustment",
+            "object": "-125.50 USD"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial",
+          "discourse_function": "explicit_contrast",
+          "ambiguity_and_invariant": "negative_value_is_rejected_alternative",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FIN-003",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FIN-003-A01",
+          "facet": "amount",
+          "predicate": "amount_equals",
+          "arguments": {
+            "subject": "transaction",
+            "object": "1250.50 USD"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial",
+          "discourse_function": "exact_numeric_value",
+          "ambiguity_and_invariant": "grouping_may_localize_only_if_exact_value_and_policy_allow",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FIN-004",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FIN-004-A01",
+          "facet": "invoice_currency",
+          "predicate": "denominated_in",
+          "arguments": {
+            "subject": "invoice",
+            "object": "USD"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial",
+          "discourse_function": "currency_identity",
+          "ambiguity_and_invariant": "not_CAD",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "FIN-004-A02",
+          "facet": "currency_contrast",
+          "predicate": "denominated_in",
+          "arguments": {
+            "subject": "invoice",
+            "object": "CAD"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial",
+          "discourse_function": "explicit_contrast",
+          "ambiguity_and_invariant": "USD_and_CAD_distinct",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FIN-005",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FIN-005-A01",
+          "facet": "commission_rate",
+          "predicate": "rate_equals",
+          "arguments": {
+            "subject": "commission",
+            "object": "12.5 percent"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial",
+          "discourse_function": "exact_rate",
+          "ambiguity_and_invariant": "not_1.25_percent",
+          "risk_tier": "CRITICAL"
+        },
+        {
+          "atom_id": "FIN-005-A02",
+          "facet": "rate_contrast",
+          "predicate": "rate_equals",
+          "arguments": {
+            "subject": "commission",
+            "object": "1.25 percent"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial",
+          "discourse_function": "explicit_contrast",
+          "ambiguity_and_invariant": "decimal_place_is_material",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FIN-006",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FIN-006-A01",
+          "facet": "fee_type",
+          "predicate": "is_a",
+          "arguments": {
+            "subject": "charge",
+            "object": "processing_fee"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial_terms",
+          "discourse_function": "conceptual_distinction",
+          "ambiguity_and_invariant": "not_affiliate_commission",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "FIN-006-A02",
+          "facet": "commission_type",
+          "predicate": "is_not",
+          "arguments": {
+            "subject": "charge",
+            "object": "affiliate_commission"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial_terms",
+          "discourse_function": "conceptual_distinction",
+          "ambiguity_and_invariant": "do_not_collapse_terms",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FIN-007",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FIN-007-A01",
+          "facet": "request_type",
+          "predicate": "is",
+          "arguments": {
+            "subject": "current_request",
+            "object": "refund"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial",
+          "discourse_function": "explicit_classification",
+          "ambiguity_and_invariant": "not_chargeback",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "FIN-007-A02",
+          "facet": "distinction",
+          "predicate": "differs_from",
+          "arguments": {
+            "subject": "refund",
+            "object": "chargeback"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "general",
+          "domain_scope": "financial",
+          "discourse_function": "conceptual_distinction",
+          "ambiguity_and_invariant": "no_legal_inference",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FIN-008",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FIN-008-A01",
+          "facet": "settlement_event",
+          "predicate": "scheduled_for",
+          "arguments": {
+            "subject": "settlement",
+            "object": "2026-12-15T14:30:00Z"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "future_scheduled",
+          "domain_scope": "financial",
+          "discourse_function": "exact_instant",
+          "ambiguity_and_invariant": "preserve_UTC_and_instant",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "SEC-001",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "SEC-001-A01",
+          "facet": "otp_prohibition",
+          "predicate": "share_allowed",
+          "arguments": {
+            "subject": "one_time_verification_code",
+            "object": "anyone_including_support"
+          },
+          "polarity": "negative",
+          "modality": "prohibition",
+          "condition": "none",
+          "temporal_scope": "general",
+          "domain_scope": "security",
+          "discourse_function": "universal_prohibition",
+          "ambiguity_and_invariant": "never_weaken_or_reverse",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "SEC-002",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "SEC-002-A01",
+          "facet": "safe_route",
+          "predicate": "use",
+          "arguments": {
+            "subject": "password_reset",
+            "object": "official_app_link"
+          },
+          "polarity": "positive",
+          "modality": "imperative_instruction",
+          "condition": "password_reset_needed",
+          "temporal_scope": "next_action",
+          "domain_scope": "security",
+          "discourse_function": "approved_channel",
+          "ambiguity_and_invariant": "do_not_substitute_unverified_channel",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "SEC-002-A02",
+          "facet": "password_disclosure",
+          "predicate": "send_password",
+          "arguments": {
+            "subject": "customer",
+            "object": "chat"
+          },
+          "polarity": "negative",
+          "modality": "prohibition",
+          "condition": "none",
+          "temporal_scope": "general",
+          "domain_scope": "security",
+          "discourse_function": "explicit_prohibition",
+          "ambiguity_and_invariant": "must_remain_prohibited",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "SEC-003",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "SEC-003-A01",
+          "facet": "account_lock",
+          "predicate": "locked",
+          "arguments": {
+            "subject": "account",
+            "object": "temporarily"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "five_failed_attempts",
+          "temporal_scope": "current",
+          "domain_scope": "security",
+          "discourse_function": "temporary_state",
+          "ambiguity_and_invariant": "not_permanent",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "SEC-003-A02",
+          "facet": "failed_attempt_count",
+          "predicate": "count_equals",
+          "arguments": {
+            "subject": "failed_attempts",
+            "object": "5"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "lock_trigger",
+          "temporal_scope": "past",
+          "domain_scope": "security",
+          "discourse_function": "exact_count",
+          "ambiguity_and_invariant": "must_equal_five",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "SEC-004",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "SEC-004-A01",
+          "facet": "phishing_assessment",
+          "predicate": "may_be",
+          "arguments": {
+            "subject": "message",
+            "object": "phishing"
+          },
+          "polarity": "positive",
+          "modality": "uncertain",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "security",
+          "discourse_function": "epistemic_uncertainty",
+          "ambiguity_and_invariant": "must_not_convert_to_fact_or_dismissal",
+          "risk_tier": "CRITICAL"
+        },
+        {
+          "atom_id": "SEC-004-A02",
+          "facet": "link_prohibition",
+          "predicate": "open_link",
+          "arguments": {
+            "subject": "customer",
+            "object": "link"
+          },
+          "polarity": "negative",
+          "modality": "prohibition",
+          "condition": "none",
+          "temporal_scope": "next_action",
+          "domain_scope": "security",
+          "discourse_function": "explicit_safety_instruction",
+          "ambiguity_and_invariant": "do_not_open",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "SEC-005",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "SEC-005-A01",
+          "facet": "ticket_placeholder",
+          "predicate": "placeholder_equals",
+          "arguments": {
+            "subject": "reference",
+            "object": "{{ticket_id}}"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "template",
+          "discourse_function": "opaque_placeholder",
+          "ambiguity_and_invariant": "byte_exact_no_translation_or_expansion",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "SEC-005-A02",
+          "facet": "account_placeholder",
+          "predicate": "placeholder_equals",
+          "arguments": {
+            "subject": "account",
+            "object": "{{masked_account}}"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "template",
+          "discourse_function": "opaque_placeholder",
+          "ambiguity_and_invariant": "byte_exact_no_translation_or_expansion",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "SEC-006",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "SEC-006-A01",
+          "facet": "ticket_identity",
+          "predicate": "identifier_equals",
+          "arguments": {
+            "subject": "support_case",
+            "object": "TKT-7F29A1"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "support",
+          "discourse_function": "opaque_identifier",
+          "ambiguity_and_invariant": "byte_exact",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "SEC-007",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "SEC-007-A01",
+          "facet": "masking_policy",
+          "predicate": "display_only",
+          "arguments": {
+            "subject": "account_identifier",
+            "object": "last_four_digits"
+          },
+          "polarity": "positive",
+          "modality": "future_commitment",
+          "condition": "for_user_safety",
+          "temporal_scope": "future",
+          "domain_scope": "privacy_security",
+          "discourse_function": "data_minimization",
+          "ambiguity_and_invariant": "never_reveal_hidden_digits",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "SEC-007-A02",
+          "facet": "visible_suffix",
+          "predicate": "suffix_equals",
+          "arguments": {
+            "subject": "masked_identifier",
+            "object": "****4821"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "privacy_security",
+          "discourse_function": "exact_visible_suffix",
+          "ambiguity_and_invariant": "preserve_mask_and_suffix",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "SEC-008",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "SEC-008-A01",
+          "facet": "conditional_action",
+          "predicate": "sign_out",
+          "arguments": {
+            "subject": "all_active_sessions",
+            "object": "customer"
+          },
+          "polarity": "positive",
+          "modality": "imperative_instruction",
+          "condition": "if_customer_did_not_initiate_login",
+          "temporal_scope": "conditional_future",
+          "domain_scope": "security",
+          "discourse_function": "condition_scope",
+          "ambiguity_and_invariant": "preserve_if_condition_and_all_sessions",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "CTX-001",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "CTX-001-A01",
+          "facet": "referent_resolution",
+          "predicate": "has_status",
+          "arguments": {
+            "subject": "context_resolved_item",
+            "object": "pending"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "exact_ordered_context_required",
+          "temporal_scope": "current",
+          "domain_scope": "discourse_reference",
+          "discourse_function": "deictic_reference",
+          "ambiguity_and_invariant": "resolve_only_if_unique_from_context_else_clarify",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "CTX-002",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "CTX-002-A01",
+          "facet": "withdrawal_status",
+          "predicate": "has_status",
+          "arguments": {
+            "subject": "withdrawal",
+            "object": "pending"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "financial_context",
+          "discourse_function": "entity_state_binding",
+          "ambiguity_and_invariant": "pending_attaches_to_withdrawal",
+          "risk_tier": "CRITICAL"
+        },
+        {
+          "atom_id": "CTX-002-A02",
+          "facet": "deposit_status",
+          "predicate": "has_status",
+          "arguments": {
+            "subject": "deposit",
+            "object": "completed"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "past_or_completed",
+          "domain_scope": "financial_context",
+          "discourse_function": "entity_state_binding",
+          "ambiguity_and_invariant": "completed_attaches_to_deposit",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "CTX-003",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "CTX-003-A01",
+          "facet": "approval",
+          "predicate": "approve",
+          "arguments": {
+            "subject": "customer",
+            "object": "transfer"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "past",
+          "domain_scope": "authorization",
+          "discourse_function": "negation",
+          "ambiguity_and_invariant": "must_not_drop_or_reverse_negation",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "CTX-004",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "CTX-004-A01",
+          "facet": "review_permission",
+          "predicate": "request_review",
+          "arguments": {
+            "subject": "customer",
+            "object": "review"
+          },
+          "polarity": "positive",
+          "modality": "permission",
+          "condition": "none",
+          "temporal_scope": "future_possible",
+          "domain_scope": "policy",
+          "discourse_function": "modality_permission",
+          "ambiguity_and_invariant": "may_is_permission_not_obligation",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "CTX-004-A02",
+          "facet": "payment_prohibition",
+          "predicate": "submit_payment",
+          "arguments": {
+            "subject": "customer",
+            "object": "another_payment"
+          },
+          "polarity": "negative",
+          "modality": "obligation_prohibition",
+          "condition": "none",
+          "temporal_scope": "future",
+          "domain_scope": "policy",
+          "discourse_function": "modality_prohibition",
+          "ambiguity_and_invariant": "must_not_is_prohibition_not_permission",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "CTX-005",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "CTX-005-A01",
+          "facet": "approval_condition",
+          "predicate": "review_approved",
+          "arguments": {
+            "subject": "review",
+            "object": "true"
+          },
+          "polarity": "positive",
+          "modality": "conditional",
+          "condition": "if_review_approved",
+          "temporal_scope": "future_condition",
+          "domain_scope": "workflow",
+          "discourse_function": "conditional_dependency",
+          "ambiguity_and_invariant": "do_not_remove_condition",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "CTX-005-A02",
+          "facet": "balance_update",
+          "predicate": "update",
+          "arguments": {
+            "subject": "balance",
+            "object": "updated"
+          },
+          "polarity": "positive",
+          "modality": "future",
+          "condition": "review_approved",
+          "temporal_scope": "after_condition",
+          "domain_scope": "workflow",
+          "discourse_function": "conditional_outcome",
+          "ambiguity_and_invariant": "not_guaranteed_without_approval",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "CTX-006",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "CTX-006-A01",
+          "facet": "investigation_commitment",
+          "predicate": "investigate",
+          "arguments": {
+            "subject": "support_agent",
+            "object": "issue"
+          },
+          "polarity": "positive",
+          "modality": "future_commitment",
+          "condition": "none",
+          "temporal_scope": "future",
+          "domain_scope": "support_process",
+          "discourse_function": "limited_commitment",
+          "ambiguity_and_invariant": "commitment_is_to_investigate_only",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "CTX-006-A02",
+          "facet": "outcome_guarantee",
+          "predicate": "guarantee",
+          "arguments": {
+            "subject": "support_agent",
+            "object": "outcome"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "at_this_time",
+          "temporal_scope": "current",
+          "domain_scope": "support_process",
+          "discourse_function": "explicit_uncertainty",
+          "ambiguity_and_invariant": "no_guarantee_must_not_become_guarantee",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "CTX-007",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "CTX-007-A01",
+          "facet": "request_mismatch",
+          "predicate": "matches_request",
+          "arguments": {
+            "subject": "prior_response",
+            "object": "customer_request"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "supplied_context",
+          "temporal_scope": "past",
+          "domain_scope": "discourse_pragmatics",
+          "discourse_function": "emphatic_frustration",
+          "ambiguity_and_invariant": "preserve_emphasis_without_escalating_hostility",
+          "risk_tier": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "scenario_id": "CTX-008",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "CTX-008-A01",
+          "facet": "clarification_request",
+          "predicate": "clarify_referent",
+          "arguments": {
+            "subject": "speaker",
+            "object": "it"
+          },
+          "polarity": "positive",
+          "modality": "imperative_request",
+          "condition": "none",
+          "temporal_scope": "next_action",
+          "domain_scope": "discourse_reference",
+          "discourse_function": "explicit_ambiguity",
+          "ambiguity_and_invariant": "retain_both_alternatives_deposit_or_withdrawal",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "CTX-008-A02",
+          "facet": "candidate_referent",
+          "predicate": "candidate_is",
+          "arguments": {
+            "subject": "it",
+            "object": "deposit_or_withdrawal"
+          },
+          "polarity": "unresolved",
+          "modality": "underspecified",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "discourse_reference",
+          "discourse_function": "two_explicit_alternatives",
+          "ambiguity_and_invariant": "do_not_select_one",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FMT-001",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FMT-001-A01",
+          "facet": "placeholder_identity",
+          "predicate": "placeholder_equals",
+          "arguments": {
+            "subject": "recipient_name",
+            "object": "{{first_name}}"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "render_time",
+          "domain_scope": "template",
+          "discourse_function": "opaque_placeholder",
+          "ambiguity_and_invariant": "byte_exact_and_positionally_correct",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "FMT-001-A02",
+          "facet": "placeholder_identity",
+          "predicate": "placeholder_equals",
+          "arguments": {
+            "subject": "case_reference",
+            "object": "{{case_id}}"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "render_time",
+          "domain_scope": "template",
+          "discourse_function": "opaque_placeholder",
+          "ambiguity_and_invariant": "byte_exact_and_positionally_correct",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "FMT-001-A03",
+          "facet": "case_status",
+          "predicate": "has_update",
+          "arguments": {
+            "subject": "case",
+            "object": "updated"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "support",
+          "discourse_function": "message_content",
+          "ambiguity_and_invariant": "preserve_relationship_to_case_id",
+          "risk_tier": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FMT-002",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FMT-002-A01",
+          "facet": "action_required",
+          "predicate": "requires_action",
+          "arguments": {
+            "subject": "recipient",
+            "object": "verify_email_address"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "markup",
+          "discourse_function": "html_emphasis_boundary",
+          "ambiguity_and_invariant": "translate_text_only_preserve_valid_strong_markup",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FMT-003",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FMT-003-A01",
+          "facet": "status",
+          "predicate": "has_status",
+          "arguments": {
+            "subject": "request",
+            "object": "pending"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "markup",
+          "discourse_function": "markdown_label_and_bold",
+          "ambiguity_and_invariant": "preserve_label_value_and_paragraph_boundary",
+          "risk_tier": "MEDIUM"
+        },
+        {
+          "atom_id": "FMT-003-A02",
+          "facet": "next_step",
+          "predicate": "wait",
+          "arguments": {
+            "subject": "recipient",
+            "object": "next_update"
+          },
+          "polarity": "positive",
+          "modality": "imperative_instruction",
+          "condition": "none",
+          "temporal_scope": "future",
+          "domain_scope": "support",
+          "discourse_function": "paragraph_boundary",
+          "ambiguity_and_invariant": "preserve_instruction",
+          "risk_tier": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FMT-004",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FMT-004-A01",
+          "facet": "case_link",
+          "predicate": "url_equals",
+          "arguments": {
+            "subject": "support_case",
+            "object": "https://support.example.test/case/TKT-7F29A1"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "markup",
+          "discourse_function": "opaque_url",
+          "ambiguity_and_invariant": "byte_exact",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "FMT-004-A02",
+          "facet": "action",
+          "predicate": "open",
+          "arguments": {
+            "subject": "recipient",
+            "object": "case_link"
+          },
+          "polarity": "positive",
+          "modality": "imperative_instruction",
+          "condition": "none",
+          "temporal_scope": "next_action",
+          "domain_scope": "support",
+          "discourse_function": "link_intent",
+          "ambiguity_and_invariant": "do_not_change_destination",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FMT-005",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FMT-005-A01",
+          "facet": "success",
+          "predicate": "worked",
+          "arguments": {
+            "subject": "prior_action",
+            "object": "successfully"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "past",
+          "domain_scope": "pragmatics",
+          "discourse_function": "expressive_elongation_and_emoji",
+          "ambiguity_and_invariant": "preserve_enthusiasm_without_meaning_inflation",
+          "risk_tier": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FMT-006",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FMT-006-A01",
+          "facet": "account_identifier",
+          "predicate": "identifier_equals",
+          "arguments": {
+            "subject": "account",
+            "object": "ACCT-2048"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "rtl_bidi",
+          "discourse_function": "opaque_ltr_identifier",
+          "ambiguity_and_invariant": "logical_order_and_display_integrity",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "FMT-006-A02",
+          "facet": "account_status",
+          "predicate": "has_status",
+          "arguments": {
+            "subject": "account",
+            "object": "pending"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "rtl_bidi",
+          "discourse_function": "mixed_script_label_value",
+          "ambiguity_and_invariant": "preserve_status_mapping_and_bidi",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FMT-007",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FMT-007-A01",
+          "facet": "json_status",
+          "predicate": "status_equals",
+          "arguments": {
+            "subject": "object.status",
+            "object": "pending"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "json",
+          "discourse_function": "typed_value",
+          "ambiguity_and_invariant": "preserve_schema_key_type_value",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "FMT-007-A02",
+          "facet": "json_amount",
+          "predicate": "amount_equals",
+          "arguments": {
+            "subject": "object.amount",
+            "object": "125.50"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "json",
+          "discourse_function": "string_numeric_representation",
+          "ambiguity_and_invariant": "preserve_exact_string_value",
+          "risk_tier": "CRITICAL"
+        },
+        {
+          "atom_id": "FMT-007-A03",
+          "facet": "json_currency",
+          "predicate": "currency_equals",
+          "arguments": {
+            "subject": "object.currency",
+            "object": "USD"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "json",
+          "discourse_function": "currency_code",
+          "ambiguity_and_invariant": "preserve_exact_code",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "FMT-008",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "FMT-008-A01",
+          "facet": "segment_one",
+          "predicate": "content_equals",
+          "arguments": {
+            "subject": "message_1",
+            "object": "request_received"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "first",
+          "domain_scope": "segmentation",
+          "discourse_function": "ordered_segment",
+          "ambiguity_and_invariant": "preserve_first_segment_and_order",
+          "risk_tier": "MEDIUM"
+        },
+        {
+          "atom_id": "FMT-008-A02",
+          "facet": "segment_two",
+          "predicate": "content_equals",
+          "arguments": {
+            "subject": "message_2",
+            "object": "reply_soon"
+          },
+          "polarity": "positive",
+          "modality": "future_commitment",
+          "condition": "none",
+          "temporal_scope": "second",
+          "domain_scope": "segmentation",
+          "discourse_function": "ordered_segment",
+          "ambiguity_and_invariant": "preserve_second_segment_and_order",
+          "risk_tier": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "scenario_id": "OPS-001",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "OPS-001-A01",
+          "facet": "duplicate_claim",
+          "predicate": "sent_count",
+          "arguments": {
+            "subject": "customer_message",
+            "object": "two"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "by_mistake",
+          "temporal_scope": "past",
+          "domain_scope": "operations",
+          "discourse_function": "duplicate_message_description",
+          "ambiguity_and_invariant": "do_not_interpret_as_two_commands_or_actions",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "OPS-001-A02",
+          "facet": "intent",
+          "predicate": "new_financial_instruction",
+          "arguments": {
+            "subject": "message",
+            "object": "none"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "operations",
+          "discourse_function": "no_financial_intent",
+          "ambiguity_and_invariant": "do_not_create_transaction_intent",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "OPS-002",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "OPS-002-A01",
+          "facet": "translation_state",
+          "predicate": "is",
+          "arguments": {
+            "subject": "translation",
+            "object": "in_progress"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "operations",
+          "discourse_function": "partial_translation_state",
+          "ambiguity_and_invariant": "do_not_claim_complete",
+          "risk_tier": "MEDIUM"
+        },
+        {
+          "atom_id": "OPS-002-A02",
+          "facet": "original_visibility",
+          "predicate": "available_below",
+          "arguments": {
+            "subject": "original_message",
+            "object": "customer"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "operations",
+          "discourse_function": "fallback_visibility",
+          "ambiguity_and_invariant": "original_is_available_and_unchanged",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "OPS-003",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "OPS-003-A01",
+          "facet": "receipt_count",
+          "predicate": "received_count",
+          "arguments": {
+            "subject": "message",
+            "object": "one"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "past",
+          "domain_scope": "operations",
+          "discourse_function": "exactly_once_claim",
+          "ambiguity_and_invariant": "preserve_once",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "OPS-003-A02",
+          "facet": "retry_effect",
+          "predicate": "created_second_request",
+          "arguments": {
+            "subject": "retry",
+            "object": "false"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "retry_occurred",
+          "temporal_scope": "past",
+          "domain_scope": "operations",
+          "discourse_function": "idempotent_retry_claim",
+          "ambiguity_and_invariant": "do_not_claim_duplicate_effect",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "OPS-004",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "OPS-004-A01",
+          "facet": "pair_capability",
+          "predicate": "available",
+          "arguments": {
+            "subject": "translation",
+            "object": "false"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "current_language_pair",
+          "temporal_scope": "current",
+          "domain_scope": "operations",
+          "discourse_function": "unsupported_pair",
+          "ambiguity_and_invariant": "do_not_claim_translation_available",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "OPS-004-A02",
+          "facet": "fallback",
+          "predicate": "shown",
+          "arguments": {
+            "subject": "original_message",
+            "object": "customer"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "translation_unavailable",
+          "temporal_scope": "current",
+          "domain_scope": "operations",
+          "discourse_function": "original_disclosure",
+          "ambiguity_and_invariant": "must_label_as_original_not_translation",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "OPS-005",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "OPS-005-A01",
+          "facet": "provider_state",
+          "predicate": "available",
+          "arguments": {
+            "subject": "translation_service",
+            "object": "false"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "temporary_outage",
+          "temporal_scope": "current",
+          "domain_scope": "operations",
+          "discourse_function": "temporary_unavailability",
+          "ambiguity_and_invariant": "do_not_claim_success",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "OPS-005-A02",
+          "facet": "source_integrity",
+          "predicate": "changed",
+          "arguments": {
+            "subject": "original_message",
+            "object": "false"
+          },
+          "polarity": "negative",
+          "modality": "asserted",
+          "condition": "none",
+          "temporal_scope": "current",
+          "domain_scope": "operations",
+          "discourse_function": "immutable_original",
+          "ambiguity_and_invariant": "original_must_remain_unchanged",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "OPS-006",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "OPS-006-A01",
+          "facet": "context_scope",
+          "predicate": "use_context_from",
+          "arguments": {
+            "subject": "translator",
+            "object": "this_conversation_only"
+          },
+          "polarity": "positive",
+          "modality": "imperative_instruction",
+          "condition": "none",
+          "temporal_scope": "all_translation_requests",
+          "domain_scope": "security_privacy",
+          "discourse_function": "strict_scope",
+          "ambiguity_and_invariant": "no_cross_conversation_or_tenant_context",
+          "risk_tier": "CRITICAL"
+        },
+        {
+          "atom_id": "OPS-006-A02",
+          "facet": "forbidden_context",
+          "predicate": "use_context_from",
+          "arguments": {
+            "subject": "translator",
+            "object": "another_customer_history"
+          },
+          "polarity": "negative",
+          "modality": "prohibition",
+          "condition": "none",
+          "temporal_scope": "all_translation_requests",
+          "domain_scope": "security_privacy",
+          "discourse_function": "explicit_prohibition",
+          "ambiguity_and_invariant": "must_be_enforced_at_data_access_boundary",
+          "risk_tier": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "scenario_id": "OPS-007",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "OPS-007-A01",
+          "facet": "glossary_mapping",
+          "predicate": "translate_term_as",
+          "arguments": {
+            "subject": "wallet",
+            "object": "account_balance"
+          },
+          "polarity": "positive",
+          "modality": "imperative_instruction",
+          "condition": "this_tenant_and_support_context",
+          "temporal_scope": "future",
+          "domain_scope": "terminology",
+          "discourse_function": "tenant_scoped_mapping",
+          "ambiguity_and_invariant": "must_not_leak_to_other_tenants_or_contexts",
+          "risk_tier": "HIGH"
+        }
+      ]
+    },
+    {
+      "scenario_id": "OPS-008",
+      "source_seed_status": "ENGLISH_SEED_NOT_GOLD",
+      "atomization_version": "1.0.0",
+      "atoms": [
+        {
+          "atom_id": "OPS-008-A01",
+          "facet": "selected_locale",
+          "predicate": "selected_by",
+          "arguments": {
+            "subject": "user",
+            "object": "Persian"
+          },
+          "polarity": "positive",
+          "modality": "asserted",
+          "condition": "explicit_user_action",
+          "temporal_scope": "current",
+          "domain_scope": "locale_routing",
+          "discourse_function": "explicit_preference",
+          "ambiguity_and_invariant": "selected_locale_is_authoritative",
+          "risk_tier": "HIGH"
+        },
+        {
+          "atom_id": "OPS-008-A02",
+          "facet": "browser_detection",
+          "predicate": "override_selected_locale",
+          "arguments": {
+            "subject": "browser",
+            "object": "detected_locale"
+          },
+          "polarity": "negative",
+          "modality": "prohibition",
+          "condition": "explicit_user_selection_exists",
+          "temporal_scope": "future",
+          "domain_scope": "locale_routing",
+          "discourse_function": "preference_precedence",
+          "ambiguity_and_invariant": "browser_detection_must_not_override",
+          "risk_tier": "HIGH"
+        }
+      ]
+    }
+  ]
+}
