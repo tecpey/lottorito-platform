@@ -1,6 +1,6 @@
 # Lottorito Decision Register
 
-**Document ID:** LOT-ADR-REG-001 | **Version:** 1.8.0 | **Status:** Maintained register; entries retain their individual authority state
+**Document ID:** LOT-ADR-REG-001 | **Version:** 1.9.0 | **Status:** Maintained register; entries retain their individual authority state
 
 ## How to read this register
 This register prevents agents from turning discussion, examples or proposals into product rules. A record is not approved merely because it is listed here. The state and authority column govern. Evidence must be linked for every change.
@@ -86,3 +86,16 @@ Prioritize jurisdiction/operating model and initial Lottery product boundary; pr
 **Artifacts:** LOT-CHAT-AUTHOR-QUALIFICATION-001 (English/Persian specification and machine-readable role matrix); validator `scripts/check_chat_translation_author_qualification.py`, integrated into Documentation Governance.
 
 **Non-claims:** Zero candidate assessments, zero evidenced qualified people, zero calibration runs; no locale is approved for native content production or release. The framework is project policy, not ISO/EMT/ATA certification or conformity claim.
+
+
+## LDR-043 — Live Chat qualification assessment package
+
+**State:** Proposed assessment blueprint; no candidate assessed, form piloted or threshold approved.
+
+**Position:** Convert LDR-042 into four separate performance-assessment instruments for LSA, SAR, TQE and ADJ. Build evidence for validity, reliability and fairness; use unseen synthetic task variants, role-specific rubrics, independent scoring, critical non-compensatory gates, supervised pilot and measurement analysis. Do not set pass marks, sample sizes or reliability thresholds before pilot evidence and uncertainty analysis.
+
+**Artifacts:** LOT-CHAT-QUALIFICATION-ASSESSMENT-001 (English/Persian specification and machine-readable blueprint); validator `scripts/check_chat_translation_qualification_assessment.py`, integrated into Documentation Governance.
+
+**Security boundary:** The repository is public. Secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes and personal dossiers must remain outside the public repository in an approved private controlled system. No storage provider is selected.
+
+**Non-claims:** Blueprint only; secure item bank not created, candidate forms not administered, assessor calibration and pilot not run, measurement study not run, zero candidates assessed, zero qualified people evidenced, no locale approved. Structural validation does not establish test validity, reliability, fairness or competence.
