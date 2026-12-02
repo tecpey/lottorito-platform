@@ -23,7 +23,7 @@ if schema.get("$id") != "LOT-CHAT-BENCHMARK-HARNESS-INPUT-001":
     fail("input schema identity mismatch")
 if fixture.get("data_classification") != "SYNTHETIC" or len(fixture.get("cases", [])) != 4:
     fail("smoke fixture must contain four synthetic cases")
-if any(c.get("expected_status") not in {"MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS", "MOCK_PROVIDER_FAILURE", "MOCK_PROTECTED_TOKEN_REJECTED"} for c in fixture["cases"]):
+if any(c.get("expected_status") not in {"MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS", "MOCK_PROVIDER_FAILURE", "MOCK_PROTECTED_TOKEN_REJECTED", "MOCK_RESPONSE_REJECTED"} for c in fixture["cases"]):
     fail("unexpected expected_status")
 source = HARNESS.read_text(encoding="utf-8")
 for marker in ("class MockProviderAdapter", "external_network_used", "NOT_EVALUATED", "RETRYABLE_CATEGORIES"):
