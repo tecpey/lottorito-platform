@@ -124,7 +124,7 @@
 ## Harness آفلاین Benchmark — LDR-046
 
 - سند LOT-CHAT-BENCHMARK-HARNESS-001 به دو زبان همراه MockProviderAdapter محلی اضافه شد.
-- Fixture مصنوعی پنج مورد دارد: موفقیت، Retry گذرا، خطای احراز هویت غیرقابل Retry و رد Protected Token.
+- Fixture مصنوعی پنج مورد دارد: موفقیت، Retry گذرا، خطای احراز هویت غیرقابل Retry، رد Protected Token و رد پاسخ خالی.
 - Runner آفلاین، JSON Schema ورودی، نویسنده Manifest/JSONL، Unit Test و Validator ساختاری اضافه شدند.
 - هیچ Adapter شبکه/API خارجی، فراخوانی زنده API، داده مشتری یا ارزیابی معنایی ترجمه وجود ندارد.
 - خط مبنای کیفیت تغییر نکرده است: صفر اجرای Benchmark مدل؛ صفر از ۱۳۲ جهت احراز‌شده؛ هیچ مدل/Provider انتخاب نشده است.
