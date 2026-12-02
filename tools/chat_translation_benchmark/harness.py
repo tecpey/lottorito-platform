@@ -309,9 +309,9 @@ def execute_run(
 
 
 def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> None:
-    output_dir = output_dir.resolve()
     if output_dir.is_symlink():
         raise HarnessError("output directory must not be a symbolic link")
+    output_dir = output_dir.resolve()
     if output_dir.exists() and any(output_dir.iterdir()):
         raise HarnessError("output directory must be new or empty; refusing overwrite")
     output_dir.mkdir(parents=True, exist_ok=True)
