@@ -1,11 +1,12 @@
 import hashlib
+import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
-    HarnessError, MockProviderAdapter, _protected_tokens_match, execute_run, load_dataset, main, write_artifacts
+    HarnessError, MockProviderAdapter, _protected_tokens_match, execute_run, load_dataset, main, verify_artifacts, write_artifacts
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,11 +101,7 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "run"
             write_artifacts(output_dir, manifest, results)
-            parsed_manifest = json.loads((output_dir / "manifest.json").read_text(encoding="utf-8"))
-            parsed_results = [
-                json.loads(line)
-                for line in (output_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
-            ]
+            parsed_manifest, parsed_results = verify_artifacts(output_dir)
             self.assertEqual(parsed_manifest["dataset_sha256"], self.digest)
             self.assertEqual(
                 parsed_manifest["results_sha256"],
@@ -116,6 +113,28 @@ class HarnessTests(unittest.TestCase):
             self.assertNotIn("output_text", parsed_results[0])
             with self.assertRaises(HarnessError):
                 write_artifacts(output_dir, manifest, results)
+            with (output_dir / "results.jsonl").open("a", encoding="utf-8") as stream:
+                stream.write("{}\\n")
+            with self.assertRaises(HarnessError):
+                verify_artifacts(output_dir)
+
+    def test_artifact_verifier_rejects_missing_commit_marker(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "partial"
+            output_dir.mkdir()
+            (output_dir / "results.jsonl").write_text("{}\\n", encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                verify_artifacts(output_dir)
+
+    def test_artifact_writer_rejects_symlink_destination(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            target = root / "target"
+            target.mkdir()
+            link = root / "link"
+            link.symlink_to(target, target_is_directory=True)
+            with self.assertRaises(HarnessError):
+                write_artifacts(link, {}, [])
 
     def test_cli_writes_offline_smoke_artifacts(self):
         with tempfile.TemporaryDirectory() as temp_dir:
