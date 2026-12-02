@@ -104,4 +104,4 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 
 ### Offline Live Chat benchmark harness
-- [LOT-CHAT-BENCHMARK-HARNESS-001 — offline mock harness](architecture/chat-translation-benchmark-harness.md), [input schema](architecture/chat-translation-benchmark-input.schema.json), synthetic smoke fixture and local runner. No network/API adapter or translation-quality evidence.
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — offline mock harness](architecture/chat-translation-benchmark-harness.md), [input schema](architecture/chat-translation-benchmark-input.schema.json), five-case synthetic smoke fixture and local runner. No network/API adapter or translation-quality evidence.
