@@ -131,6 +131,6 @@ GPT-6 Luna, GPT-6.1 Terra/Sol and GPT-6.2 Sol/Astra remain unbenchmarked candida
 
 Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHETIC input, executes a deterministic MockProviderAdapter, records a run manifest and JSONL results, reuses a stable per-case idempotency key across bounded attempts, retries only explicitly classified transient categories, rejects response-shape/protected-token failures without retry, and records semantic evaluation as NOT_EVALUATED. The harness must remain provider-neutral; adding any live adapter requires a separate reviewed change and authorization.
 
-**Artifacts:** bilingual harness specification, JSON input schema, four-case synthetic smoke fixture, offline Python runner, unit tests and structural validator. Documentation Governance runs the validator and offline tests.
+**Artifacts:** bilingual harness specification, JSON input schema, five-case synthetic smoke fixture, offline Python runner, unit tests and structural validator. Documentation Governance runs the validator and offline tests.
 
 **Non-claims:** This harness does not call an API, translate text, evaluate semantic quality, qualify any model/direction, prove tenant isolation, establish privacy compliance or authorize production processing. Baseline remains zero API calls, zero model benchmark runs and 0/132 qualified directions.
