@@ -39,3 +39,10 @@ Continue Lottorito from the repository's verified state. Do not restart planning
 
 ## Definition of done
 A task is done only when implementation exists, relevant tests pass, documentation is synchronized in both languages, security and tenant implications are reviewed, and commit/PR/CI evidence is linked.
+
+## Live Chat localization qualification baseline
+- Follow LOT-CHAT-AUTHOR-QUALIFICATION-001 and LDR-042 for all source author, source review, translation evaluation and adjudication work.
+- Keep LSA, SAR, TQE and ADJ role scopes distinct. No self-review; preserve independent annotations and adjudication history.
+- Qualification is locale/variety-, role- and domain-scoped. Never infer qualification from native-speaker claims, degrees, certificates or LLM scores alone.
+- Critical semantic, financial, security, privacy and integrity failures are non-compensatory. Do not invent pass thresholds before pilot evidence and uncertainty analysis.
+- Current baseline: no candidates assessed, no qualified people evidenced, no calibration run; no locale is authorized for native source production or release.
