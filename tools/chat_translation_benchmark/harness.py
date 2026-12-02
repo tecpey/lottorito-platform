@@ -188,6 +188,8 @@ def execute_run(
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     if dataset.get("data_classification") != "SYNTHETIC":
         raise HarnessError("external provider egress is disabled for non-synthetic data")
+    if type(adapter) is not MockProviderAdapter:
+        raise HarnessError("offline harness accepts MockProviderAdapter only")
     if not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:
         raise HarnessError(f"max_attempts must be between 1 and {MAX_ALLOWED_ATTEMPTS}")
     run_id = run_id or str(uuid.uuid4())
@@ -267,7 +269,6 @@ def execute_run(
             "idempotency_key": idempotency_key,
             "source_sha256": _canonical_hash(case["source_text"]),
             "output_sha256": _canonical_hash(output_text) if output_text is not None else None,
-            "output_text": output_text,
             "usage": usage,
             "protected_tokens_passed": final_status == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",
             "semantic_evaluation": "NOT_EVALUATED",
@@ -309,17 +310,26 @@ def execute_run(
 
 def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> None:
     output_dir = output_dir.resolve()
+    if output_dir.is_symlink():
+        raise HarnessError("output directory must not be a symbolic link")
     if output_dir.exists() and any(output_dir.iterdir()):
         raise HarnessError("output directory must be new or empty; refusing overwrite")
     output_dir.mkdir(parents=True, exist_ok=True)
-    manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
     results_bytes = b"".join(
         (json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n").encode()
         for row in results
     )
+    committed_manifest = dict(manifest)
+    committed_manifest["results_sha256"] = _sha256_bytes(results_bytes)
+    committed_manifest["artifact_commit_marker"] = "MANIFEST_WRITTEN_LAST"
+    manifest_bytes = (
+        json.dumps(committed_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    ).encode()
     staged: list[tuple[Path, Path]] = []
     try:
-        for name, payload in (("manifest.json", manifest_bytes), ("results.jsonl", results_bytes)):
+        # Publish results first. The manifest is the final commit marker and binds
+        # the exact JSONL bytes; consumers must reject runs without a valid manifest.
+        for name, payload in (("results.jsonl", results_bytes), ("manifest.json", manifest_bytes)):
             fd, temp_name = tempfile.mkstemp(prefix=".staged-", dir=output_dir)
             temp_path = Path(temp_name)
             with os.fdopen(fd, "wb") as stream:
