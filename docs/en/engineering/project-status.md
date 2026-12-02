@@ -108,3 +108,14 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - Model API access tests: 0; benchmark runs: 0; qualified directions: 0/132; runtime: not implemented; real-customer data processing: not authorized.
 - Six fa/tr/ar/en directions are an initial evaluation tranche only. AI-assisted assessment cannot replace qualified human authors, reviewers or adjudicators.
 - Structural validator: `scripts/check_chat_ai_translation_engine.py`; structural success is not quality or runtime evidence.
+
+
+
+## Live Chat model benchmark protocol — LDR-045
+
+- LOT-CHAT-MODEL-BENCHMARK-001 added bilingually as a proposed, unexecuted protocol.
+- Five public-catalogue candidate IDs remain unbenchmarked; GPT-4.2 remains unverified.
+- Fixed 48-case challenge suite is diagnostic only; representative corpus requires a separately justified sampling frame and locale-native source authoring.
+- Six initial directions are screening scope only; 0/132 directions qualified.
+- No API eligibility tests or benchmark runs; no thresholds/sample size/model/provider selection approved; no production data, runtime, shadow or canary authorized.
+- Structural validator: scripts/check_chat_model_benchmark.py; no CI pass or quality evidence claimed.
