@@ -57,6 +57,13 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(row["status"], "MOCK_PROTECTED_TOKEN_REJECTED")
         self.assertEqual(row["attempt_count"], 1)
 
+    def test_invalid_response_shape_is_rejected_without_retry(self):
+        adapter = MockProviderAdapter(self.dataset["cases"])
+        _, results = execute_run(self.dataset, self.digest, adapter, run_id="shape-test")
+        row = next(item for item in results if item["case_id"] == "SMOKE-005")
+        self.assertEqual(row["status"], "MOCK_RESPONSE_REJECTED")
+        self.assertEqual(row["attempt_count"], 1)
+
     def test_duplicate_protected_tokens_are_counted_exactly(self):
         self.assertTrue(_protected_tokens_match(["USD", "USD"], "USD and USD"))
         self.assertFalse(_protected_tokens_match(["USD", "USD"], "USD only"))
