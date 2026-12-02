@@ -1,6 +1,6 @@
 # Live Chat Model Benchmark Protocol
 
-**Document:** LOT-CHAT-MODEL-BENCHMARK-001 | **Decision:** LDR-045 | **Version:** 1.0.0  
+**Document ID:** LOT-CHAT-MODEL-BENCHMARK-001 | **Decision:** LDR-045 | **Version:** 1.0.0  
 **Status:** Proposed evaluation protocol; not executed; no model, provider or language direction approved.
 
 ## 1. Purpose and decision boundary
