@@ -1,6 +1,6 @@
 # Bidirectional Chat Translation Architecture
 
-**Document ID:** LOT-CHAT-TRANSLATION-001 | **Decision record:** LDR-034 | **Version:** 1.0.0 | **Status:** Proposed owner-directed product requirement and architecture contract; no translation runtime or provider verified
+**Document ID:** LOT-CHAT-TRANSLATION-001 | **Decision record:** LDR-034 | **Version:** 1.1.0 | **Status:** Proposed owner-directed product requirement and architecture contract; no translation runtime or provider verified
 
 ## 1. Decision and intent
 
