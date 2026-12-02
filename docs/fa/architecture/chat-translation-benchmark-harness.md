@@ -1,0 +1,107 @@
+# Harness آفلاین Benchmark ترجمه Live Chat
+
+**شناسه سند:** LOT-CHAT-BENCHMARK-HARNESS-001 | **تصمیم:** LDR-046 | **نسخه:** 1.0.0  
+**وضعیت:** فقط Harness با Mock آفلاین؛ بدون Adapter برای Provider خارجی؛ بدون فراخوانی API؛ هیچ مدل یا جفت‌زبانی احراز نشده است.
+
+## ۱. هدف و مرز قطعی
+
+این بسته قرارداد اجرای قابل‌بازتولید و مستقل از Provider و یک Harness مرجع محلی را برای آزمون هماهنگ‌سازی Benchmark ایجاد می‌کند. عمداً فقط یک Provider قطعی از نوع Mock پیاده‌سازی شده است. این بسته نه Runtime ترجمه Live Chat است و نه اتصال OpenAI.
+
+Harness اعتبارسنجی ورودی و الزام داده مصنوعی، ترتیب قطعی سناریوها با Seed ثبت‌شده، استفاده مجدد از Idempotency Key ثابت هر سناریو در Retry، طبقه‌بندی صریح خطاهای Retryپذیر و محدودیت تلاش‌ها، بررسی شکل پاسخ و تعداد دقیق Protected Tokenها، Manifest امن و Artifactهای JSONL و آزمون آفلاین برای مسیرهای موفق/خطای گذرا/غیرقابل Retry/تغییر Token را نشان می‌دهد.
+
+این Harness کیفیت ترجمه، صحت معنایی، طبیعی‌بودن زبان بومی، دسترسی مدل/API، رفتار Provider، جداسازی Tenant در سرویس در حال اجرا، تأخیر، صورتحساب، انطباق حریم خصوصی یا آمادگی Production را اثبات نمی‌کند.
+
+## ۲. جداسازی معماری
+
+۱. **Dataset Loader:** فقط ورودی JSON نسخه‌دار با برچسب دقیق SYNTHETIC می‌پذیرد؛ طبقه‌بندی دیگر یا Case نامعتبر را رد می‌کند.  
+۲. **Runner/Orchestrator:** ترتیب سناریوها را با Seed ثبت‌شده تعیین می‌کند، سقف تعداد Case و تلاش را اعمال می‌کند، Idempotency Key وابسته به Run می‌سازد و Adapter را هماهنگ می‌کند.  
+۳. **قرارداد Provider Adapter:** رابط محدود translate(request) دارد. فقط MockProviderAdapter پیاده‌سازی شده است. هیچ HTTP Client، SDK، Credential، DNS، Socket یا کد شبکه‌ای وجود ندارد.  
+۴. **بررسی مستقل و Artifact Writer:** شکل پاسخ و تعداد دقیق Protected Tokenها را بررسی می‌کند، وضعیت ارزیابی معنایی را NOT_EVALUATED ثبت می‌کند و Manifest و نتایج JSONL را به‌صورت اتمیک می‌نویسد.
+
+هر OpenAI Adapter آینده نیازمند تغییر جداگانه و بازبینی مستقل است. تغییر نام Provider در Fixture یا Configuration نباید امکان اتصال واقعی ایجاد کند.
+
+## ۳. قرارداد ورودی
+
+سند ورودی شامل schema_version، data_classification=SYNTHETIC و Caseهایی با شناسه پایدار، رشته برچسب زبان مبدأ/مقصد، متن مبدأ، Protected Tokenهای صریح، توالی پاسخ/خطای Mock آفلاین و نتیجه مورد انتظار Harness است. Loader فعلی فقط غیرخالی بودن رشته Locale را کنترل می‌کند و هنوز اعتبارسنجی کامل در برابر Registry استاندارد BCP 47 را انجام نمی‌دهد.
+
+توالی Mock صرفاً ابزار آزمون است؛ خروجی مدل، ترجمه Gold یا Reference ارزیابی نیست. نباید به‌عنوان شواهد مدل وارد Corpus ارزیابی کیفیت شود.
+
+Fixture عمومی فقط رشته‌های مصنوعی Smoke Test دارد. برچسب SYNTHETIC صرفاً اظهار فراخواننده است، نه تشخیص خودکار PII یا اثبات منشأ مصنوعی؛ Loader نمی‌تواند تشخیص دهد یک رشته دلخواه حاوی داده شخصی/مشتری واقعی هست یا خیر. این بسته مرز امن دریافت داده نیست. Fixture عمومی را به مثال‌های مصنوعی تأییدشده محدود نگه دارید. Transcript مشتری/بازیکن واقعی، داده شخصی، Credential، Answer Key امن، Mutantهای محرمانه ارزیابی انسانی یا یادداشت محرمانه Reviewer به آن اضافه نشود.
+
+## ۴. شناسه اجرا و بازتولیدپذیری
+
+هر اجرا Run ID یکتا و زمان UTC، نسخه Harness/Protocol و شناسه سند، شناسه Schema ورودی، Revision اختیاری منبع (در صورت وجود GitHub SHA در CI)، SHA-256 فایل ورودی، نسخه Python، Seed و ترتیب نهایی Caseها، نام و نسخه Adapter، سقف تلاش و نسخه سیاست Retry، فهرست صریح دسته‌های Retryپذیر، وضعیت استفاده از شبکه خارجی و داده مشتری (هر دو False)، وضعیت ارزیابی معنایی (همیشه NOT_EVALUATED) و نسخه Schema خروجی را ثبت می‌کند.
+
+ترتیب با مرتب‌سازی بر اساس SHA-256 مقدار Seed به‌علاوه Case ID ساخته می‌شود؛ با ورودی و Seed یکسان، ترتیب یکسان خواهد بود. این Seed به معنی نمونه‌گیری آماری تصادفی نیست و Corpus نماینده ایجاد نمی‌کند.
+
+Idempotency Key هر Case از Run ID و Case ID مشتق می‌شود و در تمام تلاش‌های همان Case ثابت می‌ماند. این فقط هویت Retry محلی را می‌آزماید و اجرای دقیقاً یک‌باره Provider خارجی را تضمین نمی‌کند.
+
+## ۵. قرارداد Retry
+
+فقط دسته‌های گذرای صریح زیر Retryپذیرند: rate_limit، server_overloaded و transient_timeout.
+
+خطای احراز هویت/مجوز، درخواست نامعتبر یا پیکربندی پشتیبانی‌نشده، سقف سخت Billing/Quota، Policy/Refusal، خطای Schema پاسخ یا Protected Token و خطای ناشناخته Retryپذیر نیستند.
+
+تعداد تلاش بین ۱ تا ۳ محدود است. Harness آفلاین Mock فقط زمان پیشنهادی Retry را ثبت می‌کند و منتظر نمی‌ماند. Adapter زنده آینده باید Retry-After معتبر را حداقل زمان انتظار بداند، Jitter اضافه کند، Deadline کلی و Retry Budget داشته باشد و Retryهای SDK را غیرفعال کند یا در همان سقف کل تلاش‌ها بشمارد. Retry Loopهای مستقل نباید روی هم انباشته شوند. Timeout اثبات نمی‌کند Provider درخواست را پردازش نکرده است.
+
+خطای معنایی خروجی به‌صورت خودکار Retry نمی‌شود. Fan-out مدل یا Fallback خاموش در این بسته پیاده‌سازی نشده است.
+
+## ۶. قرارداد اعتبارسنجی
+
+Harness آفلاین فعلی فقط فیلدهای الزامی پاسخ و غیرخالی بودن متن، شکل Token Usage به‌صورت عدد صحیح نامنفی (در صورت ارائه)، و تطبیق دقیق Multiset توکن‌های محافظت‌شده با احتساب تعداد تکرار را بررسی می‌کند.
+
+این Harness تشخیص زبان، هم‌ارزی Semantic Atom، قطبیت/شرط/اتصال Entity، MQM، ایمنی RTL/Bidi، ارزیابی Prompt Injection، کفایت متن مبدأ یا طبیعی‌بودن متن مقصد را پیاده‌سازی نمی‌کند. این موارد Validatorهای آینده و ارزیابی انسانی مستقل هستند. حفظ Token برای برخی سناریوها لازم است، اما صحت معنایی نیست.
+
+عدم تطبیق Token یک رد سخت Harness است و Retry نمی‌شود. تعداد رخداد دقیق رشته سنجیده می‌شود؛ Normalization یونیکد، تغییر نشانه‌گذاری یا تطبیق تقریبی مجاز نیست تا تغییر Token پنهان نشود.
+
+## ۷. Artifactها و حریم خصوصی
+
+اجرای موفق آفلاین این فایل‌ها را می‌نویسد:
+- manifest.json: Metadata تغییرناپذیر اجرا و Digest مجموعه ورودی؛
+- results.jsonl: یک رکورد برای هر Case، شامل نتیجه، تعداد تلاش، Request ID، Idempotency Key، Hash مبدأ، Hash خروجی، نتیجه Token و semantic_evaluation=NOT_EVALUATED.
+
+هر فایل ابتدا در فایل موقت نوشته و سپس به‌صورت اتمیک جایگزین می‌شود؛ results.jsonl پیش از manifest.json منتشر می‌شود و Manifest نشانگر نهایی Commit است که Digest نتایج را در خود دارد. Verifier اجرایی، Manifest مفقود، عدم تطبیق Digest، تعداد رکورد نادرست یا وجود متن خام مبدأ/خروجی در رکوردها را رد می‌کند. مصرف‌کننده باید هر Run فاقد Manifest معتبر یا دارای Hash نامنطبق را رد کند. پوشه خروجی باید جدید یا خالی باشد؛ Artifact موجود بی‌صدا بازنویسی نمی‌شود. نه متن خام مبدأ و نه متن خروجی در رکورد نتایج کپی نمی‌شود. Runner آفلاین همچنین هر Adapterی جز کلاس دقیق MockProviderAdapter را رد می‌کند. Fixture Smoke Test مصنوعی و Version-controlled است.
+
+Adapter زنده آینده باید جداگانه تزریق و چرخش Secret سمت سرور، عدم ثبت API Key یا Authorization Header، حداقل‌سازی Payload و Redaction، بازبینی Endpoint/Region/Retention/store/قرارداد و حریم خصوصی، Gate مجوز Tenant/Policy/Cache پیش از خروج داده، اتصال Request ID Provider به Trace ID داخلی، Telemetry مصرف/Rate Limit/Billing و رفتار Cancellation/Deadline/Retry/Circuit Breaker/Budget را مشخص کند.
+
+مرجع API OpenAI نگهداری API Key خارج از کد سمت کلاینت را توصیه می‌کند و Request ID و Headerهای Rate Limit را مستند کرده است. راهنمای Rate Limit نیز Retry محدود، رعایت Retry-After، افزودن Jitter و جلوگیری از تکثیر Retry در لایه SDK و برنامه را لازم می‌داند. این‌ها الزامات Adapter زنده آینده‌اند، نه رفتاری که Mock فعلی اثبات کرده باشد. [مرجع API](https://developers.openai.com/api/reference/overview) · [Rate Limits](https://developers.openai.com/api/docs/guides/rate-limits)
+
+## ۸. راهبرد آزمون و پذیرش
+
+اجرای CLI آفلاین و مجموعه آزمون:
+
+    python -m tools.chat_translation_benchmark.harness --input tests/fixtures/chat_translation_benchmark_smoke.json --output-dir /tmp/lottorito-chat-benchmark-smoke
+    python -m unittest discover -s tests -p "test_chat_translation_benchmark_harness.py" -v
+    python scripts/check_chat_translation_benchmark_harness.py
+
+آزمون‌های الزامی شامل الزام داده مصنوعی، ترتیب قطعی، پاسخ Mock موفق، Retry محدود خطای گذرا، عدم Retry خطای غیرقابل Retry، ثبات Idempotency Key، رد Token حذف‌شده/تغییرکرده/تکرارشده، وضعیت معنایی NOT_EVALUATED، Parse شدن Artifact و تطبیق Hash، جلوگیری از بازنویسی پوشه خروجی و نبود Adapter خارجی است.
+
+Pass شدن تست محلی فقط رفتار هماهنگ‌سازی آفلاین آزموده‌شده را ثابت می‌کند؛ هیچ مدل ترجمه یا جهت زبانی را احراز نمی‌کند.
+
+## ۹. دروازه‌های توسعه مرحله‌ای
+
+۱. **Harness آفلاین Mock:** همین بسته؛ بدون شبکه.  
+۲. **بازبینی قرارداد Provider:** Schema دقیق API، Snapshot مدل، Auth، Timeout، Cancellation، Retry، Usage و نگاشت Request ID؛ هنوز بدون Credential زنده.  
+۳. **Smoke Test صلاحیت API:** مجوز جداگانه، Payload مصنوعی، سقف سخت درخواست/هزینه، Credential محدود و بازبینی صریح Region و Retention.  
+۴. **Benchmark کنترل‌شده کاندیدها:** فقط پس از آمادگی LDR-045، متن مبدأ بومی Localeها، صلاحیت Reviewer و Freeze کردن Manifest اجرا.  
+۵. **Production/Shadow/Canary:** بازبینی مستقل حریم خصوصی/امنیت/حقوقی و مجوز صریح مالک؛ در این مرحله مجاز نیست.
+
+## ۱۰. خط مبنا و مواردی که ادعا نمی‌شوند
+
+- کد Harness آفلاین Mock: در این PR موجود است.
+- Adapter خارجی API: صفر؛ فراخوانی شبکه: صفر.
+- داده مشتری واقعی: صفر و استفاده از آن مجاز نشده است.
+- اجرای Benchmark مدل: صفر؛ ارزیابی معنایی ترجمه: توسط این Harness پیاده‌سازی نشده است.
+- جهت‌های احراز‌شده: صفر از ۱۳۲.
+- انتخاب Provider/مدل و مجوز Runtime: هیچ‌کدام.
+
+بررسی ساختاری و تست Mock، کیفیت ترجمه، اعتبار آماری، پایایی Annotation انسانی، انطباق حریم خصوصی، گواهی امنیت یا آمادگی Production را اثبات نمی‌کند.
+
+## ۱۱. منابع
+
+- مرجع OpenAI API: https://developers.openai.com/api/reference/overview
+- Rate Limits و Retry محدود OpenAI: https://developers.openai.com/api/docs/guides/rate-limits
+- Deployment Checklist از OpenAI: https://developers.openai.com/api/docs/guides/deployment-checklist
+- OWASP Secrets Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+- NIST AI RMF 1.0، بخش MEASURE: https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf
+- اسناد مرتبط: LOT-CHAT-AI-ENGINE-001/LDR-044 و LOT-CHAT-MODEL-BENCHMARK-001/LDR-045.
