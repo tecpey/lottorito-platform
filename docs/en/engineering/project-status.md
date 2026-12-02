@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 0.6.3 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-02
+**Document ID:** LOT-OPS-001 | **Version:** 0.6.4 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-02
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -72,3 +72,12 @@ Legal entity and operating model; initial jurisdiction; provider and source-of-t
 
 ## Evidence discipline
 This record summarizes repository inspection, not an external audit. Re-fetch PR metadata and commit statuses before relying on a head SHA or CI state.
+
+
+## Live Chat locale source-authoring status — 2026-12-02
+- Added LOT-CHAT-LOCALE-AUTHORING-001 in English and Persian, a machine-readable 12-locale brief registry, and `scripts/check_chat_translation_locale_authoring.py`.
+- The package requires intent-first independent source realization for en, zh-Hans, es, hi, ru, ar, fr, pt-BR, ja, de, fa and tr; English challenge seeds are not gold source wording.
+- Source adequacy is a separate gate before translation adequacy. Provenance, locale variety, author/reviewer qualification references, version tuple and state transitions are specified.
+- The registry baseline is 12/12 locale briefs structurally specified; 0/12 locale-native source realizations, native approvals, gold references or calibration outcomes are claimed. Authoring/review remain NOT_STARTED; approval NOT_APPROVED.
+- The new validator is wired into Documentation Governance. CI for the resulting exact PR head must be checked independently; validator integration is not itself evidence of a passing run.
+- No runtime, provider, market/dialect selection, language-pair enablement or deployment is approved.
