@@ -1,6 +1,6 @@
 # مستندات فارسی Lottorito
 
-**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۱.۴.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۱.۵.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
 
@@ -75,3 +75,7 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 ## حاکمیت مشارکت
 
 پیش از مشارکت، [AGENTS.md](../../AGENTS.md) را بخوانید. از شاخه کاری و Pull Request استفاده کنید. بدون مجوز صریح مالک، Merge، Deploy، تغییر تنظیمات مخزن یا عملیات مخرب انجام ندهید.
+
+
+## تضمین کیفیت ترجمه Live Chat
+- [مشخصات Corpus مرجع و مجموعه چالشی](architecture/chat-translation-reference-corpus.md) و [کاتالوگ قراردادهای آزمون در سطح Case](architecture/chat-translation-test-contracts.md) مدل شواهد را تعریف می‌کنند. CSV چهل‌وهشت‌ردیفی [قراردادهای آزمون](architecture/chat-translation-test-contracts.csv) مشخص شده اما اجرا نشده است؛ Fixtureهای بومی Locale، مراجع انسانی و Harness اجرایی همچنان باقی‌اند.
