@@ -5,10 +5,15 @@ on:
     branches:
       - main
       - docs/agent-ready-foundation-v1
+      - docs/chat-bidirectional-translation-v1
   pull_request:
     paths:
       - "docs/**"
       - "scripts/check_docs.py"
+      - "scripts/check_chat_translation_contracts.py"
+      - "scripts/check_chat_translation_semantics.py"
+      - "scripts/check_chat_translation_locale_authoring.py"
+      - "scripts/check_chat_translation_author_qualification.py"
       - ".github/workflows/docs-governance.yml"
   workflow_dispatch:
 
@@ -33,3 +38,11 @@ jobs:
           python-version: "3.12"
       - name: Validate bilingual documentation
         run: python scripts/check_docs.py
+      - name: Validate Live Chat translation test contracts
+        run: python scripts/check_chat_translation_contracts.py
+      - name: Validate semantic atoms, context fixtures and annotation anchors
+        run: python scripts/check_chat_translation_semantics.py
+      - name: Validate 12-locale source authoring registry
+        run: python scripts/check_chat_translation_locale_authoring.py
+      - name: Validate author and reviewer qualification framework
+        run: python scripts/check_chat_translation_author_qualification.py
