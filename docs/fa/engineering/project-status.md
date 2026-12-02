@@ -41,6 +41,7 @@
 - LOT-CHAT-SEMANTIC-ATOMS-001: تعداد ۸۴ Atom معنایی ساختاریافته و مستقل از زبان، تمام ۴۸ Case را پوشش می‌دهند. سطح ریسک با موجودی منبع همسان و دوباره بررسی شد.
 - LOT-CHAT-CONTEXT-FIXTURES-001: چهار Fixture مصنوعی مرتب‌شده، تمام چهار Case چندنوبتی (GEN-007، CTX-001، CTX-002، OPS-006) را همراه گونه‌های ابهام و قواعد Context ممنوع پوشش می‌دهند.
 - Validatorهای ساختاری `scripts/check_chat_translation_contracts.py` و `scripts/check_chat_translation_semantics.py` اضافه و به Documentation Governance متصل شده‌اند. اجرای تأییدشده Workflow روی Head دقیق شاخه هنوز وجود ندارد؛ تا مشاهده Run منطبق، ادعای CI موفق ممنوع است.
+- LOT-CHAT-ANNOTATION-001 / LOT-CHAT-CALIBRATION-001: راهنمای دوزبانه ارزیاب، دروازه اعتبار مبدأ، دسته‌های MQM-Core، شدت، Annotation کور دوگانه، داوری، بازبینی مجدد و گزارش پایایی را تعریف می‌کند. CSV دوازده‌ردیفی Anchor موجود است؛ سطح ریسک Case و شدت بالقوه خطا جدا هستند. هیچ Anchor بومی Locale، کالیبراسیون ارزیاب، نتیجه پایایی یا Benchmark انسانی ادعا نمی‌شود.
 - این دارایی‌ها مشخصات آزمون‌اند، نه صورت‌بندی بومی Locale، مرجع طلایی مقصد، خروجی Provider، Benchmark ترجمه، رفتار Runtime یا احراز انتشار. هیچ Provider، Model، Route یا پردازش Production تصویب نشده است.
 
 ## موارد تأییدنشده
