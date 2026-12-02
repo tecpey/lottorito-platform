@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs/en/architecture/chat-translation-challenge-cases.csv"
 ATOMS = ROOT / "docs/en/architecture/chat-translation-semantic-atoms.json"
 FIXTURES = ROOT / "docs/en/architecture/chat-translation-context-fixtures.json"
+ANCHORS = ROOT / "docs/en/architecture/chat-translation-annotation-anchors.csv"
 
 ATOM_FIELDS = {
     "atom_id", "facet", "predicate", "arguments", "polarity", "modality",
@@ -23,6 +24,7 @@ ATOM_FIELDS = {
 }
 POLARITIES = {"positive", "negative", "unresolved"}
 RISK_TIERS = {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
+ANCHOR_COLUMNS = {"anchor_id", "scenario_id", "construct", "expected_invariant", "controlled_error_mutant", "risk_tier", "reviewer_task", "execution_status"}
 
 
 def load_json(path: Path):
@@ -42,15 +44,37 @@ def load_source():
     return rows
 
 
+def load_anchors():
+    try:
+        with ANCHORS.open("r", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle, strict=True)
+            rows = list(reader)
+    except (OSError, UnicodeError, csv.Error) as exc:
+        raise ValueError(f"Cannot load annotation anchor CSV: {exc}") from exc
+    return rows, reader.fieldnames or []
+
+
 def main() -> int:
     errors: list[str] = []
     try:
         source_rows = load_source()
         atom_doc = load_json(ATOMS)
         fixture_doc = load_json(FIXTURES)
+        anchor_rows, anchor_headers = load_anchors()
     except ValueError as exc:
         print(f"Semantic atom/context validation: FAILED\n - {exc}")
         return 1
+
+    missing_anchor_columns = ANCHOR_COLUMNS - set(anchor_headers)
+    if missing_anchor_columns:
+        errors.append(f"Anchor CSV missing columns: {sorted(missing_anchor_columns)}")
+    if len(anchor_rows) != 12:
+        errors.append(f"Expected 12 annotation anchor specifications; found {len(anchor_rows)}")
+    anchor_ids = [r.get("anchor_id", "") for r in anchor_rows]
+    if len(anchor_ids) != len(set(anchor_ids)) or any(not x for x in anchor_ids):
+        errors.append("Anchor IDs must be non-empty and unique")
+    if any(r.get("execution_status") != "SPECIFIED_NOT_EXECUTED" for r in anchor_rows):
+        errors.append("Anchor specifications must not be marked executed")
 
     source_by_id = {r.get("scenario_id", ""): r for r in source_rows}
     if len(source_rows) != 48 or len(source_by_id) != 48 or "" in source_by_id:
@@ -124,6 +148,17 @@ def main() -> int:
     if len(atom_ids) != 84:
         errors.append(f"Expected 84 unique semantic atom IDs; found {len(atom_ids)}")
 
+    for anchor in anchor_rows:
+        case_id = anchor.get("scenario_id", "")
+        source = source_by_id.get(case_id)
+        if source is None:
+            errors.append(f"{anchor.get('anchor_id')}: anchor references unknown scenario {case_id}")
+        elif anchor.get("risk_tier") != source.get("risk_tier"):
+            errors.append(f"{anchor.get('anchor_id')}: anchor risk tier differs from source scenario")
+        for field in ("construct", "expected_invariant", "controlled_error_mutant", "reviewer_task"):
+            if not anchor.get(field, "").strip():
+                errors.append(f"{anchor.get('anchor_id')}: empty required field {field}")
+
     required_semantic_checks = {
         "FIN-002": lambda a: any(x.get("arguments", {}).get("object") == "+125.50 USD" for x in a)
                           and any(x.get("arguments", {}).get("object") == "-125.50 USD" for x in a),
@@ -193,7 +228,7 @@ def main() -> int:
     print(
         "Semantic atom/context validation: PASSED "
         f"({len(atom_by_id)} scenarios; {len(atom_ids)} unique atoms; "
-        f"{len(fixture_by_case)} ordered context fixtures; critical semantic invariants checked)."
+        f"{len(fixture_by_case)} ordered context fixtures; {len(anchor_rows)} anchor specifications; critical semantic invariants checked)."
     )
     print(
         "Scope: structural and declared-invariant validation only; no locale-native authoring, "
