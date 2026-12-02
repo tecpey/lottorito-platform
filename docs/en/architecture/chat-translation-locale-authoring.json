@@ -220,6 +220,11 @@
     "Canonical amounts, signs, currencies, identifiers, dates and security tokens remain machine-neutral; display formatting is a separate presentation layer.",
     "All 48 challenge scenarios and 84 semantic atoms remain the semantic coverage baseline; do not invent, omit or silently reinterpret atoms.",
     "Source naturalness review is separate from target translation review.",
-    "No LLM-only source text, gold reference, adjudication or release approval."
+    "No LLM-only source text, gold reference, adjudication or release approval.",
+    "Every locale realization must retain versioned authoring provenance and separate source-author and source-reviewer roles; public documents store opaque evidence references rather than personnel identity records.",
+    "Public fixtures and benchmark inputs must be synthetic; customer/player transcripts, personal data, credentials, private answer keys and confidential reviewer dossiers are excluded.",
+    "Any change to semantic atoms, case contracts, context fixtures or protected-token manifests requires dependency-impact review and requalification of affected source realizations.",
+    "Fixed challenge-suite results remain diagnostic and must not be used as representative-corpus prevalence estimates or production-performance claims.",
+    "Each realization records a valid BCP 47 locale tag and explicit regional variety/dialect status; a language/script tag alone never implies a market or dialect."
   ]
 }
