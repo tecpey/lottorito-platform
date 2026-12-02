@@ -98,3 +98,13 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - The programme explicitly treats validity, reliability and fairness as evidence claims. No pass mark, minimum sample size or reliability threshold is approved before pilot data and uncertainty analysis.
 - The repository is public; secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes and personal dossiers are excluded from public files. A private operational item-bank system has not been selected or created.
 - Baseline: blueprint only; no forms administered, secure item bank created, assessor calibration, pilot or measurement study; zero candidates assessed and zero qualified people evidenced; no locale approved. Validator is structural only; exact-head CI must be checked separately.
+
+
+## Live Chat AI translation engine — LDR-044
+
+- LOT-CHAT-AI-ENGINE-001 added as a proposed bilingual architecture and benchmark plan.
+- OpenAI Responses API is an evaluation candidate only; no provider/model/region/contract is selected.
+- Public catalogue snapshot (2026-12-02): GPT-6 Luna, GPT-6.1 Terra/Sol and GPT-6.2 Sol/Astra are benchmark candidates; GPT-4.2 is not listed and remains unverified; GPT-4.1/mini and GPT-4o/mini are marked deprecated.
+- Model API access tests: 0; benchmark runs: 0; qualified directions: 0/132; runtime: not implemented; real-customer data processing: not authorized.
+- Six fa/tr/ar/en directions are an initial evaluation tranche only. AI-assisted assessment cannot replace qualified human authors, reviewers or adjudicators.
+- Structural validator: `scripts/check_chat_ai_translation_engine.py`; structural success is not quality or runtime evidence.
