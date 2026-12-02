@@ -97,3 +97,7 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 ### Live Chat AI translation engine
 - [LOT-CHAT-AI-ENGINE-001 — AI translation engine architecture](architecture/chat-ai-translation-engine.md) — proposed provider-neutral engine, OpenAI Responses API evaluation candidate, model benchmark governance and privacy/cost/fallback controls. No model or runtime approved.
+
+
+### Live Chat model benchmark
+- [LOT-CHAT-MODEL-BENCHMARK-001 — controlled model benchmark protocol](architecture/chat-model-benchmark.md) and [machine-readable protocol registry](architecture/chat-model-benchmark.json): paired, blinded, risk-based model comparison with human MQM, critical invariants, uncertainty and cost-per-accepted-translation; not executed and no model approved.

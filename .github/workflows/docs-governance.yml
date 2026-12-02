@@ -52,3 +52,5 @@ jobs:
         run: python scripts/check_chat_translation_qualification_assessment.py
       - name: Validate Live Chat AI translation engine governance
         run: python scripts/check_chat_ai_translation_engine.py
+      - name: Validate Live Chat model benchmark protocol
+        run: python scripts/check_chat_model_benchmark.py

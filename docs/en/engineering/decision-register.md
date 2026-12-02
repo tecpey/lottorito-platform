@@ -110,3 +110,16 @@ Prioritize jurisdiction/operating model and initial Lottery product boundary; pr
 **Artifacts:** LOT-CHAT-AI-ENGINE-001 (English/Persian architecture and machine-readable candidate/governance registry); validator `scripts/check_chat_ai_translation_engine.py`, integrated into Documentation Governance.
 
 **Non-claims:** No model API access test, benchmark, pair qualification, provider selection, region, contract, budget, runtime or real-customer processing is approved. Six Persian/Turkish/Arabic/English directions are only the first benchmark tranche; the product target remains 132 independently qualified directed pairs. AI cannot be sole gold author, evaluator, final adjudicator or qualification authority. Structural validation does not prove quality, security, privacy or runtime behavior.
+
+
+## LDR-045 — Controlled model benchmark protocol for Live Chat translation
+
+**Status:** Proposed protocol; not executed; no model, provider or direction approved.
+
+Adopt LOT-CHAT-MODEL-BENCHMARK-001 as the controlled evaluation method. It separates the 48-case fixed challenge suite from a separately sampled representative corpus; retains all 132 directional pairs; begins screening with six Persian/Turkish/Arabic/English directions; requires frozen prompts/configuration, opaque model labels, hard non-compensatory semantic/token/tenant gates, independent double MQM annotation, third-party adjudication, blinded pairwise comparison, validated secondary metrics, paired/cluster-aware statistical analysis, uncertainty reporting and total cost per accepted translation. Challenge results must never be treated as prevalence estimates. No arbitrary sample size or universal score threshold is approved.
+
+GPT-6 Luna, GPT-6.1 Terra/Sol and GPT-6.2 Sol/Astra remain unbenchmarked candidates. GPT-4.2 remains unverified against the public catalogue snapshot; legacy GPT-4.x models are not production baselines. No API eligibility test, benchmark run, representative corpus approval, model selection, direction qualification, production data transfer, runtime, shadow or canary is authorized.
+
+**Artifacts:** bilingual LOT-CHAT-MODEL-BENCHMARK-001, machine-readable protocol registry, and scripts/check_chat_model_benchmark.py wired into Documentation Governance.
+
+**Non-claims:** Structural validation does not establish statistical validity, annotation reliability, translation quality, model access, privacy, security or production readiness.

@@ -108,3 +108,14 @@
 - آزمون دسترسی مدل API: صفر؛ Benchmark: صفر؛ جهت احراز‌شده: صفر از ۱۳۲؛ Runtime: پیاده‌سازی نشده؛ پردازش داده واقعی مشتری: مجاز نشده است.
 - شش جهت fa/tr/ar/en فقط Tranche اول ارزیابی‌اند. کمک AI در Assessment جایگزین نویسنده، بازبین یا داور انسانی واجدصلاحیت نمی‌شود.
 - Validator ساختاری: `scripts/check_chat_ai_translation_engine.py`؛ موفقیت ساختاری مدرک کیفیت یا Runtime نیست.
+
+
+
+## پروتکل Benchmark مدل‌های ترجمه Live Chat — LDR-045
+
+- سند دوزبانه LOT-CHAT-MODEL-BENCHMARK-001 به‌عنوان پروتکل پیشنهادی و اجرا‌نشده اضافه شد.
+- پنج شناسه کاندید کاتالوگ عمومی هنوز Benchmark نشده‌اند؛ GPT-4.2 تأییدنشده است.
+- Challenge Suite ثابت ۴۸ موردی فقط تشخیصی است؛ Representative Corpus به چارچوب نمونه‌گیری مستقل و توجیه‌شده و Authoring بومی Locale نیاز دارد.
+- شش جهت اولیه فقط دامنه غربالگری‌اند؛ جهت احراز‌شده: صفر از ۱۳۲.
+- آزمون صلاحیت API و اجرای Benchmark: صفر؛ Threshold/حجم نمونه/انتخاب مدل یا Provider تصویب نشده؛ داده Production، Runtime، Shadow یا Canary مجاز نشده است.
+- Validator ساختاری: scripts/check_chat_model_benchmark.py؛ ادعای CI Pass یا مدرک کیفیت نداریم.

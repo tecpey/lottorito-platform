@@ -66,3 +66,22 @@ A task is done only when implementation exists, relevant tests pass, documentati
 - Fail closed before external AI egress if authoritative policy or required cache/reuse storage is unavailable. Never convert database/cache errors into silent cache misses or mass model calls.
 - Keep runtime translation separate from AI-assisted assessment. AI must not be sole gold author, evaluator, final adjudicator or qualification authority.
 - Current baseline: no model API access tests, no benchmark runs, zero of 132 directions qualified, no runtime, no real-customer data authorization.
+
+
+## Live Chat model benchmark controls — LDR-045
+- Follow LOT-CHAT-MODEL-BENCHMARK-001 and preserve the distinction between the fixed diagnostic challenge suite and the separately sampled representative corpus.
+- Keep all 132 directed pairs as independent qualification units; the six fa/tr/ar/en directions are screening scope only.
+- Freeze exact model ID/snapshot, API/SDK, prompt, glossary, policy, preprocessing, validators and corpus before a run; never silently substitute models.
+- Blind model identity, randomize run order, use paired comparisons and retain reproducibility manifests.
+- Critical semantic/token/security/tenant failures are non-compensatory; human adjudication is required. No single automatic metric or LLM judge may approve release.
+- Use two independent qualified human annotators plus a third adjudicator for material disagreements/critical cases; report agreement and uncertainty.
+- Challenge-suite scores are not prevalence estimates. Representative sample size must be risk/power/uncertainty-based; do not invent fixed N or universal thresholds.
+- Current baseline remains zero API eligibility tests, zero benchmark runs, zero qualified directions, no representative corpus approval, no model selection, no production data authorization, no runtime/shadow/canary.
+
+## Stacked pull-request verification controls
+- Every stacked PR must declare its exact parent PR/base branch and the parent head SHA from which the child was authored.
+- A parent branch update invalidates prior child merge-ref CI evidence. Re-check the child against the current base; never reuse a green result from an earlier merge commit.
+- A CI pass is attributable only when the workflow run is tied to the exact current PR head and the merge ref includes the current base head. Record both SHAs and the run ID.
+- Confirm every required job and step completed successfully. A skipped downstream validation after an earlier failure is not a pass.
+- Do not weaken, bypass, or remove a failing validation merely to obtain a green check. Fix the root cause at the owning layer, then rerun the complete required workflow.
+- If the integration cannot trigger or retrieve exact-head CI, state CI as unverified and keep the PR Draft.
