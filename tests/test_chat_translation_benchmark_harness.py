@@ -19,7 +19,7 @@ class HarnessTests(unittest.TestCase):
         adapter = MockProviderAdapter(self.dataset["cases"])
         manifest, results = execute_run(self.dataset, self.digest, adapter, run_id="run-fixed")
         self.assertTrue(manifest["expectations_met"])
-        self.assertEqual(len(results), 4)
+        self.assertEqual(len(results), 5)
         self.assertEqual({row["semantic_evaluation"] for row in results}, {"NOT_EVALUATED"})
         self.assertFalse(manifest["external_network_used"])
         self.assertFalse(manifest["customer_data_used"])
@@ -92,7 +92,7 @@ class HarnessTests(unittest.TestCase):
                 for line in (output_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
             ]
             self.assertEqual(parsed_manifest["dataset_sha256"], self.digest)
-            self.assertEqual(len(parsed_results), 4)
+            self.assertEqual(len(parsed_results), 5)
             self.assertNotIn("source_text", parsed_results[0])
             with self.assertRaises(HarnessError):
                 write_artifacts(output_dir, manifest, results)
