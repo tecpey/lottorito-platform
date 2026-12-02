@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 0.6.1 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-02
+**Document ID:** LOT-OPS-001 | **Version:** 0.6.2 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-02
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -34,8 +34,17 @@ The branch docs/agent-ready-foundation-v1 contains proposed bilingual references
 
 The finance, security, API and technology/deployment references are proposals, not approved policies or implemented controls. LOT-TECH-ADR-001 compares architecture, database, queues/workflows, hosting, observability, recovery, security and data-residency decision criteria. No technology vendor or stack is approved by that document.
 
+
+### Live Chat translation assurance — current documentation branch
+- Branch: `docs/chat-bidirectional-translation-v1`; latest verified commit at this status update: `6079a6dde8f0d2b175fb2340c3d526c65b134cd3`. This is a documentation work branch; no merge or deployment is claimed.
+- LOT-CHAT-TEST-CONTRACT-001: 48 case-level contracts are specified and cross-checked against the 48 source challenge IDs, risk tiers, interaction shapes and protected-span manifests.
+- LOT-CHAT-SEMANTIC-ATOMS-001: 84 structured, language-independent semantic atoms cover all 48 cases. Risk tiers were reconciled to the source inventory and rechecked.
+- LOT-CHAT-CONTEXT-FIXTURES-001: four ordered synthetic fixtures cover all four multi-turn cases (GEN-007, CTX-001, CTX-002, OPS-006), including ambiguity variants and forbidden-context rules.
+- Added structural validators `scripts/check_chat_translation_contracts.py` and `scripts/check_chat_translation_semantics.py`; both are wired into Documentation Governance. The workflow has no confirmed run on the latest exact branch head; do not claim CI pass until a matching run is observed.
+- These artefacts are test specifications, not locale-native source realizations, target-language gold references, provider outputs, translation benchmarks, runtime behavior or release qualification. No provider, model, route or production processing is approved.
+
 ## Not verified
-No application implementation, physical database schema/migrations, CI workflow, automated bilingual parity check, partner API connection, sandbox certification, financial calculation/posting, payout, penetration test or production deployment has been verified.
+No application implementation, physical database schema/migrations, exact-head CI pass for the current documentation branch, automated semantic bilingual parity check, partner API connection, sandbox certification, financial calculation/posting, payout, penetration test or production deployment has been verified.
 
 ## Continuation rules
 1. Read AGENTS.md and this status record.
