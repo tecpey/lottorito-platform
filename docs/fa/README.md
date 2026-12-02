@@ -104,4 +104,4 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 
 ### Harness آفلاین Benchmark ترجمه Live Chat
-- [LOT-CHAT-BENCHMARK-HARNESS-001 — مشخصات Harness آفلاین Mock](architecture/chat-translation-benchmark-harness.md)، [Schema ورودی](architecture/chat-translation-benchmark-input.schema.json)، Fixture مصنوعی و Runner محلی. بدون Adapter شبکه/API و بدون شواهد کیفیت ترجمه.
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — مشخصات Harness آفلاین Mock](architecture/chat-translation-benchmark-harness.md)، [Schema ورودی](architecture/chat-translation-benchmark-input.schema.json)، Fixture مصنوعی پنج‌موردی و Runner محلی. بدون Adapter شبکه/API و بدون شواهد کیفیت ترجمه.
