@@ -1,0 +1,225 @@
+{
+  "document_id": "LOT-CHAT-LOCALE-AUTHORING-001",
+  "decision_id": "LDR-041",
+  "version": "1.0.0",
+  "status": "proposed_authoring_specification_not_locale_content",
+  "purpose": "Locale-specific authoring constraints for independently authored source realizations from language-independent semantic atoms. No locale-native content, reviewer qualification, translation quality, or runtime support is asserted.",
+  "source_of_truth": "LOT-CHAT-SEMANTIC-ATOMS-001 plus approved context fixtures and case contracts",
+  "locales": [
+    {
+      "locale": "en",
+      "script": "Latn",
+      "direction": "ltr",
+      "regional_scope": "unspecified; do not silently assume en-US or en-GB",
+      "register": "clear, calm, concise international support English; avoid idioms and culturally narrow slang",
+      "authoring_focus": [
+        "choose a regional variety only when the product market requires it and record it",
+        "use plain language without flattening legal or financial distinctions",
+        "distinguish apology for experience from admission of fault",
+        "preserve uncertainty and avoid unsupported promises"
+      ],
+      "watchouts": [
+        "date, decimal and spelling conventions vary by region",
+        "avoid phrasal verbs and idioms that are hard to translate"
+      ]
+    },
+    {
+      "locale": "zh-Hans",
+      "script": "Hans",
+      "direction": "ltr",
+      "regional_scope": "Simplified Chinese script; region and written standard must be explicitly selected by product policy",
+      "register": "自然、清晰、克制的客服表达；礼貌但不过度生硬",
+      "authoring_focus": [
+        "record whether Mainland China or another market-specific convention is intended; do not infer from Hans alone",
+        "use native Chinese information structure rather than English word order",
+        "decide consistently how product names, identifiers and technical terms are handled",
+        "check segmentation, punctuation and mixed Latin/CJK strings"
+      ],
+      "watchouts": [
+        "Hans identifies script, not a complete regional locale",
+        "avoid unnecessary pronouns and literal English politeness formulas"
+      ]
+    },
+    {
+      "locale": "es",
+      "script": "Latn",
+      "direction": "ltr",
+      "regional_scope": "unspecified Spanish; do not assume Spain or a Latin American country",
+      "register": "neutral, respectful, direct customer-support Spanish",
+      "authoring_focus": [
+        "record target country/variety when vocabulary or address forms differ",
+        "select tú/usted/ustedes policy explicitly for the market",
+        "keep financial and account terminology consistent",
+        "author natural syntax and punctuation for the selected variety"
+      ],
+      "watchouts": [
+        "vocabulary and formality vary materially by region",
+        "avoid mixing regional forms within one conversation"
+      ]
+    },
+    {
+      "locale": "hi",
+      "script": "Deva",
+      "direction": "ltr",
+      "regional_scope": "Hindi; audience and register to be recorded, without assuming all users prefer highly Sanskritized Hindi",
+      "register": "clear contemporary Hindi suitable for digital support; respectful and accessible",
+      "authoring_focus": [
+        "decide and record Hindi-English code-switching policy for product and technical terms",
+        "use Devanagari consistently unless a documented identifier requires Latin",
+        "preserve grammatical gender/number and honorific level where context supports it",
+        "review numerals and punctuation for the actual market"
+      ],
+      "watchouts": [
+        "do not force rare formal vocabulary into ordinary support chat",
+        "avoid Romanized Hindi unless explicitly approved"
+      ]
+    },
+    {
+      "locale": "ru",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "regional_scope": "Russian; regional legal and market conventions unspecified",
+      "register": "professional, calm Russian support language; consistent formal address",
+      "authoring_focus": [
+        "set ты/вы policy and maintain it",
+        "preserve aspect, tense, negation and conditional force",
+        "check inflection of names, amounts and product terminology",
+        "use natural Russian sentence structure, not English calques"
+      ],
+      "watchouts": [
+        "formal/informal address changes social meaning",
+        "avoid ambiguous abbreviations in financial and security instructions"
+      ]
+    },
+    {
+      "locale": "ar",
+      "script": "Arab",
+      "direction": "rtl",
+      "regional_scope": "Arabic; Modern Standard Arabic baseline unless a market dialect is explicitly selected",
+      "register": "clear Modern Standard Arabic for cross-market support; respectful and unambiguous",
+      "authoring_focus": [
+        "record MSA versus a named dialect; never infer a dialect from ar alone",
+        "validate RTL paragraph direction and mixed-script runs with identifiers and numbers",
+        "use bidi-safe isolation for embedded Latin tokens in rendered UI",
+        "review Arabic-Indic versus Western digits as a presentation policy, never alter numeric value"
+      ],
+      "watchouts": [
+        "Arabic script does not identify a country or dialect",
+        "RTL rendering defects can reverse or detach critical tokens"
+      ]
+    },
+    {
+      "locale": "fr",
+      "script": "Latn",
+      "direction": "ltr",
+      "regional_scope": "unspecified French; France, Canada and other varieties must not be conflated",
+      "register": "polite, clear, professional support French",
+      "authoring_focus": [
+        "record regional variety where terminology or conventions differ",
+        "choose vous as the default unless product research supports another policy",
+        "preserve distinctions between request, obligation, permission and guarantee",
+        "check spacing, punctuation and typography with locale-aware tooling"
+      ],
+      "watchouts": [
+        "France-specific vocabulary must not be assumed universal",
+        "avoid overly bureaucratic or literal phrasing"
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "script": "Latn",
+      "direction": "ltr",
+      "regional_scope": "Brazilian Portuguese",
+      "register": "natural, warm-professional Brazilian Portuguese; accessible digital support",
+      "authoring_focus": [
+        "use Brazilian vocabulary and grammar, not European Portuguese",
+        "record você/tu and regional address policy; keep consistent",
+        "check decimal/grouping conventions and date presentation",
+        "preserve precise financial terminology and conditional wording"
+      ],
+      "watchouts": [
+        "do not substitute pt-PT terms or constructions",
+        "regional variation within Brazil still requires product-market review"
+      ]
+    },
+    {
+      "locale": "ja",
+      "script": "Jpan",
+      "direction": "ltr",
+      "regional_scope": "Japanese; product audience and politeness level to be recorded",
+      "register": "自然で簡潔な丁寧語を基本とするサポート文体",
+      "authoring_focus": [
+        "set a consistent politeness level; use natural keigo only where appropriate",
+        "avoid direct English-style subjects and sentence structures",
+        "check kanji/kana balance, punctuation, line breaks and full-/half-width policy",
+        "consider ruby/furigana only where product requirements call for it"
+      ],
+      "watchouts": [
+        "politeness can change perceived commitment and authority",
+        "avoid excessive honorific language or machine-like literal translations"
+      ]
+    },
+    {
+      "locale": "de",
+      "script": "Latn",
+      "direction": "ltr",
+      "regional_scope": "unspecified German; Germany, Austria and Switzerland are not interchangeable",
+      "register": "clear, precise, respectful standard German support language",
+      "authoring_focus": [
+        "record target market and spelling convention where relevant",
+        "set Sie/du policy explicitly",
+        "check compound nouns, inflection and decimal/date conventions",
+        "preserve modal verbs and condition scope precisely"
+      ],
+      "watchouts": [
+        "Sie/du shifts can change trust and tone",
+        "avoid unnecessarily long compounds and English calques"
+      ]
+    },
+    {
+      "locale": "fa",
+      "script": "Arab",
+      "direction": "rtl",
+      "regional_scope": "Persian; regional audience and preferred vocabulary to be recorded, not inferred",
+      "register": "فارسی معیارِ روشن، محترمانه و طبیعی برای پشتیبانی دیجیتال؛ بدون تکلف اداری",
+      "authoring_focus": [
+        "use Persian orthography and consistent نیم‌فاصله policy",
+        "validate RTL with Latin identifiers, URLs, codes, signs and currency tokens",
+        "record digit-display policy separately from canonical numeric values",
+        "distinguish عذرخواهی بابت تجربه کاربر از پذیرش تقصیر یا وعده حل قطعی"
+      ],
+      "watchouts": [
+        "do not treat Arabic and Persian as interchangeable",
+        "avoid colloquial regional forms unless the product market explicitly requires them"
+      ]
+    },
+    {
+      "locale": "tr",
+      "script": "Latn",
+      "direction": "ltr",
+      "regional_scope": "Turkish; regional market unspecified",
+      "register": "clear, respectful contemporary Turkish support language",
+      "authoring_focus": [
+        "choose and record sen/siz policy; default to consistent respectful form",
+        "preserve agglutinative relations, negation and conditional scope",
+        "check Turkish-specific casing for I/İ and locale-aware sorting",
+        "use natural Turkish syntax rather than English word order"
+      ],
+      "watchouts": [
+        "I/İ casing errors can change identifiers or text",
+        "avoid inconsistent formality and literal English constructions"
+      ]
+    }
+  ],
+  "authoring_status": "NOT_STARTED",
+  "native_review_status": "NOT_STARTED",
+  "approval_status": "NOT_APPROVED",
+  "constraints": [
+    "Each locale realization is authored independently from semantic intent, never translated from the English seed.",
+    "A locale tag does not imply a country, dialect, market launch, or legal approval.",
+    "Canonical amounts, signs, currencies, identifiers, dates and security tokens remain machine-neutral; display formatting is a separate presentation layer.",
+    "All 48 challenge scenarios and 84 semantic atoms remain the semantic coverage baseline; do not invent, omit or silently reinterpret atoms.",
+    "Source naturalness review is separate from target translation review.",
+    "No LLM-only source text, gold reference, adjudication or release approval."
+  ]
+}
