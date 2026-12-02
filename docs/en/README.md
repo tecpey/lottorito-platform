@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.8.0 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.9.0 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -87,3 +87,5 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 ## Live Chat localization quality
 - [LOT-CHAT-LOCALE-AUTHORING-001 — Locale-native source authoring briefs](architecture/chat-translation-locale-authoring.md): intent-first independent source realization for all 12 locales; no native content or locale approval is claimed.
+
+- [LOT-CHAT-AUTHOR-QUALIFICATION-001 — Author and reviewer qualification](architecture/chat-translation-author-qualification.md): role-scoped evidence-based qualification; no candidate is assessed or approved.
