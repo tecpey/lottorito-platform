@@ -16,6 +16,10 @@ on:
       - "scripts/check_chat_translation_author_qualification.py"
       - "scripts/check_chat_translation_qualification_assessment.py"
       - "scripts/check_chat_ai_translation_engine.py"
+      - "scripts/check_chat_model_benchmark.py"
+      - "scripts/check_chat_translation_benchmark_harness.py"
+      - "tools/chat_translation_benchmark/**"
+      - "tests/**"
       - ".github/workflows/docs-governance.yml"
   workflow_dispatch:
 
