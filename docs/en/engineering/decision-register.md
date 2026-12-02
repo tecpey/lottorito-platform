@@ -99,3 +99,14 @@ Prioritize jurisdiction/operating model and initial Lottery product boundary; pr
 **Security boundary:** The repository is public. Secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes and personal dossiers must remain outside the public repository in an approved private controlled system. No storage provider is selected.
 
 **Non-claims:** Blueprint only; secure item bank not created, candidate forms not administered, assessor calibration and pilot not run, measurement study not run, zero candidates assessed, zero qualified people evidenced, no locale approved. Structural validation does not establish test validity, reliability, fairness or competence.
+
+
+## LDR-044 — AI-assisted Live Chat translation engine
+
+**State:** Proposed architecture and benchmark plan; no provider/model selected, no runtime implemented.
+
+**Position:** OpenAI API is an initial evaluation candidate, not an approved provider. Use the Responses API as the candidate interface for a new integration, behind a provider-neutral adapter. Evaluate currently catalogued model IDs (GPT-6 Luna, GPT-6.1 Terra/Sol, GPT-6.2 Sol/Astra) only after account-level access checks. GPT-4.2 was not listed in the public API catalogue snapshot dated 2026-12-02 and remains unverified; GPT-4.1/mini and GPT-4o/mini were shown as deprecated. Model choice must be evidence-based per direction, risk and cost.
+
+**Artifacts:** LOT-CHAT-AI-ENGINE-001 (English/Persian architecture and machine-readable candidate/governance registry); validator `scripts/check_chat_ai_translation_engine.py`, integrated into Documentation Governance.
+
+**Non-claims:** No model API access test, benchmark, pair qualification, provider selection, region, contract, budget, runtime or real-customer processing is approved. Six Persian/Turkish/Arabic/English directions are only the first benchmark tranche; the product target remains 132 independently qualified directed pairs. AI cannot be sole gold author, evaluator, final adjudicator or qualification authority. Structural validation does not prove quality, security, privacy or runtime behavior.
