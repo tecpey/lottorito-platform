@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import tempfile
 import uuid
 from collections import Counter
@@ -86,6 +87,10 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
         raise HarnessError("dataset is not valid UTF-8 JSON") from exc
     if not isinstance(dataset, dict) or dataset.get("schema_version") != SCHEMA_VERSION:
         raise HarnessError("unsupported dataset schema_version")
+    if set(dataset) - {"schema_version", "data_classification", "description", "cases"}:
+        raise HarnessError("dataset contains fields not allowed by the input schema")
+    if "description" in dataset and not isinstance(dataset["description"], str):
+        raise HarnessError("description must be a string")
     if dataset.get("data_classification") != "SYNTHETIC":
         raise HarnessError("only data_classification=SYNTHETIC is accepted")
     cases = dataset.get("cases")
@@ -105,6 +110,8 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
         }
         if not isinstance(case, dict) or not required.issubset(case):
             raise HarnessError("case is missing required fields")
+        if set(case) != required:
+            raise HarnessError("case contains fields not allowed by the input schema")
         case_id = case["case_id"]
         if not isinstance(case_id, str) or not case_id or case_id in seen:
             raise HarnessError("case_id must be non-empty and unique")
@@ -112,6 +119,10 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
         for field in ("scenario_id", "source_locale", "target_locale", "source_text"):
             if not isinstance(case[field], str) or not case[field]:
                 raise HarnessError(f"{field} must be a non-empty string")
+        locale_pattern = r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*"
+        for field in ("source_locale", "target_locale"):
+            if not re.fullmatch(locale_pattern, case[field]):
+                raise HarnessError(f"{field} must be a BCP 47-shaped language tag")
         if not isinstance(case["protected_tokens"], list) or not all(
             isinstance(token, str) and token for token in case["protected_tokens"]
         ):
@@ -124,11 +135,14 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
             if not isinstance(event, dict) or event.get("type") not in {"response", "error"}:
                 raise HarnessError("invalid mock event")
             if event["type"] == "response":
+                if not {"type", "text"}.issubset(event) or set(event) - {"type", "text", "usage"}:
+                    raise HarnessError("response event fields do not match the input schema")
                 if not isinstance(event.get("text"), str):
                     raise HarnessError("mock response text must be a string")
                 usage = event.get("usage")
                 if usage is not None and (
                     not isinstance(usage, dict)
+                    or set(usage) != {"input_tokens", "output_tokens"}
                     or any(
                         not isinstance(usage.get(key), int)
                         or isinstance(usage.get(key), bool)
@@ -138,6 +152,8 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
                 ):
                     raise HarnessError("usage must contain non-negative integer input_tokens/output_tokens")
             else:
+                if not {"type", "category"}.issubset(event) or set(event) - {"type", "category", "retry_after_ms"}:
+                    raise HarnessError("error event fields do not match the input schema")
                 category = event.get("category")
                 if not isinstance(category, str) or not category:
                     raise HarnessError("mock error requires category")
