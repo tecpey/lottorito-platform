@@ -22,7 +22,7 @@ Harness اعتبارسنجی ورودی و الزام داده مصنوعی، ت
 
 ## ۳. قرارداد ورودی
 
-سند ورودی شامل schema_version، data_classification=SYNTHETIC و Caseهایی با شناسه پایدار، برچسب زبان مبدأ/مقصد BCP 47، متن مبدأ، Protected Tokenهای صریح، توالی پاسخ/خطای Mock آفلاین و نتیجه مورد انتظار Harness است.
+سند ورودی شامل schema_version، data_classification=SYNTHETIC و Caseهایی با شناسه پایدار، رشته برچسب زبان مبدأ/مقصد، متن مبدأ، Protected Tokenهای صریح، توالی پاسخ/خطای Mock آفلاین و نتیجه مورد انتظار Harness است. Loader فعلی فقط غیرخالی بودن رشته Locale را کنترل می‌کند و هنوز اعتبارسنجی کامل در برابر Registry استاندارد BCP 47 را انجام نمی‌دهد.
 
 توالی Mock صرفاً ابزار آزمون است؛ خروجی مدل، ترجمه Gold یا Reference ارزیابی نیست. نباید به‌عنوان شواهد مدل وارد Corpus ارزیابی کیفیت شود.
 
@@ -68,8 +68,9 @@ Adapter زنده آینده باید جداگانه تزریق و چرخش Secre
 
 ## ۸. راهبرد آزمون و پذیرش
 
-اجرای مجموعه آزمون آفلاین:
+اجرای CLI آفلاین و مجموعه آزمون:
 
+    python -m tools.chat_translation_benchmark.harness --input tests/fixtures/chat_translation_benchmark_smoke.json --output-dir /tmp/lottorito-chat-benchmark-smoke
     python -m unittest discover -s tests -p "test_chat_translation_benchmark_harness.py" -v
     python scripts/check_chat_translation_benchmark_harness.py
 
