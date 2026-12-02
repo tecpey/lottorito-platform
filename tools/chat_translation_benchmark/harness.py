@@ -345,6 +345,35 @@ def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[di
         raise
 
 
+def verify_artifacts(output_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Verify the manifest commit marker, JSONL digest, and privacy-safe record shape."""
+    if output_dir.is_symlink():
+        raise HarnessError("artifact directory must not be a symbolic link")
+    output_dir = output_dir.resolve()
+    manifest_path = output_dir / "manifest.json"
+    results_path = output_dir / "results.jsonl"
+    if not manifest_path.is_file() or not results_path.is_file():
+        raise HarnessError("run artifacts are incomplete; manifest and results are both required")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        results_bytes = results_path.read_bytes()
+        lines = results_bytes.splitlines()
+        rows = [json.loads(line) for line in lines]
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HarnessError("run artifacts are unreadable or invalid JSON") from exc
+    if not isinstance(manifest, dict) or manifest.get("artifact_commit_marker") != "MANIFEST_WRITTEN_LAST":
+        raise HarnessError("manifest commit marker is missing or invalid")
+    if manifest.get("results_sha256") != _sha256_bytes(results_bytes):
+        raise HarnessError("results digest does not match manifest")
+    if type(manifest.get("case_count")) is not int or manifest["case_count"] != len(rows):
+        raise HarnessError("manifest case_count does not match results")
+    if any(not isinstance(row, dict) or row.get("semantic_evaluation") != "NOT_EVALUATED" for row in rows):
+        raise HarnessError("result record shape or semantic-evaluation boundary is invalid")
+    if any("source_text" in row or "output_text" in row for row in rows):
+        raise HarnessError("raw source/output text must not be persisted in result records")
+    return manifest, rows
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the offline-only Live Chat benchmark harness.")
     parser.add_argument("--input", required=True, type=Path)
@@ -358,6 +387,7 @@ def main(argv: list[str] | None = None) -> int:
         dataset, digest, adapter, seed=args.seed, max_attempts=args.max_attempts
     )
     write_artifacts(args.output_dir, manifest, results)
+    verify_artifacts(args.output_dir)
     print(json.dumps({
         "run_id": manifest["run_id"],
         "case_count": manifest["case_count"],
