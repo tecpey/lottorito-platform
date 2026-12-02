@@ -1,0 +1,184 @@
+{
+  "document_id": "LOT-CHAT-QUALIFICATION-ASSESSMENT-001",
+  "decision_id": "LDR-043",
+  "version": "1.0.0",
+  "status": "proposed_blueprint_not_piloted",
+  "validity_model": [
+    "validity",
+    "reliability",
+    "fairness"
+  ],
+  "roles": [
+    {
+      "role": "LSA",
+      "task_families": [
+        "semantic_realization",
+        "locale_naturalness_register",
+        "domain_support_account_finance",
+        "ambiguity_escalation",
+        "protected_tokens_rtl_bidi",
+        "provenance_tool_disclosure_privacy",
+        "rationale_traceability"
+      ],
+      "critical_gates": [
+        "semantic_invariant_violation",
+        "invented_policy_or_promise",
+        "unresolved_ambiguity_guessed",
+        "protected_token_corruption",
+        "privacy_breach",
+        "fabricated_provenance"
+      ]
+    },
+    {
+      "role": "SAR",
+      "task_families": [
+        "semantic_atom_coverage",
+        "source_naturalness_register",
+        "regional_variant_judgment",
+        "ambiguity_vs_defect",
+        "protected_tokens_rtl_bidi",
+        "independence_conflict",
+        "evidence_linked_findings"
+      ],
+      "critical_gates": [
+        "material_source_defect_approved",
+        "invented_policy_during_repair",
+        "valid_variant_rejected_without_evidence",
+        "self_review",
+        "consequential_ambiguity_not_escalated"
+      ]
+    },
+    {
+      "role": "TQE",
+      "task_families": [
+        "translation_error_detection",
+        "mqm_classification",
+        "severity_assignment",
+        "semantic_invariant_check",
+        "context_allowlist",
+        "protected_tokens_rtl_bidi",
+        "uncertainty_rationale"
+      ],
+      "critical_gates": [
+        "critical_error_missed_or_misclassified",
+        "invented_policy_accepted",
+        "forbidden_context_used",
+        "privacy_breach",
+        "unjustified_material_severity"
+      ]
+    },
+    {
+      "role": "ADJ",
+      "task_families": [
+        "disagreement_analysis",
+        "evidence_hierarchy",
+        "acceptable_variant_resolution",
+        "severity_adjudication",
+        "uncertainty_escalation",
+        "annotation_history_preservation",
+        "independence_conflict"
+      ],
+      "critical_gates": [
+        "original_annotation_erased",
+        "self_adjudication",
+        "unsupported_override",
+        "canonical_meaning_changed",
+        "conflict_or_uncertainty_concealed"
+      ]
+    }
+  ],
+  "common_item_fields": [
+    "opaque_item_id",
+    "item_version",
+    "locale",
+    "regional_variety",
+    "role",
+    "direction_if_applicable",
+    "domain",
+    "construct",
+    "risk_tier",
+    "protected_invariants",
+    "expected_evidence",
+    "critical_failure_rule",
+    "exposure_status",
+    "provenance"
+  ],
+  "rubric_scale": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "rubric_labels": [
+    "NOT_DEMONSTRATED",
+    "PARTIALLY_DEMONSTRATED",
+    "DEMONSTRATED",
+    "STRONG_DEMONSTRATION"
+  ],
+  "allowed_non_observation": "NOT_OBSERVED_ONLY_WHEN_CONSTRUCT_NOT_VALIDLY_ELICITED",
+  "assessment_stages": [
+    "CONTENT_CONSTRUCT_REVIEW",
+    "ASSESSOR_CALIBRATION",
+    "SUPERVISED_SYNTHETIC_PILOT",
+    "MEASUREMENT_ANALYSIS",
+    "THRESHOLD_PROPOSAL_AND_OWNER_APPROVAL"
+  ],
+  "independence_rules": [
+    "two_independent_qualified_assessors",
+    "third_qualified_assessor_for_material_disagreement",
+    "author_not_source_reviewer_for_same_item",
+    "first_reviewers_not_adjudicators_of_own_disagreement",
+    "preserve_raw_ratings_and_original_annotations"
+  ],
+  "security": {
+    "repository_visibility": "PUBLIC",
+    "public_artifacts": [
+      "blueprint",
+      "schema",
+      "structural_validator",
+      "governance_rules"
+    ],
+    "prohibited_public_artifacts": [
+      "secure_scored_items",
+      "answer_keys",
+      "seeded_mutants",
+      "candidate_responses",
+      "private_assessor_notes",
+      "personal_dossiers"
+    ],
+    "operational_item_bank": "PRIVATE_CONTROLLED_SYSTEM_NOT_SELECTED",
+    "controls": [
+      "least_privilege",
+      "encryption",
+      "access_logging",
+      "versioning",
+      "backup",
+      "retention_and_deletion",
+      "item_exposure_tracking",
+      "compromise_retirement"
+    ]
+  },
+  "thresholds": {
+    "status": "NOT_SET_PENDING_PILOT_AND_UNCERTAINTY_ANALYSIS",
+    "pass_mark": null,
+    "minimum_sample_size": null,
+    "reliability_threshold": null,
+    "critical_gates_non_compensatory": true
+  },
+  "baseline": {
+    "forms_piloted": 0,
+    "secure_item_bank_created": false,
+    "candidates_assessed": 0,
+    "assessor_calibrations": 0,
+    "measurement_studies": 0,
+    "qualified_people_evidenced": 0,
+    "locales_approved_for_source_or_release": []
+  },
+  "non_claims": [
+    "no_person_qualified",
+    "no_locale_approved",
+    "no_test_validity_or_reliability_claim",
+    "no_external_certification",
+    "no_production_authoring_or_release_authorized"
+  ]
+}
