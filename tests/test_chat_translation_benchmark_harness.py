@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -107,7 +108,7 @@ class HarnessTests(unittest.TestCase):
             self.assertEqual(parsed_manifest["dataset_sha256"], self.digest)
             self.assertEqual(
                 parsed_manifest["results_sha256"],
-                __import__("hashlib").sha256((output_dir / "results.jsonl").read_bytes()).hexdigest(),
+                hashlib.sha256((output_dir / "results.jsonl").read_bytes()).hexdigest(),
             )
             self.assertEqual(parsed_manifest["artifact_commit_marker"], "MANIFEST_WRITTEN_LAST")
             self.assertEqual(len(parsed_results), 5)
