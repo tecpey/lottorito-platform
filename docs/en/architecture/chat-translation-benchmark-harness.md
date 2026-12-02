@@ -1,0 +1,104 @@
+# Offline Live Chat Benchmark Harness
+
+**Document:** LOT-CHAT-BENCHMARK-HARNESS-001 | **Decision:** LDR-046 | **Version:** 1.0.0  
+**Status:** Offline mock harness only; no external provider adapter; no API call; no model or locale pair qualified.
+
+## 1. Purpose and strict boundary
+
+This package establishes a reproducible, provider-neutral execution contract and a local-only reference harness for testing benchmark orchestration. It deliberately implements **only a deterministic mock provider**. It is not the Live Chat translation runtime and is not an OpenAI integration.
+
+The harness demonstrates input validation and synthetic-only gating, deterministic seeded case ordering, stable per-case idempotency key reuse across retries, explicit retry classification and bounded attempts, response-shape and exact protected-token multiset checks, safe manifests and JSONL artifacts, and offline tests for success/transient/non-retryable/token-mutation paths.
+
+It cannot demonstrate translation quality, semantic correctness, native-language naturalness, model/API availability, Provider behavior, tenant isolation in a running service, latency, billing, privacy compliance or production readiness.
+
+## 2. Architectural separation
+
+1. **Dataset loader:** accepts a versioned JSON input marked exactly SYNTHETIC; rejects other classifications and malformed cases.
+2. **Runner/orchestrator:** orders cases deterministically from a recorded seed, enforces case/attempt limits, creates a run-scoped idempotency key and coordinates the adapter.
+3. **Provider adapter contract:** exposes a narrow translate(request) interface. Only MockProviderAdapter is implemented. No HTTP client, SDK, credentials, DNS, socket or network code is present.
+4. **Independent checks and artifact writer:** checks response shape and exact protected-token counts, records semantic evaluation as NOT_EVALUATED, and writes a manifest plus JSONL results atomically.
+
+A future OpenAI adapter must be a separate, reviewed change. It must not be added by changing a provider name in a fixture or configuration file.
+
+## 3. Input contract
+
+The input document contains schema_version, data_classification=SYNTHETIC, and cases with stable IDs, BCP 47 source/target tags, source text, explicit protected tokens, an offline mock response/error sequence and an expected harness outcome.
+
+Mock sequences are test controls, not model outputs, gold translations or benchmark references. They must never be copied into a quality-evaluation corpus as model evidence.
+
+The public fixture contains only synthetic smoke-test strings. Do not add real customer/player transcripts, personal data, credentials, secure answer keys, seeded human-assessment mutants or private reviewer material.
+
+## 4. Run identity and reproducibility
+
+Each run records a unique run ID and UTC creation time, harness/protocol version, input SHA-256, Python version, ordering seed and resulting case order, adapter name/version, attempt limit and retry-policy version, external-network/customer-data flags (both false), semantic evaluation state (NOT_EVALUATED) and artifact schema version.
+
+Order is derived by sorting on SHA-256 of seed plus case_id; the same input and seed yield the same order. This seed is not statistical random sampling and does not create a representative corpus.
+
+A per-case idempotency key is derived from run ID and case ID and reused across attempts. This tests local retry identity only; it does not promise exactly-once execution by an external provider.
+
+## 5. Retry contract
+
+Only explicit transient categories are retryable: rate_limit, server_overloaded and transient_timeout.
+
+Authentication/authorization, invalid request or unsupported configuration, billing/quota hard limits, policy/refusal, response-schema/protected-token validation failures, and unknown/unclassified errors are non-retryable.
+
+Attempts are bounded to 1–3. The mock harness records a retry-delay recommendation but does not sleep. A future live adapter must honor valid Retry-After as a minimum, add jitter, enforce an overall deadline and retry budget, and ensure SDK retries are disabled or included in the same total attempt budget. Do not nest independent retry loops. A timeout does not prove the provider did not process the request.
+
+No semantic output failure is retried automatically. No model fan-out or silent fallback is implemented.
+
+## 6. Validation contract
+
+The current offline harness performs only required response fields/non-empty text checks, non-negative integer token-usage shape checks when usage is supplied, and exact protected-token multiset comparison including multiplicity.
+
+It does **not** implement language identification, semantic-atom equivalence, polarity/condition/entity binding, MQM, RTL/Bidi safety, prompt-injection assessment, source adequacy or target naturalness. Those remain explicit future validators and human-evaluation work. Token preservation is necessary for some cases but is not semantic correctness.
+
+A token mismatch is a hard harness rejection and is not retried. Exact string occurrence counts are used; Unicode normalization, punctuation rewriting or approximate matching cannot hide a mutation.
+
+## 7. Artifacts and privacy
+
+A successful offline run writes manifest.json (immutable run metadata and dataset digest) and results.jsonl (one record per case, including outcome, attempts, request IDs, idempotency key, source hash, output hash, protected-token result and semantic_evaluation=NOT_EVALUATED).
+
+Writes use temporary files followed by atomic replacement. The output directory must be new or empty; existing artifacts are not silently overwritten. Raw source text is not copied into result records. The smoke fixture itself is synthetic and version-controlled.
+
+A future live adapter must separately specify server-side secret injection/rotation, no API key or Authorization header in logs, payload minimization/redaction, endpoint/region/retention/store and contractual privacy review, tenant/policy/cache authorization before external egress, provider request ID/internal trace ID correlation, usage/rate-limit/billing telemetry, cancellation/deadline/retry/circuit-breaker/budget behavior.
+
+OpenAI's API reference recommends keeping API keys out of client-side code and documents request IDs and rate-limit headers. Its rate-limit guidance requires bounded retries, honoring Retry-After, adding jitter and avoiding nested SDK/application retry multiplication. These are future-adapter requirements, not behavior proven by this mock. [API reference](https://developers.openai.com/api/reference/overview) · [Rate limits](https://developers.openai.com/api/docs/guides/rate-limits)
+
+## 8. Test strategy and acceptance
+
+Run the offline suite:
+
+    python -m unittest discover -s tests -p "test_chat_translation_benchmark_harness.py" -v
+    python scripts/check_chat_translation_benchmark_harness.py
+
+Required tests cover synthetic-only gating, deterministic ordering, successful mock response, bounded transient retry, non-retryable failure, idempotency-key stability, token omission/mutation/duplication rejection, semantic status NOT_EVALUATED, parseable artifacts/hash matching, overwrite protection and absence of external adapters.
+
+A passing local test suite establishes only tested offline orchestration behavior. It does not qualify a translation model or locale direction.
+
+## 9. Staged extension gates
+
+1. **Offline mock harness:** this package; no network.
+2. **Provider contract review:** exact API schema, model snapshot, auth, timeout, cancellation, retry, usage and request-ID mapping; still no live credential.
+3. **API eligibility smoke test:** separate authorization, synthetic-only payload, hard request/cost cap, restricted credentials, explicit region and retention review.
+4. **Controlled candidate benchmark:** only after LDR-045 readiness, locale-native sources, reviewer qualification and run-manifest freeze.
+5. **Production/shadow/canary:** separate privacy/security/legal review and explicit owner authorization; not authorized here.
+
+## 10. Current baseline and non-claims
+
+- Offline mock harness code: present in this PR.
+- External API adapters: 0; network calls: 0.
+- Real customer data: 0 and not authorized.
+- Model benchmark runs: 0; semantic translation evaluation: not implemented by this harness.
+- Qualified directions: 0/132.
+- Provider/model selection and runtime authorization: none.
+
+Structural checks and mock tests do not establish translation quality, statistical validity, human annotation reliability, privacy compliance, security certification or production readiness.
+
+## 11. References
+
+- OpenAI API reference: https://developers.openai.com/api/reference/overview
+- OpenAI rate limits: https://developers.openai.com/api/docs/guides/rate-limits
+- OpenAI deployment checklist: https://developers.openai.com/api/docs/guides/deployment-checklist
+- OWASP Secrets Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+- NIST AI RMF 1.0, MEASURE: https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf
+- Related: LOT-CHAT-AI-ENGINE-001/LDR-044 and LOT-CHAT-MODEL-BENCHMARK-001/LDR-045.
