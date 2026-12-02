@@ -93,3 +93,7 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 ## Live Chat qualification assessment
 - [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Qualification assessment blueprint](architecture/chat-translation-qualification-assessment.md) and [machine-readable role/task blueprint](architecture/chat-translation-qualification-assessment.json): four separate role instruments, validity/reliability/fairness evidence, secure item-bank boundary and pilot-first thresholds; no candidate or locale is approved.
+
+
+### Live Chat AI translation engine
+- [LOT-CHAT-AI-ENGINE-001 — AI translation engine architecture](architecture/chat-ai-translation-engine.md) — proposed provider-neutral engine, OpenAI Responses API evaluation candidate, model benchmark governance and privacy/cost/fallback controls. No model or runtime approved.
