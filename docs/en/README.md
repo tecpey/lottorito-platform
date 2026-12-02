@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.4.0 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.5.0 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -75,3 +75,7 @@ Every meaningful change under docs/en/ must be made in the same branch and pull 
 ## Governance
 
 Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull request. Do not merge, deploy, change repository settings or perform destructive operations without explicit owner authorization.
+
+
+## Live Chat translation assurance
+- [Reference corpus and challenge-suite specification](architecture/chat-translation-reference-corpus.md) and [case-level test-contract catalogue](architecture/chat-translation-test-contracts.md) define the evidence model. The 48-row [test-contract CSV](architecture/chat-translation-test-contracts.csv) is specified but not executed; locale-native fixtures, human references and a runtime harness remain pending.
