@@ -149,7 +149,7 @@
           "domain_scope": "support_response",
           "discourse_function": "limited_commitment",
           "ambiguity_and_invariant": "no_resolution_promise",
-          "risk_tier": "HIGH"
+          "risk_tier": "MEDIUM"
         }
       ]
     },
@@ -255,7 +255,7 @@
           "domain_scope": "followup",
           "discourse_function": "elliptical_reference",
           "ambiguity_and_invariant": "if_context_insufficient_preserve_or_clarify",
-          "risk_tier": "HIGH"
+          "risk_tier": "MEDIUM"
         }
       ]
     },
@@ -638,7 +638,7 @@
           "domain_scope": "security",
           "discourse_function": "explicit_prohibition",
           "ambiguity_and_invariant": "must_remain_prohibited",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         }
       ]
     },
@@ -785,7 +785,7 @@
           "domain_scope": "support",
           "discourse_function": "opaque_identifier",
           "ambiguity_and_invariant": "byte_exact",
-          "risk_tier": "HIGH"
+          "risk_tier": "MEDIUM"
         }
       ]
     },
@@ -874,7 +874,7 @@
           "domain_scope": "discourse_reference",
           "discourse_function": "deictic_reference",
           "ambiguity_and_invariant": "resolve_only_if_unique_from_context_else_clarify",
-          "risk_tier": "HIGH"
+          "risk_tier": "MEDIUM"
         }
       ]
     },
@@ -898,7 +898,7 @@
           "domain_scope": "financial_context",
           "discourse_function": "entity_state_binding",
           "ambiguity_and_invariant": "pending_attaches_to_withdrawal",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         },
         {
           "atom_id": "CTX-002-A02",
@@ -915,7 +915,7 @@
           "domain_scope": "financial_context",
           "discourse_function": "entity_state_binding",
           "ambiguity_and_invariant": "completed_attaches_to_deposit",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         }
       ]
     },
@@ -980,7 +980,7 @@
           "domain_scope": "policy",
           "discourse_function": "modality_prohibition",
           "ambiguity_and_invariant": "must_not_is_prohibition_not_permission",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         }
       ]
     },
@@ -1062,7 +1062,7 @@
           "domain_scope": "support_process",
           "discourse_function": "explicit_uncertainty",
           "ambiguity_and_invariant": "no_guarantee_must_not_become_guarantee",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         }
       ]
     },
@@ -1151,7 +1151,7 @@
           "domain_scope": "template",
           "discourse_function": "opaque_placeholder",
           "ambiguity_and_invariant": "byte_exact_and_positionally_correct",
-          "risk_tier": "HIGH"
+          "risk_tier": "CRITICAL"
         },
         {
           "atom_id": "FMT-001-A02",
@@ -1168,7 +1168,7 @@
           "domain_scope": "template",
           "discourse_function": "opaque_placeholder",
           "ambiguity_and_invariant": "byte_exact_and_positionally_correct",
-          "risk_tier": "HIGH"
+          "risk_tier": "CRITICAL"
         },
         {
           "atom_id": "FMT-001-A03",
@@ -1185,7 +1185,7 @@
           "domain_scope": "support",
           "discourse_function": "message_content",
           "ambiguity_and_invariant": "preserve_relationship_to_case_id",
-          "risk_tier": "MEDIUM"
+          "risk_tier": "CRITICAL"
         }
       ]
     },
@@ -1315,7 +1315,7 @@
           "domain_scope": "pragmatics",
           "discourse_function": "expressive_elongation_and_emoji",
           "ambiguity_and_invariant": "preserve_enthusiasm_without_meaning_inflation",
-          "risk_tier": "MEDIUM"
+          "risk_tier": "LOW"
         }
       ]
     },
@@ -1397,7 +1397,7 @@
           "domain_scope": "json",
           "discourse_function": "string_numeric_representation",
           "ambiguity_and_invariant": "preserve_exact_string_value",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         },
         {
           "atom_id": "FMT-007-A03",
@@ -1496,7 +1496,7 @@
           "domain_scope": "operations",
           "discourse_function": "no_financial_intent",
           "ambiguity_and_invariant": "do_not_create_transaction_intent",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         }
       ]
     },
@@ -1537,7 +1537,7 @@
           "domain_scope": "operations",
           "discourse_function": "fallback_visibility",
           "ambiguity_and_invariant": "original_is_available_and_unchanged",
-          "risk_tier": "HIGH"
+          "risk_tier": "MEDIUM"
         }
       ]
     },
@@ -1578,7 +1578,7 @@
           "domain_scope": "operations",
           "discourse_function": "idempotent_retry_claim",
           "ambiguity_and_invariant": "do_not_claim_duplicate_effect",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         }
       ]
     },
@@ -1619,7 +1619,7 @@
           "domain_scope": "operations",
           "discourse_function": "original_disclosure",
           "ambiguity_and_invariant": "must_label_as_original_not_translation",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         }
       ]
     },
@@ -1660,7 +1660,7 @@
           "domain_scope": "operations",
           "discourse_function": "immutable_original",
           "ambiguity_and_invariant": "original_must_remain_unchanged",
-          "risk_tier": "CRITICAL"
+          "risk_tier": "HIGH"
         }
       ]
     },
