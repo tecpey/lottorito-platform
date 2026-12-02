@@ -26,11 +26,11 @@ The input document contains schema_version, data_classification=SYNTHETIC, and c
 
 Mock sequences are test controls, not model outputs, gold translations or benchmark references. They must never be copied into a quality-evaluation corpus as model evidence.
 
-The public fixture contains only synthetic smoke-test strings. Do not add real customer/player transcripts, personal data, credentials, secure answer keys, seeded human-assessment mutants or private reviewer material.
+The public fixture contains only synthetic smoke-test strings. The SYNTHETIC label is a caller assertion, not automated PII detection or proof of synthetic provenance; the loader cannot discover whether an arbitrary string contains real personal/customer data. This package is not a secure data-ingestion boundary. Keep the public fixture fixed to approved synthetic examples. Do not add real customer/player transcripts, personal data, credentials, secure answer keys, seeded human-assessment mutants or private reviewer material.
 
 ## 4. Run identity and reproducibility
 
-Each run records a unique run ID and UTC creation time, harness/protocol version, input SHA-256, Python version, ordering seed and resulting case order, adapter name/version, attempt limit and retry-policy version, external-network/customer-data flags (both false), semantic evaluation state (NOT_EVALUATED) and artifact schema version.
+Each run records a unique run ID and UTC creation time, harness/protocol version and document ID, input schema ID, optional source revision (GitHub SHA when supplied by CI), input SHA-256, Python version, ordering seed and resulting case order, adapter name/version, attempt limit and retry-policy version, explicit retryable categories, external-network/customer-data flags (both false), semantic evaluation state (NOT_EVALUATED) and artifact schema version.
 
 Order is derived by sorting on SHA-256 of seed plus case_id; the same input and seed yield the same order. This seed is not statistical random sampling and does not create a representative corpus.
 
