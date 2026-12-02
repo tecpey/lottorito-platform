@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.7.0 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.8.0 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -83,3 +83,7 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 - [Semantic atomization and context-fixture specification](architecture/chat-translation-semantic-atoms.md), [84 structured semantic atoms](architecture/chat-translation-semantic-atoms.json), and [four ordered context fixtures](architecture/chat-translation-context-fixtures.json) define the semantic test oracle; they are not locale-native gold data or execution evidence.
 
 - [Annotator handbook and calibration protocol](architecture/chat-translation-annotator-handbook.md) and [12 anchor specifications](architecture/chat-translation-annotation-anchors.csv) define human review and calibration; no locale-specific calibration has been run.
+
+
+## Live Chat localization quality
+- [LOT-CHAT-LOCALE-AUTHORING-001 — Locale-native source authoring briefs](architecture/chat-translation-locale-authoring.md): intent-first independent source realization for all 12 locales; no native content or locale approval is claimed.
