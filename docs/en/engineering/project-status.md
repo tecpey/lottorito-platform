@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 0.6.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-24
+**Document ID:** LOT-OPS-001 | **Version:** 0.6.1 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-02
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -26,6 +26,7 @@ The branch docs/agent-ready-foundation-v1 contains proposed bilingual references
 - LOT-COMMS-001: proposed multilingual live-chat and customer-communications architecture; no provider/runtime is verified.
 - LOT-GROWTH-001: proposed multilingual content, SEO/GEO/AEO and channel-automation workflow; no publishing integration is verified.
 - LOT-NOTIF-001: proposed policy-gated smart-notification architecture; no notification runtime/provider is verified. TecPey notification source was inspected as a reference: policy-only creation, transactional outbox, replay protection and runtime copy safety are useful patterns; its in-app-only, fa/en, single-tenant pilot and delivered-only frequency counter are not Lottorito-ready.
+- LOT-CHAT-TRANSLATION-001: owner-directed bidirectional live-chat translation requirement; each customer and support agent selects an independent conversation language, with immutable canonical messages and recipient-language translations. Provider, language-pair quality, privacy approval and runtime remain unverified.
 
 The finance, security, API and technology/deployment references are proposals, not approved policies or implemented controls. LOT-TECH-ADR-001 compares architecture, database, queues/workflows, hosting, observability, recovery, security and data-residency decision criteria. No technology vendor or stack is approved by that document.
 
