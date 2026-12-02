@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 0.6.4 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-02
+**Document ID:** LOT-OPS-001 | **Version:** 0.6.5 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-02
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -81,3 +81,12 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - The registry baseline is 12/12 locale briefs structurally specified; 0/12 locale-native source realizations, native approvals, gold references or calibration outcomes are claimed. Authoring/review remain NOT_STARTED; approval NOT_APPROVED.
 - The new validator is wired into Documentation Governance. CI for the resulting exact PR head must be checked independently; validator integration is not itself evidence of a passing run.
 - No runtime, provider, market/dialect selection, language-pair enablement or deployment is approved.
+
+
+## Live Chat author/reviewer qualification — 2026-12-02
+- Added LOT-CHAT-AUTHOR-QUALIFICATION-001 in English/Persian, a machine-readable role/competency matrix, and `scripts/check_chat_translation_author_qualification.py`.
+- Four roles are separated: Locale Source Author (LSA), Source Adequacy Reviewer (SAR), Translation Quality Evaluator (TQE), and Adjudicator (ADJ). Item-level author/reviewer/adjudicator independence is mandatory.
+- Qualification is scoped to locale/variety, role and domain; evidence dossier, blind synthetic work samples, independent assessment, supervised pilot, critical non-compensatory gates and monitoring are specified.
+- No universal score threshold is set before pilot evidence and uncertainty analysis. Native-speaker status, degrees, certificates or LLM scores alone do not qualify a person.
+- Baseline: zero candidate assessments, zero evidenced qualified personnel and zero calibration runs; no locale approved for source production or release. This is not ISO/EMT/ATA certification or conformity evidence.
+- Validator is wired into Documentation Governance; exact-head CI must be checked separately. No people were assessed and no runtime/provider/deployment scope changed.
