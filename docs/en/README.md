@@ -47,6 +47,8 @@ LOT-FIN-POST-001 defines proposed financial posting and reconciliation controls;
 | Architecture | [Chat translation language registry](architecture/chat-translation-language-registry.md) | LOT-CHAT-LANG-001; all 12 locales, 132 directed pairs and future locale onboarding |
 | Architecture | [Chat translation provider evaluation](architecture/chat-translation-provider-evaluation.md) | LOT-CHAT-TRANSLATION-EVAL-001; provider shortlist, benchmark protocol and release gates |
 | Architecture | [132-direction chat translation qualification](architecture/chat-translation-132-direction-qualification.md) | LOT-CHAT-QUAL-001; pair-level qualification, MQM human review, sampling and release gates |
+| Architecture | [Chat translation reference corpus](architecture/chat-translation-reference-corpus.md) | LOT-CHAT-CORPUS-001; intent-first multilingual authoring, gold references, challenge vs representative sampling |
+| Architecture/Data | [Chat translation challenge cases](architecture/chat-translation-challenge-cases.csv) | 48 synthetic scenario seeds across six risk-oriented families; not yet localized or gold-reviewed |
 | Architecture/Data | [132-direction pair matrix](architecture/chat-translation-132-direction-matrix.csv) | Machine-readable inventory; all 132 directions start unassessed and disabled |
 | Architecture | [Growth content automation](architecture/growth-content-automation.md) | LOT-GROWTH-001; multilingual SEO/GEO/AEO and channel workflow |
 | Architecture | [Smart notifications](architecture/smart-notifications.md) | LOT-NOTIF-001; policy-gated inbox and delivery |
