@@ -58,6 +58,8 @@ def main() -> int:
 
     if atom_doc.get("document_id") != "LOT-CHAT-SEMANTIC-ATOMS-001":
         errors.append("Unexpected semantic atom document_id")
+    if atom_doc.get("schema_version") != "1.0.0":
+        errors.append("Unexpected semantic atom schema_version")
     if atom_doc.get("status") != "proposed_semantic_test_oracle_not_gold_translation":
         errors.append("Semantic atom status must retain the non-gold, proposed status")
 
@@ -111,10 +113,16 @@ def main() -> int:
     for case_id in sorted(set(source_by_id) & set(atom_by_id)):
         source = source_by_id[case_id]
         case = atom_by_id[case_id]
-        if source.get("risk_tier") != case["atoms"][0].get("risk_tier"):
+        case_atoms = case.get("atoms")
+        if not isinstance(case_atoms, list) or not case_atoms:
+            continue
+        if source.get("risk_tier") != case_atoms[0].get("risk_tier"):
             errors.append(f"{case_id}: risk tier differs from source inventory")
-        if any(a.get("risk_tier") != source.get("risk_tier") for a in case["atoms"]):
+        if any(a.get("risk_tier") != source.get("risk_tier") for a in case_atoms):
             errors.append(f"{case_id}: inconsistent risk tier within atom set")
+
+    if len(atom_ids) != 84:
+        errors.append(f"Expected 84 unique semantic atom IDs; found {len(atom_ids)}")
 
     required_semantic_checks = {
         "FIN-002": lambda a: any(x.get("arguments", {}).get("object") == "+125.50 USD" for x in a)
@@ -131,6 +139,11 @@ def main() -> int:
         case = atom_by_id.get(case_id)
         if case and not check(case.get("atoms", [])):
             errors.append(f"{case_id}: required semantic invariant missing")
+
+    if fixture_doc.get("document_id") != "LOT-CHAT-CONTEXT-FIXTURES-001":
+        errors.append("Unexpected context fixture document_id")
+    if fixture_doc.get("status") != "abstract_fixture_specification_not_locale_realizations":
+        errors.append("Context fixtures must retain abstract/non-locale-realization status")
 
     fixtures = fixture_doc.get("fixtures")
     expected_fixture_ids = {"GEN-007", "CTX-001", "CTX-002", "OPS-006"}
