@@ -87,6 +87,25 @@
         }
       ],
       "expected_status": "MOCK_PROTECTED_TOKEN_REJECTED"
+    },
+    {
+      "case_id": "SMOKE-005",
+      "scenario_id": "OPS-EMPTY-RESPONSE",
+      "source_locale": "en",
+      "target_locale": "fa",
+      "source_text": "Synthetic empty response rejection test.",
+      "protected_tokens": [],
+      "mock_sequence": [
+        {
+          "type": "response",
+          "text": "   ",
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 0
+          }
+        }
+      ],
+      "expected_status": "MOCK_RESPONSE_REJECTED"
     }
   ]
 }
