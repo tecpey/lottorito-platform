@@ -1,6 +1,6 @@
 # Offline Live Chat Benchmark Harness
 
-**Document:** LOT-CHAT-BENCHMARK-HARNESS-001 | **Decision:** LDR-046 | **Version:** 1.0.0  
+**Document ID:** LOT-CHAT-BENCHMARK-HARNESS-001 | **Decision:** LDR-046 | **Version:** 1.0.0  
 **Status:** Offline mock harness only; no external provider adapter; no API call; no model or locale pair qualified.
 
 ## 1. Purpose and strict boundary
