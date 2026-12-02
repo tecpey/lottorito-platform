@@ -19,7 +19,7 @@ en = EN.read_text(encoding="utf-8")
 fa = FA.read_text(encoding="utf-8")
 data = json.loads(REG.read_text(encoding="utf-8"))
 
-for marker in ("LOT-CHAT-AI-ENGINE-001", "LDR-044", "No provider/model selected", "GPT-4.2"):
+for marker in ("LOT-CHAT-AI-ENGINE-001", "LDR-044", "no provider/model selected", "GPT-4.2"):
     if marker not in en:
         fail(f"English architecture missing marker: {marker}")
 for marker in ("LOT-CHAT-AI-ENGINE-001", "LDR-044", "هیچ Provider یا مدلی انتخاب نشده", "GPT-4.2"):
