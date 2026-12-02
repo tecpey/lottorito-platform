@@ -41,6 +41,7 @@ The finance, security, API and technology/deployment references are proposals, n
 - LOT-CHAT-SEMANTIC-ATOMS-001: 84 structured, language-independent semantic atoms cover all 48 cases. Risk tiers were reconciled to the source inventory and rechecked.
 - LOT-CHAT-CONTEXT-FIXTURES-001: four ordered synthetic fixtures cover all four multi-turn cases (GEN-007, CTX-001, CTX-002, OPS-006), including ambiguity variants and forbidden-context rules.
 - Added structural validators `scripts/check_chat_translation_contracts.py` and `scripts/check_chat_translation_semantics.py`; both are wired into Documentation Governance. The workflow has no confirmed run on the latest exact branch head; do not claim CI pass until a matching run is observed.
+- LOT-CHAT-ANNOTATION-001 / LOT-CHAT-CALIBRATION-001: a bilingual annotator handbook defines source-validity gating, project MQM-Core categories, severity, blind double annotation, adjudication, second-pass re-annotation and reliability reporting. A 12-row anchor-specification CSV is present; case risk tier and potential error severity are separate fields. No locale-native anchor, reviewer calibration, reliability result or human benchmark is claimed.
 - These artefacts are test specifications, not locale-native source realizations, target-language gold references, provider outputs, translation benchmarks, runtime behavior or release qualification. No provider, model, route or production processing is approved.
 
 ## Not verified
