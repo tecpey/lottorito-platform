@@ -124,7 +124,7 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 ## Offline benchmark harness — LDR-046
 
 - LOT-CHAT-BENCHMARK-HARNESS-001 added bilingually with a local-only MockProviderAdapter.
-- Synthetic-only fixture: 4 cases covering success, transient retry, non-retryable authentication failure and protected-token rejection.
+- Synthetic-only fixture: 5 cases covering success, transient retry, non-retryable authentication failure, protected-token rejection and empty-response rejection.
 - Offline runner, input JSON Schema, result manifest/JSONL writer, unit tests and structural validator added.
 - No external API adapter/network code, live API calls, customer data or semantic translation evaluation.
 - Current quality baseline unchanged: 0 benchmark model runs; 0/132 qualified directions; no model/provider selected.
