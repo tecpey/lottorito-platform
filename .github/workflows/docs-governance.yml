@@ -38,5 +38,5 @@ jobs:
         run: python scripts/check_docs.py
       - name: Validate Live Chat translation test contracts
         run: python scripts/check_chat_translation_contracts.py
-      - name: Validate semantic atoms and context fixtures
+      - name: Validate semantic atoms, context fixtures and annotation anchors
         run: python scripts/check_chat_translation_semantics.py
