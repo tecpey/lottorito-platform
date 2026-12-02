@@ -144,6 +144,33 @@ class HarnessTests(unittest.TestCase):
             self.assertTrue((output_dir / "manifest.json").is_file())
             self.assertTrue((output_dir / "results.jsonl").is_file())
 
+    def test_dataset_rejects_unknown_top_level_and_case_fields(self):
+        bad = dict(self.dataset)
+        bad["unexpected"] = True
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "bad-top-level.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+        bad = dict(self.dataset)
+        bad["cases"] = [dict(self.dataset["cases"][0])]
+        bad["cases"][0]["unexpected"] = True
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "bad-case.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+
+    def test_dataset_rejects_invalid_locale_tag_shape(self):
+        bad = dict(self.dataset)
+        bad["cases"] = [dict(self.dataset["cases"][0])]
+        bad["cases"][0]["source_locale"] = "english_US"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "bad-locale.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+
     def test_dataset_rejects_duplicate_case_ids(self):
         bad = dict(self.dataset)
         bad["cases"] = list(self.dataset["cases"]) + [dict(self.dataset["cases"][0])]
