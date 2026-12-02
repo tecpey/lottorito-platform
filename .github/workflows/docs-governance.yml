@@ -14,6 +14,7 @@ on:
       - "scripts/check_chat_translation_semantics.py"
       - "scripts/check_chat_translation_locale_authoring.py"
       - "scripts/check_chat_translation_author_qualification.py"
+      - "scripts/check_chat_translation_qualification_assessment.py"
       - ".github/workflows/docs-governance.yml"
   workflow_dispatch:
 
@@ -46,3 +47,5 @@ jobs:
         run: python scripts/check_chat_translation_locale_authoring.py
       - name: Validate author and reviewer qualification framework
         run: python scripts/check_chat_translation_author_qualification.py
+      - name: Validate qualification assessment blueprint
+        run: python scripts/check_chat_translation_qualification_assessment.py
