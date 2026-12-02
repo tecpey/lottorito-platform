@@ -60,7 +60,7 @@ Harness آفلاین فعلی فقط فیلدهای الزامی پاسخ و غ�
 - manifest.json: Metadata تغییرناپذیر اجرا و Digest مجموعه ورودی؛
 - results.jsonl: یک رکورد برای هر Case، شامل نتیجه، تعداد تلاش، Request ID، Idempotency Key، Hash مبدأ، Hash خروجی، نتیجه Token و semantic_evaluation=NOT_EVALUATED.
 
-نوشتن با فایل موقت و سپس جایگزینی اتمیک انجام می‌شود. پوشه خروجی باید جدید یا خالی باشد؛ Artifact موجود بی‌صدا بازنویسی نمی‌شود. متن خام مبدأ در رکورد نتایج کپی نمی‌شود. Fixture Smoke Test مصنوعی و Version-controlled است.
+هر فایل ابتدا در فایل موقت نوشته و سپس به‌صورت اتمیک جایگزین می‌شود؛ results.jsonl پیش از manifest.json منتشر می‌شود و Manifest نشانگر نهایی Commit است که Digest نتایج را در خود دارد. مصرف‌کننده باید هر Run فاقد Manifest معتبر یا دارای Hash نامنطبق را رد کند. پوشه خروجی باید جدید یا خالی باشد؛ Artifact موجود بی‌صدا بازنویسی نمی‌شود. نه متن خام مبدأ و نه متن خروجی در رکورد نتایج کپی نمی‌شود. Runner آفلاین همچنین هر Adapterی جز کلاس دقیق MockProviderAdapter را رد می‌کند. Fixture Smoke Test مصنوعی و Version-controlled است.
 
 Adapter زنده آینده باید جداگانه تزریق و چرخش Secret سمت سرور، عدم ثبت API Key یا Authorization Header، حداقل‌سازی Payload و Redaction، بازبینی Endpoint/Region/Retention/store/قرارداد و حریم خصوصی، Gate مجوز Tenant/Policy/Cache پیش از خروج داده، اتصال Request ID Provider به Trace ID داخلی، Telemetry مصرف/Rate Limit/Billing و رفتار Cancellation/Deadline/Retry/Circuit Breaker/Budget را مشخص کند.
 
