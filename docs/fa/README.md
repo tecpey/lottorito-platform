@@ -48,8 +48,8 @@ LOT-FIN-POST-001 کنترل‌های پیشنهادی ثبت مالی و تطب�
 | معماری | [ارزیابی Provider ترجمه چت](architecture/chat-translation-provider-evaluation.md) | LOT-CHAT-TRANSLATION-EVAL-001؛ نامزدهای Provider، پروتکل Benchmark و دروازه‌های انتشار |
 | معماری | [احراز کیفیت ترجمه چت در ۱۳۲ جهت](architecture/chat-translation-132-direction-qualification.md) | LOT-CHAT-QUAL-001؛ احراز هر جفت، بازبینی انسانی MQM، نمونه‌گیری و دروازه انتشار |
 | معماری | [مشخصات Corpus مرجع ترجمه چت](architecture/chat-translation-reference-corpus.md) | LOT-CHAT-CORPUS-001؛ تألیف مبتنی بر قصد، مرجع طلایی و تفکیک مجموعه چالشی از نمونه نماینده |
-| معماری/داده | [سناریوهای چالشی ترجمه چت](architecture/chat-translation-challenge-cases.csv) | ۴۸ Seed مصنوعی در شش خانواده ریسک‌محور؛ هنوز Localeبومی‌سازی یا بازبینی طلایی نشده‌اند |
-| معماری/داده | [ماتریس ۱۳۲ جفت جهت‌دار](architecture/chat-translation-132-direction-matrix.csv) | موجودی ماشینی؛ هر ۱۳۲ جهت در ابتدا ارزیابی‌نشده و غیرفعال‌اند |
+| معماری/داده | [سناریوهای چالشی ترجمه چت](../en/architecture/chat-translation-challenge-cases.csv) | ۴۸ Seed مصنوعی در شش خانواده ریسک‌محور؛ هنوز Localeبومی‌سازی یا بازبینی طلایی نشده‌اند |
+| معماری/داده | [ماتریس ۱۳۲ جفت جهت‌دار](../en/architecture/chat-translation-132-direction-matrix.csv) | موجودی ماشینی؛ هر ۱۳۲ جهت در ابتدا ارزیابی‌نشده و غیرفعال‌اند |
 | معماری | [اتوماسیون رشد و محتوا](architecture/growth-content-automation.md) | LOT-GROWTH-001؛ SEO/GEO/AEO چندزبانه و گردش کانال |
 | معماری | [اعلان هوشمند](architecture/smart-notifications.md) | LOT-NOTIF-001؛ Inbox و تحویل تحت Policy |
 | مهندسی | [برنامه Prototype معماری و شواهد](engineering/architecture-prototype-plan.md) | LOT-PROT-001؛ هشت آزمایش الزامی و شواهد پذیرش |
@@ -78,11 +78,11 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 
 ## تضمین کیفیت ترجمه Live Chat
-- [مشخصات Corpus مرجع و مجموعه چالشی](architecture/chat-translation-reference-corpus.md) و [کاتالوگ قراردادهای آزمون در سطح Case](architecture/chat-translation-test-contracts.md) مدل شواهد را تعریف می‌کنند. CSV چهل‌وهشت‌ردیفی [قراردادهای آزمون](architecture/chat-translation-test-contracts.csv) مشخص شده اما اجرا نشده است؛ Fixtureهای بومی Locale، مراجع انسانی و Harness اجرایی همچنان باقی‌اند.
+- [مشخصات Corpus مرجع و مجموعه چالشی](architecture/chat-translation-reference-corpus.md) و [کاتالوگ قراردادهای آزمون در سطح Case](architecture/chat-translation-test-contracts.md) مدل شواهد را تعریف می‌کنند. CSV چهل‌وهشت‌ردیفی [قراردادهای آزمون](../en/architecture/chat-translation-test-contracts.csv) مشخص شده اما اجرا نشده است؛ Fixtureهای بومی Locale، مراجع انسانی و Harness اجرایی همچنان باقی‌اند.
 
-- [مشخصات اتم‌سازی معنایی و Fixtureهای Context](architecture/chat-translation-semantic-atoms.md)، [۸۴ اتم معنایی ساختاریافته](architecture/chat-translation-semantic-atoms.json) و [چهار Fixture مرتب‌شده Context](architecture/chat-translation-context-fixtures.json) Oracle معنایی آزمون را تعریف می‌کنند؛ این فایل‌ها داده طلایی بومی Locale یا شاهد اجرای آزمون نیستند.
+- [مشخصات اتم‌سازی معنایی و Fixtureهای Context](architecture/chat-translation-semantic-atoms.md)، [۸۴ اتم معنایی ساختاریافته](../en/architecture/chat-translation-semantic-atoms.json) و [چهار Fixture مرتب‌شده Context](../en/architecture/chat-translation-context-fixtures.json) Oracle معنایی آزمون را تعریف می‌کنند؛ این فایل‌ها داده طلایی بومی Locale یا شاهد اجرای آزمون نیستند.
 
-- [راهنمای ارزیاب و پروتکل کالیبراسیون](architecture/chat-translation-annotator-handbook.md) و [۱۲ مشخصات Anchor](architecture/chat-translation-annotation-anchors.csv) بازبینی انسانی و کالیبراسیون را تعریف می‌کنند؛ هیچ کالیبراسیون اختصاصی Locale اجرا نشده است.
+- [راهنمای ارزیاب و پروتکل کالیبراسیون](architecture/chat-translation-annotator-handbook.md) و [۱۲ مشخصات Anchor](../en/architecture/chat-translation-annotation-anchors.csv) بازبینی انسانی و کالیبراسیون را تعریف می‌کنند؛ هیچ کالیبراسیون اختصاصی Locale اجرا نشده است.
 
 
 ## کیفیت بومی‌سازی Live Chat
@@ -92,7 +92,7 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 
 ## ارزیابی احراز صلاحیت Live Chat
-- [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Blueprint ارزیابی احراز صلاحیت](architecture/chat-translation-qualification-assessment.md) و [Blueprint ماشین‌خوان نقش/تکلیف](architecture/chat-translation-qualification-assessment.json): چهار ابزار مستقل، شواهد اعتبار/پایایی/انصاف، مرز بانک سؤال امن و تعیین آستانه پس از پایلوت؛ هیچ نامزد یا Locale تأیید نشده است.
+- [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Blueprint ارزیابی احراز صلاحیت](architecture/chat-translation-qualification-assessment.md) و [Blueprint ماشین‌خوان نقش/تکلیف](../en/architecture/chat-translation-qualification-assessment.json): چهار ابزار مستقل، شواهد اعتبار/پایایی/انصاف، مرز بانک سؤال امن و تعیین آستانه پس از پایلوت؛ هیچ نامزد یا Locale تأیید نشده است.
 
 
 ### موتور هوشمند ترجمه Live Chat
@@ -100,8 +100,8 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 
 ### Benchmark مدل‌های ترجمه Live Chat
-- [LOT-CHAT-MODEL-BENCHMARK-001 — پروتکل کنترل‌شده Benchmark مدل‌ها](architecture/chat-model-benchmark.md) و [رجیستری ماشین‌خوان پروتکل](architecture/chat-model-benchmark.json): مقایسه جفت‌شده و کور، ارزیابی انسانی MQM، ناورداهای بحرانی، عدم قطعیت و هزینه هر ترجمه پذیرفته‌شده؛ هنوز اجرا نشده و هیچ مدلی تأیید نشده است.
+- [LOT-CHAT-MODEL-BENCHMARK-001 — پروتکل کنترل‌شده Benchmark مدل‌ها](architecture/chat-model-benchmark.md) و [رجیستری ماشین‌خوان پروتکل](../en/architecture/chat-model-benchmark.json): مقایسه جفت‌شده و کور، ارزیابی انسانی MQM، ناورداهای بحرانی، عدم قطعیت و هزینه هر ترجمه پذیرفته‌شده؛ هنوز اجرا نشده و هیچ مدلی تأیید نشده است.
 
 
 ### Harness آفلاین Benchmark ترجمه Live Chat
-- [LOT-CHAT-BENCHMARK-HARNESS-001 — مشخصات Harness آفلاین Mock](architecture/chat-translation-benchmark-harness.md)، [Schema ورودی](architecture/chat-translation-benchmark-input.schema.json)، Fixture مصنوعی پنج‌موردی و Runner محلی. بدون Adapter شبکه/API و بدون شواهد کیفیت ترجمه.
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — مشخصات Harness آفلاین Mock](architecture/chat-translation-benchmark-harness.md)، [Schema ورودی](../en/architecture/chat-translation-benchmark-input.schema.json)، Fixture مصنوعی پنج‌موردی و Runner محلی. بدون Adapter شبکه/API و بدون شواهد کیفیت ترجمه.
