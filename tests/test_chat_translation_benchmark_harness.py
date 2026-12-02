@@ -75,6 +75,19 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(HarnessError):
             execute_run(data, self.digest, MockProviderAdapter(data["cases"]))
 
+    def test_non_mock_adapter_is_rejected_before_execution(self):
+        class ExternalLookingAdapter:
+            name = "external"
+            version = "test"
+            called = False
+            def translate(self, request):
+                self.called = True
+                raise AssertionError("must never be called")
+        adapter = ExternalLookingAdapter()
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, self.digest, adapter)
+        self.assertFalse(adapter.called)
+
     def test_attempt_cap_is_enforced(self):
         with self.assertRaises(HarnessError):
             execute_run(self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), max_attempts=4)
@@ -92,8 +105,14 @@ class HarnessTests(unittest.TestCase):
                 for line in (output_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
             ]
             self.assertEqual(parsed_manifest["dataset_sha256"], self.digest)
+            self.assertEqual(
+                parsed_manifest["results_sha256"],
+                __import__("hashlib").sha256((output_dir / "results.jsonl").read_bytes()).hexdigest(),
+            )
+            self.assertEqual(parsed_manifest["artifact_commit_marker"], "MANIFEST_WRITTEN_LAST")
             self.assertEqual(len(parsed_results), 5)
             self.assertNotIn("source_text", parsed_results[0])
+            self.assertNotIn("output_text", parsed_results[0])
             with self.assertRaises(HarnessError):
                 write_artifacts(output_dir, manifest, results)
 
