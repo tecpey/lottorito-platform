@@ -117,7 +117,7 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
             raise HarnessError("protected_tokens must be a list of non-empty strings")
         if not isinstance(case["mock_sequence"], list) or not case["mock_sequence"]:
             raise HarnessError("mock_sequence must be a non-empty list")
-        if case["expected_status"] not in allowed_expected:
+        if not isinstance(case["expected_status"], str) or case["expected_status"] not in allowed_expected:
             raise HarnessError("unsupported expected_status")
         for event in case["mock_sequence"]:
             if not isinstance(event, dict) or event.get("type") not in {"response", "error"}:
@@ -270,6 +270,10 @@ def execute_run(
     manifest = {
         "artifact_schema_version": SCHEMA_VERSION,
         "harness_version": HARNESS_VERSION,
+        "protocol_document_id": "LOT-CHAT-MODEL-BENCHMARK-001",
+        "protocol_version": "1.0.0",
+        "input_schema_id": "LOT-CHAT-BENCHMARK-HARNESS-INPUT-001",
+        "source_revision": os.environ.get("GITHUB_SHA"),
         "run_id": run_id,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "python_version": platform.python_version(),
@@ -281,6 +285,7 @@ def execute_run(
         "adapter": {"name": adapter.name, "version": adapter.version},
         "max_attempts": max_attempts,
         "retry_policy": "explicit_transient_categories_only_v1",
+        "retryable_categories": sorted(RETRYABLE_CATEGORIES),
         "external_network_used": False,
         "customer_data_used": False,
         "semantic_evaluation": "NOT_EVALUATED",
