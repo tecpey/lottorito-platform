@@ -22,7 +22,7 @@ A future OpenAI adapter must be a separate, reviewed change. It must not be adde
 
 ## 3. Input contract
 
-The input document contains schema_version, data_classification=SYNTHETIC, and cases with stable IDs, BCP 47 source/target tags, source text, explicit protected tokens, an offline mock response/error sequence and an expected harness outcome.
+The input document contains schema_version, data_classification=SYNTHETIC, and cases with stable IDs, source/target locale-tag strings, source text, explicit protected tokens, an offline mock response/error sequence and an expected harness outcome. The current loader checks that locale tags are non-empty strings; it does not yet perform full BCP 47 registry validation.
 
 Mock sequences are test controls, not model outputs, gold translations or benchmark references. They must never be copied into a quality-evaluation corpus as model evidence.
 
@@ -66,8 +66,9 @@ OpenAI's API reference recommends keeping API keys out of client-side code and d
 
 ## 8. Test strategy and acceptance
 
-Run the offline suite:
+Run the offline smoke CLI and suite:
 
+    python -m tools.chat_translation_benchmark.harness --input tests/fixtures/chat_translation_benchmark_smoke.json --output-dir /tmp/lottorito-chat-benchmark-smoke
     python -m unittest discover -s tests -p "test_chat_translation_benchmark_harness.py" -v
     python scripts/check_chat_translation_benchmark_harness.py
 
