@@ -36,7 +36,7 @@ The finance, security, API and technology/deployment references are proposals, n
 
 
 ### Live Chat translation assurance — current documentation branch
-- Branch: `docs/chat-bidirectional-translation-v1`; latest verified commit at this status update: `52046c7ed9ac72a17b00b46ef50d641bd02aea6f`. This is a documentation work branch; no merge or deployment is claimed.
+- Branch: `docs/chat-bidirectional-translation-v1`; consult live PR #84 metadata for the current head. This is a documentation work branch; no merge or deployment is claimed.
 - LOT-CHAT-TEST-CONTRACT-001: 48 case-level contracts are specified and cross-checked against the 48 source challenge IDs, risk tiers, interaction shapes and protected-span manifests.
 - LOT-CHAT-SEMANTIC-ATOMS-001: 84 structured, language-independent semantic atoms cover all 48 cases. Risk tiers were reconciled to the source inventory and rechecked.
 - LOT-CHAT-CONTEXT-FIXTURES-001: four ordered synthetic fixtures cover all four multi-turn cases (GEN-007, CTX-001, CTX-002, OPS-006), including ambiguity variants and forbidden-context rules.
