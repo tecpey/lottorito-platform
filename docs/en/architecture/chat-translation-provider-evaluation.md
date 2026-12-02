@@ -56,6 +56,28 @@ Official references:
 - https://www.nature.com/articles/s41586-024-07335-x
 - https://huggingface.co/datasets/facebook/flores
 
+## 2.5 Published language capability snapshot
+
+A document-level check of the current official language matrices gives this preliminary result for the 12 LOT-I18N-001 locales:
+
+| Candidate / capability | Published coverage of target locales | Qualification |
+|---|---:|---|
+| Google Cloud NMT | 12/12 | Official language list states translation between supported languages; verify exact API method and directions at runtime |
+| Google Translation LLM | 12/12 | All 12 target locales appear in the official LLM-supported list; this is capability evidence, not quality evidence |
+| Azure Cloud Text Translation | 12/12 | All 12 target locales appear in the Cloud text-translation column |
+| Azure LLM translation | 12/12 | Current feature matrix lists LLM translation for the 12 target locales; do not extend this conclusion to Adaptive Custom Translation |
+| DeepL API | Not verified | Use live API /v3/languages output and feature flags; the public glossary-language list does not list Persian |
+| NLLB-200 | Research coverage | Model coverage is not commercial authorization; published model card is CC-BY-NC |
+
+For Azure, the published language table uses code pt for Portuguese (Brazil) and explicitly states that pt defaults to pt-br. Preserve the project's pt-BR locale and implement a verified provider-code mapping rather than changing the canonical product locale. Google lists pt-BR and zh-Hans explicitly.
+
+This snapshot was checked on 2026-12-02. Provider language tables can change; re-fetch them at E0 and store the response/hash. A 12/12 capability result does not establish all-pair translation quality, dialect suitability, glossary behavior, SLA, regional processing eligibility or production readiness.
+
+Official evidence:
+- Google: https://docs.cloud.google.com/translate/docs/languages
+- Azure: https://learn.microsoft.com/azure/ai-services/Translator/language-support
+- DeepL glossary languages: https://support.deepl.com/hc/en-us/articles/360021634540-About-the-glossary
+
 ## 3. Evidence hierarchy
 
 Provider claims and public leaderboards are discovery inputs, not acceptance evidence. Apply this hierarchy:
