@@ -98,6 +98,10 @@ The companion validator checks:
 
 It does not assess linguistic naturalness, cultural appropriateness, human qualification, semantic equivalence, or translation quality. Those require qualified human review.
 
+## 9.1 Additional machine-enforced constraints
+
+The shared registry also requires versioned authoring provenance with separated author/reviewer roles; synthetic-only public fixtures; dependency-impact review and requalification after semantic-contract changes; strict separation of challenge diagnostics from representative prevalence estimates; and BCP 47 locale tags with explicit variety/dialect metadata.
+
 ## 10. References and standards
 
 - W3C, [Internationalization Best Practices for Spec Developers](https://www.w3.org/TR/international-specs/) — language metadata, direction, non-English examples and locale-aware specification design.
