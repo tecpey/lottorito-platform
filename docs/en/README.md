@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.5.0 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.6.0 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -79,3 +79,5 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 ## Live Chat translation assurance
 - [Reference corpus and challenge-suite specification](architecture/chat-translation-reference-corpus.md) and [case-level test-contract catalogue](architecture/chat-translation-test-contracts.md) define the evidence model. The 48-row [test-contract CSV](architecture/chat-translation-test-contracts.csv) is specified but not executed; locale-native fixtures, human references and a runtime harness remain pending.
+
+- [Semantic atomization and context-fixture specification](architecture/chat-translation-semantic-atoms.md), [84 structured semantic atoms](architecture/chat-translation-semantic-atoms.json), and [four ordered context fixtures](architecture/chat-translation-context-fixtures.json) define the semantic test oracle; they are not locale-native gold data or execution evidence.
