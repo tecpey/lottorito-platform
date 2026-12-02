@@ -56,6 +56,28 @@ NLLB-200 و FLORES-200 برای خط مبنای پژوهشی چندزبانه و
 - https://www.nature.com/articles/s41586-024-07335-x
 - https://huggingface.co/datasets/facebook/flores
 
+## ۲.۵. تصویر فعلی پوشش زبان در مستندات رسمی
+
+بررسی مستندات رسمی جاری، برای ۱۲ Locale هدف LOT-I18N-001 نتیجه مقدماتی زیر را نشان می‌دهد:
+
+| نامزد / قابلیت | پوشش منتشرشده از Localeهای هدف | ملاحظه |
+|---|---:|---|
+| Google Cloud NMT | ۱۲ از ۱۲ | فهرست رسمی ترجمه بین زبان‌های پشتیبانی‌شده را اعلام می‌کند؛ Method و جهت دقیق API در Runtime تأیید شود |
+| Google Translation LLM | ۱۲ از ۱۲ | هر ۱۲ Locale هدف در فهرست رسمی LLM دیده می‌شوند؛ این شواهد قابلیت است، نه کیفیت |
+| Azure Cloud Text Translation | ۱۲ از ۱۲ | هر ۱۲ Locale هدف در ستون ترجمه متنی Cloud آمده‌اند |
+| Azure LLM Translation | ۱۲ از ۱۲ | ماتریس جاری ترجمه LLM را برای ۱۲ Locale هدف فهرست می‌کند؛ این نتیجه را به Adaptive Custom Translation تعمیم ندهید |
+| DeepL API | تأیید نشده | خروجی زنده API از /v3/languages و Feature Flagها لازم است؛ فهرست عمومی زبان‌های Glossary فارسی را ندارد |
+| NLLB-200 | پوشش پژوهشی | پوشش مدل مجوز تجاری نیست؛ Model Card منتشرشده CC-BY-NC است |
+
+در جدول Azure، کد pt برای پرتغالی برزیل استفاده شده و مستندات صریحاً اعلام می‌کنند pt به pt-br پیش‌فرض می‌شود. Locale canonical پروژه باید pt-BR باقی بماند و Mapping کد Provider جداگانه راستی‌آزمایی شود. Google کدهای pt-BR و zh-Hans را صریحاً فهرست می‌کند.
+
+این Snapshot در تاریخ ۲۰۲۶-۱۲-۰۲ بررسی شده است. جداول زبان Provider ممکن است تغییر کنند؛ در مرحله E0 دوباره دریافت و Response/Hash ذخیره شود. نتیجه قابلیت ۱۲ از ۱۲، کیفیت تمام جفت‌ها، تناسب گویش، رفتار Glossary، SLA، امکان پردازش منطقه‌ای یا آمادگی Production را اثبات نمی‌کند.
+
+شواهد رسمی:
+- Google: https://docs.cloud.google.com/translate/docs/languages
+- Azure: https://learn.microsoft.com/azure/ai-services/Translator/language-support
+- زبان‌های Glossary در DeepL: https://support.deepl.com/hc/en-us/articles/360021634540-About-the-glossary
+
 ## ۳. سلسله‌مراتب شواهد
 
 ادعاهای Provider و Leaderboard عمومی ورودی کشف‌اند، نه شواهد پذیرش. این سلسله‌مراتب اعمال شود:
