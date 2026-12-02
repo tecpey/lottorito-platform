@@ -1,6 +1,6 @@
 # Chat Translation Provider Evaluation and Benchmark Protocol
 
-**Document ID:** LOT-CHAT-TRANSLATION-EVAL-001 | **Decision:** LDR-035 | **Version:** 1.0.0 | **Status:** Research baseline; no provider approved
+**Document ID:** LOT-CHAT-TRANSLATION-EVAL-001 | **Decision:** LDR-035 | **Version:** 1.1.0 | **Status:** Research baseline; no provider approved
 
 ## 1. Purpose and decision boundary
 
