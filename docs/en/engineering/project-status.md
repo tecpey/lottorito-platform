@@ -119,3 +119,13 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - Six initial directions are screening scope only; 0/132 directions qualified.
 - No API eligibility tests or benchmark runs; no thresholds/sample size/model/provider selection approved; no production data, runtime, shadow or canary authorized.
 - Structural validator: scripts/check_chat_model_benchmark.py; no CI pass or quality evidence claimed.
+
+
+## Offline benchmark harness — LDR-046
+
+- LOT-CHAT-BENCHMARK-HARNESS-001 added bilingually with a local-only MockProviderAdapter.
+- Synthetic-only fixture: 5 cases covering success, transient retry, non-retryable authentication failure, protected-token rejection and empty-response rejection.
+- Offline runner, input JSON Schema, result manifest/JSONL writer, unit tests and structural validator added.
+- No external API adapter/network code, live API calls, customer data or semantic translation evaluation.
+- Current quality baseline unchanged: 0 benchmark model runs; 0/132 qualified directions; no model/provider selected.
+- Exact-head CI must be checked before claiming tests passed.
