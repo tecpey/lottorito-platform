@@ -1,6 +1,6 @@
 # Lottorito Decision Register
 
-**Document ID:** LOT-ADR-REG-001 | **Version:** 1.6.0 | **Status:** Maintained register; entries retain their individual authority state
+**Document ID:** LOT-ADR-REG-001 | **Version:** 1.7.0 | **Status:** Maintained register; entries retain their individual authority state
 
 ## How to read this register
 This register prevents agents from turning discussion, examples or proposals into product rules. A record is not approved merely because it is listed here. The state and authority column govern. Evidence must be linked for every change.
@@ -65,3 +65,13 @@ This register prevents agents from turning discussion, examples or proposals int
 
 ## Required next decisions
 Prioritize jurisdiction/operating model and initial Lottery product boundary; provider selection and source-of-truth policy; technology/deployment ADR; financial account ownership and USD 100 credit policy; commission basis/NGR and network progression; and the exact initial commercial release scope.
+
+## LDR-041 — Locale-native source authoring package
+
+**State:** Proposed process control; no locale content or launch approval.
+
+**Position:** Create independent source realizations for all 12 target locales from language-independent semantic atoms, not by translating the English challenge seed. Source naturalness/adequacy review is a separate gate before target translation evaluation. Each realization must preserve the case contract, protected invariants and allow-listed context and carry versioned author/reviewer provenance.
+
+**Artifacts:** LOT-CHAT-LOCALE-AUTHORING-001 (`docs/en/architecture/chat-translation-locale-authoring.md`, Persian counterpart, and `chat-translation-locale-authoring.json`); validator `scripts/check_chat_translation_locale_authoring.py`, integrated into Documentation Governance.
+
+**Non-claims:** Locale authoring and native review remain NOT_STARTED; approval remains NOT_APPROVED. No locale-native source, gold reference, reviewer qualification, translation benchmark, provider route or runtime support is asserted. Script/locale tags do not select a market or dialect. Representative sampling remains separate from the fixed challenge suite.
