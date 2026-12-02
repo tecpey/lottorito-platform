@@ -55,3 +55,14 @@ A task is done only when implementation exists, relevant tests pass, documentati
 - Do not set pass marks, minimum sample sizes or reliability thresholds before pilot evidence and uncertainty analysis.
 - The repository is public: never commit secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes or personal dossiers. Use only an approved private controlled bank; no provider is currently selected.
 - Current baseline remains blueprint only: no candidates assessed, no forms piloted, no calibration or measurement study, no qualified people evidenced and no locale approved.
+
+
+## Live Chat AI translation engine controls
+- Follow LOT-CHAT-AI-ENGINE-001 / LDR-044 alongside LDR-034–LDR-043.
+- Treat every model ID as a dated candidate until exact API access, model snapshot, endpoint compatibility, region, pricing and lifecycle are verified.
+- GPT-4.2 is unverified/not listed in the 2026-12-02 public API catalogue snapshot; do not claim it is available. Do not introduce deprecated GPT-4.x models into new runtime dependencies.
+- Use a provider-neutral adapter; Responses API is an evaluation candidate only. No provider, model, region, contract, budget or runtime is approved.
+- Preserve immutable canonical messages; validate protected tokens and semantic invariants deterministically; never trust model confidence as a release gate.
+- Fail closed before external AI egress if authoritative policy or required cache/reuse storage is unavailable. Never convert database/cache errors into silent cache misses or mass model calls.
+- Keep runtime translation separate from AI-assisted assessment. AI must not be sole gold author, evaluator, final adjudicator or qualification authority.
+- Current baseline: no model API access tests, no benchmark runs, zero of 132 directions qualified, no runtime, no real-customer data authorization.
