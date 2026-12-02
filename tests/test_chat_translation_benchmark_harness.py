@@ -114,7 +114,7 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 write_artifacts(output_dir, manifest, results)
             with (output_dir / "results.jsonl").open("a", encoding="utf-8") as stream:
-                stream.write("{}\\n")
+                stream.write("{}\n")
             with self.assertRaises(HarnessError):
                 verify_artifacts(output_dir)
 
@@ -122,7 +122,7 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "partial"
             output_dir.mkdir()
-            (output_dir / "results.jsonl").write_text("{}\\n", encoding="utf-8")
+            (output_dir / "results.jsonl").write_text("{}\n", encoding="utf-8")
             with self.assertRaises(HarnessError):
                 verify_artifacts(output_dir)
 
