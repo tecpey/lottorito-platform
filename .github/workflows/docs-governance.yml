@@ -12,6 +12,7 @@ on:
       - "scripts/check_docs.py"
       - "scripts/check_chat_translation_contracts.py"
       - "scripts/check_chat_translation_semantics.py"
+      - "scripts/check_chat_translation_locale_authoring.py"
       - ".github/workflows/docs-governance.yml"
   workflow_dispatch:
 
@@ -40,3 +41,5 @@ jobs:
         run: python scripts/check_chat_translation_contracts.py
       - name: Validate semantic atoms, context fixtures and annotation anchors
         run: python scripts/check_chat_translation_semantics.py
+      - name: Validate 12-locale source authoring registry
+        run: python scripts/check_chat_translation_locale_authoring.py
