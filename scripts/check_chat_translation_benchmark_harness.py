@@ -77,6 +77,12 @@ en, fa = EN.read_text(encoding="utf-8"), FA.read_text(encoding="utf-8")
 for marker in ("LOT-CHAT-BENCHMARK-HARNESS-001", "LDR-046", "NOT_EVALUATED", "SYNTHETIC"):
     if marker not in en or marker not in fa:
         fail("bilingual document marker missing: " + marker)
+for marker in ("not an execution sandbox", "`builtins.__dict__`", "customer_data_used=false"):
+    if marker not in en:
+        fail("English security/privacy boundary documentation missing: " + marker)
+for marker in ("نه Sandbox اجرایی", "`builtins.__dict__`", "customer_data_used=false"):
+    if marker not in fa:
+        fail("Persian security/privacy boundary documentation missing: " + marker)
 schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
 fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
 if schema.get("$id") != "LOT-CHAT-BENCHMARK-HARNESS-INPUT-001":
