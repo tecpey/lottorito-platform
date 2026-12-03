@@ -36,48 +36,18 @@ ClaimEventSummaryVars ==
 NoRejectedOperationReached ==
     ~lastGuardFailed
 
-RejectClaimTrigger(w) ==
-    /\ w \in Workers
-    /\ lockOwner = w
-    /\ requestState = "locked"
-    /\ requestWorker = w
-    /\ requestOp \in {"initial_claim", "reclaim"}
-    /\ IF requestOp = "initial_claim"
-          THEN ~InitialClaimGuard(w)
-          ELSE ~ReclaimGuard(w)
-    /\ requestState' = "idle"
-    /\ requestWorker' = NoOwner
-    /\ requestOp' = "none"
-    /\ lockOwner' = NoOwner
-    /\ mutationCount' = mutationCount
-    /\ lastGuardFailed' = TRUE
-    /\ lastFailureMutationCount' = mutationCount
+RejectSnapshotTypeOK ==
+    /\ rejectionSummarySnapshot[1] \in (0..MaxGeneration)
+    /\ rejectionSummarySnapshot[2] \subseteq TokenValues
+    /\ rejectionSummarySnapshot[3] \subseteq (1..(MaxGeneration + 10))
+    /\ (rejectionSummarySnapshot[1] = 0 =>
+          rejectionSummarySnapshot[4] = NoClaimEvent)
+    /\ (rejectionSummarySnapshot[1] > 0 =>
+          rejectionSummarySnapshot[4] # NoClaimEvent)
 
-RejectProtectedTransitionTrigger(w) ==
-    /\ w \in Workers
-    /\ lockOwner = w
-    /\ requestState = "locked"
-    /\ requestWorker = w
-    /\ requestOp \in ProtectedOps
-    /\ ~ProtectedTransitionGuard(w)
-    /\ requestState' = "idle"
-    /\ requestWorker' = NoOwner
-    /\ requestOp' = "none"
-    /\ lockOwner' = NoOwner
-    /\ mutationCount' =
-         IF Mutation = "guard_mutates" THEN mutationCount + 1 ELSE mutationCount
-    /\ lastGuardFailed' = TRUE
-    /\ lastFailureMutationCount' = mutationCount
-
-NC05a_Target ==
-    \A w \in Workers :
-        [] [RejectClaimTrigger(w) =>
-            UNCHANGED ClaimEventSummaryVars]_vars
-
-NC05b_Target ==
-    \A w \in Workers :
-        [] [RejectProtectedTransitionTrigger(w) =>
-            UNCHANGED ClaimEventSummaryVars]_vars
+RejectPreservesSummary ==
+    lastGuardFailed =>
+        rejectionSummarySnapshot = ClaimEventSummaryVars
 '''
 
 def sha256_bytes(data: bytes) -> str:
@@ -204,8 +174,8 @@ MUTANTS = {
     },
     "NC05_REJECT_CLAIM_SUMMARY_MUTATION": {
         "family": "NC-05",
-        "target": "NC05a_Target",
-        "property_kind": "temporal",
+        "target": "RejectPreservesSummary",
+        "property_kind": "invariant",
         "scenario": "reject_claim",
         "apply": lambda s: replace_action_block(
             s,
@@ -227,8 +197,8 @@ MUTANTS = {
     },
     "NC05_REJECT_PROTECTED_SUMMARY_MUTATION": {
         "family": "NC-05",
-        "target": "NC05b_Target",
-        "property_kind": "temporal",
+        "target": "RejectPreservesSummary",
+        "property_kind": "invariant",
         "scenario": "reject_protected",
         "apply": lambda s: replace_action_block(
             s,
@@ -357,10 +327,47 @@ def build_module(base: str, scenario: str, mutant_id: str | None = None) -> str:
     if mutant_id is not None:
         source = MUTANTS[mutant_id]["apply"](source)
 
+    source = replace_exactly_once(
+        source,
+        "    claimEventSequences,\n    lastClaimEvent\n\nvars ==",
+        "    claimEventSequences,\n    lastClaimEvent,\n    rejectionSummarySnapshot\n\nvars ==",
+        "add rejection summary monitor variable"
+    )
+    source = replace_exactly_once(
+        source,
+        "      acceptedHistory, claimEventCount, consumedClaimTokens, claimEventSequences, lastClaimEvent>>\n\nNoClaimEvent ==",
+        "      acceptedHistory, claimEventCount, consumedClaimTokens, claimEventSequences, lastClaimEvent>>\n\nmonitoredVars == <<vars, rejectionSummarySnapshot>>\n\nNoClaimEvent ==",
+        "define monitoredVars"
+    )
+    source = replace_exactly_once(
+        source,
+        "    /\\ lastClaimEvent = NoClaimEvent\n",
+        "    /\\ lastClaimEvent = NoClaimEvent\n"
+        "    /\\ rejectionSummarySnapshot = <<0, {}, {}, NoClaimEvent>>\n",
+        "initialize rejection summary monitor"
+    )
+
     pattern = re.compile(r"(?ms)^Next ==\n.*?(?=^Spec ==)")
     source, count = pattern.subn(lambda _match: make_next(scenario), source)
     if count != 1:
         raise ValueError(f"Next slice replacement expected once, found {count}")
+
+    monitored_spec = (
+        "MonitoredNext ==\n"
+        "    /\\ Next\n"
+        "    /\\ rejectionSummarySnapshot' =\n"
+        "         IF lastGuardFailed' /\\ ~lastGuardFailed\n"
+        "         THEN <<claimEventCount, consumedClaimTokens,\n"
+        "                 claimEventSequences, lastClaimEvent>>\n"
+        "         ELSE rejectionSummarySnapshot\n\n"
+        "Spec == Init /\\ [][MonitoredNext]_monitoredVars"
+    )
+    source = replace_exactly_once(
+        source,
+        "Spec == Init /\\ [][Next]_vars",
+        monitored_spec,
+        "replace Spec with monitor-preserving extension"
+    )
 
     divider = "\n=============================================================================\n"
     if divider not in source:
@@ -378,6 +385,7 @@ def make_config(target: str, property_kind: str, mutation: str) -> str:
         "",
         "INVARIANTS",
         "    TypeOK",
+        "    RejectSnapshotTypeOK",
     ]
     if property_kind == "invariant":
         lines.append(f"    {target}")
