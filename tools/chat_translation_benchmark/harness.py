@@ -504,10 +504,10 @@ def _validate_manifest(manifest: Any) -> None:
     if type(manifest.get("seed")) is not int or not 0 <= manifest["seed"] <= MAX_SEED:
         raise HarnessError("manifest seed must be an unsigned 64-bit integer")
     for field in ("dataset_sha256", "results_sha256"):
-        if not isinstance(manifest.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", manifest[field]):
+        if type(manifest.get(field)) is not str or not re.fullmatch(r"[0-9a-f]{64}", manifest[field]):
             raise HarnessError(f"manifest {field} is invalid")
     if manifest.get("source_revision") is not None and (
-        not isinstance(manifest["source_revision"], str)
+        type(manifest["source_revision"]) is not str
         or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", manifest["source_revision"])
     ):
         raise HarnessError("manifest source_revision must be a canonical hexadecimal Git commit SHA")
@@ -515,7 +515,7 @@ def _validate_manifest(manifest: Any) -> None:
         raise HarnessError("manifest expectations_met is invalid")
     if manifest.get("retry_policy") != "explicit_transient_categories_only_v1":
         raise HarnessError("manifest retry policy is unsupported")
-    if manifest.get("retryable_categories") != sorted(RETRYABLE_CATEGORIES):
+    if type(manifest.get("retryable_categories")) is not list or manifest.get("retryable_categories") != sorted(RETRYABLE_CATEGORIES):
         raise HarnessError("manifest retryable category allow-list is invalid")
     if manifest.get("dataset_classification") != "SYNTHETIC" or manifest.get("semantic_evaluation") != "NOT_EVALUATED":
         raise HarnessError("manifest classification or semantic boundary is invalid")
@@ -534,7 +534,7 @@ def _validate_manifest(manifest: Any) -> None:
     adapter = manifest.get("adapter")
     if type(adapter) is not dict or set(adapter) != {"name", "version"} or adapter.get("name") != "mock":
         raise HarnessError("manifest adapter identity is invalid")
-    if adapter.get("version") != "1.0.0":
+    if type(adapter.get("name")) is not str or type(adapter.get("version")) is not str or adapter.get("version") != "1.0.0":
         raise HarnessError("manifest adapter version is invalid")
     if manifest.get("cost_status") != "NOT_APPLICABLE_MOCK_PROVIDER" or manifest.get("cost_usd") is not None:
         raise HarnessError("mock-provider cost metadata must remain not applicable and null")
@@ -594,7 +594,7 @@ def _validate_result(row: Any) -> None:
     ):
         raise HarnessError("result usage shape is invalid")
     attempts = row.get("attempts")
-    if not isinstance(attempts, list) or len(attempts) != row["attempt_count"]:
+    if type(attempts) is not list or len(attempts) != row["attempt_count"]:
         raise HarnessError("result attempts collection is invalid")
     for attempt in attempts:
         error_shape = {"attempt", "request_id", "error_category", "retryable", "retry_after_ms_recorded"}
@@ -605,7 +605,7 @@ def _validate_result(row: Any) -> None:
             raise HarnessError("attempt number is invalid")
         _require_bounded_string(attempt.get("request_id"), "attempt.request_id", 512)
         if set(attempt) == error_shape:
-            if (not isinstance(attempt["error_category"], str) or attempt["error_category"] not in ALLOWED_ERROR_CATEGORIES
+            if (type(attempt["error_category"]) is not str or attempt["error_category"] not in ALLOWED_ERROR_CATEGORIES
                 or type(attempt["retryable"]) is not bool
                 or attempt["retryable"] != (attempt["error_category"] in RETRYABLE_CATEGORIES)):
                 raise HarnessError("attempt error metadata is invalid")
@@ -613,7 +613,7 @@ def _validate_result(row: Any) -> None:
             if delay is not None and (type(delay) is not int or not 0 <= delay <= MAX_RETRY_AFTER_MS):
                 raise HarnessError("attempt retry delay is invalid")
         else:
-            if (attempt["response_received"] is not True or attempt["validation"] not in {
+            if (attempt["response_received"] is not True or type(attempt["validation"]) is not str or attempt["validation"] not in {
                 "SHAPE_AND_PROTECTED_TOKENS_PASS", "INVALID_OR_EMPTY_RESPONSE_TEXT",
                 "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE",
                 "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"}):
