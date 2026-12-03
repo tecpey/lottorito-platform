@@ -191,6 +191,13 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 write_artifacts(Path(temp_dir) / "freeform-reason", manifest, changed)
 
+        changed = [dict(row) for row in results]
+        successful = next(row for row in changed if row["status"] == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS")
+        successful["reason_code"] = "NO_RESPONSE"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "contradictory-reason", manifest, changed)
+
         for field, value in (
             ("created_at_utc", "person@example.com"),
             ("python_version", "person@example.com"),
