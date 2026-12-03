@@ -287,15 +287,19 @@ def _protected_tokens_match(expected: list[str], output: str) -> bool:
 
 
 def _validate_response(response: dict[str, Any], protected_tokens: list[str]) -> tuple[bool, str]:
-    if type(response) is not dict or set(response) not in ({"text"}, {"text", "usage"}):
+    if type(response) is not dict:
         return False, "INVALID_RESPONSE_SHAPE"
-    if (type(response.get("text")) is not str or not response["text"].strip()
-        or len(response["text"]) > MAX_TEXT_CHARS):
+    candidate_text = response.get("text")
+    if type(candidate_text) is str:
+        try:
+            candidate_text.encode("utf-8", errors="strict")
+        except UnicodeEncodeError:
+            return False, "INVALID_RESPONSE_UNICODE"
+    if set(response) not in ({"text"}, {"text", "usage"}):
+        return False, "INVALID_RESPONSE_SHAPE"
+    if (type(candidate_text) is not str or not candidate_text.strip()
+        or len(candidate_text) > MAX_TEXT_CHARS):
         return False, "INVALID_OR_EMPTY_RESPONSE_TEXT"
-    try:
-        response["text"].encode("utf-8", errors="strict")
-    except UnicodeEncodeError:
-        return False, "INVALID_RESPONSE_UNICODE"
     usage = response.get("usage")
     if usage is not None:
         if type(usage) is not dict:
