@@ -19,8 +19,11 @@ on:
       - 'formal/A2WorkerLeaseGeneration.cfg'
       - 'formal/A2WorkerLeaseGenerationHistory.tla'
       - 'formal/A2WorkerLeaseGenerationHistory.cfg'
+      - 'formal/A2WorkerLeaseGenerationEventMonitor.tla'
+      - 'formal/A2WorkerLeaseGenerationEventMonitor.cfg'
       - 'scripts/formal/run_g09_m3_a0_a2.sh'
       - 'scripts/formal/run_g09_m3_a2_history_proof.sh'
+      - 'scripts/formal/run_g09_m3_a2_event_monitor.sh'
       - '.github/workflows/formal-g09-m3-a0-a2.yml'
   workflow_dispatch:
 
@@ -90,14 +93,14 @@ jobs:
           echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
       - name: Run A2 compact event monitor validation
         env:
-          TLC_OUT_DIR: \${{ runner.temp }}/g09-m3-a2-event-monitor-results
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-a2-event-monitor-results
           TLC_TIME_BUDGET_SECONDS: '600'
         run: bash scripts/formal/run_g09_m3_a2_event_monitor.sh
       - name: Preserve A2 event monitor logs and TLC metadata
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: g09-a23-m3-a2-event-monitor-\${{ github.run_id }}-\${{ github.run_attempt }}
-          path: \${{ runner.temp }}/g09-m3-a2-event-monitor-results/
+          name: g09-a23-m3-a2-event-monitor-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-a2-event-monitor-results/
           if-no-files-found: warn
           retention-days: 30
