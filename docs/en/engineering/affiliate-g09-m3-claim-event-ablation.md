@@ -94,7 +94,7 @@ The proof obligations are:
 4. **Historical invariants:** check the A0 universal properties over `ghostClaimEvents`, not merely over `lastClaimEvent`.
 5. **Behavioral refinement:** establish step simulation/refinement under an explicit mapping or relation, including stuttering behavior and the event-sequence calculation.
 
-The proof-only model may have a larger state space than the performance model. That is intentional: proof completeness and performance measurement are separate objectives. A TLC pass on the proof model is bounded to the exact finite constants/configuration and is not a general mathematical proof for all unbounded executions.
+The proof-only model is implemented separately in `formal/A2WorkerLeaseGenerationHistory.tla` with its own TLC configuration in `formal/A2WorkerLeaseGenerationHistory.cfg`; the runner is `scripts/formal/run_g09_m3_a2_history_proof.sh`. Its first TLC attempt exposed a declaration-order error in A2 (`NoClaimEvent` was referenced by `Init` before its definition); that source issue has been corrected, and the corrected model is awaiting a fresh complete TLC result. The proof-only model may have a larger state space than the performance model. That is intentional: proof completeness and performance measurement are separate objectives. A TLC pass on the proof model is bounded to the exact finite constants/configuration and is not a general mathematical proof for all unbounded executions.
 
 ### Action correspondence inventory
 
