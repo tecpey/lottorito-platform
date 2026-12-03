@@ -473,7 +473,7 @@ def _reject_sensitive_keys(value: Any) -> None:
 
 
 def _validate_manifest(manifest: Any) -> None:
-    if not isinstance(manifest, dict) or set(manifest) != _MANIFEST_KEYS:
+    if type(manifest) is not dict or set(manifest) != _MANIFEST_KEYS:
         raise HarnessError("manifest shape does not match the strict artifact contract")
     _reject_sensitive_keys(manifest)
     if manifest.get("artifact_commit_marker") != "MANIFEST_WRITTEN_LAST":
@@ -483,6 +483,19 @@ def _validate_manifest(manifest: Any) -> None:
     for field in ("harness_version", "protocol_document_id", "protocol_version", "input_schema_id",
                   "run_id", "created_at_utc", "python_version", "retry_policy", "cost_status"):
         _require_bounded_string(manifest.get(field), f"manifest.{field}", 256)
+    if (manifest["harness_version"] != HARNESS_VERSION
+        or manifest["protocol_document_id"] != "LOT-CHAT-MODEL-BENCHMARK-001"
+        or manifest["protocol_version"] != "1.0.0"
+        or manifest["input_schema_id"] != "LOT-CHAT-BENCHMARK-HARNESS-INPUT-001"):
+        raise HarnessError("manifest protocol identity is invalid")
+    try:
+        created_at = datetime.fromisoformat(manifest["created_at_utc"])
+        if created_at.utcoffset() != timezone.utc.utcoffset(created_at) or created_at.isoformat() != manifest["created_at_utc"]:
+            raise ValueError("non-canonical UTC timestamp")
+    except (ValueError, TypeError) as exc:
+        raise HarnessError("manifest created_at_utc must be a canonical UTC ISO timestamp") from exc
+    if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+(?:[A-Za-z0-9.+-]*)?", manifest["python_version"]):
+        raise HarnessError("manifest python_version is invalid")
     try:
         if str(uuid.UUID(manifest["run_id"])) != manifest["run_id"]:
             raise ValueError("non-canonical UUID")
@@ -513,13 +526,13 @@ def _validate_manifest(manifest: Any) -> None:
         raise HarnessError("manifest case_count is invalid")
     if type(manifest.get("max_attempts")) is not int or not 1 <= manifest["max_attempts"] <= MAX_ALLOWED_ATTEMPTS:
         raise HarnessError("manifest max_attempts is invalid")
-    if not isinstance(manifest.get("case_order"), list) or len(manifest["case_order"]) != manifest["case_count"]:
+    if type(manifest.get("case_order")) is not list or len(manifest["case_order"]) != manifest["case_count"]:
         raise HarnessError("manifest case_order is invalid")
-    if (not all(isinstance(item, str) and CASE_ID_PATTERN.fullmatch(item) for item in manifest["case_order"])
+    if (not all(type(item) is str and CASE_ID_PATTERN.fullmatch(item) for item in manifest["case_order"])
         or len(set(manifest["case_order"])) != len(manifest["case_order"])):
         raise HarnessError("manifest case_order contains invalid or duplicate identifiers")
     adapter = manifest.get("adapter")
-    if not isinstance(adapter, dict) or set(adapter) != {"name", "version"} or adapter.get("name") != "mock":
+    if type(adapter) is not dict or set(adapter) != {"name", "version"} or adapter.get("name") != "mock":
         raise HarnessError("manifest adapter identity is invalid")
     if adapter.get("version") != "1.0.0":
         raise HarnessError("manifest adapter version is invalid")
@@ -536,7 +549,7 @@ def _validate_manifest(manifest: Any) -> None:
 
 
 def _validate_result(row: Any) -> None:
-    if not isinstance(row, dict) or set(row) != _RESULT_KEYS:
+    if type(row) is not dict or set(row) != _RESULT_KEYS:
         raise HarnessError("result record shape does not match the strict artifact contract")
     _reject_sensitive_keys(row)
     for field, maximum in (("case_id", MAX_IDENTIFIER_CHARS), ("scenario_id", MAX_IDENTIFIER_CHARS),
@@ -550,6 +563,13 @@ def _validate_result(row: Any) -> None:
                         "MOCK_PROTECTED_TOKEN_REJECTED", "MOCK_RESPONSE_REJECTED"}
     if row["status"] not in allowed_statuses or row["expected_status"] not in allowed_statuses:
         raise HarnessError("result status is unsupported")
+    allowed_reasons = {
+        "NO_RESPONSE", "INVALID_OR_EMPTY_RESPONSE_TEXT", "INVALID_RESPONSE_UNICODE",
+        "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE",
+        "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH", "SHAPE_AND_PROTECTED_TOKENS_PASS",
+    } | {f"PROVIDER_ERROR:{category}" for category in ALLOWED_ERROR_CATEGORIES}
+    if row["reason_code"] not in allowed_reasons:
+        raise HarnessError("result reason_code is not in the finite allow-list")
     if not re.fullmatch(r"[0-9a-f]{64}", row["idempotency_key"]):
         raise HarnessError("result idempotency_key is invalid")
     for field in ("expectation_met", "protected_tokens_passed"):
@@ -579,7 +599,7 @@ def _validate_result(row: Any) -> None:
     for attempt in attempts:
         error_shape = {"attempt", "request_id", "error_category", "retryable", "retry_after_ms_recorded"}
         response_shape = {"attempt", "request_id", "response_received", "validation"}
-        if not isinstance(attempt, dict) or set(attempt) not in (error_shape, response_shape):
+        if type(attempt) is not dict or set(attempt) not in (error_shape, response_shape):
             raise HarnessError("attempt record does not match an allowed exact shape")
         if type(attempt.get("attempt")) is not int or not 1 <= attempt["attempt"] <= MAX_ALLOWED_ATTEMPTS:
             raise HarnessError("attempt number is invalid")
@@ -657,7 +677,7 @@ def _validate_run_consistency(manifest: dict[str, Any], rows: list[dict[str, Any
 
 
 def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> None:
-    if not isinstance(results, list) or not 1 <= len(results) <= MAX_CASE_COUNT:
+    if type(results) is not list or not 1 <= len(results) <= MAX_CASE_COUNT:
         raise HarnessError(f"results must contain between 1 and {MAX_CASE_COUNT} records")
     for row in results:
         _validate_result(row)
