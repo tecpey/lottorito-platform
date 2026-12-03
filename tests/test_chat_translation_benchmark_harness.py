@@ -7,7 +7,19 @@ from unittest.mock import patch
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
-    HarnessError, MAX_RETRY_AFTER_MS, MAX_USAGE_TOKENS, MAX_CASE_COUNT, MAX_TEXT_CHARS, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
+    HarnessError,
+    MAX_RETRY_AFTER_MS,
+    MAX_USAGE_TOKENS,
+    MAX_CASE_COUNT,
+    MAX_TEXT_CHARS,
+    MockProviderAdapter,
+    _protected_tokens_match,
+    _validate_response,
+    execute_run,
+    load_dataset,
+    main,
+    verify_artifacts,
+    write_artifacts,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -271,7 +283,8 @@ class HarnessTests(unittest.TestCase):
         bad_cases = json.loads(json.dumps(self.dataset["cases"]))
         response_event = next(
             event for case in bad_cases for event in case["mock_sequence"]
-            if event["type"] == "response"        )
+            if event["type"] == "response"
+        )
         response_event["usage"] = {"input_tokens": 2_147_483_648, "output_tokens": 0}
         with self.assertRaises(HarnessError):
             MockProviderAdapter(bad_cases)
