@@ -102,6 +102,7 @@ For the other eleven actions, prove that the mapped summary is unchanged. `Apply
 | PO-STUTTER-01 | Stuttering preservation | Show A0 stuttering maps to A2 stuttering under the state mapping | Not proved |
 | PO-SYM-01 | Symmetry soundness | Establish that worker permutation preserves A0 actions, A2 actions, invariants, and the mapping | Assumed by TLC symmetry configuration; independent proof/review pending |
 | PO-ASSUME-01 | Assumption boundary | Record and enforce the fixed constants and `Mutation="none"`; any broader claim requires a new proof configuration | Configuration recorded; broader modes excluded |
+| PO-ASSUME-02 | Mutation negative control | Show why the mapping is not claimed for `Mutation="heartbeat_generation"`; preserve this as a deliberate negative-control boundary | Source-level failure mechanism identified; dedicated regression not yet added |
 
 ### Why PO-MAP-01 and PO-MAP-02 are explicit
 
@@ -113,6 +114,8 @@ The proposed pair of strengthening invariants gives a direct route:
 2. Generation injectivity: no two distinct events share a new-generation value.
 
 Together they establish the existence and uniqueness required by the mapping. They are candidate lemmas, not yet accepted invariants; first check their inductiveness against all 14 actions and the declared configuration.
+
+**Important mutation boundary discovered in source:** `ApplyProtectedTransition` conditionally increments `claimGeneration` for a heartbeat when `Mutation = "heartbeat_generation"`, but does not append to `claimEvents`. That deliberate mutation therefore breaks generation coverage and `A0ToA2MappingWellDefined`. The refinement baseline pins `Mutation = "none"`; the proof must remain explicitly scoped to that baseline. This is not a defect in the declared baseline. It is a reason not to generalize the mapping proof to every mutation mode, and it should become a named negative-control regression.
 
 ## 5. Proof decomposition and tool allocation
 
