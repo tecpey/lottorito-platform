@@ -60,6 +60,22 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(row["status"], "MOCK_PROTECTED_TOKEN_REJECTED")
         self.assertEqual(row["attempt_count"], 1)
 
+    def test_invalid_unicode_response_is_rejected_without_hashing_surrogate(self):
+        cases = copy.deepcopy(self.dataset["cases"])
+        cases[0]["mock_sequence"] = [{"type": "response", "text": "\\ud800"}]
+        dataset = dict(self.dataset, cases=cases)
+        adapter = MockProviderAdapter(dataset["cases"])
+        manifest, results = execute_run(dataset, _canonical_hash(dataset), adapter)
+        result = next(row for row in results if row["case_id"] == cases[0]["case_id"])
+        self.assertEqual(result["reason_code"], "INVALID_RESPONSE_UNICODE")
+        self.assertEqual(result["status"], "MOCK_RESPONSE_REJECTED")
+        self.assertIsNone(result["output_sha256"])
+        self.assertIsNone(result["usage"])
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "invalid-unicode"
+            write_artifacts(output_dir, manifest, results)
+            self.assertEqual(verify_artifacts(output_dir)["manifest"]["run_id"], manifest["run_id"])
+
     def test_invalid_response_shape_is_rejected_without_retry(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
         _, results = execute_run(self.dataset, self.digest, adapter, run_id="00000000-0000-4000-8000-000000000007")
