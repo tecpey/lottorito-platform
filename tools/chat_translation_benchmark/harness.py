@@ -301,7 +301,10 @@ def execute_run(
     cases = dataset["cases"]
     if type(seed) is not int or not 0 <= seed <= MAX_SEED:
         raise HarnessError("seed must be an unsigned 64-bit integer")
-    run_id = run_id or str(uuid.uuid4())
+    if run_id is None:
+        run_id = str(uuid.uuid4())
+    if type(run_id) is not str:
+        raise HarnessError("run_id must be a canonical UUID string")
     try:
         if str(uuid.UUID(run_id)) != run_id:
             raise ValueError("non-canonical UUID")
