@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -34,6 +35,8 @@ MAX_EVENT_COUNT = 10
 MAX_IDENTIFIER_CHARS = 128
 MAX_LOCALE_CHARS = 64
 MAX_CASE_COUNT = 50
+MAX_USAGE_TOKENS = 2_147_483_647
+MAX_RETRY_AFTER_MS = 2_147_483_647
 MAX_SEED = (1 << 64) - 1
 CASE_ID_PATTERN = re.compile(r"(?:SMOKE|CASE)-[A-Z0-9]{1,32}(?:-[A-Z0-9]{1,16})*")
 SCENARIO_ID_PATTERN = re.compile(r"(?:GEN|FIN|SEC|CTX|FMT|OPS)-[A-Z0-9]{1,32}(?:-[A-Z0-9]{1,16})*")
@@ -69,7 +72,9 @@ class MockProviderAdapter:
 
     def __init__(self, cases: list[dict[str, Any]]) -> None:
         _validate_case_collection(cases)
-        self._sequences = {case["case_id"]: list(case["mock_sequence"]) for case in cases}
+        self._cases_fingerprint = _canonical_hash(cases)
+        frozen_cases = copy.deepcopy(cases)
+        self._sequences = {case["case_id"]: list(case["mock_sequence"]) for case in frozen_cases}
         self.calls: list[dict[str, Any]] = []
 
     def translate(self, request: dict[str, Any]) -> dict[str, Any]:
@@ -192,7 +197,7 @@ def _validate_case_collection(cases: Any) -> None:
                 usage = event.get("usage")
                 if usage is not None and (
                     not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}
-                    or any(type(usage.get(key)) is not int or usage[key] < 0 for key in ("input_tokens", "output_tokens"))
+                    or any(type(usage.get(key)) is not int or not 0 <= usage[key] <= MAX_USAGE_TOKENS for key in ("input_tokens", "output_tokens"))
                 ):
                     raise HarnessError("usage must contain non-negative integer input_tokens/output_tokens")
             else:
@@ -201,7 +206,7 @@ def _validate_case_collection(cases: Any) -> None:
                 if not isinstance(event["category"], str) or event["category"] not in ALLOWED_ERROR_CATEGORIES:
                     raise HarnessError("mock error category is not in the explicit allow-list")
                 delay = event.get("retry_after_ms")
-                if delay is not None and (type(delay) is not int or not 0 <= delay <= 2_147_483_647):
+                if delay is not None and (type(delay) is not int or not 0 <= delay <= MAX_RETRY_AFTER_MS):
                     raise HarnessError("retry_after_ms must be a bounded non-negative integer")
     if aggregate_text > MAX_DATASET_BYTES // 2:
         raise HarnessError("dataset text payload exceeds the aggregate byte budget")
@@ -281,7 +286,7 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
                     or any(
                         not isinstance(usage.get(key), int)
                         or isinstance(usage.get(key), bool)
-                        or usage[key] < 0
+                        or not 0 <= usage[key] <= MAX_USAGE_TOKENS
                         for key in ("input_tokens", "output_tokens")
                     )
                 ):
@@ -294,7 +299,7 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
                     raise HarnessError("mock error category is not in the explicit allow-list")
                 delay = event.get("retry_after_ms")
                 if delay is not None and (
-                    not isinstance(delay, int) or isinstance(delay, bool) or delay < 0
+                    not isinstance(delay, int) or isinstance(delay, bool) or not 0 <= delay <= MAX_RETRY_AFTER_MS
                 ):
                     raise HarnessError("retry_after_ms must be a non-negative integer")
     aggregate_text = sum(
@@ -333,8 +338,13 @@ def _protected_tokens_match(expected: list[str], output: str) -> bool:
 def _validate_response(response: dict[str, Any], protected_tokens: list[str]) -> tuple[bool, str]:
     if not isinstance(response, dict) or set(response) not in ({"text"}, {"text", "usage"}):
         return False, "INVALID_RESPONSE_SHAPE"
-    if not isinstance(response.get("text"), str) or not response["text"].strip():
-        return False, "INVALID_OR_EMPTY_RESPONSE_TEXT"
+    if (not isinstance(response.get("text"), str) or not response["text"].strip()
+        or len(response["text"]) > MAX_TEXT_CHARS):
+        return False, "INVALID_OR_EMPTY_OR_OVERSIZED_RESPONSE_TEXT"
+    try:
+        response["text"].encode("utf-8", errors="strict")
+    except UnicodeEncodeError:
+        return False, "INVALID_RESPONSE_UNICODE"
     usage = response.get("usage")
     if usage is not None:
         if not isinstance(usage, dict):
@@ -343,7 +353,7 @@ def _validate_response(response: dict[str, Any], protected_tokens: list[str]) ->
             return False, "INVALID_USAGE_SHAPE"
         for key in ("input_tokens", "output_tokens"):
             value = usage.get(key)
-            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= MAX_USAGE_TOKENS:
                 return False, "INVALID_USAGE_SHAPE"
     if not _protected_tokens_match(protected_tokens, response["text"]):
         return False, "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"
@@ -378,6 +388,8 @@ def execute_run(
         raise HarnessError("run_id must be a canonical UUID") from exc
     if type(adapter) is not MockProviderAdapter:
         raise HarnessError("offline harness accepts MockProviderAdapter only")
+    if getattr(adapter, "_cases_fingerprint", None) != _canonical_hash(cases):
+        raise HarnessError("mock adapter is not bound to this exact case collection")
     if type(max_attempts) is not int or not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:
         raise HarnessError(f"max_attempts must be an integer between 1 and {MAX_ALLOWED_ATTEMPTS}")
     if not isinstance(dataset_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", dataset_sha256):
@@ -469,7 +481,7 @@ def execute_run(
         "protocol_document_id": "LOT-CHAT-MODEL-BENCHMARK-001",
         "protocol_version": "1.0.0",
         "input_schema_id": "LOT-CHAT-BENCHMARK-HARNESS-INPUT-001",
-        "source_revision": os.environ.get("GITHUB_SHA"),
+        "source_revision": (os.environ.get("GITHUB_SHA") if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", os.environ.get("GITHUB_SHA", "")) else None),
         "run_id": run_id,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "python_version": platform.python_version(),
@@ -555,8 +567,11 @@ def _validate_manifest(manifest: Any) -> None:
     for field in ("dataset_sha256", "results_sha256"):
         if not isinstance(manifest.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", manifest[field]):
             raise HarnessError(f"manifest {field} is invalid")
-    if manifest.get("source_revision") is not None:
-        _require_bounded_string(manifest["source_revision"], "manifest.source_revision", 128)
+    if manifest.get("source_revision") is not None and (
+        not isinstance(manifest["source_revision"], str)
+        or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", manifest["source_revision"])
+    ):
+        raise HarnessError("manifest source_revision must be a canonical hexadecimal Git commit SHA")
     if type(manifest.get("expectations_met")) is not bool:
         raise HarnessError("manifest expectations_met is invalid")
     if manifest.get("retry_policy") != "explicit_transient_categories_only_v1":
@@ -587,7 +602,7 @@ def _validate_manifest(manifest: Any) -> None:
     usage = manifest.get("total_usage")
     if not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}:
         raise HarnessError("manifest total_usage shape is invalid")
-    if any(type(usage[key]) is not int or usage[key] < 0 for key in usage):
+    if any(type(usage[key]) is not int or not 0 <= usage[key] <= MAX_USAGE_TOKENS * MAX_CASE_COUNT for key in usage):
         raise HarnessError("manifest total_usage values are invalid")
     digest = manifest.get("results_sha256")
     if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
@@ -629,7 +644,7 @@ def _validate_result(row: Any) -> None:
     usage = row.get("usage")
     if usage is not None and (
         not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}
-        or any(type(usage[key]) is not int or usage[key] < 0 for key in usage)
+        or any(type(usage[key]) is not int or not 0 <= usage[key] <= MAX_USAGE_TOKENS for key in usage)
     ):
         raise HarnessError("result usage shape is invalid")
     attempts = row.get("attempts")
@@ -649,7 +664,7 @@ def _validate_result(row: Any) -> None:
                 or attempt["retryable"] != (attempt["error_category"] in RETRYABLE_CATEGORIES)):
                 raise HarnessError("attempt error metadata is invalid")
             delay = attempt["retry_after_ms_recorded"]
-            if delay is not None and (type(delay) is not int or delay < 0):
+            if delay is not None and (type(delay) is not int or not 0 <= delay <= MAX_RETRY_AFTER_MS):
                 raise HarnessError("attempt retry delay is invalid")
         else:
             if (attempt["response_received"] is not True or attempt["validation"] not in {
