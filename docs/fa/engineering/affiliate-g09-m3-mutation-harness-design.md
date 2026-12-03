@@ -91,6 +91,8 @@ ClaimEventSummaryVars ==
 
 عملگرهای `RejectClaimTrigger(w)` و `RejectProtectedTransitionTrigger(w)` باید Guard رد مربوطه و واقعیت‌های پس از Transition را که به Summary مربوط نیستند (آزادسازی Request/Lock و `lastGuardFailed' = TRUE`) بازتعریف کنند؛ اما نباید به هیچ متغیر Summary فعلی یا Primed ارجاع دهند و نباید Action اصلی رد را فراخوانی کنند.
 
+تعریف Trigger باید تمام انتساب‌های پس از Transition مربوط به Action ردکننده را که به Summary مربوط نیستند، دربر بگیرد. به‌طور مشخص، هر دو Trigger باید شامل `lastFailureMutationCount' = mutationCount` باشند؛ `RejectClaimTrigger` همچنین باید `mutationCount' = mutationCount` را شامل شود، درحالی‌که `RejectProtectedTransitionTrigger` باید انتساب شرطی دقیق Action منبع را داشته باشد: `mutationCount' = IF Mutation = "guard_mutates" THEN mutationCount + 1 ELSE mutationCount`. با این وجود، هیچ‌یک نباید به چهار متغیر Summary ارجاع دهند.
+
 خواص هدف:
 
 ```tla

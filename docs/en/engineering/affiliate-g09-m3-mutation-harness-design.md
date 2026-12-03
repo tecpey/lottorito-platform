@@ -91,6 +91,8 @@ ClaimEventSummaryVars ==
 
 Define `RejectClaimTrigger(w)` and `RejectProtectedTransitionTrigger(w)` as action predicates that repeat the relevant rejection guard and the non-summary post-state facts (request/lock release and `lastGuardFailed' = TRUE)), but do **not** refer to any current or primed Claim Event summary variable and do not call the original rejection action.
 
+The trigger definitions must include every non-summary post-state assignment of the corresponding rejection action. In particular, both triggers include `lastFailureMutationCount' = mutationCount`; the `RejectClaimTrigger` also includes `mutationCount' = mutationCount`, while `RejectProtectedTransitionTrigger` includes the exact conditional assignment used by the source action: `mutationCount' = IF Mutation = "guard_mutates" THEN mutationCount + 1 ELSE mutationCount`. They must still omit all four summary variables.
+
 The target properties are:
 
 ```tla
