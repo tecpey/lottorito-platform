@@ -48,7 +48,7 @@ No semantic output failure is retried automatically. No model fan-out or silent 
 
 ## 6. Validation contract
 
-The current offline harness performs required response fields/non-empty UTF-8 text checks bounded to 20,000 characters, token-usage shape checks with each non-negative integer counter capped at 2,147,483,647 when usage is supplied, and exact protected-token multiset comparison including multiplicity.
+The current offline harness performs required response fields/non-empty UTF-8 text checks bounded to 20,000 characters, token-usage shape checks with each non-negative integer counter capped at 2,147,483,647 when usage is supplied, and exact protected-token multiset comparison including multiplicity. A supplied `usage` field must be an object containing both bounded integer counters; explicit JSON `null` is rejected, while omission means usage is unavailable.
 
 It does **not** implement language identification, semantic-atom equivalence, polarity/condition/entity binding, MQM, RTL/Bidi safety, prompt-injection assessment, source adequacy or target naturalness. Those remain explicit future validators and human-evaluation work. Token preservation is necessary for some cases but is not semantic correctness.
 
