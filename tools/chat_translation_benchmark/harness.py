@@ -266,26 +266,34 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
     return dataset, _canonical_hash(dataset)
 
 
-def _count_overlapping_occurrences(text: str, token: str) -> int:
-    """Count all exact occurrences, including character-overlapping matches."""
+def _count_overlapping_occurrences(
+    text: str, token: str, *, stop_after: int | None = None
+) -> int:
+    """Count exact occurrences, including overlaps, with an optional early-exit cap."""
     if not token:
         raise ValueError("protected tokens must be non-empty")
+    if stop_after is not None and (type(stop_after) is not int or stop_after < 0):
+        raise ValueError("stop_after must be a non-negative integer")
     count, start = 0, 0
     while True:
         index = text.find(token, start)
         if index < 0:
             return count
         count += 1
+        if stop_after is not None and count > stop_after:
+            return count
         start = index + 1
 
 
 def _protected_tokens_match(expected: list[str], output: str) -> bool:
     expected_counts = Counter(expected)
-    actual_counts = Counter({
-        token: _count_overlapping_occurrences(output, token)
-        for token in expected_counts
-    })
-    return expected_counts == actual_counts
+    for token, expected_count in expected_counts.items():
+        actual_count = _count_overlapping_occurrences(
+            output, token, stop_after=expected_count
+        )
+        if actual_count != expected_count:
+            return False
+    return True
 
 
 def _validate_response(response: dict[str, Any], protected_tokens: list[str]) -> tuple[bool, str]:
