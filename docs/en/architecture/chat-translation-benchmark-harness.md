@@ -52,7 +52,7 @@ The current offline harness performs required response fields/non-empty UTF-8 te
 
 It does **not** implement language identification, semantic-atom equivalence, polarity/condition/entity binding, MQM, RTL/Bidi safety, prompt-injection assessment, source adequacy or target naturalness. Those remain explicit future validators and human-evaluation work. Token preservation is necessary for some cases but is not semantic correctness.
 
-A token mismatch is a hard harness rejection and is not retried. Overlapping exact string occurrences are counted (the search advances one character after each match); Unicode normalization, punctuation rewriting or approximate matching cannot hide a mutation.
+A token mismatch is a hard harness rejection and is not retried. Overlapping exact string occurrences are counted (the search advances one character after each match); each token scan stops as soon as its observed count exceeds the expected multiplicity, avoiding unnecessary full-text scans on excess matches. Unicode normalization, punctuation rewriting or approximate matching cannot hide a mutation.
 
 ## 7. Artifacts and privacy
 
