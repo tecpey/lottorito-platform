@@ -35,6 +35,7 @@ MAX_EVENT_COUNT = 10
 MAX_IDENTIFIER_CHARS = 128
 MAX_LOCALE_CHARS = 64
 MAX_CASE_COUNT = 50
+MAX_JSON_NESTING_DEPTH = 64
 MAX_USAGE_TOKENS = 2_147_483_647
 MAX_RETRY_AFTER_MS = 2_147_483_647
 MAX_SEED = (1 << 64) - 1
@@ -115,9 +116,35 @@ def _reject_json_constant(value: str) -> None:
     raise ValueError("non-standard JSON numeric constant")
 
 
+def _reject_excessive_json_nesting(value: str) -> None:
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in value:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character in "[{":
+            depth += 1
+            if depth > MAX_JSON_NESTING_DEPTH:
+                raise ValueError("JSON nesting depth exceeds the configured limit")
+        elif character in "]}":
+            depth -= 1
+            if depth < 0:
+                raise ValueError("JSON has an unmatched closing delimiter")
+
+
 def _strict_json_loads(value: str | bytes) -> Any:
     if isinstance(value, bytes):
         value = value.decode("utf-8", errors="strict")
+    _reject_excessive_json_nesting(value)
     return json.loads(value, object_pairs_hook=_unique_object_pairs, parse_constant=_reject_json_constant)
 
 
