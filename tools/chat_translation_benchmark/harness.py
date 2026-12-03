@@ -583,7 +583,7 @@ def _validate_manifest(manifest: Any) -> None:
     if any(type(usage[key]) is not int or not 0 <= usage[key] <= MAX_USAGE_TOKENS * MAX_CASE_COUNT for key in usage):
         raise HarnessError("manifest total_usage values are invalid")
     digest = manifest.get("results_sha256")
-    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+    if type(digest) is not str or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise HarnessError("manifest results digest is invalid")
 
 
@@ -620,7 +620,7 @@ def _validate_result(row: Any) -> None:
         raise HarnessError("result semantic-evaluation boundary is invalid")
     for field in ("source_sha256", "output_sha256"):
         value = row.get(field)
-        if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)):
+        if value is not None and (type(value) is not str or not re.fullmatch(r"[0-9a-f]{64}", value)):
             raise HarnessError("result digest is invalid")
     locale_pattern = r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*"
     if any(not re.fullmatch(locale_pattern, row[field]) for field in ("source_locale", "target_locale")):
