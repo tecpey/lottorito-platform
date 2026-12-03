@@ -1,0 +1,64 @@
+name: G09 M3 A0/A2 Controlled Claim-Event Ablation
+on:
+  pull_request:
+    paths:
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.cfg'
+      - 'formal/A2WorkerLeaseGenerationHistory.tla'
+      - 'formal/A2WorkerLeaseGenerationHistory.cfg'
+      - 'scripts/formal/run_g09_m3_a0_a2.sh'
+      - 'scripts/formal/run_g09_m3_a2_history_proof.sh'
+      - '.github/workflows/formal-g09-m3-a0-a2.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.cfg'
+      - 'formal/A2WorkerLeaseGenerationHistory.tla'
+      - 'formal/A2WorkerLeaseGenerationHistory.cfg'
+      - 'scripts/formal/run_g09_m3_a0_a2.sh'
+      - 'scripts/formal/run_g09_m3_a2_history_proof.sh'
+      - '.github/workflows/formal-g09-m3-a0-a2.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: g09-m3-a2-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  a2-diagnostic:
+    name: A0/A2 paired TLC diagnostic (10-minute budget per variant)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Java runtime
+        run: java -version
+      - name: Download and verify pinned TLA+ tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Run sequential A0/A2 controlled diagnostic
+        env:
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-a0-a2-results
+          TLC_TIME_BUDGET_SECONDS: '600'
+        run: bash scripts/formal/run_g09_m3_a0_a2.sh
+      - name: Preserve A0/A2 logs and TLC metadata
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-a23-m3-a0-a2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-a0-a2-results/
+          if-no-files-found: warn
+          retention-days: 30
