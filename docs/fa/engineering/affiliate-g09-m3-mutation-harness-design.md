@@ -95,13 +95,14 @@ ClaimEventSummaryVars ==
 
 ```tla
 NC05a_Target ==
-    [] (\A w \in Workers :
-        RejectClaimTrigger(w) => UNCHANGED ClaimEventSummaryVars)
+    \A w \in Workers :
+        [] [RejectClaimTrigger(w) =>
+            UNCHANGED ClaimEventSummaryVars]_vars
 
 NC05b_Target ==
-    [] (\A w \in Workers :
-        RejectProtectedTransitionTrigger(w) =>
-            UNCHANGED ClaimEventSummaryVars)
+    \A w \in Workers :
+        [] [RejectProtectedTransitionTrigger(w) =>
+            UNCHANGED ClaimEventSummaryVars]_vars
 ```
 
 برای هر هدف، دو بررسی مستقل لازم است:
@@ -165,6 +166,7 @@ Job مربوط به Mutation نباید به Job عملکرد A0/A2 متصل ب�
 - Fellner، Tabaei Befrouei و Weissenbacher، **Mutation testing with hyperproperties**، مجله *Software and Systems Modeling*، جلد ۲۰ (۲۰۲۱)، صفحات ۴۰۵ تا ۴۲۷، DOI: [10.1007/s10270-020-00850-1](https://doi.org/10.1007/s10270-020-00850-1). تفکیک Potential Kill و Definite Kill در مدل‌های غیرقطعی.
 - Lamport و Merz، **Auxiliary Variables in TLA+**، شناسه arXiv:1703.05121. تشریح متغیرهای History، Prophecy و Stuttering و نقش آن‌ها در Refinement.
 - استاندارد NASA-STD-7009B (۲۰۲۴)، **Standard for Models and Simulations**. چارچوبی منضبط برای شواهد Verification مدل، Validation، فرض‌ها و محدودیت‌ها.
+- راهنمای رسمی پیکربندی TLC در افزونه TLA+ VS Code؛ بخش `PROPERTIES` فرمول‌های Action-level و Temporal را می‌پذیرد. برای الزام NC-05 از Box-Action Property استفاده می‌کنیم: [راهنمای TLC](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tlc-config-files.md).
 
 ## ۹. وضعیت فعلی
 

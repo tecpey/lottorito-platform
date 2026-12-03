@@ -95,13 +95,14 @@ The target properties are:
 
 ```tla
 NC05a_Target ==
-    [] (\A w \in Workers :
-        RejectClaimTrigger(w) => UNCHANGED ClaimEventSummaryVars)
+    \A w \in Workers :
+        [] [RejectClaimTrigger(w) =>
+            UNCHANGED ClaimEventSummaryVars]_vars
 
 NC05b_Target ==
-    [] (\A w \in Workers :
-        RejectProtectedTransitionTrigger(w) =>
-            UNCHANGED ClaimEventSummaryVars)
+    \A w \in Workers :
+        [] [RejectProtectedTransitionTrigger(w) =>
+            UNCHANGED ClaimEventSummaryVars]_vars
 ```
 
 For each target, use two independent checks:
@@ -164,6 +165,7 @@ Even a complete 12/12 mutant result would establish only the adequacy of this de
 - Black, Okun and Yesha, **Mutation Operators for Specifications**, ASE 2000, DOI: [10.1109/ASE.2000.873653](https://doi.org/10.1109/ASE.2000.873653). Supports selecting mutation operators by fault class and effectiveness rather than maximizing raw mutant count.
 - Fellner, Tabaei Befrouei and Weissenbacher, **Mutation testing with hyperproperties**, *Software and Systems Modeling* 20 (2021), 405–427, DOI: [10.1007/s10270-020-00850-1](https://doi.org/10.1007/s10270-020-00850-1). Distinguishes potential and definite killability in nondeterministic models.
 - Lamport and Merz, **Auxiliary Variables in TLA+**, arXiv:1703.05121. Explains history, prophecy and stuttering variables and their role in refinement.
+- TLA+ VS Code extension, **TLC Configuration File User Manual**, `PROPERTIES` accepts action-level and temporal formulas; use a box-action property for the NC-05 all-step obligation: [TLC configuration guide](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tlc-config-files.md).
 - NASA-STD-7009B (2024), **Standard for Models and Simulations**. Provides a disciplined framework for model verification evidence, validation, assumptions and limitations.
 
 ## 9. Current status
