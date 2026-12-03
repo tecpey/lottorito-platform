@@ -1,4 +1,4 @@
----------------- MODULE G09M3WorkerLeaseGeneration ----------------
+---------------- MODULE A2WorkerLeaseGeneration ----------------
 EXTENDS Naturals, Integers, FiniteSets, TLC
 
 CONSTANTS
