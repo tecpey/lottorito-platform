@@ -186,6 +186,10 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(_protected_tokens_match(["aba", "aba"], "ababa"))
         self.assertFalse(_protected_tokens_match(["aa"], "aaa"))
 
+    def test_overlapping_token_counting_is_not_non_overlapping_count(self):
+        self.assertEqual(_protected_tokens_match(["aba"], "ababa"), False)
+        self.assertEqual(_protected_tokens_match(["aba", "aba"], "ababa"), True)
+
     def test_response_usage_rejects_unknown_metadata(self):
         valid, reason = _validate_response(
             {"text": "plain response", "usage": {

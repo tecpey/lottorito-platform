@@ -12,34 +12,56 @@ HARNESS = ROOT / "tools/chat_translation_benchmark/harness.py"
 FORBIDDEN_IMPORT_ROOTS = {
     "socket", "http", "urllib", "requests", "httpx", "aiohttp",
     "websocket", "websockets", "openai", "anthropic", "cohere",
-    "vertexai", "google.cloud.translate",
+    "vertexai", "google.cloud", "boto3", "botocore", "azure",
 }
 
 
 def scan_python_source(source, filename="<memory>"):
-    """Return forbidden import/dynamic-execution findings from Python AST."""
+    """Return forbidden imports and dynamic-execution findings from Python AST."""
     try:
         tree = ast.parse(source, filename=filename)
     except SyntaxError as exc:
         return [f"{filename}: syntax error: {exc}"]
     findings = []
+    dynamic_import_names = {"__import__"}
+    dynamic_eval_names = {"eval", "exec"}
+    importlib_names = {"importlib"}
     for node in ast.walk(tree):
-        modules = []
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "importlib":
+                    importlib_names.add(alias.asname or alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            for alias in node.names:
+                if module == "importlib" and alias.name == "import_module":
+                    dynamic_import_names.add(alias.asname or alias.name)
+                if module == "builtins" and alias.name == "__import__":
+                    dynamic_import_names.add(alias.asname or alias.name)
+                if module == "builtins" and alias.name in {"eval", "exec"}:
+                    dynamic_eval_names.add(alias.asname or alias.name)
         if isinstance(node, ast.Import):
             modules = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom):
             modules = [node.module or ""]
+        else:
+            modules = []
         for module in modules:
             if any(module == root or module.startswith(root + ".") for root in FORBIDDEN_IMPORT_ROOTS):
                 findings.append(f"{filename}:{node.lineno}: forbidden import {module}")
         if isinstance(node, ast.Call):
             func = node.func
-            if isinstance(func, ast.Name) and func.id in {"__import__", "eval", "exec"}:
-                findings.append(f"{filename}:{node.lineno}: forbidden dynamic execution/import {func.id}")
-            if isinstance(func, ast.Attribute) and func.attr == "import_module":
-                findings.append(f"{filename}:{node.lineno}: forbidden dynamic import_module")
+            if isinstance(func, ast.Name):
+                if func.id in dynamic_import_names:
+                    findings.append(f"{filename}:{node.lineno}: forbidden dynamic import {func.id}")
+                if func.id in dynamic_eval_names:
+                    findings.append(f"{filename}:{node.lineno}: forbidden dynamic execution {func.id}")
+            elif isinstance(func, ast.Attribute):
+                if func.attr == "import_module" and isinstance(func.value, ast.Name) and func.value.id in importlib_names:
+                    findings.append(f"{filename}:{node.lineno}: forbidden dynamic import_module")
+                if isinstance(func.value, ast.Name) and func.value.id == "builtins" and func.attr in {"__import__", "eval", "exec"}:
+                    findings.append(f"{filename}:{node.lineno}: forbidden builtins dynamic execution/import")
     return findings
-
 
 def fail(message):
     raise SystemExit("FAIL: " + message)
@@ -76,6 +98,8 @@ negative_sources = (
     "__import__('http.client')",
     "import importlib; importlib.import_module('requests')",
     "eval('1 + 1')",
+    "from importlib import import_module as load; load('requests')",
+    "from builtins import __import__ as imp; imp('socket')",
 )
 if any(not scan_python_source(sample) for sample in negative_sources):
     fail("AST guard negative-control self-test failed")

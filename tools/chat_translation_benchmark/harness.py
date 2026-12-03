@@ -442,13 +442,28 @@ def _validate_result(row: Any) -> None:
     if not isinstance(attempts, list) or len(attempts) != row["attempt_count"]:
         raise HarnessError("result attempts collection is invalid")
     for attempt in attempts:
-        if not isinstance(attempt, dict) or not set(attempt).issubset(_ATTEMPT_KEYS):
-            raise HarnessError("attempt record contains an unknown field")
+        error_shape = {"attempt", "request_id", "error_category", "retryable", "retry_after_ms_recorded"}
+        response_shape = {"attempt", "request_id", "response_received", "validation"}
+        if not isinstance(attempt, dict) or set(attempt) not in (error_shape, response_shape):
+            raise HarnessError("attempt record does not match an allowed exact shape")
         if type(attempt.get("attempt")) is not int or not 1 <= attempt["attempt"] <= MAX_ALLOWED_ATTEMPTS:
             raise HarnessError("attempt number is invalid")
-        if not isinstance(attempt.get("request_id"), str):
+        if not isinstance(attempt.get("request_id"), str) or not attempt["request_id"]:
             raise HarnessError("attempt request_id is invalid")
+        if set(attempt) == error_shape:
+            if not isinstance(attempt["error_category"], str) or type(attempt["retryable"]) is not bool:
+                raise HarnessError("attempt error metadata is invalid")
+            delay = attempt["retry_after_ms_recorded"]
+            if delay is not None and (type(delay) is not int or delay < 0):
+                raise HarnessError("attempt retry delay is invalid")
+        else:
+            if attempt["response_received"] is not True or not isinstance(attempt["validation"], str):
+                raise HarnessError("attempt response metadata is invalid")
         _reject_sensitive_keys(attempt)
+    if [attempt["attempt"] for attempt in attempts] != list(range(1, len(attempts) + 1)):
+        raise HarnessError("attempt sequence is not contiguous")
+    if row.get("request_id") != attempts[-1]["request_id"]:
+        raise HarnessError("result request_id does not match final attempt")
 
 
 def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> None:
