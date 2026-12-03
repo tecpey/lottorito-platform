@@ -200,7 +200,7 @@ class HarnessTests(unittest.TestCase):
 
         for field, value in (
             ("created_at_utc", "person@example.com"),
-            ("python_version", "person@example.com"),
+            ("python_version", "3.13.0person"),
             ("harness_version", "person@example.com"),
             ("protocol_document_id", "person@example.com"),
         ):
