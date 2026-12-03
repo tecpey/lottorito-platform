@@ -35,7 +35,7 @@ Cardinality(acceptedHistory) + claimEventCount + 1
 - یکتایی و کامل‌بودن Lifecycle Sequence در مقایسه با تاریخچه کامل و بدون تغییر Accepted؛
 - سازگاری آخرین Claim Token با وضعیت جاری.
 
-Predicateهای محلی رویداد روی lastClaimEvent بررسی می‌شوند. چون TLC ناورداها را در هر State قابل‌دستیابی بررسی می‌کند، هر رویداد جدید پیش از بازنویسی Snapshot توسط رویداد بعدی بررسی خواهد شد. ناوردای سازگاری خلاصه همچنین الزام می‌کند Token و Sequence آخرین رکورد در مجموعه‌های فشرده مربوطه وجود داشته باشند. این روش بازسازی Payload کامل تاریخچه را فراهم نمی‌کند؛ Projectionهای Token و Sequence فقط حقایق تاریخی موردنیاز ناورداهای Core را حفظ می‌کنند.
+Predicateهای محلی رویداد در این مدل عملکردی روی lastClaimEvent بررسی می‌شوند و حقایق تاریخی Token و Sequence با مجموعه‌های فشرده نمایش داده می‌شوند. بررسی رویداد در State بلافاصله پس از تولید، به‌تنهایی اثبات نمی‌کند که تمام رویدادهای تاریخی در ادامه نیز یک خاصیت عمومی تاریخچه را حفظ می‌کنند. به‌ویژه A2 اطلاعات کافی برای ارزیابی مجدد تمام Predicateهای A0 روی همه رکوردهای کامل قبلی را نگه نمی‌دارد. بنابراین مدل عملکردی صرفاً تشخیصی است و نباید آن را به‌تنهایی اثبات‌کننده حفظ تمام ناورداهای تاریخی A0 معرفی کرد.
 
 ## پروتکل آزمایش
 
@@ -56,16 +56,63 @@ A2 جایگزین A0 نیست، Refinement را اثبات نمی‌کند، ب�
 
 Runner قبلی A0/A1 سعی می‌کرد خط Progress مربوط به TLC را طوری تطبیق دهد که شمارنده Generated و Distinct پشت‌سرهم باشند. خروجی واقعی TLC بین این دو مقدار، نرخ Throughput را نیز درج می‌کند؛ در نتیجه ستون TSV خالی می‌ماند، با وجود اینکه Log خام آمار را دارد. Runner مربوط به A0/A2 کل آخرین خط Progress را بدون Parse شکننده ذخیره می‌کند.
 
-## رابطه Refinement الزامی از A0 به A2 (هنوز اثبات نشده)
+## رابطه A0/A2: ازدست‌رفتن اطلاعات و راهبرد اثبات
 
-برای هر State در A0، نگاشت پیشنهادی چنین است:
+از یک State در A2 نمی‌توان با یک نگاشت تابعی مستقیم، مجموعه کامل `claimEvents` در A0 را بازسازی کرد. A0 Payload کامل تمام رویدادهای Claim/Reclaim را نگه می‌دارد؛ از جمله Worker، Principal، Token قبلی، زمان‌ها، Lifecycle Version، Source State، Tenant، Installation، نوع رویداد و Sequence. در مقابل، A2 فقط آخرین رکورد کامل، Projectionهای تاریخی Token و Sequence و یک شمارنده را حفظ می‌کند. Payload کامل رویدادهای قدیمی‌تر از یک State دلخواه A2 قابل بازیابی نیست.
 
-- claimEventCount برابر Cardinality(claimEvents) باشد؛
-- consumedClaimTokens برابر مجموعه Token فیلد ششم تمام رکوردهای claimEvents باشد؛
-- claimEventSequences برابر مجموعه Sequence فیلد پانزدهم تمام رکوردهای claimEvents باشد؛
-- اگر claimEvents خالی است، lastClaimEvent برابر NoClaimEvent باشد؛ در غیر این صورت برابر یکتاترین رویداد با بیشترین Sequence باشد؛
-- تمام متغیرهای غیرمرتبط با Claim Event، از جمله acceptedHistory، بدون تغییر نگاشت شوند.
+Projection زیر مفید است، اما نگاشت تابعی کامل به A0 محسوب نمی‌شود:
 
-این تعهد باید به‌صورت استقرایی اثبات شود: رابطه در Init برقرار باشد و سپس برای هر Action در A0، Action متناظر در A2 آن را حفظ کند. InitialClaim، Reclaim، CompetingReclaim، تمام Protected Mutationها و تمام عملیات ردشده باید صریحاً بررسی شوند. عملیات ردشده باید هر چهار خلاصه فشرده را بدون تغییر نگه دارند.
+- `claimEventCount = Cardinality(claimEvents)`;
+- `consumedClaimTokens = {e[6] : e ∈ claimEvents}`;
+- `claimEventSequences = {e[15] : e ∈ claimEvents}`;
+- اگر مجموعه خالی باشد، `lastClaimEvent = NoClaimEvent`؛ در غیر این صورت آخرین رویداد بر اساس بیشترین Sequence؛
+- تمام متغیرهای غیرمرتبط با Claim Event، از جمله `acceptedHistory`، بدون تغییر نگاشت می‌شوند.
 
-اجرای جفت‌شده TLC برای A0/A2 فقط عملکرد را اندازه‌گیری می‌کند و این رابطه را اثبات نمی‌کند. پیش از اینکه A2 به‌عنوان Candidate مدل Core در نظر گرفته شود، بررسی مستقل Refinement/Step Simulation و کنترل‌های منفی بین‌مدلی همچنان الزامی است.
+بنابراین باید آن را یک Relation/Projection پیشنهادی دانست، نه اثبات هم‌ارزی کامل Stateها.
+
+### مدل اثباتی مستقل با متغیر تاریخچه کمکی
+
+دو مدل با اهداف جداگانه نگه داشته می‌شوند:
+
+1. **A2 Performance Model:** مدل فشرده فعلی A2 که برای سنجش جفت‌شده فضای حالت و Throughput بدون تغییر باقی می‌ماند.
+2. **A2 Proof Model:** نسخه‌ای مستقل و صرفاً اثباتی از A2 که یک متغیر Ghost/History به نام `ghostClaimEvents` دارد. این متغیر هر بار که `lastClaimEvent` تغییر می‌کند، رکورد کامل رویداد را ثبت می‌کند و در تمام Actionهای دیگر بدون تغییر می‌ماند.
+
+ساختار موردنظر:
+
+- `InitH == Init /\\ ghostClaimEvents = {}`;
+- `NextH == Next /\\ ghostClaimEvents' = IF lastClaimEvent' # lastClaimEvent THEN ghostClaimEvents ∪ {lastClaimEvent'} ELSE ghostClaimEvents`;
+- `varsH == <<vars, ghostClaimEvents>>`;
+- `SpecH == InitH /\\ [][NextH]_varsH`.
+
+این قاعده فقط پس از بازبینی Actionها مجاز است؛ باید اثبات شود که (الف) دقیقاً سه Action تولیدکننده Claim Event مقدار `lastClaimEvent` را تغییر می‌دهند، (ب) هر Action تولیدکننده یک رکورد Event جدید و متمایز ایجاد می‌کند و (ج) تمام Actionهای دیگر آن را بدون تغییر نگه می‌دارند. این شروط باید از تعریف کامل Actionها استخراج شوند، نه از نام آن‌ها.
+
+تعهدات اثبات:
+
+1. **محافظه‌کار بودن History Variable:** با پنهان‌کردن `ghostClaimEvents` از `SpecH`، رفتارهای مدل اصلی A2 به دست آید؛ متغیر Ghost نباید بر Guardها یا Transitionهای State واقعی اثر بگذارد.
+2. **رابطه Projection:** اثبات شود شمارنده، مجموعه Tokenهای مصرف‌شده، مجموعه Sequenceها و آخرین رکورد با Projectionهای متناظر از `ghostClaimEvents` برابرند.
+3. **Correspondence با A0:** رابطه `ghostClaimEvents` با مجموعه کامل `claimEvents` در A0 تعریف شود و حفظ آن در Init و تمام Actionهای متناظر بعدی، شامل عملیات ردشده و تمام Protected Mutationها، اثبات شود.
+4. **ناورداهای تاریخی:** خواص عمومی A0 روی `ghostClaimEvents` بررسی شوند، نه فقط روی `lastClaimEvent`.
+5. **Refinement رفتاری:** Step Simulation/Refinement تحت یک نگاشت یا Relation صریح، با احتساب Stuttering و محاسبه Event Sequence، برقرار شود.
+
+مدل اثباتی ممکن است فضای حالت بزرگ‌تری از مدل عملکردی داشته باشد؛ این موضوع عمدی است، زیرا کامل‌بودن اثبات و اندازه‌گیری عملکرد دو هدف متفاوت‌اند. PASS در TLC برای مدل اثباتی نیز فقط به ثابت‌ها و پیکربندی متناهی دقیق همان اجرا محدود است و اثبات ریاضی عمومی برای تمام اجراهای نامتناهی/بدون کران محسوب نمی‌شود.
+
+### فهرست تطبیق Actionها
+
+فهرست Actionهایی که باید تک‌به‌تک تعیین تکلیف شوند: `StartRequest`، `AcquireSerializationBlocker`، `ReleaseSerializationBlocker`، `AcquireSerializationPoint`، `ReleaseSerializationPoint`، `CompetingReclaim`، `InitialClaim`، `Reclaim`، `RejectClaim`، `AdvancePersistenceTime`، `SetWorkerClockSkew`، `AdvanceLifecycleVersion`، `ApplyProtectedTransition` و `RejectProtectedTransition`.
+
+برای هر Action باید Precondition، متغیرهای Primed، متغیرهای UNCHANGED و Action متناظر A0/A2 ثبت شود. سه Action تولیدکننده Event باید همان `ClaimEventRecord` را به Ghost History اضافه کنند و هر چهار خلاصه A2 را به‌صورت اتمیک به‌روزرسانی کنند. سایر Actionها باید هم مجموعه Event در A0 و هم خلاصه‌های A2 را ثابت نگه دارند. عملیات ردشده Claim و Protected Transition نباید Event اضافه کنند یا هیچ خلاصه‌ای را تغییر دهند.
+
+### کنترل‌های منفی الزامی
+
+Harness اثبات باید کنترل‌های منفی مختص هر Mutation را اجرا کند و نشان دهد ناوردای مورد انتظار هر نقص را تشخیص می‌دهد:
+
+- NC-01: استفاده مجدد از Token مصرف‌شده ← نقض عدم استفاده مجدد از Token؛
+- NC-02: حذف یک Claim Event Sequence ← نقض کامل‌بودن Sequence؛
+- NC-03: تکرار Lifecycle Sequence ← نقض یکتایی Sequence؛
+- NC-04: ناسازگاری Token آخرین رکورد با Token جاری ← نقض سازگاری Latest Token؛
+- NC-05: تغییر خلاصه‌ها در عملیات ردشده ← نقض عدم Mutation در عملیات ردشده؛
+- NC-06: افزودن Event بدون افزایش Generation/Count ← نقض سازگاری تعداد Event و Generation.
+
+هر کنترل باید Counterexample قابل بازتولید علیه ناوردای هدف تولید کند. اگر کنترلی شکست مورد انتظار را ایجاد نکند، نشانه شکاف در ناوردا یا Harness است، نه PASS.
+
+اجرای جفت‌شده TLC برای A0/A2 همچنان فقط ابزار تشخیص عملکرد است و Refinement یا بازسازی کامل Audit را اثبات نمی‌کند. A2 صرفاً تشخیصی باقی می‌ماند؛ این آزمایش مجوز A3، Merge، Deployment یا بستن M3 نیست.
