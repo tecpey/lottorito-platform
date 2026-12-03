@@ -80,10 +80,11 @@ A successful run does not prove that A2 can reconstruct A0's historical payloads
 
 ## 6. Research basis
 
-- [TLA+ Spec Refinement — official VS Code TLA+ guide](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tla-refinement.md): refinement checking by instantiating an abstract spec under a mapping and checking it as a property of the implementation spec.
-- [Lamport and Merz, Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): history variables and behavior-preserving extensions.
+- [TLA+ Spec Refinement — official VS Code TLA+ guide](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tla-refinement.md): the standard TLC pattern for checking an abstract specification under a refinement mapping.
 - [Abadi and Lamport, The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/), DOI: 10.1109/LICS.1988.5115: refinement mappings, auxiliary history, and completeness conditions.
-- [Lamport and Merz, Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): also covers history, prophecy, and stuttering variables; do not conflate this with the distinct Abadi–Lamport refinement-mappings paper.
+- [Lamport and Merz, Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): behavior-preserving history, prophecy, and stuttering variables.
+- [TLAPS documentation](https://proofs.tlapl.us/): mechanical checking of hierarchical proofs; the current system does not perform general temporal reasoning.
+- [Apalache documentation](https://apalache-mc.org/docs/apalache/index.html): symbolic bounded model checking and inductiveness checking as a complementary analysis path.
 
 ## 7. Current status
 
