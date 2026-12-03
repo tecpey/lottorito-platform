@@ -61,20 +61,21 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(row["attempt_count"], 1)
 
     def test_invalid_unicode_response_is_rejected_without_hashing_surrogate(self):
-        adapter = MockProviderAdapter(self.dataset["cases"])
-        with patch.object(adapter, "translate", return_value={"text": "\ud800"}):
-            manifest, results = execute_run(self.dataset, self.digest, adapter)
-        result = next(row for row in results if row["case_id"] == "SMOKE-001")
-        self.assertEqual(result["reason_code"], "INVALID_RESPONSE_UNICODE")
-        self.assertEqual(result["status"], "MOCK_RESPONSE_REJECTED")
-        self.assertIsNone(result["output_sha256"])
-        self.assertIsNone(result["usage"])
-        with tempfile.TemporaryDirectory() as temp_dir:
-            output_dir = Path(temp_dir) / "invalid-unicode"
-            write_artifacts(output_dir, manifest, results)
-            verified_manifest, verified_results = verify_artifacts(output_dir)
-            self.assertEqual(verified_manifest["run_id"], manifest["run_id"])
-            self.assertEqual(len(verified_results), len(results))
+        for response in ({"text": "\ud800"}, {"text": "\ud800", "unexpected": "field"}):
+            adapter = MockProviderAdapter(self.dataset["cases"])
+            with patch.object(adapter, "translate", return_value=response):
+                manifest, results = execute_run(self.dataset, self.digest, adapter)
+            result = next(row for row in results if row["case_id"] == "SMOKE-001")
+            self.assertEqual(result["reason_code"], "INVALID_RESPONSE_UNICODE")
+            self.assertEqual(result["status"], "MOCK_RESPONSE_REJECTED")
+            self.assertIsNone(result["output_sha256"])
+            self.assertIsNone(result["usage"])
+            with tempfile.TemporaryDirectory() as temp_dir:
+                output_dir = Path(temp_dir) / "invalid-unicode"
+                write_artifacts(output_dir, manifest, results)
+                verified_manifest, verified_results = verify_artifacts(output_dir)
+                self.assertEqual(verified_manifest["run_id"], manifest["run_id"])
+                self.assertEqual(len(verified_results), len(results))
 
     def test_response_usage_rejects_int_subclasses(self):
         class IntegerSubclass(int):
