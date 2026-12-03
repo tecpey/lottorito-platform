@@ -1,5 +1,6 @@
 # G09 M3 — A0→A2 Refinement Proof-Obligation Register
 
+**Document ID:** G09-M3-A0-A2-PROOF-OBLIGATIONS-EN-V1  
 **Version:** 0.1.0  
 **Status:** Design baseline; Draft; no proof or M3 acceptance claim  
 **Scope:** `formal/G09M3WorkerLeaseGeneration.tla` (A0), `formal/A2WorkerLeaseGeneration.tla` (A2), `formal/A0ToA2Refinement.tla`  
