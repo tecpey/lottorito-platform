@@ -66,7 +66,7 @@ MapInv ==
     /\ ClaimEventGenerationInjective
 ```
 
-از `MapInv` نتیجه می‌شود که خالی بودن مجموعه Eventها مستلزم `claimGeneration = 0) است؛ و اگر Generation مثبت باشد، Coverage وجود Event متناظر با Generation جاری را تضمین می‌کند و Injectivity آن را یکتا می‌سازد. این نتایج باید از تعریف‌ها (و مثبت بودن فیلد Generation جدید در Tuple هر Event) اثبات شوند، نه اینکه فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی باید صریحاً اثبات شود. همچنین `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` تعهدات بازنویسی و بازکردن تعریف‌ها تحت Mapping هستند؛ فرض مستقل یا Invariant استقرایی خودکار محسوب نمی‌شوند.
+از `MapInv` نتیجه می‌شود که خالی بودن مجموعه Eventها مستلزم `claimGeneration = 0` است؛ و اگر Generation مثبت باشد، Coverage وجود Event متناظر با Generation جاری را تضمین می‌کند و Injectivity آن را یکتا می‌سازد. این نتایج باید از تعریف‌ها (و مثبت بودن فیلد Generation جدید در Tuple هر Event) اثبات شوند، نه اینکه فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی باید صریحاً اثبات شود. همچنین `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` تعهدات بازنویسی و بازکردن تعریف‌ها تحت Mapping هستند؛ فرض مستقل یا Invariant استقرایی خودکار محسوب نمی‌شوند.
 
 ## ۳. بازبینی Source انجام‌شده برای این دفتر
 
