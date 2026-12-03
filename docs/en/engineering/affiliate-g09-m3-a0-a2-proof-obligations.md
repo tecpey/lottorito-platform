@@ -58,7 +58,7 @@ AcceptedEventCountBound ==
 
 This is a strengthening invariant, not a consequence of `TypeOK` alone. In the declared baseline, each successful claim action increments `mutationCount` and adds one claim event; `ApplyProtectedTransition` increments it and adds one accepted-history record; the other actions preserve both sides or only increase the right-hand side. No baseline rejection action increments `mutationCount` without an accepted record. Prove this from `Init` and every `Next` action before using it.
 
-Together with `mutationCount \in 0..10` from A0 `TypeOK`, it gives:
+Prove `MutationCountRange == mutationCount \in 0..10` independently as a separate conjunct of A0 `TypeOK` (PO-COUNT-00); do not cite the full `TypeOK` theorem here. Together with PO-COUNT-00, it gives:
 
 ```tla
 NextEventSequence <= mutationCount + 1
@@ -141,6 +141,7 @@ For the other eleven actions, prove that the mapped summary is unchanged. `Apply
 | PO-MAP-04 | Empty-event identity | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | TLC invariant configured; deductive proof not established |
 | PO-HELPER-01 | Fresh-token equivalence | Prove A0 `UsedClaimTokens = A2.consumedClaimTokens` and therefore equality of `FreshTokenValues` under the mapping | Not proved |
 | PO-HELPER-02 | Lifecycle-sequence equivalence | Prove A0/A2 `LifecycleEventSequences` equality under the sequence-set mapping and shared `acceptedHistory` | Not proved |
+| PO-COUNT-00 | Mutation-count range | Prove `mutationCount \in 0..10` inductively from A0 `Init` and all `Next` actions under `Mutation = "none"` | Type component of A0 `TypeOK`; not separately proved |
 | PO-COUNT-01 | Accepted-event count bound | Prove `Cardinality(acceptedHistory) + Cardinality(claimEvents) <= mutationCount` inductively from A0 `Init` and all `Next` actions | Proposed strengthening; not proved |
 | PO-TYPE-01 | A0 type invariant | Prove A0 `TypeOK` inductively; discharge event-sequence tuple bounds using PO-COUNT-01 and the insertion guards | TLC checks configured; inductive proof not established |
 | PO-SEQ-01 | Sequence-expression equivalence | Under `claimEventCount = Cardinality(claimEvents)`, prove A0/A2 `NextEventSequence` equality | Not proved |
@@ -171,12 +172,13 @@ Together they establish the existence and uniqueness required by the mapping. Th
 
 1. Prove PO-MAP-01 and PO-MAP-02 inductive from A0 `Init` and each A0 action, under the explicit theorem context `Mutation = "none"`.
 2. Establish `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` as an inductive invariant; do not assume either conjunct or `A0ToA2MappingWellDefined`.
-3. Prove PO-COUNT-01 (`AcceptedEventCountBound`) inductively from A0 `Init` and every A0 action; account explicitly for the three claim-producing actions, `ApplyProtectedTransition`, and `RejectProtectedTransition` under the declared baseline.
-4. Prove PO-TYPE-01 (A0 `TypeOK`) from `Init` and every action, using PO-COUNT-01 for accepted-history and claim-event sequence bounds; then derive A2 `TypeOK` under the mapping.
-5. Derive PO-MAP-03 and PO-MAP-04 from `MapInv` plus proved A0 `TypeOK`, including the generation-zero/empty-history case.
-6. Prove PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
-7. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
-8. Prove PO-INIT-01.
+3. Prove PO-COUNT-00 (`MutationCountRange`) as a standalone inductive component, without citing the full A0 `TypeOK` theorem.
+4. Prove PO-COUNT-01 (`AcceptedEventCountBound`) inductively from A0 `Init` and every A0 action; account explicitly for the three claim-producing actions, `ApplyProtectedTransition`, and `RejectProtectedTransition` under the declared baseline.
+5. Prove PO-TYPE-01 (the full A0 `TypeOK`) from `Init` and every action, using PO-COUNT-00 and PO-COUNT-01 for event-sequence tuple bounds; then derive A2 `TypeOK` under the mapping.
+6. Derive PO-MAP-03 and PO-MAP-04 from `MapInv` plus proved A0 `TypeOK`, including the generation-zero/empty-history case.
+7. Prove PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
+8. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
+9. Prove PO-INIT-01.
 
 ### Stage B — action simulation
 
