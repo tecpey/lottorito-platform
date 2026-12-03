@@ -135,7 +135,7 @@ PO-STEP-01 تا PO-STEP-14 را اثبات کنیم. ابتدا سه Action تو
 PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement در سطح Behavior را تکمیل کنیم. درخت قضیه موردنظر:
 
 ۱. `A0.Init => A2Abstract!Init` تحت Mapping.
-۲. `MapInv /\\ A0.Next => A2Abstract!Next` تحت Mapping.
+۲. `MapInv /\ A0.Next => A2Abstract!Next` تحت Mapping.
 ۳. `MapInv` یک Invariant استقرایی باشد و با Stuttering حفظ شود.
 ۴. برای Implication زمانی نهایی `A0.Spec => A2Abstract!Spec`، در صورتی که قضیه دقیقاً به Fragment زمانی گزاره‌ای پشتیبانی‌شده تقلیل یابد، از Backend به نام `PTL` استفاده شود.
 
