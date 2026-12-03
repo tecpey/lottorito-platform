@@ -217,8 +217,7 @@ def _validate_case_collection(cases: Any) -> None:
         aggregate_text += len(case["source_text"].encode("utf-8"))
         aggregate_text += sum(len(token.encode("utf-8")) for token in case["protected_tokens"])
         for event in case["mock_sequence"]:
-            if type(event) is not dict or type(event.get("type")) is not str or event["type"] not in {"response", "error"}:
-                raise HarnessError("invalid mock event")
+            if type(event) is not dict or type(event.get("type")) is not str or event["type"] not in {"response", "error"}:                raise HarnessError("invalid mock event")
             if event["type"] == "response":
                 if set(event) - {"type", "text", "usage"} or not {"type", "text"}.issubset(event):                    raise HarnessError("response event fields do not match the input schema")
                 _require_bounded_string(event.get("text"), "mock response text", MAX_TEXT_CHARS, non_empty=False)
@@ -234,7 +233,7 @@ def _validate_case_collection(cases: Any) -> None:
                 if type(event["category"]) is not str or event["category"] not in ALLOWED_ERROR_CATEGORIES:
                     raise HarnessError("mock error category is not in the explicit allow-list")
                 delay = event.get("retry_after_ms")
-                if delay is not None and (type(delay) is not int or not 0 <= delay <= MAX_RETRY_AFTER_MS):
+                if "retry_after_ms" in event and (type(delay) is not int or not 0 <= delay <= MAX_RETRY_AFTER_MS):
                     raise HarnessError("retry_after_ms must be a bounded non-negative integer")
     if aggregate_text > MAX_DATASET_BYTES // 2:
         raise HarnessError("dataset text payload exceeds the aggregate byte budget")
@@ -437,8 +436,7 @@ def execute_run(
             "idempotency_key": idempotency_key,
             "source_sha256": _canonical_hash(case["source_text"]),
             "output_sha256": _canonical_hash(output_text) if output_text is not None else None,
-            "usage": usage,
-            "protected_tokens_passed": final_status == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",            "semantic_evaluation": "NOT_EVALUATED",
+            "usage": usage,            "protected_tokens_passed": final_status == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",            "semantic_evaluation": "NOT_EVALUATED",
         })
     manifest = {
         "artifact_schema_version": SCHEMA_VERSION,
@@ -657,8 +655,7 @@ def _validate_result(row: Any) -> None:
                 "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE", "INVALID_RESPONSE_UNICODE",
                 "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"}):
                 raise HarnessError("attempt response metadata is invalid")
-        _reject_sensitive_keys(attempt)    if [attempt["attempt"] for attempt in attempts] != list(range(1, len(attempts) + 1)):
-        raise HarnessError("attempt sequence is not contiguous")
+        _reject_sensitive_keys(attempt)    if [attempt["attempt"] for attempt in attempts] != list(range(1, len(attempts) + 1)):        raise HarnessError("attempt sequence is not contiguous")
     if row.get("request_id") != attempts[-1]["request_id"]:
         raise HarnessError("result request_id does not match final attempt")
     if row["expectation_met"] != (row["status"] == row["expected_status"]):
