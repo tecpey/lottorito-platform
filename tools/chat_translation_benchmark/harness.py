@@ -91,7 +91,10 @@ class MockProviderAdapter:
         event = sequence.pop(0)
         if event["type"] == "error":
             raise ProviderFailure(event["category"], event.get("retry_after_ms"))
-        return {"text": event["text"], "usage": event.get("usage")}
+        response = {"text": event["text"]}
+        if "usage" in event:
+            response["usage"] = event["usage"]
+        return response
 
 
 def _sha256_bytes(value: bytes) -> str:
@@ -217,14 +220,12 @@ def _validate_case_collection(cases: Any) -> None:
             if type(event) is not dict or type(event.get("type")) is not str or event["type"] not in {"response", "error"}:
                 raise HarnessError("invalid mock event")
             if event["type"] == "response":
-                if set(event) - {"type", "text", "usage"} or not {"type", "text"}.issubset(event):
-                    raise HarnessError("response event fields do not match the input schema")
+                if set(event) - {"type", "text", "usage"} or not {"type", "text"}.issubset(event):                    raise HarnessError("response event fields do not match the input schema")
                 _require_bounded_string(event.get("text"), "mock response text", MAX_TEXT_CHARS, non_empty=False)
                 aggregate_text += len(event["text"].encode("utf-8"))
-                usage = event.get("usage")
-                if usage is not None and (
-                    type(usage) is not dict or set(usage) != {"input_tokens", "output_tokens"}
-                    or any(type(usage.get(key)) is not int or not 0 <= usage[key] <= MAX_USAGE_TOKENS for key in ("input_tokens", "output_tokens"))
+                if "usage" in event and (
+                    type(event["usage"]) is not dict or set(event["usage"]) != {"input_tokens", "output_tokens"}
+                    or any(type(event["usage"].get(key)) is not int or not 0 <= event["usage"][key] <= MAX_USAGE_TOKENS for key in ("input_tokens", "output_tokens"))
                 ):
                     raise HarnessError("usage must contain non-negative integer input_tokens/output_tokens")
             else:
@@ -300,8 +301,8 @@ def _validate_response(response: dict[str, Any], protected_tokens: list[str]) ->
     if (type(candidate_text) is not str or not candidate_text.strip()
         or len(candidate_text) > MAX_TEXT_CHARS):
         return False, "INVALID_OR_EMPTY_RESPONSE_TEXT"
-    usage = response.get("usage")
-    if usage is not None:
+    if "usage" in response:
+        usage = response["usage"]
         if type(usage) is not dict:
             return False, "INVALID_USAGE_SHAPE"
         if set(usage) != {"input_tokens", "output_tokens"}:
@@ -437,8 +438,7 @@ def execute_run(
             "source_sha256": _canonical_hash(case["source_text"]),
             "output_sha256": _canonical_hash(output_text) if output_text is not None else None,
             "usage": usage,
-            "protected_tokens_passed": final_status == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",
-            "semantic_evaluation": "NOT_EVALUATED",
+            "protected_tokens_passed": final_status == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",            "semantic_evaluation": "NOT_EVALUATED",
         })
     manifest = {
         "artifact_schema_version": SCHEMA_VERSION,
@@ -657,8 +657,7 @@ def _validate_result(row: Any) -> None:
                 "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE", "INVALID_RESPONSE_UNICODE",
                 "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"}):
                 raise HarnessError("attempt response metadata is invalid")
-        _reject_sensitive_keys(attempt)
-    if [attempt["attempt"] for attempt in attempts] != list(range(1, len(attempts) + 1)):
+        _reject_sensitive_keys(attempt)    if [attempt["attempt"] for attempt in attempts] != list(range(1, len(attempts) + 1)):
         raise HarnessError("attempt sequence is not contiguous")
     if row.get("request_id") != attempts[-1]["request_id"]:
         raise HarnessError("result request_id does not match final attempt")
