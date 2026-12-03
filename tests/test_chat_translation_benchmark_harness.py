@@ -76,6 +76,36 @@ class HarnessTests(unittest.TestCase):
             self.assertEqual(verified_manifest["run_id"], manifest["run_id"])
             self.assertEqual(len(verified_results), len(results))
 
+    def test_response_usage_rejects_int_subclasses(self):
+        class IntegerSubclass(int):
+            pass
+
+        valid, reason = _validate_response(
+            {"text": "translated", "usage": {"input_tokens": IntegerSubclass(1), "output_tokens": 1}},
+            [],
+        )
+        self.assertFalse(valid)
+        self.assertEqual(reason, "INVALID_USAGE_SHAPE")
+
+    def test_deeply_nested_json_is_rejected_as_harness_error(self):
+        nested = "[" * 1500 + "0" + "]" * 1500
+        with tempfile.TemporaryDirectory() as temp_dir:
+            dataset_path = Path(temp_dir) / "deep-dataset.json"
+            dataset_path.write_text(
+                '{"schema_version":"1.0.0","data_classification":"SYNTHETIC","cases":[],"extra":'
+                + nested + "}",
+                encoding="utf-8",
+            )
+            with self.assertRaises(HarnessError):
+                load_dataset(dataset_path)
+
+            artifact_dir = Path(temp_dir) / "deep-artifact"
+            artifact_dir.mkdir()
+            (artifact_dir / "manifest.json").write_text(nested, encoding="utf-8")
+            (artifact_dir / "results.jsonl").write_text("{}\\n", encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                verify_artifacts(artifact_dir)
+
     def test_invalid_response_shape_is_rejected_without_retry(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
         _, results = execute_run(self.dataset, self.digest, adapter, run_id="00000000-0000-4000-8000-000000000007")
