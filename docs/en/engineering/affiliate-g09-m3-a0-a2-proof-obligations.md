@@ -45,6 +45,11 @@ A2.NextEventSequence ==
 
 Under the mapping, these expressions are equal. This equality is material: protected transitions append to `acceptedHistory` without appending a Claim Event, and the next Claim Event sequence must remain consistent in both models.
 
+Two additional helper equalities are required for action correspondence:
+
+- A0 `UsedClaimTokens` equals A2 `consumedClaimTokens`; consequently A0 and A2 `FreshTokenValues` are equal. This is required to show that both models enable the same claim-token choices.
+- A0 `LifecycleEventSequences` equals A2 `LifecycleEventSequences` under the sequence-set mapping and shared `acceptedHistory`. This is required for the mapped sequence uniqueness/completeness invariants.
+
 ## 3. Source audit performed for this register
 
 A source-level comparison of A0 and A2 confirms that their `Next` operators contain the same 14 action families. The action bodies differ where the A0 full event set is replaced by A2 summary updates, and in the corresponding `UNCHANGED` tuples. This is structural inspection only; it is not a proof of the action implications below.
@@ -95,6 +100,8 @@ For the other eleven actions, prove that the mapped summary is unchanged. `Apply
 | PO-MAP-02 | Generation injectivity | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | Proposed strengthening; not in source |
 | PO-MAP-03 | Mapping well-definedness | Derive empty-history/current-generation consistency plus existence and uniqueness of the current-generation Event; discharge `A0ToA2MappingWellDefined` | TLC config checks it; inductive proof not established |
 | PO-MAP-04 | Empty-event identity | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | TLC invariant configured; deductive proof not established |
+| PO-HELPER-01 | Fresh-token equivalence | Prove A0 `UsedClaimTokens = A2.consumedClaimTokens` and therefore equality of `FreshTokenValues` under the mapping | Not proved |
+| PO-HELPER-02 | Lifecycle-sequence equivalence | Prove A0/A2 `LifecycleEventSequences` equality under the sequence-set mapping and shared `acceptedHistory` | Not proved |
 | PO-SEQ-01 | Sequence-expression equivalence | Under `claimEventCount = Cardinality(claimEvents)`, prove A0/A2 `NextEventSequence` equality | Not proved |
 | PO-NEXT-01 | Next disjunction coverage | Establish that all 14 A0 disjuncts are covered by the corresponding A2 action and no A0 disjunct is omitted | Source-level correspondence inspected; proof pending |
 | PO-STEP-01…14 | Action simulation | Prove the 14 action implications in §3 individually | Not proved |
@@ -123,9 +130,10 @@ Together they establish the existence and uniqueness required by the mapping. Th
 
 1. Prove PO-MAP-01 and PO-MAP-02 inductive from A0 `Init` and each A0 action.
 2. Derive PO-MAP-03 and PO-MAP-04.
-3. Prove PO-SEQ-01.
-4. Prove PO-INIT-01.
-5. Establish the mapping invariant `MapInv` as an inductive invariant of A0.
+3. Prove PO-HELPER-01 and PO-HELPER-02.
+4. Prove PO-SEQ-01.
+5. Prove PO-INIT-01.
+6. Establish the mapping invariant `MapInv` as an inductive invariant of A0.
 
 ### Stage B — action simulation
 
