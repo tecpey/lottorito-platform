@@ -101,12 +101,11 @@ def replace_action_block(source: str, action: str, transform) -> str:
     if start_match is None:
         raise ValueError(f"Missing action start anchor: {action}")
     end_anchor_line = end_anchor.lstrip()
-    end_match = re.search(
-        r"(?m)^" + re.escape(end_anchor_line), source, pos=start_match.end()
-    )
+    tail = source[start_match.end():]
+    end_match = re.search(r"(?m)^" + re.escape(end_anchor_line), tail)
     if end_match is None:
         raise ValueError(f"Missing action end anchor: {action}")
-    start, end = start_match.start(), end_match.start()
+    start, end = start_match.start(), start_match.end() + end_match.start()
     block = source[start:end]
     updated = transform(block)
     if updated == block:
@@ -391,19 +390,84 @@ def make_config(target: str, property_kind: str, mutation: str) -> str:
     lines.extend(["", "CHECK_DEADLOCK FALSE", ""])
     return "\n".join(lines)
 
-def read_trace(path: Path) -> list[dict[str, Any]]:
-    if not path.is_file():
-        raise ValueError("TLC did not preserve the expected JSON counterexample")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    states = data.get("counterexample", {}).get("state")
-    if not isinstance(states, list) or not states:
-        raise ValueError("Unexpected TLC JSON trace schema: counterexample.state missing")
-    decoded = []
-    for entry in states:
-        if not isinstance(entry, list) or len(entry) < 2 or not isinstance(entry[1], dict):
-            raise ValueError("Unexpected TLC JSON state entry")
-        decoded.append(entry[1])
-    return decoded
+def split_tla_values(text: str) -> list[str]:
+    parts: list[str] = []
+    start = 0
+    quoted = False
+    escaped = False
+    angle_depth = 0
+    brace_depth = 0
+    bracket_depth = 0
+    for index, char in enumerate(text):
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quoted = False
+            continue
+        if char == '"':
+            quoted = True
+        elif text[index:index + 2] == "<<":
+            angle_depth += 1
+        elif text[index:index + 2] == ">>":
+            angle_depth = max(0, angle_depth - 1)
+        elif char == "{":
+            brace_depth += 1
+        elif char == "}":
+            brace_depth = max(0, brace_depth - 1)
+        elif char == "[":
+            bracket_depth += 1
+        elif char == "]":
+            bracket_depth = max(0, bracket_depth - 1)
+        elif char == "," and angle_depth == 0 and brace_depth == 0 and bracket_depth == 0:
+            parts.append(text[start:index].strip())
+            start = index + 1
+    final = text[start:].strip()
+    if final:
+        parts.append(final)
+    return parts
+
+def parse_tla_value(value: str) -> Any:
+    value = value.strip()
+    if value in {"TRUE", "FALSE"}:
+        return value == "TRUE"
+    if re.fullmatch(r"-?\d+", value):
+        return int(value)
+    if value.startswith('"') and value.endswith('"'):
+        return json.loads(value)
+    if value.startswith("<<") and value.endswith(">>"):
+        inner = value[2:-2].strip()
+        return [parse_tla_value(part) for part in split_tla_values(inner)] if inner else []
+    if value.startswith("{") and value.endswith("}"):
+        inner = value[1:-1].strip()
+        return [parse_tla_value(part) for part in split_tla_values(inner)] if inner else []
+    return value
+
+def read_text_trace(log_path: Path) -> tuple[list[dict[str, Any]], str]:
+    if not log_path.is_file():
+        raise ValueError("TLC log is missing")
+    output = log_path.read_text(encoding="utf-8", errors="replace")
+    headers = list(re.finditer(r"(?m)^State \d+:", output))
+    if not headers:
+        raise ValueError("TLC textual counterexample contains no State records")
+    decoded: list[dict[str, Any]] = []
+    for index, header in enumerate(headers):
+        block_end = headers[index + 1].start() if index + 1 < len(headers) else len(output)
+        block = output[header.end():block_end]
+        assignments = list(re.finditer(r"(?m)^/\\ ([A-Za-z][A-Za-z0-9_]*) = (.*)$", block))
+        state: dict[str, Any] = {}
+        for assignment_index, assignment in enumerate(assignments):
+            value_end = assignments[assignment_index + 1].start() if assignment_index + 1 < len(assignments) else len(block)
+            raw_value = assignment.group(2) + block[assignment.end():value_end]
+            raw_value = raw_value.strip()
+            state[assignment.group(1)] = parse_tla_value(raw_value)
+        if not state:
+            raise ValueError(f"TLC state {index + 1} contains no parseable assignments")
+        decoded.append(state)
+    trace_text = output[headers[0].start():]
+    return decoded, trace_text
 
 def event_kind(state: dict[str, Any]) -> str | None:
     event = state.get("lastClaimEvent")
@@ -513,7 +577,6 @@ def run_tlc(
     module_path = run_dir / "A2WorkerLeaseGeneration.tla"
     config_path = run_dir / "A2WorkerLeaseGeneration.cfg"
     log_path = run_dir / "tlc.log"
-    trace_path = run_dir / "trace.json"
     module_path.write_text(module_text, encoding="utf-8")
     config_path.write_text(config_text, encoding="utf-8")
     (run_dir / "source.sha256").write_text(sha256_bytes(module_text.encode()), encoding="ascii")
@@ -522,7 +585,7 @@ def run_tlc(
     command = [
         "java", "-XX:+UseParallelGC", "-Xmx1g", "-cp", str(jar),
         "tlc2.TLC", "-workers", "1", "-seed", "1", "-fp", "0",
-        "-metadir", "metadir", "-dumpTrace", "json", "trace.json",
+        "-metadir", "metadir",
         "-config", config_path.name, module_path.name,
     ]
     started = time.time()
@@ -558,7 +621,7 @@ def run_tlc(
         "log_sha256": sha256_bytes(output.encode()),
         "module_sha256": sha256_bytes(module_text.encode()),
         "config_sha256": sha256_bytes(config_text.encode()),
-        "trace_sha256": sha256_bytes(trace_path.read_bytes()) if trace_path.is_file() else None,
+        "trace_sha256": None,
         "outcome": "INVALID_OR_INCOMPLETE",
         "trace_validated": False,
     }
@@ -581,7 +644,8 @@ def run_tlc(
             result["reason"] = "EXPECTED_REJECTION_REACHABILITY_WITNESS_MISSING"
             return result
         try:
-            states = read_trace(trace_path)
+            states, trace_text = read_text_trace(log_path)
+            result["trace_sha256"] = sha256_bytes(trace_text.encode())
             expected_op = "initial_claim" if scenario == "reject_claim" else "heartbeat"
             valid = validate_rejection_trace(states, expected_op, require_summary_delta=False)
         except Exception as exc:
@@ -619,7 +683,8 @@ def run_tlc(
         return result
 
     try:
-        states = read_trace(trace_path)
+        states, trace_text = read_text_trace(log_path)
+        result["trace_sha256"] = sha256_bytes(trace_text.encode())
         valid = validate_mutant_trace(mutant_id or "", scenario or "", states)
     except Exception as exc:
         result["reason"] = f"TRACE_VALIDATION_ERROR: {exc}"
