@@ -31,7 +31,10 @@ printf 'variant\tmodel\tconfig\texit_status\toutcome\tlast_progress_line\tdepth\
 hard_failure=0
 run_case() {
   local variant="$1" model="$2" config="$3"
-  local case_dir="$OUT_DIR/$variant" meta="$case_dir/metadir" log="$case_dir/tlc.log"
+  local case_dir meta log
+  case_dir="$OUT_DIR/$variant"
+  meta="$case_dir/metadir"
+  log="$case_dir/tlc.log"
   local status=0 outcome progress depth
   mkdir -p "$case_dir"
   rm -rf "$meta"
