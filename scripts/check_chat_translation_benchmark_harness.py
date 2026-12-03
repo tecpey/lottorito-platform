@@ -99,6 +99,10 @@ if locale_properties["mock_sequence"]["items"]["oneOf"][1]["properties"]["catego
 locale_pattern = "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
 if any(locale_properties[key].get("pattern") != locale_pattern for key in ("source_locale", "target_locale")):
     fail("input schema locale-tag pattern mismatch")
+if locale_properties["case_id"].get("pattern") != "^(SMOKE|CASE)-[A-Z0-9]{1,32}(-[A-Z0-9]{1,16})*$":
+    fail("opaque synthetic case identifier pattern is missing")
+if locale_properties["scenario_id"].get("pattern") != "^(GEN|FIN|SEC|CTX|FMT|OPS)-[A-Z0-9]{1,32}(-[A-Z0-9]{1,16})*$":
+    fail("synthetic scenario-family identifier pattern is missing")
 if fixture.get("data_classification") != "SYNTHETIC" or len(fixture.get("cases", [])) != 5:
     fail("smoke fixture must contain five synthetic cases")
 if any(c.get("expected_status") not in {"MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS", "MOCK_PROVIDER_FAILURE", "MOCK_PROTECTED_TOKEN_REJECTED", "MOCK_RESPONSE_REJECTED"} for c in fixture["cases"]):
