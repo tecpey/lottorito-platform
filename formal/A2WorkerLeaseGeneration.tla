@@ -658,7 +658,10 @@ ClaimEventSummaryCoherence ==
     /\ Cardinality(consumedClaimTokens) = claimEventCount
     /\ Cardinality(claimEventSequences) = claimEventCount
     /\ (claimEventCount = 0 => lastClaimEvent = NoClaimEvent)
-    /\ (claimEventCount > 0 => lastClaimEvent # NoClaimEvent)
+    /\ (claimEventCount > 0 =>
+          /\ lastClaimEvent # NoClaimEvent
+          /\ lastClaimEvent[6] \in consumedClaimTokens
+          /\ lastClaimEvent[15] \in claimEventSequences)
 
 LifecycleEventSequences ==
     claimEventSequences \cup {e[20] : e \in acceptedHistory}
