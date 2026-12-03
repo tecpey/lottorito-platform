@@ -452,7 +452,8 @@ class HarnessTests(unittest.TestCase):
             output_dir = Path(temp_dir) / "partial"
             output_dir.mkdir()
             (output_dir / "results.jsonl").write_text("{}\n", encoding="utf-8")
-            with self.assertRaises(HarnessError):                verify_artifacts(output_dir)
+            with self.assertRaises(HarnessError):
+                verify_artifacts(output_dir)
 
     def test_artifact_writer_rejects_symlink_destination(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -486,7 +487,8 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "bad-case.json"
             path.write_text(json.dumps(bad), encoding="utf-8")
-            with self.assertRaises(HarnessError):                load_dataset(path)
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
 
     def test_dataset_rejects_invalid_locale_tag_shape(self):
         bad = dict(self.dataset)
@@ -671,7 +673,8 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "run"
             write_artifacts(output_dir, manifest, results)
-            manifest_path = output_dir / "manifest.json"            manifest_path.write_text('{"artifact_schema_version":"1.0.0","artifact_schema_version":"1.0.0"}', encoding="utf-8")
+            manifest_path = output_dir / "manifest.json"
+            manifest_path.write_text('{"artifact_schema_version":"1.0.0","artifact_schema_version":"1.0.0"}', encoding="utf-8")
             with self.assertRaises(HarnessError):
                 verify_artifacts(output_dir)
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -704,7 +707,8 @@ class HarnessTests(unittest.TestCase):
 
     def test_execute_run_rejects_boolean_attempt_limit_and_bad_dataset_digest(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
-        with self.assertRaises(HarnessError):            execute_run(self.dataset, self.digest, adapter, max_attempts=True)
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, self.digest, adapter, max_attempts=True)
         with self.assertRaises(HarnessError):
             execute_run(self.dataset, "not-a-sha256", MockProviderAdapter(self.dataset["cases"]))
         with self.assertRaises(HarnessError):
