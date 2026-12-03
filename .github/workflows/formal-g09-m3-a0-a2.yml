@@ -14,7 +14,10 @@ on:
     paths:
       - 'formal/A2WorkerLeaseGeneration.tla'
       - 'formal/A2WorkerLeaseGeneration.cfg'
+      - 'formal/A2WorkerLeaseGenerationHistory.tla'
+      - 'formal/A2WorkerLeaseGenerationHistory.cfg'
       - 'scripts/formal/run_g09_m3_a0_a2.sh'
+      - 'scripts/formal/run_g09_m3_a2_history_proof.sh'
       - '.github/workflows/formal-g09-m3-a0-a2.yml'
   workflow_dispatch:
 permissions:
