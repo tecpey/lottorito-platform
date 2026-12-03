@@ -295,6 +295,17 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 write_artifacts(Path(temp_dir) / "bad-usage", manifest, changed)
 
+    def test_writer_rejects_usage_for_a_rejected_response(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]),
+            run_id="00000000-0000-4000-8000-000000000018"
+        )
+        rejected = next(row for row in results if row["status"] == "MOCK_PROTECTED_TOKEN_REJECTED")
+        rejected["usage"] = {"input_tokens": 10, "output_tokens": 5}
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "rejected-usage", manifest, results)
+
     def test_writer_rejects_attempts_above_manifest_limit(self):
         manifest, results = execute_run(
             self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000012"
