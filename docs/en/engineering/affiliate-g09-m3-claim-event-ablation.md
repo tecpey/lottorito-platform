@@ -56,16 +56,63 @@ A2 does not replace A0, prove refinement, prove complete audit reconstruction, a
 
 The previous A0/A1 runner attempted to match a TLC progress line as if generated and distinct-state counts were adjacent. Actual TLC output inserts throughput fields between them, leaving the TSV summary empty even though the raw logs contain progress. The A0/A2 runner records the complete final Progress line verbatim to avoid brittle parsing and preserve source evidence.
 
-## Required A0-to-A2 refinement relation (not yet proved)
+## A0/A2 relation: information loss and proof strategy
 
-For each A0 state, the candidate mapping is:
+A direct functional refinement mapping from an A2 state to an A0 state cannot reconstruct the full A0 `claimEvents` set from the four A2 summaries. A0 records retain the complete payload of every claim/reclaim event (including worker, principal, prior token, timestamps, lifecycle version, source state, tenant, installation, event kind, and sequence). A2 retains only the latest full record plus historical token and sequence projections and a count. Earlier full payloads are irrecoverable from an arbitrary A2 state.
 
-- claimEventCount = Cardinality(claimEvents);
-- consumedClaimTokens = {e[6] : e ∈ claimEvents};
-- claimEventSequences = {e[15] : e ∈ claimEvents};
-- lastClaimEvent is NoClaimEvent when claimEvents is empty; otherwise it is the unique event with the greatest sequence number;
-- all non-Claim-Event state variables, including acceptedHistory, map identically.
+The following projection is useful, but is not a complete functional mapping to A0:
 
-The proof obligation is inductive: establish the relation in Init, then for every A0 action show that its A2 counterpart preserves the relation. Explicitly cover InitialClaim, Reclaim, CompetingReclaim, every protected mutation, and every rejected operation. Rejected operations must leave all four compact summaries unchanged.
+- `claimEventCount = Cardinality(claimEvents)`;
+- `consumedClaimTokens = {e[6] : e ∈ claimEvents}`;
+- `claimEventSequences = {e[15] : e ∈ claimEvents}`;
+- `lastClaimEvent` is `NoClaimEvent` when the set is empty; otherwise it is the event with the greatest sequence;
+- all non-Claim-Event variables, including `acceptedHistory`, map identically.
 
-The TLC A0/A2 paired run measures performance only. It does not prove this relation. A separate refinement/step-simulation check and cross-model negative controls remain mandatory before A2 can be considered as a Core candidate.
+It must be treated as a candidate relation/projection, not as proof of full state equivalence.
+
+### Separate proof model with an auxiliary history variable
+
+Keep two models with different purposes:
+
+1. **A2 Performance Model:** the current compact A2 model, unchanged for paired state-space and throughput diagnostics.
+2. **A2 Proof Model:** a separate proof-only augmentation of A2 with a ghost/history variable `ghostClaimEvents`. It records the full event record whenever `lastClaimEvent` changes and is unchanged on every other A2 action.
+
+The intended construction is:
+
+- `InitH == Init /\\ ghostClaimEvents = {}`;
+- `NextH == Next /\\ ghostClaimEvents' = IF lastClaimEvent' # lastClaimEvent THEN ghostClaimEvents ∪ {lastClaimEvent'} ELSE ghostClaimEvents`;
+- `varsH == <<vars, ghostClaimEvents>>`;
+- `SpecH == InitH /\\ [][NextH]_varsH`.
+
+This update rule is admissible only after action review confirms that (a) exactly the three claim-event-producing actions change `lastClaimEvent`, (b) every such action creates a fresh, distinct event record, and (c) all other actions leave it unchanged. Those conditions must be checked against the complete action definitions, not assumed from the action names.
+
+The proof obligations are:
+
+1. **History-variable conservativity:** hiding `ghostClaimEvents` from `SpecH` yields the original A2 behavior; the ghost variable must not influence guards or actual state transitions.
+2. **Projection relation:** prove count, consumed-token set, sequence set, and latest-record projections equal the corresponding projections of `ghostClaimEvents`.
+3. **A0 correspondence:** relate `ghostClaimEvents` to A0's complete `claimEvents`; prove Init and every corresponding next-state action preserve the relation, including rejected operations and all protected mutations.
+4. **Historical invariants:** check the A0 universal properties over `ghostClaimEvents`, not merely over `lastClaimEvent`.
+5. **Behavioral refinement:** establish step simulation/refinement under an explicit mapping or relation, including stuttering behavior and the event-sequence calculation.
+
+The proof-only model may have a larger state space than the performance model. That is intentional: proof completeness and performance measurement are separate objectives. A TLC pass on the proof model is bounded to the exact finite constants/configuration and is not a general mathematical proof for all unbounded executions.
+
+### Action correspondence inventory
+
+The action inventory to discharge is: `StartRequest`, `AcquireSerializationBlocker`, `ReleaseSerializationBlocker`, `AcquireSerializationPoint`, `ReleaseSerializationPoint`, `CompetingReclaim`, `InitialClaim`, `Reclaim`, `RejectClaim`, `AdvancePersistenceTime`, `SetWorkerClockSkew`, `AdvanceLifecycleVersion`, `ApplyProtectedTransition`, and `RejectProtectedTransition`.
+
+For each action, record its precondition, primed variables, unchanged variables, and the corresponding A0/A2 action. The three event-producing actions must append the identical `ClaimEventRecord` to the ghost history and update all four A2 summaries atomically. All other actions must preserve both the A0 event set and A2 summaries. Rejected claim/protected-transition actions must not append an event or mutate any summary.
+
+### Required negative controls
+
+The proof harness must include mutation-specific negative controls and demonstrate that the expected invariant catches each defect:
+
+- NC-01: reuse a consumed token → token non-reuse fails;
+- NC-02: omit a claim-event sequence → sequence completeness fails;
+- NC-03: duplicate a lifecycle sequence → sequence uniqueness fails;
+- NC-04: make latest record/token disagree → latest-token coherence fails;
+- NC-05: mutate summaries during a rejected operation → rejected-operation non-mutation fails;
+- NC-06: append an event without advancing generation/count → event-count/generation coherence fails.
+
+Each control must produce a reproducible counterexample against the intended invariant. A control that does not fail is evidence of a gap in the invariant or test harness, not a pass.
+
+The paired A0/A2 TLC run remains a performance diagnostic only. It does not prove this relation, refinement, or complete audit reconstruction. A2 remains diagnostic only; no A3, merge, deployment, or M3 closure is authorized by this experiment.
