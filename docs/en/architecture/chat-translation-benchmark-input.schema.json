@@ -40,13 +40,15 @@
         "properties": {
           "case_id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 128
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^(SMOKE|CASE)-[A-Z0-9]{1,32}(-[A-Z0-9]{1,16})*$"
           },
           "scenario_id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 128
+            "minLength": 5,
+            "maxLength": 128,
+            "pattern": "^(GEN|FIN|SEC|CTX|FMT|OPS)-[A-Z0-9]{1,32}(-[A-Z0-9]{1,16})*$"
           },
           "source_locale": {
             "type": "string",
