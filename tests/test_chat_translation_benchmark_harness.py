@@ -604,6 +604,18 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 write_artifacts(Path(temp_dir) / "bad-request-id", manifest, changed)
 
+    def test_verifier_rejects_untracked_artifact_directory_entries(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]),
+            run_id="00000000-0000-4000-8000-000000000024",
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "extra-entry"
+            write_artifacts(output_dir, manifest, results)
+            (output_dir / "transcript.txt").write_text("untracked raw content", encoding="utf-8")
+            with self.assertRaisesRegex(HarnessError, "only the two regular benchmark artifacts"):
+                verify_artifacts(output_dir)
+
     def test_verifier_rejects_duplicate_keys_and_symlink_artifact_files(self):
         manifest, results = execute_run(
             self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000014"
