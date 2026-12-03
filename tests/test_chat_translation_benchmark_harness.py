@@ -92,6 +92,70 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(HarnessError):
             execute_run(oversized, self.digest, MockProviderAdapter(self.dataset["cases"]))
 
+    def test_mock_adapter_defensively_copies_and_binds_cases(self):
+        mutable_cases = json.loads(json.dumps(self.dataset["cases"]))
+        adapter = MockProviderAdapter(mutable_cases)
+        mutable_cases[0]["mock_sequence"][0]["text"] = "x" * 20_001
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, self.digest, adapter)
+
+        different = json.loads(json.dumps(self.dataset["cases"]))
+        different[0]["source_text"] = "different source"
+        mismatched_adapter = MockProviderAdapter(different)
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, self.digest, mismatched_adapter)
+
+    def test_response_and_usage_bounds_are_enforced(self):
+        valid, reason = _validate_response({"text": "x" * 20_001}, [])
+        self.assertFalse(valid)
+        self.assertEqual(reason, "INVALID_OR_EMPTY_OR_OVERSIZED_RESPONSE_TEXT")
+        valid, reason = _validate_response({
+            "text": "bounded",
+            "usage": {"input_tokens": 2_147_483_648, "output_tokens": 0},
+        }, [])
+        self.assertFalse(valid)
+        self.assertEqual(reason, "INVALID_USAGE_SHAPE")
+
+    def test_in_memory_usage_and_retry_delay_match_loader_bounds(self):
+        bad_cases = json.loads(json.dumps(self.dataset["cases"]))
+        response_event = next(
+            event for case in bad_cases for event in case["mock_sequence"]
+            if event["type"] == "response"
+        )
+        response_event["usage"] = {"input_tokens": 2_147_483_648, "output_tokens": 0}
+        with self.assertRaises(HarnessError):
+            MockProviderAdapter(bad_cases)
+
+        bad_cases = json.loads(json.dumps(self.dataset["cases"]))
+        error_event = next(
+            event for case in bad_cases for event in case["mock_sequence"]
+            if event["type"] == "error"
+        )
+        error_event["retry_after_ms"] = 2_147_483_648
+        with self.assertRaises(HarnessError):
+            MockProviderAdapter(bad_cases)
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "oversized-usage.json"
+            bad_dataset = dict(self.dataset)
+            bad_dataset["cases"] = bad_cases
+            path.write_text(json.dumps(bad_dataset), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+
+    def test_source_revision_rejects_non_sha_environment_values(self):
+        with patch.dict(os.environ, {"GITHUB_SHA": "person@example.com"}):
+            manifest, _ = execute_run(
+                self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]),
+                run_id="00000000-0000-4000-8000-000000000019"
+            )
+        self.assertIsNone(manifest["source_revision"])
+
+        manifest["source_revision"] = "person@example.com"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "bad-source-revision", manifest, [])
+
     def test_runner_and_writer_enforce_case_count_limit(self):
         oversized = dict(self.dataset)
         oversized["cases"] = self.dataset["cases"] * 11
