@@ -81,6 +81,10 @@ vars ==
       mutationCount, lastGuardFailed, lastFailureMutationCount,
       acceptedHistory, claimEventCount, consumedClaimTokens, claimEventSequences, lastClaimEvent>>
 
+NoClaimEvent ==
+    <<0, 0, NoWorker, "worker-service", NoToken, NoToken,
+      0, 0, 0, 0, "ready", TenantID, InstallationID, "claim", 0>>
+
 Init ==
     /\ workState = "ready"
     /\ claimGeneration = 0
@@ -116,10 +120,6 @@ Init ==
     /\ consumedClaimTokens = {}
     /\ claimEventSequences = {}
     /\ lastClaimEvent = NoClaimEvent
-
-NoClaimEvent ==
-    <<0, 0, NoWorker, "worker-service", NoToken, NoToken,
-      0, 0, 0, 0, "ready", TenantID, InstallationID, "claim", 0>>
 
 InitialClaimSourceState == "ready"
 ReclaimSourceState == "claimed"
