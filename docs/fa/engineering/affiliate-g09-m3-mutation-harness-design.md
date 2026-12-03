@@ -1,8 +1,8 @@
 # طراحی Harness جهش برای Claim Event در M3 پروژه G09
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-MUTATION-HARNESS-DESIGN-001  
-**نسخه:** ۰.۱.۰  
-**وضعیت:** طرح پیشنهادی راستی‌آزمایی؛ صرفاً تشخیصی؛ بدون تغییر در معیار پذیرش M3.  
+**نسخه:** ۰.۲.۰  
+**وضعیت:** مبنای طراحی با پیاده‌سازی تشخیصی اعتبارسنجی‌شده در CI در PR شماره ۹۲؛ بدون تغییر در معیار پذیرش M3.  
 **زمینه:** PR شماره ۹۰ و آزمایش حذف نمایش تاریخچه Claim Event بین A0/A2.
 
 ## ۱. تصمیم و دامنه
@@ -25,9 +25,9 @@
 |---|---|---|---:|
 | NC-01 استفاده مجدد از Token | جایگزینی `FreshTokenValues == TokenValues \ UsedClaimTokens` با `FreshTokenValues == TokenValues` | `ClaimTokenNeverReused` | Reclaim؛ CompetingReclaim (۲) |
 | NC-02 حذف Sequence | در دقیقاً یک Action تولیدکننده رویداد، `claimEventSequences` بدون افزودن `NextEventSequence` باقی بماند | `ClaimEventSummaryCoherence` | InitialClaim؛ Reclaim؛ CompetingReclaim (۳) |
-| NC-03 تکرار Sequence | در یک Action رویداد بعدی، به‌جای Sequence جدید از `lastClaimEvent[15]` قبلی استفاده شود | `LifecycleEventSequenceUnique` | Reclaim؛ CompetingReclaim (۲) |
+| NC-03 تکرار Sequence | در Action رویداد بعدی، Sequence قبلی `lastClaimEvent[15]` هم در Set و هم در Snapshot آخرین رویداد ثبت شود | `LifecycleEventSequenceUnique` | Reclaim؛ CompetingReclaim (۲) |
 | NC-04 ناسازگاری آخرین Token | در سازنده مشترک `ClaimEventRecord`، مقدار `WrongToken(token)` به‌جای `token` در فیلد ۶ ثبت شود | `ClaimTokenIsLatest` | InitialClaim؛ Reclaim؛ CompetingReclaim (۳) |
-| NC-05 تغییر Summary در عملیات ردشده | در یک Action ردکننده، `claimEventCount` افزایش یابد، به‌جای آنکه بدون تغییر بماند | خاصیت Action/Temporal عدم تغییر | RejectClaim؛ RejectProtectedTransition (۲) |
+| NC-05 تغییر Summary در عملیات ردشده | در یک Action ردکننده، `claimEventCount` افزایش یابد، به‌جای آنکه بدون تغییر بماند | Invariant مانیتور `RejectPreservesSummary` | RejectClaim؛ RejectProtectedTransition (۲) |
 | NC-06 عدم تطبیق شمارنده رویداد | در دقیقاً یک Action تولیدکننده رویداد، `claimEventCount` ثابت بماند، درحالی‌که Generation افزایش می‌یابد | `ClaimEventCountMatchesGeneration` | InitialClaim؛ Reclaim؛ CompetingReclaim (۳) |
 
 **جمع کل:** ۱۲ گونه جهش منبع مستقل و ۱۵ اجرای وابسته به مسیر. NC-01 و NC-04 هر کدام یک جهش منبع دارند که روی چند مسیر اجرا می‌شود. NC-02، NC-03، NC-05 و NC-06 در محل‌های Action مشخص‌شده، گونه‌های تک‌عاملی جداگانه دارند.
@@ -35,9 +35,9 @@
 ### انزوای جهش
 
 - در اجرای NC-02 یا NC-06 هر سه Action تولیدکننده رویداد را هم‌زمان تغییر ندهید. چنین تغییری یک Mutant چندمحلی ایجاد می‌کند و تشخیص Action مسئول را دشوار می‌سازد.
-- NC-03 فقط روی مسیرهای رویداد بعدی اعمال می‌شود. اولین رویداد باید همچنان از `NextEventSequence` استفاده کند؛ در غیر این صورت جهش به‌جای تکرار Sequence، یک Sequence اولیه نامعتبر را آزمایش می‌کند.
+- NC-03 فقط روی مسیرهای رویداد بعدی اعمال می‌شود. رویداد اول همچنان از `NextEventSequence` استفاده می‌کند؛ در Action بعدی هم Set مربوط به Sequence و هم فیلد ۱۵ Snapshot آخرین رویداد از Sequence قبلی استفاده می‌کنند. بنابراین یک خطای واحد و منسجمِ استفاده مجدد از Sequence تزریق می‌شود، نه صرفاً حذف Sequence جدید از Set.
 - NC-04 یک فیلد از سازنده مشترک را تغییر می‌دهد. اجرای هر مسیر باید تأیید کند که هر سه تولیدکننده از همین سازنده استفاده می‌کنند و خاصیت Latest Token ناسازگاری را تشخیص می‌دهد.
-- NC-05 در هر اجرا فقط یک متغیر Summary را در یک Action ردکننده تغییر می‌دهد. خاصیت Temporal هدف هر چهار متغیر Summary را بررسی می‌کند و بنابراین تغییر هرکدام را تشخیص می‌دهد.
+- NC-05 در هر اجرا فقط یک متغیر Summary را در یک Action ردکننده تغییر می‌دهد. Monitor هر چهار متغیر Summary را بلافاصله پیش از Rejection ذخیره می‌کند؛ بنابراین State Invariant هر نوع تغییر را تشخیص می‌دهد.
 
 ## ۳. برنامه‌های دسترسی به مسیرها
 
@@ -75,44 +75,48 @@
 
 اجرای Reachability برای هر مسیر رد، مستقل از اجرای خاصیت عدم تغییر Summary است.
 
-## ۴. NC-05: خاصیت Action غیرمدور
+## ۴. NC-05: Invariant مبتنی بر Monitor برای عملیات ردشده
 
-از `GuardFailureHasZeroMutation` به‌عنوان جایگزین استفاده نکنید؛ آن Invariant فقط `mutationCount` را محدود می‌کند، نه چهار متغیر Summary مربوط به Claim Event را.
+TLC 2.19 فرمول Temporal دلخواهی را که شامل Action باشد و برای این کنترل در نظر گرفته شده بود، نمی‌پذیرد. نباید با تضعیف خاصیت یا ثبت فرمول پشتیبانی‌نشده به‌عنوان PASS از این محدودیت عبور کنیم. راه درست، افزودن یک متغیر تاریخچه‌ای کمکی و قطعی فقط به ماژول تشخیصی تولیدشده است.
 
-تعریف متغیرهای Summary:
+این Monitor چهار متغیر Summary مربوط به Claim Event را درست پیش از Transitionی ثبت می‌کند که مقدار \`lastGuardFailed\` را از FALSE به TRUE تغییر می‌دهد:
 
-```tla
+\`\`\`tla
 ClaimEventSummaryVars ==
     <<claimEventCount,
       consumedClaimTokens,
       claimEventSequences,
       lastClaimEvent>>
-```
 
-عملگرهای `RejectClaimTrigger(w)` و `RejectProtectedTransitionTrigger(w)` باید Guard رد مربوطه و واقعیت‌های پس از Transition را که به Summary مربوط نیستند (آزادسازی Request/Lock و `lastGuardFailed' = TRUE`) بازتعریف کنند؛ اما نباید به هیچ متغیر Summary فعلی یا Primed ارجاع دهند و نباید Action اصلی رد را فراخوانی کنند.
+MonitoredNext ==
+    /\\ Next
+    /\\ rejectionSummarySnapshot' =
+         IF lastGuardFailed' /\\ ~lastGuardFailed
+         THEN <<claimEventCount, consumedClaimTokens,
+                 claimEventSequences, lastClaimEvent>>
+         ELSE rejectionSummarySnapshot
 
-تعریف Trigger باید تمام انتساب‌های پس از Transition مربوط به Action ردکننده را که به Summary مربوط نیستند، دربر بگیرد. به‌طور مشخص، هر دو Trigger باید شامل `lastFailureMutationCount' = mutationCount` باشند؛ `RejectClaimTrigger` همچنین باید `mutationCount' = mutationCount` را شامل شود، درحالی‌که `RejectProtectedTransitionTrigger` باید انتساب شرطی دقیق Action منبع را داشته باشد: `mutationCount' = IF Mutation = "guard_mutates" THEN mutationCount + 1 ELSE mutationCount`. با این وجود، هیچ‌یک نباید به چهار متغیر Summary ارجاع دهند.
+monitoredVars == <<vars, rejectionSummarySnapshot>>
+Spec == Init /\\ [][MonitoredNext]_monitoredVars
 
-خواص هدف:
+RejectPreservesSummary ==
+    lastGuardFailed =>
+        rejectionSummarySnapshot = ClaimEventSummaryVars
+\`\`\`
 
-```tla
-NC05a_Target ==
-    \A w \in Workers :
-        [] [RejectClaimTrigger(w) =>
-            UNCHANGED ClaimEventSummaryVars]_vars
+فقط در ماژول تولیدشده:
+- متغیر کمکی \`rejectionSummarySnapshot\` اضافه شود.
+- مقدار اولیه آن \`<<0, {}, {}, NoClaimEvent>>\` باشد.
+- این متغیر در \`monitoredVars\` قرار گیرد و Action بعدی Spec از \`MonitoredNext\` استفاده کند.
+- خاصیت \`RejectSnapshotTypeOK\` دامنه‌های Summary ذخیره‌شده در Monitor را کنترل کند.
+- متغیرها و Transitionهای اصلی A2 بدون تغییر باقی بمانند. Monitor یک History Variable قطعی است و رفتار متغیرهای اصلی را محدود یا تغییر نمی‌دهد.
 
-NC05b_Target ==
-    \A w \in Workers :
-        [] [RejectProtectedTransitionTrigger(w) =>
-            UNCHANGED ClaimEventSummaryVars]_vars
-```
+برای هر خانواده Rejection دو بررسی مستقل انجام شود:
 
-برای هر هدف، دو بررسی مستقل لازم است:
+۱. **شاهد Reachability:** از Invariant زیر استفاده شود: \`NoRejectedOperationReached == ~lastGuardFailed\`. انتظار می‌رود TLC یک Counterexample بسازد که به خانواده Rejection موردنظر برسد. Operation در Pre-state باید برای \`RejectClaim\` برابر \`initial_claim\` و برای \`RejectProtectedTransition\` برابر \`heartbeat\` باشد و Reset در Post-state نیز اعتبارسنجی شود.  
+۲. **بررسی حفظ Summary:** از \`INVARIANTS TypeOK RejectSnapshotTypeOK RejectPreservesSummary\` استفاده شود. Baseline باید بدون نقض Invariant کامل شود. Mutant در دقیقاً یکی از Actionهای Rejection مقدار \`claimEventCount\` را افزایش می‌دهد؛ Invariant باید نقض شود و Trace هم Rejection موردنظر و هم تغییر Summary را نشان دهد.
 
-۱. **شاهد Reachability:** مدل متمرکز مربوطه با Invariant برابر `~lastGuardFailed` اجرا شود؛ انتظار می‌رود TLC ردّپایی پیدا کند که به عملیات ردشده برسد. ردّپا باید به خانواده Rejection موردنظر برسد، نه صرفاً Action ردکننده دیگر.  
-۲. **بررسی Property:** Baseline بدون جهش باید اجرای خود را بدون نقض خاصیت Temporal تکمیل کند. Mutant باید همان خاصیت را نقض کند و ردّپای آن Trigger رد موردنظر و تغییر حداقل یکی از چهار متغیر Summary را نشان دهد.
-
-نقض خاصیت Temporal فقط پس از Parse ردّپا و تأیید Trigger مورد انتظار و اختلاف Summary به‌عنوان Kill پذیرفته می‌شود.
+این بررسی یک State Invariant است، نه TLC Temporal Property. Monitor فقط به ماژول موقت تولیدشده اضافه می‌شود و منبع اصلی A2 تغییر نمی‌کند. روش History Variable بر قواعد متغیرهای کمکی در پژوهش Lamport و Merz استوار است که رفتار متغیرهای اصلی را حفظ می‌کنند.
 
 ## ۵. قرارداد اجرای Harness
 
@@ -124,7 +128,7 @@ NC05b_Target ==
 ۴. پیکربندی Baseline و Mutant از یک برش یکسان `Next` و ثابت‌های یکسان تولید شود. تنها تفاوت معنایی باید همان Mutation اعلام‌شده باشد.  
 ۵. هر اجرا در Metadir و پوشه خروجی مستقل انجام شود.  
 ۶. برای موارد Invariant فقط `TypeOK` و Property هدف نام‌گذاری‌شده فعال باشند تا نقض یک Invariant نامرتبط به‌عنوان Kill گزارش نشود.  
-۷. برای NC-05 از `PROPERTIES` و خاصیت Temporal استفاده شود؛ آن را به State Invariant تبدیل نکنید و از شمارنده Mutation نامرتبط استفاده نکنید.  
+۷. برای NC-05 از Monitor تولیدشده و `INVARIANTS TypeOK RejectSnapshotTypeOK RejectPreservesSummary` استفاده شود؛ از Action-containing Temporal Property استفاده نکنید.  
 ۸. stdout/stderr خام، Trace مربوط به TLC، Source/Config تولیدشده، Manifest، Exit Status و Hashهای Artifact نگهداری شوند.
 
 ### واژگان نتیجه
@@ -156,11 +160,11 @@ Job مربوط به Mutation نباید به Job عملکرد A0/A2 متصل ب�
 - هر ۱۲ گونه جهش منبع تک‌عاملی با اعتبارسنجی دقیق Anchor تولید شده باشند.
 - تمام Baselineها در کران اعلام‌شده تکمیل شده و Property هدف را حفظ کرده باشند.
 - تمام Mutantهای مورد انتظار با Property هدف نام‌گذاری‌شده و Trace معتبر کشته شده باشند.
-- برای NC-05، هر دو خانواده Rejection دارای Reachability Witness و بررسی Temporal Property مستقل باشند.
+- برای NC-05، هر دو خانواده Rejection دارای Reachability Witness و بررسی مستقل Monitor Invariant باشند.
 - هیچ Timeout، خطای Parser، نقض نامرتبط یا Artifact ناقص به‌عنوان موفقیت ثبت نشده باشد.
 - پیش از اعلام PASS برای Mutation Harness، نتایج به‌صورت مستقل بازبینی شده باشند.
 
-حتی نتیجه کامل ۱۲/۱۲ نیز فقط کفایت همین مجموعه جهش اعلام‌شده را در برابر همین Propertyها و همین کران‌های متناهی نشان می‌دهد. این نتیجه کامل‌بودن مجموعه Invariantها، Refinement میان A2 و A0 یا بسته‌شدن M3 را اثبات نمی‌کند.
+حتی نتیجه کامل ۱۵/۱۵ مسیر نیز فقط کفایت همین مجموعه جهش اعلام‌شده را در برابر همین Propertyها و همین کران‌های متناهی نشان می‌دهد. این نتیجه کامل‌بودن مجموعه Invariantها، Refinement میان A2 و A0 یا بسته‌شدن M3 را اثبات نمی‌کند.
 
 ## ۸. مبنای پژوهشی
 
@@ -168,8 +172,52 @@ Job مربوط به Mutation نباید به Job عملکرد A0/A2 متصل ب�
 - Fellner، Tabaei Befrouei و Weissenbacher، **Mutation testing with hyperproperties**، مجله *Software and Systems Modeling*، جلد ۲۰ (۲۰۲۱)، صفحات ۴۰۵ تا ۴۲۷، DOI: [10.1007/s10270-020-00850-1](https://doi.org/10.1007/s10270-020-00850-1). تفکیک Potential Kill و Definite Kill در مدل‌های غیرقطعی.
 - Lamport و Merz، **Auxiliary Variables in TLA+**، شناسه arXiv:1703.05121. تشریح متغیرهای History، Prophecy و Stuttering و نقش آن‌ها در Refinement.
 - استاندارد NASA-STD-7009B (۲۰۲۴)، **Standard for Models and Simulations**. چارچوبی منضبط برای شواهد Verification مدل، Validation، فرض‌ها و محدودیت‌ها.
-- راهنمای رسمی پیکربندی TLC در افزونه TLA+ VS Code؛ بخش `PROPERTIES` فرمول‌های Action-level و Temporal را می‌پذیرد. برای الزام NC-05 از Box-Action Property استفاده می‌کنیم: [راهنمای TLC](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tlc-config-files.md).
+- راهنمای پیکربندی افزونه TLA+ VS Code فیلد `PROPERTIES` را توضیح می‌دهد؛ اما این مستند عمومی، اثبات نمی‌کند که Runtime پین‌شده TLC 2.19 هر فرمول Temporal شامل Action را می‌پذیرد. Runtime واقعی، فرمول اولیه NC-05 را رد کرد؛ بنابراین پیاده‌سازی اعتبارسنجی‌شده از Monitor قطعی و State Invariant استفاده می‌کند: [راهنمای پیکربندی TLC](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tlc-config-files.md).
 
-## ۹. وضعیت فعلی
+## ۹. جهت Refinement و نگاشت پیشنهادی Abstraction
 
-این سند فقط طرح طراحی آزمایش است. Mutation Generator، مدل‌های متمرکز، Runner، Trace Validator و Job مربوط به CI با این سند پیاده‌سازی نشده‌اند. اجرای A0/A2 در PR شماره ۹۰ مستقل است و باید اجازه دهیم کامل شود. A2 همچنان تشخیصی است؛ این سند مجوز Merge، Deployment، A3 یا بستن M3 صادر نمی‌کند.
+اینکه A2 نمی‌تواند Payload رویدادهای قدیمی را بازسازی کند، درست است؛ اما این واقعیت به‌تنهایی برای نتیجه‌گیری درباره نبود هر نوع Refinement Mapping کافی نیست. **جهت Refinement تعیین‌کننده است.**
+
+A0 مجموعه کامل \`claimEvents\` را نگه می‌دارد، درحالی‌که A2 یک Summary فشرده ذخیره می‌کند. اگر A0 مدل Concrete و A2 مدل Abstract در نظر گرفته شود، تابع Abstraction پیشنهادی از A0 به A2 چنین است:
+
+\`\`\`tla
+claimEventCount      <- Cardinality(claimEvents)
+consumedClaimTokens  <- {e[6] : e \\in claimEvents}
+claimEventSequences  <- {e[15] : e \\in claimEvents}
+lastClaimEvent       <- IF claimEvents = {}
+                        THEN NoClaimEvent
+                        ELSE CHOOSE e \\in claimEvents :
+                               e[2] = claimGeneration
+\`\`\`
+
+تمام متغیرهای عملیاتی مشترک به‌صورت Identity نگاشت می‌شوند. عبارت \`CHOOSE\` نیازمند اثبات این موضوع است که در هر State قابل‌دسترسی و غیرخالی A0، دقیقاً یک Claim Event با Generation جاری وجود دارد.
+
+این جهت برای Abstraction در Model Checking می‌تواند مفید باشد: باید \`A0Spec => A2Spec\` را با اثبات Initialization، شبیه‌سازی گام‌به‌گام تمام ۱۴ Action متناظر و حفظ Stuttering برقرار کنیم. بازبینی قبلی Correspondence در سطح Source فقط شواهد پشتیبان است و خود آن اثبات محسوب نمی‌شود.
+
+ادعای معکوس، یعنی \`A2Spec => A0Spec\`، مسئله متفاوتی است. اگر A0 مشخصات سطح بالاتر باشد و تاریخچه کامل رویدادها در آن قابل مشاهده یا الزامی باشد، A2 اطلاعات لازم برای بازسازی State کامل A0 را فراموش کرده است. در این حالت نگاشت مستقیم معکوس بدون افزودن History Variable مناسب یا تغییر قرارداد مشاهدات امکان‌پذیر نیست. این تمایز با مباحث Refinement Mapping و Auxiliary Variable در پژوهش Lamport، Merz و Abadi–Lamport سازگار است.
+
+هیچ‌یک از دو جهت هنوز اثبات نشده است. کار رسمی بعد از این Harness، ساخت Wrapper مستقل برای Refinement از A0 به A2، اجرای TLC با کران متناهی و سپس بازبینی تعهدات اثبات در سطح Proof خواهد بود.
+
+## ۱۰. نتیجه اجرای جفت‌شده A0/A2
+
+Workflow Run شماره \`47122600055\` با Head برابر \`7f604b4f985f0ab0328c3295bb535702a25312c2\` در سطح Workflow خاتمه یافت. **هر دو اجرای داخلی TLC بودجه ۶۰۰ ثانیه‌ای را مصرف کردند و هیچ‌کدام Model Checking را کامل نکردند.** موفقیت Workflow به این معناست که Runner نتایج ناتمام را درست ثبت کرده است؛ نه اینکه A0 یا A2 موفق به اثبات شده باشند.
+
+| شاخص پیشرفت TLC هنگام Timeout | A0 | A2 |
+|---|---:|---:|
+| States generated | 64,836,606 | 63,785,158 |
+| Distinct states found | 10,231,597 | 10,078,886 |
+| States left on queue | 4,207,856 | 4,154,948 |
+| بیشترین عمق | ۱۹ | ۱۹ |
+| نتیجه داخلی | \`TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS\` | \`TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS\` |
+
+A2 در این نقطه تعداد کمتری State تولیدشده، Distinct و باقی‌مانده در Queue داشت؛ اما این فقط یک اجرای جفت‌شده و متوالی است و هر دو مدل ناتمام مانده‌اند. این نتیجه بهبود عملکرد از نظر آماری را اثبات نمی‌کند و نباید برای ادعای سریع‌تر بودن A2 یا کوچک‌تر بودن فضای حالت نهایی آن استفاده شود.
+
+- شناسه Artifact: \`15733910407\`
+- SHA-256 Artifact: \`77e0337feb1e719d9cf30c60ba83d2c571b499e5e6bd25768bd1c8e618f4d0e5\`
+
+## ۱۱. وضعیت فعلی
+
+- طرح در این سند ثبت شده است؛ پیاده‌سازی در PR شماره ۹۲ قرار دارد و تا زمان بازبینی مستقل در وضعیت Draft باقی می‌ماند.
+- اجرای Mutation Harness با Run شماره \`47128057933\` به نتیجه \`MUTATION_SENSITIVITY_PASS\` رسید: ۱۲ گونه جهش تک‌عاملی، ۱۵ اجرای مسیرمحور، ۱۵ از ۱۵ Mutant کشته‌شده، ۱۵ از ۱۵ Baseline تکمیل‌شده، دو شاهد Reachability برای عملیات ردشده، صفر اجرای نامعتبر/ناتمام و صفر Mutant زنده.
+- تشخیص جفت‌شده A0/A2 در PR شماره ۹۰ ناتمام است؛ هر دو اجرای TLC به Timeout رسیدند.
+- A2 همچنان تشخیصی است. M3 باز است و این نتایج مجوز Merge به Main، Deployment، A3 یا بسته‌شدن M3 صادر نمی‌کنند.

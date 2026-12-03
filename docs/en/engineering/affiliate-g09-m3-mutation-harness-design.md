@@ -1,8 +1,8 @@
 # G09 M3 Claim-Event Mutation Harness — Test Design
 
 **Document ID:** LOT-AFFILIATE-G09-M3-MUTATION-HARNESS-DESIGN-001  
-**Version:** 0.1.0  
-**Status:** Proposed verification design; diagnostic only; not an M3 acceptance change.  
+**Version:** 0.2.0  
+**Status:** Design baseline with a CI-validated diagnostic implementation in PR #92; not an M3 acceptance change.  
 **Parent context:** PR #90, based on A0/A2 claim-event representation ablation.
 
 ## 1. Decision and scope
@@ -25,9 +25,9 @@ The harness is diagnostic. It does not prove A0/A2 refinement, full audit recons
 |---|---|---|---:|
 | NC-01 token reuse | Replace `FreshTokenValues == TokenValues \ UsedClaimTokens` with `FreshTokenValues == TokenValues` | `ClaimTokenNeverReused` | Reclaim; CompetingReclaim (2) |
 | NC-02 sequence omission | In exactly one event-producing action, leave `claimEventSequences` unchanged instead of adding `NextEventSequence` | `ClaimEventSummaryCoherence` | InitialClaim; Reclaim; CompetingReclaim (3) |
-| NC-03 sequence duplication | In a later-event action, use the previous `lastClaimEvent[15]` instead of a fresh sequence | `LifecycleEventSequenceUnique` | Reclaim; CompetingReclaim (2) |
+| NC-03 sequence duplication | In a later-event action, write the previous `lastClaimEvent[15]` to both the sequence set and latest-event snapshot instead of using a fresh sequence | `LifecycleEventSequenceUnique` | Reclaim; CompetingReclaim (2) |
 | NC-04 latest-token mismatch | In the shared `ClaimEventRecord`, write `WrongToken(token)` into field 6 instead of `token` | `ClaimTokenIsLatest` | InitialClaim; Reclaim; CompetingReclaim (3) |
-| NC-05 rejected-operation mutation | In one rejection action, increment `claimEventCount` instead of preserving the summary | Action/temporal non-mutation property | RejectClaim; RejectProtectedTransition (2) |
+| NC-05 rejected-operation mutation | In one rejection action, increment `claimEventCount` instead of preserving the summary | `RejectPreservesSummary` monitor invariant | RejectClaim; RejectProtectedTransition (2) |
 | NC-06 event-count mismatch | In exactly one event-producing action, keep `claimEventCount` unchanged while generation advances | `ClaimEventCountMatchesGeneration` | InitialClaim; Reclaim; CompetingReclaim (3) |
 
 **Totals:** 12 distinct source-mutant variants; 15 path-specific executions. NC-01 and NC-04 each use one source mutant exercised on multiple paths. NC-02, NC-03, NC-05 and NC-06 use separate one-factor variants at the indicated action sites.
@@ -35,9 +35,9 @@ The harness is diagnostic. It does not prove A0/A2 refinement, full audit recons
 ### Mutation isolation
 
 - Never mutate all three event-producing actions in one NC-02 or NC-06 run. That would be a multi-site mutant and would obscure which action is responsible.
-- NC-03 applies only to later-event paths. The first event must retain `NextEventSequence`; otherwise the mutation tests an invalid initial sequence rather than duplication.
+- NC-03 applies only to later-event paths. The first event must retain `NextEventSequence`; in the mutated later action, both the sequence set and field 15 of the latest-event snapshot use the previous sequence. This injects one coherent sequence-reuse defect rather than merely omitting the latest sequence from the set.
 - NC-04 changes one shared constructor field. Each path execution verifies that all three producers use that constructor and that the latest-token property detects the mismatch.
-- NC-05 changes one summary variable in one rejection action per run. The temporal target checks all four summary variables, so it detects any of them changing.
+- NC-05 changes one summary variable in one rejection action per run. The monitor snapshots all four summary variables immediately before rejection, so the state invariant detects any change.
 
 ## 3. Reachability schedules
 
@@ -75,44 +75,48 @@ The expected witness must show W0 as the waiting request owner, W1 as the compet
 
 The reachability run for each rejection path is independent from the non-mutation property run.
 
-## 4. NC-05: non-circular action property
+## 4. NC-05: monitor-based rejection invariant
 
-Do not use `GuardFailureHasZeroMutation` as a substitute: it constrains `mutationCount`, not the four Claim Event summary variables.
+TLC 2.19 does not accept the arbitrary action-containing temporal formula originally considered for this control. Do not work around this by weakening the property or by treating an unsupported formula as a pass. Use a deterministic auxiliary history variable in the generated diagnostic module instead.
 
-Define:
+The monitor captures the four Claim Event summary variables immediately before a transition changes \`lastGuardFailed\` from FALSE to TRUE:
 
-```tla
+\`\`\`tla
 ClaimEventSummaryVars ==
     <<claimEventCount,
       consumedClaimTokens,
       claimEventSequences,
       lastClaimEvent>>
-```
 
-Define `RejectClaimTrigger(w)` and `RejectProtectedTransitionTrigger(w)` as action predicates that repeat the relevant rejection guard and the non-summary post-state facts (request/lock release and `lastGuardFailed' = TRUE)), but do **not** refer to any current or primed Claim Event summary variable and do not call the original rejection action.
+MonitoredNext ==
+    /\ Next
+    /\ rejectionSummarySnapshot' =
+         IF lastGuardFailed' /\ ~lastGuardFailed
+         THEN <<claimEventCount, consumedClaimTokens,
+                 claimEventSequences, lastClaimEvent>>
+         ELSE rejectionSummarySnapshot
 
-The trigger definitions must include every non-summary post-state assignment of the corresponding rejection action. In particular, both triggers include `lastFailureMutationCount' = mutationCount`; the `RejectClaimTrigger` also includes `mutationCount' = mutationCount`, while `RejectProtectedTransitionTrigger` includes the exact conditional assignment used by the source action: `mutationCount' = IF Mutation = "guard_mutates" THEN mutationCount + 1 ELSE mutationCount`. They must still omit all four summary variables.
+monitoredVars == <<vars, rejectionSummarySnapshot>>
+Spec == Init /\ [][MonitoredNext]_monitoredVars
 
-The target properties are:
+RejectPreservesSummary ==
+    lastGuardFailed =>
+        rejectionSummarySnapshot = ClaimEventSummaryVars
+\`\`\`
 
-```tla
-NC05a_Target ==
-    \A w \in Workers :
-        [] [RejectClaimTrigger(w) =>
-            UNCHANGED ClaimEventSummaryVars]_vars
+In the generated module only:
+- Add \`rejectionSummarySnapshot\` as an auxiliary variable.
+- Initialize it to \`<<0, {}, {}, NoClaimEvent>>\`.
+- Include it in \`monitoredVars\`, and use \`MonitoredNext\` as the spec's next-state action.
+- Check \`RejectSnapshotTypeOK\` to validate the monitor's summary domains.
+- Keep the original A2 variables and transitions unchanged. The monitor is a deterministic history variable; it does not constrain or alter the behavior of the original variables.
 
-NC05b_Target ==
-    \A w \in Workers :
-        [] [RejectProtectedTransitionTrigger(w) =>
-            UNCHANGED ClaimEventSummaryVars]_vars
-```
+For each rejection family, run two independent checks:
 
-For each target, use two independent checks:
+1. **Reachability witness:** use invariant \`NoRejectedOperationReached == ~lastGuardFailed\`. TLC is expected to produce a counterexample reaching the intended rejection family. Validate the pre-state operation (\`initial_claim\` for \`RejectClaim\`, \`heartbeat\` for \`RejectProtectedTransition\`) and the post-state reset.
+2. **Summary-preservation check:** use \`INVARIANTS TypeOK RejectSnapshotTypeOK RejectPreservesSummary\`. The baseline must complete without violating the invariant. The mutant increments \`claimEventCount\` in exactly one rejection action; the invariant must fail and the trace must show both the intended rejection and the summary delta.
 
-1. **Reachability witness:** run the relevant focused model with invariant `~lastGuardFailed`; TLC is expected to produce a trace reaching a rejected operation. Validate the trace reaches the intended rejection family, not merely the other rejection action.
-2. **Property check:** the unmutated baseline must complete without violating the temporal property. The mutant must violate that same property, and its trace must show the intended rejection trigger plus a change in at least one of the four summary variables.
-
-A temporal-property violation is accepted as a kill only after the trace is parsed and the expected trigger and summary delta are confirmed.
+This is a state-invariant check, not a TLC temporal-property check. The monitor is added only to the generated temporary module; the canonical A2 source remains unchanged. The history-variable technique is grounded in Lamport and Merz's rules for auxiliary variables, which preserve the behavior of the original variables.
 
 ## 5. Harness execution contract
 
@@ -124,7 +128,7 @@ For every mutant/path pair:
 4. Generate baseline and mutant configurations from the same focused `Next` slice and constants. The only semantic difference must be the one declared mutation.
 5. Run each case in its own TLC metadir and output directory.
 6. For invariant cases, configure `TypeOK` and the named target property only. This prevents an unrelated invariant from being misreported as the intended kill.
-7. For NC-05, use `PROPERTIES` for the temporal property; do not translate it into a state invariant or use an unrelated mutation counter.
+7. For NC-05, use the generated monitor and `INVARIANTS TypeOK RejectSnapshotTypeOK RejectPreservesSummary`; do not use an action-containing temporal property.
 8. Preserve raw stdout/stderr, TLC trace, generated source/config, manifest, exit status, and artifact hashes.
 
 ### Outcome vocabulary
@@ -156,20 +160,64 @@ The mutation job must not be coupled to the A0/A2 performance job. Do not change
 - All 12 one-factor source-mutant variants are generated with exact anchor validation.
 - Every baseline completes and satisfies its target property within the declared bound.
 - Every intended mutant is killed by its named target property, with a validated trace.
-- NC-05 has separate reachability witnesses and temporal-property checks for both rejection families.
+- NC-05 has separate reachability witnesses and monitor-invariant checks for both rejection families.
 - No timeout, parser error, unrelated violation, or missing artifact is counted as success.
 - Results are independently reviewed before the mutation harness is described as passing.
 
-Even a complete 12/12 mutant result would establish only the adequacy of this declared mutation set against these target properties and finite bounds. It would not prove that the invariant set is complete, that A2 refines A0, or that M3 is closed.
+Even a complete 15/15 path result would establish only the adequacy of this declared mutation set against these target properties and finite bounds. It would not prove that the invariant set is complete, that A2 refines A0, or that M3 is closed.
 
 ## 8. Research basis
 
 - Black, Okun and Yesha, **Mutation Operators for Specifications**, ASE 2000, DOI: [10.1109/ASE.2000.873653](https://doi.org/10.1109/ASE.2000.873653). Supports selecting mutation operators by fault class and effectiveness rather than maximizing raw mutant count.
 - Fellner, Tabaei Befrouei and Weissenbacher, **Mutation testing with hyperproperties**, *Software and Systems Modeling* 20 (2021), 405–427, DOI: [10.1007/s10270-020-00850-1](https://doi.org/10.1007/s10270-020-00850-1). Distinguishes potential and definite killability in nondeterministic models.
 - Lamport and Merz, **Auxiliary Variables in TLA+**, arXiv:1703.05121. Explains history, prophecy and stuttering variables and their role in refinement.
-- TLA+ VS Code extension, **TLC Configuration File User Manual**, `PROPERTIES` accepts action-level and temporal formulas; use a box-action property for the NC-05 all-step obligation: [TLC configuration guide](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tlc-config-files.md).
+- The TLA+ VS Code configuration guide documents the `PROPERTIES` field, but that generic documentation was not treated as proof that the pinned TLC 2.19 runtime accepts every action-containing temporal form. The exact runtime rejected the first NC-05 box-action formulation; the validated implementation therefore uses the deterministic monitor invariant described above: [TLC configuration guide](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tlc-config-files.md).
 - NASA-STD-7009B (2024), **Standard for Models and Simulations**. Provides a disciplined framework for model verification evidence, validation, assumptions and limitations.
 
-## 9. Current status
+## 9. Refinement direction and candidate abstraction map
 
-This document is a test-design proposal only. The mutation generator, focused models, runner, trace validator and CI job are not implemented by this document. PR #90's A0/A2 run remains independent and must be allowed to finish. A2 remains diagnostic; no merge, deployment, A3 authorization or M3 closure follows from this design.
+The statement that A2 cannot reconstruct older event payloads is true, but it is not by itself enough to conclude that no refinement mapping exists. **The direction of refinement matters.**
+
+A0 stores the full \`claimEvents\` set; A2 stores a compact summary. If A0 is treated as the concrete model and A2 as the abstract model, a candidate abstraction function from A0 to A2 is:
+
+\`\`\`tla
+claimEventCount      <- Cardinality(claimEvents)
+consumedClaimTokens  <- {e[6] : e \\in claimEvents}
+claimEventSequences  <- {e[15] : e \\in claimEvents}
+lastClaimEvent       <- IF claimEvents = {}
+                        THEN NoClaimEvent
+                        ELSE CHOOSE e \\in claimEvents :
+                               e[2] = claimGeneration
+\`\`\`
+
+All shared operational variables map identically. The \`CHOOSE\` expression requires a proof that exactly one claim event has the current generation in every reachable non-empty A0 state.
+
+This is the potentially useful direction for model-checking abstraction: establish \`A0Spec => A2Spec\` by proving initialization, step simulation for all 14 corresponding actions, and stuttering preservation. The existing source-level action correspondence review is supporting evidence only; it is not that proof.
+
+The reverse claim, \`A2Spec => A0Spec\`, is different. If A0 is the higher-level specification and its full event history is observable/required, A2 has forgotten information needed to reconstruct A0's state. A direct reverse refinement mapping is then unavailable without adding a suitable history variable or changing the observable contract. This distinction follows the refinement-mapping and auxiliary-variable treatment of Lamport, Merz, and Abadi–Lamport.
+
+Neither direction has been proven yet. The next formal work after this mutation harness is a dedicated A0-to-A2 refinement wrapper and bounded TLC check, followed by a proof-level review of the mapping obligations.
+
+## 10. Observed A0/A2 paired diagnostic
+
+Workflow run \`47122600055\`, head \`7f604b4f985f0ab0328c3295bb535702a25312c2\`, completed at the workflow level. **Both internal TLC variants exhausted their 600-second budgets; neither completed model checking.** The workflow success means the runner correctly preserved the incomplete outcomes, not that A0 or A2 passed.
+
+| TLC progress metric at timeout | A0 | A2 |
+|---|---:|---:|
+| States generated | 64,836,606 | 63,785,158 |
+| Distinct states found | 10,231,597 | 10,078,886 |
+| States left on queue | 4,207,856 | 4,154,948 |
+| Maximum depth reached | 19 | 19 |
+| Internal outcome | \`TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS\` | \`TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS\` |
+
+A2 had fewer generated states, distinct states, and queued states at this cutoff, but this is one sequential paired run with both variants incomplete. It is not a statistically supported performance improvement and must not be used to claim that A2 is faster or that its state space is smaller after completion.
+
+- Artifact ID: \`15733910407\`
+- Artifact SHA-256: \`77e0337feb1e719d9cf30c60ba83d2c571b499e5e6bd25768bd1c8e618f4d0e5\`
+
+## 11. Current status
+
+- The design is documented here; the implementation is in PR #92 and remains Draft pending independent review.
+- Mutation Harness workflow run \`47128057933\` completed with \`MUTATION_SENSITIVITY_PASS\`: 12 declared one-factor mutant variants, 15 path-specific executions, 15/15 mutants killed, 15/15 baselines completed, two rejection reachability witnesses, zero invalid/incomplete runs, and zero survivors.
+- PR #90's A0/A2 paired diagnostic remains incomplete because both TLC variants timed out.
+- A2 remains diagnostic. M3 is open; no merge-to-main, deployment, A3 authorization, or M3 closure follows from these results.
