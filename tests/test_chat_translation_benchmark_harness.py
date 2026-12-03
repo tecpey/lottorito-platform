@@ -520,6 +520,18 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 write_artifacts(Path(temp_dir) / "bad-limit", manifest, results)
 
+    def test_writer_rejects_case_order_not_reproducible_from_seed(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]),
+            run_id="00000000-0000-4000-8000-000000000022", seed=42,
+        )
+        reordered = [dict(row) for row in reversed(results)]
+        altered_manifest = dict(manifest)
+        altered_manifest["case_order"] = [row["case_id"] for row in reordered]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaisesRegex(HarnessError, "reproduced from the manifest seed"):
+                write_artifacts(Path(temp_dir) / "seed-order-mismatch", altered_manifest, reordered)
+
     def test_writer_rejects_request_id_not_bound_to_attempt(self):
         manifest, results = execute_run(
             self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000013"
