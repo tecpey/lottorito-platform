@@ -479,6 +479,15 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(valid)
         self.assertEqual(reason, "INVALID_RESPONSE_SHAPE")
 
+    def test_execute_run_rejects_non_string_run_id_values(self):
+        for invalid_run_id in ("", False, 0):
+            with self.subTest(run_id=repr(invalid_run_id)):
+                with self.assertRaises(HarnessError):
+                    execute_run(
+                        self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]),
+                        run_id=invalid_run_id,
+                    )
+
     def test_execute_run_rejects_boolean_attempt_limit_and_bad_dataset_digest(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
         with self.assertRaises(HarnessError):
