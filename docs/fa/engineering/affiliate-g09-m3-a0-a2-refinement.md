@@ -80,11 +80,16 @@ PASS در TLC فقط شواهدی برای مدل متناهی با ثابت‌�
 
 ## ۶. مبنای پژوهشی
 
-- [TLA+ Spec Refinement — راهنمای رسمی افزونه TLA+](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tla-refinement.md): بررسی Refinement با نمونه‌سازی Spec انتزاعی تحت Mapping و بررسی آن به‌عنوان Property مدل پیاده‌سازی.
-- [Lamport و Merz، Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): متغیرهای History و توسعه‌هایی که رفتار اصلی را حفظ می‌کنند.
+- [TLA+ Spec Refinement — راهنمای رسمی TLA+](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tla-refinement.md): الگوی استاندارد بررسی Spec انتزاعی با Refinement Mapping در TLC.
 - [Abadi و Lamport، The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/)، DOI: 10.1109/LICS.1988.5115: مبانی Refinement Mapping، History کمکی و شرایط کامل‌بودن روش.
-- [Lamport و Merz، Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): این پژوهش علاوه بر History، متغیرهای Prophecy و Stuttering را نیز بررسی می‌کند؛ نباید آن را با مقاله مستقل Abadi–Lamport درباره Refinement Mapping اشتباه گرفت.
+- [Lamport و Merz، Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): متغیرهای History، Prophecy و Stuttering و توسعه‌های حفظ‌کننده رفتار.
+- [مستندات TLAPS](https://proofs.tlapl.us/): بررسی مکانیکی اثبات‌های سلسله‌مراتبی؛ نسخه فعلی استدلال زمانی عمومی را انجام نمی‌دهد.
+- [مستندات Apalache](https://apalache-mc.org/docs/apalache/index.html): بررسی نمادین Bounded و Inductiveness به‌عنوان مسیر مکمل.
 
 ## ۷. وضعیت فعلی
 
-این Wrapper و Workflow صرفاً تشخیصی و در وضعیت Draft هستند. نتیجه Refinement در انتظار CI و بازبینی مستقل است. موفقیت Mutation Sensitivity در A0/A2 جایگزین این بررسی Refinement نیست. M3 تا زمان بررسی تعهدات رسمی و تمام شواهد موردنیاز باز باقی می‌ماند.
+این Wrapper و Workflow همچنان تشخیصی و در وضعیت Draft هستند. اجرای #47129512299 با وضعیت `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS` و کد خروجی TLC برابر 124 پایان یافت؛ این نتیجه نه Counterexample مربوط به Refinement است و نه PASS. در لحظه Timeout، TLC به عمق 20 رسیده بود، 106,293,486 State تولید کرده بود، 16,475,660 State متمایز یافته بود و 6,499,538 State در Queue باقی مانده بود. SHA-256 فایل Artifact برابر `cd4c92a6ddee2020a2e957cda4745c8c10aaada708c5360be45a2e317294d722` است. کنترل JAR پین‌شده و Hash فایل‌های Source پیش از شروع Model Checking با موفقیت انجام شدند.
+
+این اجرا نشان می‌دهد صرفاً افزایش Timeout و تکرار همان جست‌وجوی سراسری، گام بعدی مناسبی نیست. A0 هنوز `acceptedHistory` کامل را نگه می‌دارد و متغیرهای عملیاتی/درخواست/ساعت مشترک را Identity نگاشت می‌کند؛ بنابراین Mapping از A0 به A2 تاریخچه Claim Event را فشرده می‌کند، اما فضای State گسترده مدل Concrete را تا حد زیادی دست‌نخورده باقی می‌گذارد. راهبرد بعدی باید Refinement را به تعهدات جداگانه تقسیم کند: (۱) نگاشت Initialization، (۲) تعریف‌پذیری و Inductiveness نگاشت، (۳) شبیه‌سازی Action به Action با گروه‌های Claim-producing، Protected، Rejected و Administrative/Time/Lock، و (۴) حفظ Stuttering. از TLC برای یافتن Counterexample در مدل‌های متناهی و محدود و Regression استفاده شود؛ از TLAPS برای تعهدات Inductive مربوط به Safety و Action استفاده شود؛ و Apalache به‌عنوان Cross-check نمادین مستقل برای اجرای Bounded/Inductiveness ارزیابی شود، با این قید که نتایج Bounded صریحاً محدود و غیرنامتناهی گزارش شوند.
+
+یک نقص در کیفیت شواهد Runner نیز باقی است: رشته خروجی `java -version` شامل کوتیشن است و بدون Escape در `manifest.json` قرار می‌گیرد؛ بنابراین Manifest باید با JSON Serializer یا Escape امن تولید و با `python3 -m json.tool` اعتبارسنجی شود. Artifact فعلی همچنان برای TLC log خام و سایر شواهد ذخیره‌شده مفید است، اما تا پیش از اصلاح، Manifest نباید JSON معتبر و قابل‌خواندن ماشینی فرض شود. موفقیت Mutation Sensitivity در A0/A2 جایگزین اثبات Refinement نیست. M3 باز می‌ماند و هیچ مجوزی برای A3، Merge یا Deployment صادر نشده است.
