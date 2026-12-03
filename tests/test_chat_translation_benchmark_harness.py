@@ -180,6 +180,29 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 load_dataset(path)
 
+    def test_artifact_metadata_values_are_finite_and_non_pii(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]),
+            run_id="00000000-0000-4000-8000-000000000021"
+        )
+        changed = [dict(row) for row in results]
+        changed[0]["reason_code"] = "person@example.com"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "freeform-reason", manifest, changed)
+
+        for field, value in (
+            ("created_at_utc", "person@example.com"),
+            ("python_version", "person@example.com"),
+            ("harness_version", "person@example.com"),
+            ("protocol_document_id", "person@example.com"),
+        ):
+            altered = dict(manifest)
+            altered[field] = value
+            with tempfile.TemporaryDirectory() as temp_dir:
+                with self.subTest(field=field), self.assertRaises(HarnessError):
+                    write_artifacts(Path(temp_dir) / f"bad-{field}", altered, results)
+
     def test_json_schema_numeric_caps_match_runtime_contract(self):
         schema_path = ROOT / "docs/en/architecture/chat-translation-benchmark-input.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
