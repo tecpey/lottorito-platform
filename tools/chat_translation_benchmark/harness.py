@@ -124,7 +124,7 @@ def _reject_excessive_json_nesting(value: str) -> None:
         if in_string:
             if escaped:
                 escaped = False
-            elif character == "\\\\":
+            elif character == "\\":
                 escaped = True
             elif character == '"':
                 in_string = False
