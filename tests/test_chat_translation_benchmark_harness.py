@@ -217,7 +217,7 @@ class HarnessTests(unittest.TestCase):
     def test_response_and_usage_bounds_are_enforced(self):
         valid, reason = _validate_response({"text": "x" * 20_001}, [])
         self.assertFalse(valid)
-        self.assertEqual(reason, "INVALID_OR_EMPTY_RESPONSE_TEXT")
+        self.assertEqual(reason, "RESPONSE_TEXT_TOO_LARGE")
         valid, reason = _validate_response({
             "text": "bounded",
             "usage": {"input_tokens": 2_147_483_648, "output_tokens": 0},
