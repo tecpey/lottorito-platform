@@ -4,7 +4,10 @@ on:
     paths:
       - 'formal/A2WorkerLeaseGeneration.tla'
       - 'formal/A2WorkerLeaseGeneration.cfg'
+      - 'formal/A2WorkerLeaseGenerationHistory.tla'
+      - 'formal/A2WorkerLeaseGenerationHistory.cfg'
       - 'scripts/formal/run_g09_m3_a0_a2.sh'
+      - 'scripts/formal/run_g09_m3_a2_history_proof.sh'
       - '.github/workflows/formal-g09-m3-a0-a2.yml'
   push:
     branches: [main]
@@ -49,5 +52,40 @@ jobs:
         with:
           name: g09-a23-m3-a0-a2-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/g09-m3-a0-a2-results/
+          if-no-files-found: warn
+          retention-days: 30
+
+  a2-history-proof:
+    name: A2 ghost-history proof-model validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Java runtime
+        run: java -version
+      - name: Download and verify pinned TLA+ tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \\
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \\
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Run A2 proof-only ghost-history validation
+        env:
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-a2-history-proof-results
+          TLC_TIME_BUDGET_SECONDS: '600'
+        run: bash scripts/formal/run_g09_m3_a2_history_proof.sh
+      - name: Preserve A2 history proof logs and TLC metadata
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-a23-m3-a2-history-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-a2-history-proof-results/
           if-no-files-found: warn
           retention-days: 30
