@@ -648,7 +648,10 @@ def _validate_result(row: Any) -> None:
                            else "MOCK_RESPONSE_REJECTED")
         if row["status"] != expected_status or row["reason_code"] != validation:
             raise HarnessError("result status/reason contradicts final response validation")
-        if row["output_sha256"] is None:
+        if validation == "INVALID_RESPONSE_UNICODE":
+            if row["output_sha256"] is not None:
+                raise HarnessError("invalid Unicode response must not have an output digest")
+        elif row["output_sha256"] is None:
             raise HarnessError("response result is missing its output digest")
     else:
         expected_reason = f"PROVIDER_ERROR:{attempts[-1]['error_category']}"
