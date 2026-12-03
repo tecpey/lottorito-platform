@@ -494,7 +494,7 @@ def _validate_manifest(manifest: Any) -> None:
             raise ValueError("non-canonical UTC timestamp")
     except (ValueError, TypeError) as exc:
         raise HarnessError("manifest created_at_utc must be a canonical UTC ISO timestamp") from exc
-    if not re.fullmatch(r"\d+\.\d+\.\d+(?:[A-Za-z0-9.+-]*)?", manifest["python_version"]):
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?", manifest["python_version"]):
         raise HarnessError("manifest python_version is invalid")
     try:
         if str(uuid.UUID(manifest["run_id"])) != manifest["run_id"]:
