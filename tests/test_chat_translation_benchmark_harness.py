@@ -213,12 +213,47 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(valid)
         self.assertEqual(reason, "INVALID_USAGE_SHAPE")
 
+    def test_explicit_null_usage_is_rejected_but_absent_usage_is_omitted(self):
+        valid, reason = _validate_response({"text": "translated", "usage": None}, [])
+        self.assertFalse(valid)
+        self.assertEqual(reason, "INVALID_USAGE_SHAPE")
+
+        cases = json.loads(json.dumps(self.dataset["cases"]))
+        response_case = next(
+            case for case in cases if case["mock_sequence"][0]["type"] == "response"
+        )
+        response_event = response_case["mock_sequence"][0]
+        response_event.pop("usage", None)
+        adapter = MockProviderAdapter(cases)
+        response = adapter.translate({
+            "case_id": response_case["case_id"],
+            "attempt": 1,
+            "idempotency_key": "test-idempotency-key",
+        })
+        self.assertNotIn("usage", response)
+
+        null_cases = json.loads(json.dumps(self.dataset["cases"]))
+        null_event = next(
+            event for case in null_cases for event in case["mock_sequence"]
+            if event["type"] == "response"
+        )
+        null_event["usage"] = None
+        with self.assertRaises(HarnessError):
+            MockProviderAdapter(null_cases)
+
+        invalid_dataset = dict(self.dataset)
+        invalid_dataset["cases"] = null_cases
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "null-usage.json"
+            path.write_text(json.dumps(invalid_dataset), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+
     def test_in_memory_usage_and_retry_delay_match_loader_bounds(self):
         bad_cases = json.loads(json.dumps(self.dataset["cases"]))
         response_event = next(
             event for case in bad_cases for event in case["mock_sequence"]
-            if event["type"] == "response"
-        )
+            if event["type"] == "response"        )
         response_event["usage"] = {"input_tokens": 2_147_483_648, "output_tokens": 0}
         with self.assertRaises(HarnessError):
             MockProviderAdapter(bad_cases)
@@ -437,8 +472,7 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "bad-case.json"
             path.write_text(json.dumps(bad), encoding="utf-8")
-            with self.assertRaises(HarnessError):
-                load_dataset(path)
+            with self.assertRaises(HarnessError):                load_dataset(path)
 
     def test_dataset_rejects_invalid_locale_tag_shape(self):
         bad = dict(self.dataset)
@@ -657,8 +691,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_execute_run_rejects_boolean_attempt_limit_and_bad_dataset_digest(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
-        with self.assertRaises(HarnessError):
-            execute_run(self.dataset, self.digest, adapter, max_attempts=True)
+        with self.assertRaises(HarnessError):            execute_run(self.dataset, self.digest, adapter, max_attempts=True)
         with self.assertRaises(HarnessError):
             execute_run(self.dataset, "not-a-sha256", MockProviderAdapter(self.dataset["cases"]))
         with self.assertRaises(HarnessError):
