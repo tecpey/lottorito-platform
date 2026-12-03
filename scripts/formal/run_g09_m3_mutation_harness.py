@@ -355,7 +355,7 @@ def build_module(base: str, scenario: str, mutant_id: str | None = None) -> str:
         source = MUTANTS[mutant_id]["apply"](source)
 
     pattern = re.compile(r"(?ms)^Next ==\n.*?(?=^Spec ==)")
-    source, count = pattern.subn(make_next(scenario), source)
+    source, count = pattern.subn(lambda _match: make_next(scenario), source)
     if count != 1:
         raise ValueError(f"Next slice replacement expected once, found {count}")
 
