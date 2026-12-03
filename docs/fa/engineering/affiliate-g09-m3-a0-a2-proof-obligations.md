@@ -51,6 +51,23 @@ A2.NextEventSequence ==
 - مقدار A0 برای `UsedClaimTokens` باید با `consumedClaimTokens` در A2 برابر باشد؛ در نتیجه `FreshTokenValues` در هر دو مدل برابر می‌شود. این برابری برای اثبات یکسان بودن انتخاب Tokenهای مجاز در Actionهای Claim لازم است.
 - مقدار A0 و A2 برای `LifecycleEventSequences` باید تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک برابر باشد. این شرط برای Invariantهای یکتایی و کامل بودن Sequence لازم است.
 
+Predicate مربوط به تعریف‌پذیری Mapping باید بر پایه Invariant پیشنهادی زیر پشتیبانی شود:
+
+```tla
+ClaimEventGenerationCoverage ==
+    {e[2] : e \in claimEvents} = 1..claimGeneration
+
+ClaimEventGenerationInjective ==
+    \A e1, e2 \in claimEvents :
+        e1[2] = e2[2] => e1 = e2
+
+MapInv ==
+    /\ ClaimEventGenerationCoverage
+    /\ ClaimEventGenerationInjective
+```
+
+از `MapInv` نتیجه می‌شود که خالی بودن مجموعه Eventها مستلزم `claimGeneration = 0) است؛ و اگر Generation مثبت باشد، Coverage وجود Event متناظر با Generation جاری را تضمین می‌کند و Injectivity آن را یکتا می‌سازد. این نتایج باید از تعریف‌ها (و مثبت بودن فیلد Generation جدید در Tuple هر Event) اثبات شوند، نه اینکه فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی باید صریحاً اثبات شود. همچنین `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` تعهدات بازنویسی و بازکردن تعریف‌ها تحت Mapping هستند؛ فرض مستقل یا Invariant استقرایی خودکار محسوب نمی‌شوند.
+
 ## ۳. بازبینی Source انجام‌شده برای این دفتر
 
 مقایسه سطح Source تأیید می‌کند که عملگرهای `Next` در A0 و A2 شامل ۱۴ خانواده Action یکسان هستند. مقایسه خط‌به‌خط بدنه Actionها فقط تفاوت‌های موردانتظار در Summary رویداد را نشان داد: سه Action تولیدکننده Claim، درج Event در A0 را با چهار Assignment مربوط به Summary در A2 جایگزین می‌کنند؛ سایر Actionها این Summaryها را از طریق Tupleهای `UNCHANGED` حفظ می‌کنند. `ApplyProtectedTransition`، `acceptedHistory` مشترک را تغییر می‌دهد، اما Claim Event جدیدی اضافه نمی‌کند. این صرفاً بازبینی ساختاری است و اثبات منطقی Implicationهای زیر محسوب نمی‌شود.
@@ -123,16 +140,18 @@ Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGenerat
 
 این دو شرط، وجود و یکتایی موردنیاز Mapping را نتیجه می‌دهند. این‌ها Lemmaهای پیشنهادی‌اند، نه Invariantهای پذیرفته‌شده؛ ابتدا باید Inductiveness آن‌ها در برابر هر ۱۴ Action و پیکربندی اعلام‌شده بررسی شود.
 
-**مرز مهم Mutation که در Source کشف شد:** در `ApplyProtectedTransition`، اگر `Mutation = "heartbeat_generation"` و عملیات Heartbeat باشد، `claimGeneration` افزایش می‌یابد، اما Event جدیدی به `claimEvents` اضافه نمی‌شود. این Mutation عمدی، پوشش Generation و `A0ToA2MappingWellDefined` را نقض می‌کند. پیکربندی پایه Refinement مقدار `Mutation = "none"` را ثابت می‌کند؛ بنابراین اثبات باید صریحاً به همین حالت محدود بماند. این موضوع نقصی در Baseline اعلام‌شده نیست؛ دلیلی است که نباید اثبات Mapping را به تمام حالت‌های Mutation تعمیم دهیم. بهتر است این مورد فایل `formal/G09M3MutantHeartbeatGeneration.cfg` و `run_g09_m3.sh` همین Mutation را در برابر `HeartbeatDoesNotAdvanceGeneration` اجرا می‌کنند. این PR فایل `formal/A0ToA2HeartbeatGenerationNegative.cfg` و یک Preflight در Runner اضافه می‌کند که پیش از اجرای پرهزینه Baseline، وجود Counterexample برای `A0ToA2MappingWellDefined` از مسیر `ApplyProtectedTransition` را الزامی می‌کند. تا زمان اجرای CI، این نتیجه هنوز اعتبارسنجی نشده است.
+**مرز مهم Mutation که در Source کشف شد:** در `ApplyProtectedTransition`، اگر `Mutation = "heartbeat_generation"` و عملیات Heartbeat باشد، `claimGeneration` افزایش می‌یابد، اما Event جدیدی به `claimEvents` اضافه نمی‌شود. این Mutation عمدی، پوشش Generation و `A0ToA2MappingWellDefined` را نقض می‌کند. پیکربندی پایه Refinement مقدار `Mutation = "none"` را ثابت می‌کند؛ بنابراین اثبات باید صریحاً به همین حالت محدود بماند. این موضوع نقصی در Baseline اعلام‌شده نیست؛ دلیلی است که نباید اثبات Mapping را به تمام حالت‌های Mutation تعمیم دهیم. فایل `formal/G09M3MutantHeartbeatGeneration.cfg` و اسکریپت `run_g09_m3.sh` این Mutation را در برابر `HeartbeatDoesNotAdvanceGeneration` اجرا می‌کنند. این PR فایل `formal/A0ToA2HeartbeatGenerationNegative.cfg` و یک Preflight در Runner اضافه می‌کند که پیش از اجرای پرهزینه Baseline، وجود Counterexample برای `A0ToA2MappingWellDefined` از مسیر `ApplyProtectedTransition` را الزامی می‌کند. تا زمان اجرای CI، این نتیجه هنوز اعتبارسنجی نشده است.
 
 ## ۵. تفکیک اثبات و تخصیص ابزار
 
 ### مرحله A — Lemmaهای سطح State
 
-۱. PO-MAP-01 و PO-MAP-02 را از A0 `Init` و هر Action اثبات کنیم.  
-۲. PO-MAP-03 و PO-MAP-04 را نتیجه بگیریم.  
-۳. PO-SEQ-01 را اثبات کنیم.  
-۴. PO-INIT-01 را اثبات کنیم.
+۱. PO-MAP-01 و PO-MAP-02 را از A0 `Init` و هر Action، با Context صریح قضیه `Mutation = "none"`، اثبات کنیم.  
+۲. `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` را به‌عنوان Invariant استقرایی اثبات کنیم؛ هیچ‌یک از دو جزء یا `A0ToA2MappingWellDefined` را فرض نگیریم.  
+۳. PO-MAP-03 و PO-MAP-04 را از `MapInv`، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
+۴. PO-HELPER-01 و PO-HELPER-02 را با بازکردن تعریف‌های Mapping و Source اثبات کنیم.  
+۵. PO-SEQ-01 را با بازکردن تعریف `NextEventSequence` و استفاده از برابری تعداد Eventهای نگاشت‌شده اثبات کنیم.  
+۶. PO-INIT-01 را اثبات کنیم.
 
 ### مرحله B — شبیه‌سازی Action
 
@@ -147,7 +166,7 @@ PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement �
 ۳. `MapInv` یک Invariant استقرایی باشد و با Stuttering حفظ شود.
 ۴. برای Implication زمانی نهایی `A0.Spec => A2Abstract!Spec`، در صورتی که قضیه دقیقاً به Fragment زمانی گزاره‌ای پشتیبانی‌شده تقلیل یابد، از Backend به نام `PTL` استفاده شود.
 
-هر نتیجه باید صریحاً به‌عنوان Invariant، Action Implication یا قضیه Temporal طبقه‌بندی شود. اگر Backend مربوط به PTL نتواند گام نهایی را بررسی کند، محدودیت باید صریحاً گزارش شود و Implication زمانی نهایی به‌عنوان استدلال ریاضی جداگانه و بازبینی‌شده باقی بماند؛ کل Proof نباید Mechanically Checked معرفی شود.
+هر نتیجه باید صریحاً به‌عنوان Invariant، Action Implication یا قضیه Temporal طبقه‌بندی شود. برای `A2LastClaimEvent`، تعهدات `CHOOSE` باید صریحاً بسته شوند: وجود Event مربوط به Generation جاری، یکتایی آن و اثبات ویژگی موردنیاز برای هر Event واجد شرط انتخاب. مقدار `Mutation = "none"` باید در Context رسمی قضیه (یا از قضیه فرض صریح) درج شود؛ مقداردهی در فایل TLC `.cfg` به‌تنهایی فرض استنتاجی TLAPS نیست. اگر Backend مربوط به PTL نتواند گام نهایی را بررسی کند، محدودیت باید صریحاً گزارش شود و Implication زمانی نهایی به‌عنوان استدلال ریاضی جداگانه و بازبینی‌شده باقی بماند؛ کل Proof نباید Mechanically Checked معرفی شود.
 
 ### سیاست ابزارها
 
