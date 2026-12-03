@@ -47,7 +47,7 @@ A2.NextEventSequence ==
 
 ## ۳. بازبینی Source انجام‌شده برای این دفتر
 
-مقایسه سطح Source تأیید می‌کند که عملگرهای `Next` در A0 و A2 شامل ۱۴ خانواده Action یکسان هستند. بدنه Actionها در بخش‌هایی که مجموعه کامل Event در A0 با Summary در A2 جایگزین می‌شود و نیز در Tupleهای `UNCHANGED` تفاوت دارند. این فقط بازبینی ساختاری است و اثبات منطقی Implicationهای زیر محسوب نمی‌شود.
+مقایسه سطح Source تأیید می‌کند که عملگرهای `Next` در A0 و A2 شامل ۱۴ خانواده Action یکسان هستند. مقایسه خط‌به‌خط بدنه Actionها فقط تفاوت‌های موردانتظار در Summary رویداد را نشان داد: سه Action تولیدکننده Claim، درج Event در A0 را با چهار Assignment مربوط به Summary در A2 جایگزین می‌کنند؛ سایر Actionها این Summaryها را از طریق Tupleهای `UNCHANGED` حفظ می‌کنند. `ApplyProtectedTransition`، `acceptedHistory` مشترک را تغییر می‌دهد، اما Claim Event جدیدی اضافه نمی‌کند. این صرفاً بازبینی ساختاری است و اثبات منطقی Implicationهای زیر محسوب نمی‌شود.
 
 ۱۴ خانواده Action عبارت‌اند از:
 
@@ -102,7 +102,7 @@ A0Action_i
 | PO-STUTTER-01 | حفظ Stuttering | Stuttering در A0 تحت State Mapping به Stuttering در A2 تبدیل شود | اثبات نشده |
 | PO-SYM-01 | صحت Symmetry | جایگشت Workerها باید Actionها، Invariantها و Mapping هر دو مدل را حفظ کند | در TLC Config فرض شده؛ اثبات/بازبینی مستقل در انتظار است |
 | PO-ASSUME-01 | مرز فرض‌ها | ثابت‌ها و `Mutation="none"` ثبت و اعمال شوند؛ هر ادعای گسترده‌تر نیازمند Config اثبات جدید است | پیکربندی ثبت شده؛ حالت‌های گسترده‌تر خارج از محدوده‌اند |
-| PO-ASSUME-02 | کنترل منفی Mutation | نشان دهیم چرا Mapping برای `Mutation="heartbeat_generation"` ادعا نمی‌شود و این مرز به‌عنوان Negative Control عمدی حفظ شود | سازوکار شکست در Source شناسایی شد؛ Runner فعلی M3 انتظار دارد Mutation مربوط به Heartbeat Generation، Invariant به نام `HeartbeatDoesNotAdvanceGeneration` را نقض کند؛ Assertion منفی اختصاصی Mapping هنوز باقی است |
+| PO-ASSUME-02 | کنترل منفی Mutation | نشان دهیم چرا Mapping برای `Mutation="heartbeat_generation"` ادعا نمی‌شود و این مرز به‌عنوان Negative Control عمدی حفظ شود | Config و بررسی Runner اختصاصی Mapping اضافه شده‌اند؛ شواهد CI در انتظار اجراست |
 
 ### چرا PO-MAP-01 و PO-MAP-02 صریح هستند؟
 
@@ -115,7 +115,7 @@ Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGenerat
 
 این دو شرط، وجود و یکتایی موردنیاز Mapping را نتیجه می‌دهند. این‌ها Lemmaهای پیشنهادی‌اند، نه Invariantهای پذیرفته‌شده؛ ابتدا باید Inductiveness آن‌ها در برابر هر ۱۴ Action و پیکربندی اعلام‌شده بررسی شود.
 
-**مرز مهم Mutation که در Source کشف شد:** در `ApplyProtectedTransition`، اگر `Mutation = "heartbeat_generation"` و عملیات Heartbeat باشد، `claimGeneration` افزایش می‌یابد، اما Event جدیدی به `claimEvents` اضافه نمی‌شود. این Mutation عمدی، پوشش Generation و `A0ToA2MappingWellDefined` را نقض می‌کند. پیکربندی پایه Refinement مقدار `Mutation = "none"` را ثابت می‌کند؛ بنابراین اثبات باید صریحاً به همین حالت محدود بماند. این موضوع نقصی در Baseline اعلام‌شده نیست؛ دلیلی است که نباید اثبات Mapping را به تمام حالت‌های Mutation تعمیم دهیم. بهتر است این مورد فایل `formal/G09M3MutantHeartbeatGeneration.cfg` و `run_g09_m3.sh` همین Mutation را در برابر `HeartbeatDoesNotAdvanceGeneration` از قبل اجرا می‌کنند؛ شکاف باقی‌مانده، Assertion منفی مستقیم و اختصاصی برای A0→A2 Mapping است، نه نبود تست Mutant پایه.
+**مرز مهم Mutation که در Source کشف شد:** در `ApplyProtectedTransition`، اگر `Mutation = "heartbeat_generation"` و عملیات Heartbeat باشد، `claimGeneration` افزایش می‌یابد، اما Event جدیدی به `claimEvents` اضافه نمی‌شود. این Mutation عمدی، پوشش Generation و `A0ToA2MappingWellDefined` را نقض می‌کند. پیکربندی پایه Refinement مقدار `Mutation = "none"` را ثابت می‌کند؛ بنابراین اثبات باید صریحاً به همین حالت محدود بماند. این موضوع نقصی در Baseline اعلام‌شده نیست؛ دلیلی است که نباید اثبات Mapping را به تمام حالت‌های Mutation تعمیم دهیم. بهتر است این مورد فایل `formal/G09M3MutantHeartbeatGeneration.cfg` و `run_g09_m3.sh` همین Mutation را در برابر `HeartbeatDoesNotAdvanceGeneration` اجرا می‌کنند. این PR فایل `formal/A0ToA2HeartbeatGenerationNegative.cfg` و یک Preflight در Runner اضافه می‌کند که پیش از اجرای پرهزینه Baseline، وجود Counterexample برای `A0ToA2MappingWellDefined` از مسیر `ApplyProtectedTransition` را الزامی می‌کند. تا زمان اجرای CI، این نتیجه هنوز اعتبارسنجی نشده است.
 
 ## ۵. تفکیک اثبات و تخصیص ابزار
 
@@ -147,7 +147,11 @@ PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement �
 - **TLC:** برای کشف Counterexample متناهی و Regression در Configهای هدفمند حفظ می‌شود. اجرای کامل متناهی فقط شاهد محدود است.
 - **Apalache:** Wrapper فعلی را بدون تغییر وارد CI نمی‌کنیم. Wrapper از `CHOOSE` در `A2LastClaimEvent` استفاده می‌کند و جدول رسمی قابلیت‌های Apalache این Operator را پشتیبانی‌نشده اعلام می‌کند. همچنین Propagation مربوط به `ASSUME` و بخشی از رفتار `INSTANCE ... WITH` محدودیت دارد. ساخت نسخه سازگار با Apalache به استدلال هم‌ارزی مستقل و تست قابلیت‌های زبان پیش از پذیرش خروجی آن به‌عنوان Cross-check مستقل نیاز دارد.
 
-## ۶. دروازه‌های پذیرش این کار
+## ۶. اصلاح یکپارچگی شواهد
+
+Runner مربوط به Refinement قبلاً خروجی کوتیشن‌دار `java -version` را مستقیماً داخل JSON قرار می‌داد و ممکن بود `manifest.json` معتبر نباشد. اکنون Runner فایل‌های `manifest.json`، `negative-control-result.json` و `final-result.json` را با JSON Serializer استاندارد Python تولید می‌کند و هرکدام را با `python3 -m json.tool` اعتبارسنجی می‌کند. این تغییر مسیر Serialization را اصلاح می‌کند، اما Manifest اجرای Timeout قبلی را به‌صورت عطف‌به‌ماسبق معتبر نمی‌کند.
+
+## ۷. دروازه‌های پذیرش این کار
 
 این دفتر فقط زمانی به‌عنوان Artifact طراحی مهندسی پذیرفته می‌شود که:
 
@@ -159,7 +163,7 @@ PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement �
 
 این دفتر Refinement را اثبات نمی‌کند، M3 را نمی‌بندد و مجوز A3، Merge یا Deployment صادر نمی‌کند. PR تا زمان وجود Artifactهای واقعی اثبات و بازبینی مستقل باید Draft باقی بماند.
 
-## ۷. مبنای پژوهشی
+## ۸. مبنای پژوهشی
 
 - [Abadi و Lamport، The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/): Refinement Mapping، State و Stepهای پیاده‌سازی را به Spec انتزاعی متصل می‌کند؛ تحت فرض‌های مقاله ممکن است به متغیرهای کمکی نیاز باشد.
 - [مستندات رسمی TLAPS](https://proofs.tlapl.us/): بررسی مکانیکی اثبات‌های سلسله‌مراتبی TLA+؛ استدلال Temporal عمومی انجام نمی‌دهد.
