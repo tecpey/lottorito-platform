@@ -182,12 +182,12 @@ def _validate_case_collection(cases: Any) -> None:
             _require_bounded_string(token, "protected_token", MAX_TOKEN_CHARS)
         if (type(case["mock_sequence"]) is not list or not 1 <= len(case["mock_sequence"]) <= MAX_EVENT_COUNT):
             raise HarnessError("mock_sequence must contain between 1 and 10 events")
-        if not isinstance(case["expected_status"], str) or case["expected_status"] not in allowed_expected:
+        if type(case["expected_status"]) is not str or case["expected_status"] not in allowed_expected:
             raise HarnessError("unsupported expected_status")
         aggregate_text += len(case["source_text"].encode("utf-8"))
         aggregate_text += sum(len(token.encode("utf-8")) for token in case["protected_tokens"])
         for event in case["mock_sequence"]:
-            if type(event) is not dict or not isinstance(event.get("type"), str) or event["type"] not in {"response", "error"}:
+            if type(event) is not dict or type(event.get("type")) is not str or event["type"] not in {"response", "error"}:
                 raise HarnessError("invalid mock event")
             if event["type"] == "response":
                 if set(event) - {"type", "text", "usage"} or not {"type", "text"}.issubset(event):
@@ -203,7 +203,7 @@ def _validate_case_collection(cases: Any) -> None:
             else:
                 if not {"type", "category"}.issubset(event) or set(event) - {"type", "category", "retry_after_ms"}:
                     raise HarnessError("error event fields do not match the input schema")
-                if not isinstance(event["category"], str) or event["category"] not in ALLOWED_ERROR_CATEGORIES:
+                if type(event["category"]) is not str or event["category"] not in ALLOWED_ERROR_CATEGORIES:
                     raise HarnessError("mock error category is not in the explicit allow-list")
                 delay = event.get("retry_after_ms")
                 if delay is not None and (type(delay) is not int or not 0 <= delay <= MAX_RETRY_AFTER_MS):
@@ -218,9 +218,9 @@ def _validate_dataset_object(dataset: Any) -> None:
     allowed = required | {"description"}
     if type(dataset) is not dict or not required.issubset(dataset) or set(dataset) - allowed:
         raise HarnessError("dataset fields do not match the strict input schema")
-    if dataset["schema_version"] != SCHEMA_VERSION:
+    if type(dataset["schema_version"]) is not str or dataset["schema_version"] != SCHEMA_VERSION:
         raise HarnessError("unsupported dataset schema_version")
-    if dataset["data_classification"] != "SYNTHETIC":
+    if type(dataset["data_classification"]) is not str or dataset["data_classification"] != "SYNTHETIC":
         raise HarnessError("only data_classification=SYNTHETIC is accepted")
     if "description" in dataset:
         _require_bounded_string(dataset["description"], "description", MAX_DESCRIPTION_CHARS, non_empty=False)
@@ -260,9 +260,9 @@ def _protected_tokens_match(expected: list[str], output: str) -> bool:
 
 
 def _validate_response(response: dict[str, Any], protected_tokens: list[str]) -> tuple[bool, str]:
-    if not isinstance(response, dict) or set(response) not in ({"text"}, {"text", "usage"}):
+    if type(response) is not dict or set(response) not in ({"text"}, {"text", "usage"}):
         return False, "INVALID_RESPONSE_SHAPE"
-    if (not isinstance(response.get("text"), str) or not response["text"].strip()
+    if (type(response.get("text")) is not str or not response["text"].strip()
         or len(response["text"]) > MAX_TEXT_CHARS):
         return False, "INVALID_OR_EMPTY_RESPONSE_TEXT"
     try:
@@ -271,7 +271,7 @@ def _validate_response(response: dict[str, Any], protected_tokens: list[str]) ->
         return False, "INVALID_RESPONSE_UNICODE"
     usage = response.get("usage")
     if usage is not None:
-        if not isinstance(usage, dict):
+        if type(usage) is not dict:
             return False, "INVALID_USAGE_SHAPE"
         if set(usage) != {"input_tokens", "output_tokens"}:
             return False, "INVALID_USAGE_SHAPE"
@@ -313,7 +313,7 @@ def execute_run(
         raise HarnessError("mock adapter is not bound to this exact case collection")
     if type(max_attempts) is not int or not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:
         raise HarnessError(f"max_attempts must be an integer between 1 and {MAX_ALLOWED_ATTEMPTS}")
-    if not isinstance(dataset_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", dataset_sha256):
+    if type(dataset_sha256) is not str or not re.fullmatch(r"[0-9a-f]{64}", dataset_sha256):
         raise HarnessError("dataset_sha256 must be a lowercase SHA-256 digest")
     if dataset_sha256 != _canonical_hash(dataset):
         raise HarnessError("dataset_sha256 does not match the canonical dataset content")
