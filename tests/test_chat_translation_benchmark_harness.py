@@ -7,7 +7,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
-    HarnessError, MAX_RETRY_AFTER_MS, MAX_USAGE_TOKENS, MAX_CASE_COUNT, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
+    HarnessError, MAX_RETRY_AFTER_MS, MAX_USAGE_TOKENS, MAX_CASE_COUNT, MAX_TEXT_CHARS, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -247,6 +247,25 @@ class HarnessTests(unittest.TestCase):
             path.write_text(json.dumps(invalid_dataset), encoding="utf-8")
             with self.assertRaises(HarnessError):
                 load_dataset(path)
+
+    def test_oversized_adapter_response_is_rejected_before_hashing(self):
+        adapter = MockProviderAdapter(self.dataset["cases"])
+        adapter._sequences["SMOKE-001"][0]["text"] = "x" * (MAX_TEXT_CHARS + 1)
+        manifest, results = execute_run(
+            self.dataset, self.digest, adapter,
+            run_id="00000000-0000-4000-8000-000000000031",
+        )
+        row = next(item for item in results if item["case_id"] == "SMOKE-001")
+        self.assertEqual(row["status"], "MOCK_RESPONSE_REJECTED")
+        self.assertEqual(row["reason_code"], "RESPONSE_TEXT_TOO_LARGE")
+        self.assertIsNone(row["output_sha256"])
+        self.assertIsNone(row["usage"])
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "oversized-response"
+            write_artifacts(output_dir, manifest, results)
+            _, verified = verify_artifacts(output_dir)
+            verified_row = next(item for item in verified if item["case_id"] == "SMOKE-001")
+            self.assertIsNone(verified_row["output_sha256"])
 
     def test_in_memory_usage_and_retry_delay_match_loader_bounds(self):
         bad_cases = json.loads(json.dumps(self.dataset["cases"]))
