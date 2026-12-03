@@ -231,7 +231,7 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
     raw = _read_limited(path, MAX_DATASET_BYTES, "dataset")
     try:
         dataset = _strict_json_loads(raw)
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError) as exc:
         raise HarnessError("dataset is not valid strict UTF-8 JSON") from exc
     _validate_dataset_object(dataset)
     return dataset, _canonical_hash(dataset)
@@ -277,7 +277,7 @@ def _validate_response(response: dict[str, Any], protected_tokens: list[str]) ->
             return False, "INVALID_USAGE_SHAPE"
         for key in ("input_tokens", "output_tokens"):
             value = usage.get(key)
-            if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= MAX_USAGE_TOKENS:
+            if type(value) is not int or not 0 <= value <= MAX_USAGE_TOKENS:
                 return False, "INVALID_USAGE_SHAPE"
     if not _protected_tokens_match(protected_tokens, response["text"]):
         return False, "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"
@@ -502,7 +502,7 @@ def _validate_manifest(manifest: Any) -> None:
             raise ValueError("non-canonical UTC timestamp")
     except (ValueError, TypeError) as exc:
         raise HarnessError("manifest created_at_utc must be a canonical UTC ISO timestamp") from exc
-    if not re.fullmatch(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?", manifest["python_version"]):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:(?:a|b|rc)[0-9]+)?", manifest["python_version"]):
         raise HarnessError("manifest python_version is invalid")
     try:
         if str(uuid.UUID(manifest["run_id"])) != manifest["run_id"]:
@@ -764,7 +764,7 @@ def verify_artifacts(output_dir: Path) -> tuple[dict[str, Any], list[dict[str, A
         if not lines or len(lines) > 50 or any(not line.strip() for line in lines):
             raise HarnessError("results JSONL has an invalid line count or blank record")
         rows = [_strict_json_loads(line) for line in lines]
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError) as exc:
         raise HarnessError("run artifacts are unreadable or invalid strict JSON") from exc
     _validate_manifest(manifest)
     if manifest.get("results_sha256") != _sha256_bytes(results_bytes):
