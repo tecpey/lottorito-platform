@@ -293,14 +293,15 @@ def _validate_response(response: dict[str, Any], protected_tokens: list[str]) ->
         return False, "INVALID_RESPONSE_SHAPE"
     candidate_text = response.get("text")
     if type(candidate_text) is str:
+        if len(candidate_text) > MAX_TEXT_CHARS:
+            return False, "RESPONSE_TEXT_TOO_LARGE"
         try:
             candidate_text.encode("utf-8", errors="strict")
         except UnicodeEncodeError:
             return False, "INVALID_RESPONSE_UNICODE"
     if set(response) not in ({"text"}, {"text", "usage"}):
         return False, "INVALID_RESPONSE_SHAPE"
-    if (type(candidate_text) is not str or not candidate_text.strip()
-        or len(candidate_text) > MAX_TEXT_CHARS):
+    if type(candidate_text) is not str or not candidate_text.strip():
         return False, "INVALID_OR_EMPTY_RESPONSE_TEXT"
     if "usage" in response:
         usage = response["usage"]
@@ -407,7 +408,7 @@ def execute_run(
                 )
                 reason = validation_reason
                 candidate_text = response.get("text") if type(response) is dict else None
-                if type(candidate_text) is str:
+                if type(candidate_text) is str and len(candidate_text) <= MAX_TEXT_CHARS:
                     try:
                         candidate_text.encode("utf-8", errors="strict")
                     except UnicodeEncodeError:
@@ -605,7 +606,7 @@ def _validate_result(row: Any) -> None:
     if row["status"] not in allowed_statuses or row["expected_status"] not in allowed_statuses:
         raise HarnessError("result status is unsupported")
     allowed_reasons = {
-        "NO_RESPONSE", "INVALID_OR_EMPTY_RESPONSE_TEXT", "INVALID_RESPONSE_UNICODE",
+        "NO_RESPONSE", "INVALID_OR_EMPTY_RESPONSE_TEXT", "RESPONSE_TEXT_TOO_LARGE", "INVALID_RESPONSE_UNICODE",
         "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE",
         "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH", "SHAPE_AND_PROTECTED_TOKENS_PASS",
     } | {f"PROVIDER_ERROR:{category}" for category in ALLOWED_ERROR_CATEGORIES}
@@ -655,7 +656,7 @@ def _validate_result(row: Any) -> None:
                 raise HarnessError("attempt retry delay is invalid")
         else:
             if (attempt["response_received"] is not True or type(attempt["validation"]) is not str or attempt["validation"] not in {
-                "SHAPE_AND_PROTECTED_TOKENS_PASS", "INVALID_OR_EMPTY_RESPONSE_TEXT",
+                "SHAPE_AND_PROTECTED_TOKENS_PASS", "INVALID_OR_EMPTY_RESPONSE_TEXT", "RESPONSE_TEXT_TOO_LARGE",
                 "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE", "INVALID_RESPONSE_UNICODE",
                 "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"}):
                 raise HarnessError("attempt response metadata is invalid")
@@ -681,10 +682,10 @@ def _validate_result(row: Any) -> None:
                            else "MOCK_RESPONSE_REJECTED")
         if row["status"] != expected_status or row["reason_code"] != validation:
             raise HarnessError("result status/reason contradicts final response validation")
-        if validation == "INVALID_RESPONSE_UNICODE":
+        if validation in {"INVALID_RESPONSE_UNICODE", "RESPONSE_TEXT_TOO_LARGE"}:
             if row["output_sha256"] is not None:
-                raise HarnessError("invalid Unicode response must not have an output digest")
-        elif row["output_sha256"] is None:
+                raise HarnessError("invalid Unicode or oversized response must not have an output digest")
+        elif row["output_sha256"] is None and validation not in {"INVALID_RESPONSE_SHAPE", "INVALID_OR_EMPTY_RESPONSE_TEXT"}:
             raise HarnessError("response result is missing its output digest")
     else:
         expected_reason = f"PROVIDER_ERROR:{attempts[-1]['error_category']}"
