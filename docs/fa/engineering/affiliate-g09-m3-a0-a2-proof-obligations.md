@@ -45,6 +45,11 @@ A2.NextEventSequence ==
 
 تحت Mapping، این دو عبارت برابرند. این برابری مهم است: Protected Transitionها به `acceptedHistory` رکورد اضافه می‌کنند، اما Claim Event جدیدی نمی‌سازند؛ Sequence رویداد Claim بعدی باید در هر دو مدل سازگار باقی بماند.
 
+دو برابری کمکی دیگر نیز برای Action Correspondence لازم‌اند:
+
+- مقدار A0 برای `UsedClaimTokens` باید با `consumedClaimTokens` در A2 برابر باشد؛ در نتیجه `FreshTokenValues` در هر دو مدل برابر می‌شود. این برابری برای اثبات یکسان بودن انتخاب Tokenهای مجاز در Actionهای Claim لازم است.
+- مقدار A0 و A2 برای `LifecycleEventSequences` باید تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک برابر باشد. این شرط برای Invariantهای یکتایی و کامل بودن Sequence لازم است.
+
 ## ۳. بازبینی Source انجام‌شده برای این دفتر
 
 مقایسه سطح Source تأیید می‌کند که عملگرهای `Next` در A0 و A2 شامل ۱۴ خانواده Action یکسان هستند. مقایسه خط‌به‌خط بدنه Actionها فقط تفاوت‌های موردانتظار در Summary رویداد را نشان داد: سه Action تولیدکننده Claim، درج Event در A0 را با چهار Assignment مربوط به Summary در A2 جایگزین می‌کنند؛ سایر Actionها این Summaryها را از طریق Tupleهای `UNCHANGED` حفظ می‌کنند. `ApplyProtectedTransition`، `acceptedHistory` مشترک را تغییر می‌دهد، اما Claim Event جدیدی اضافه نمی‌کند. این صرفاً بازبینی ساختاری است و اثبات منطقی Implicationهای زیر محسوب نمی‌شود.
@@ -95,6 +100,8 @@ A0Action_i
 | PO-MAP-02 | تزریقی بودن Generation | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | تقویت پیشنهادی؛ هنوز در Source نیست |
 | PO-MAP-03 | تعریف‌پذیری Mapping | سازگاری History خالی با Generation جاری و وجود/یکتایی Event مربوط به Generation جاری را نتیجه بگیریم و `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات Inductive هنوز نداریم |
 | PO-MAP-04 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
+| PO-HELPER-01 | برابری Fresh Token | برابری A0 `UsedClaimTokens` با A2 `consumedClaimTokens` و در نتیجه برابری `FreshTokenValues` تحت Mapping اثبات شود | اثبات نشده |
+| PO-HELPER-02 | برابری Lifecycle Sequence | برابری `LifecycleEventSequences` در A0 و A2 تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک اثبات شود | اثبات نشده |
 | PO-SEQ-01 | برابری عبارت Sequence | با فرض `claimEventCount = Cardinality(claimEvents)` برابری `NextEventSequence` در A0 و A2 اثبات شود | اثبات نشده |
 | PO-NEXT-01 | پوشش Disjunction مربوط به Next | هر ۱۴ شاخه A0 به Action متناظر A2 متصل باشد و هیچ شاخه‌ای حذف نشود | تطبیق سطح Source بررسی شده؛ اثبات در انتظار است |
 | PO-STEP-01…14 | شبیه‌سازی Action | ۱۴ Implication مربوط به Actionها، جداگانه و مطابق بخش ۳ اثبات شوند | اثبات نشده |
