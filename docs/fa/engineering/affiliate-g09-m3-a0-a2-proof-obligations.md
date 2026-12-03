@@ -58,7 +58,7 @@ AcceptedEventCountBound ==
 
 این یک Invariant تقویتی است و صرفاً از `TypeOK` نتیجه نمی‌شود. در Baseline اعلام‌شده، هر Action موفق Claim، `mutationCount` را افزایش می‌دهد و یک Claim Event اضافه می‌کند؛ `ApplyProtectedTransition` نیز شمارنده را افزایش داده و یک رکورد به Accepted History می‌افزاید؛ سایر Actionها هر دو طرف را حفظ می‌کنند یا فقط سمت راست را افزایش می‌دهند. هیچ Action ردشده‌ای در Baseline بدون رکورد پذیرفته‌شده `mutationCount` را افزایش نمی‌دهد. این رابطه باید از `Init` و تمام Actionهای `Next` اثبات شود.
 
-با ترکیب آن و `mutationCount \in 0..10` در A0 `TypeOK` داریم:
+ابتدا باید `MutationCountRange == mutationCount \in 0..10` را به‌عنوان یک جزء مستقل از A0 `TypeOK` (تعهد PO-COUNT-00) اثبات کنیم؛ در این مرحله نباید به قضیه کامل `TypeOK` استناد کنیم. با PO-COUNT-00 داریم:
 
 ```tla
 NextEventSequence <= mutationCount + 1
@@ -141,6 +141,7 @@ A0Action_i
 | PO-MAP-04 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
 | PO-HELPER-01 | برابری Fresh Token | برابری A0 `UsedClaimTokens` با A2 `consumedClaimTokens` و در نتیجه برابری `FreshTokenValues` تحت Mapping اثبات شود | اثبات نشده |
 | PO-HELPER-02 | برابری Lifecycle Sequence | برابری `LifecycleEventSequences` در A0 و A2 تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک اثبات شود | اثبات نشده |
+| PO-COUNT-00 | کران شمارنده Mutation | اثبات استقرایی `mutationCount \in 0..10` از A0 `Init` و تمام Actionهای `Next` با `Mutation = "none"` | جزء Type مربوط به A0 `TypeOK`؛ اثبات مستقل هنوز نداریم |
 | PO-COUNT-01 | کران شمارنده رویدادهای پذیرفته‌شده | اثبات استقرایی `Cardinality(acceptedHistory) + Cardinality(claimEvents) <= mutationCount` از `Init` و تمام Actionهای `Next` در A0 | تقویت پیشنهادی؛ اثبات نشده |
 | PO-TYPE-01 | Invariant نوع‌درستی A0 | اثبات استقرایی `TypeOK` در A0؛ کران Tupleهای Sequence با PO-COUNT-01 و Guardهای درج اثبات شود | در TLC بررسی می‌شود؛ اثبات استقرایی هنوز نداریم |
 | PO-SEQ-01 | برابری عبارت Sequence | با فرض `claimEventCount = Cardinality(claimEvents)` برابری `NextEventSequence` در A0 و A2 اثبات شود | اثبات نشده |
@@ -171,12 +172,13 @@ Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGenerat
 
 ۱. PO-MAP-01 و PO-MAP-02 را از A0 `Init` و هر Action، با Context صریح قضیه `Mutation = "none"`، اثبات کنیم.  
 ۲. `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` را به‌عنوان Invariant استقرایی اثبات کنیم؛ هیچ‌یک از دو جزء یا `A0ToA2MappingWellDefined` را فرض نگیریم.  
-۳. PO-COUNT-01 یعنی `AcceptedEventCountBound` را از A0 `Init` و تمام Actionهای A0 به‌صورت استقرایی اثبات کنیم؛ سه Action تولیدکننده Claim، `ApplyProtectedTransition` و رفتار `RejectProtectedTransition` در Baseline را جداگانه پوشش دهیم.  
-۴. PO-TYPE-01 یعنی A0 `TypeOK` را از `Init` و تمام Actionها اثبات کنیم؛ برای کران Sequence در Accepted History و Claim Event از PO-COUNT-01 استفاده کنیم؛ سپس A2 `TypeOK` را تحت Mapping نتیجه بگیریم.  
-۵. PO-MAP-03 و PO-MAP-04 را از `MapInv` و A0 `TypeOK` اثبات‌شده، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
-۶. PO-HELPER-01 و PO-HELPER-02 را با بازکردن تعریف‌های Mapping و Source اثبات کنیم.  
-۷. PO-SEQ-01 را با بازکردن تعریف `NextEventSequence` و استفاده از برابری تعداد Eventهای نگاشت‌شده اثبات کنیم.  
-۸. PO-INIT-01 را اثبات کنیم.
+۳. PO-COUNT-00 یعنی `MutationCountRange` را به‌عنوان یک جزء مستقل استقرایی اثبات کنیم و برای آن به قضیه کامل A0 `TypeOK` استناد نکنیم.  
+۴. PO-COUNT-01 یعنی `AcceptedEventCountBound` را از A0 `Init` و تمام Actionهای A0 به‌صورت استقرایی اثبات کنیم؛ سه Action تولیدکننده Claim، `ApplyProtectedTransition` و رفتار `RejectProtectedTransition` در Baseline را جداگانه پوشش دهیم.  
+۵. PO-TYPE-01 یعنی A0 `TypeOK` را از `Init` و تمام Actionها اثبات کنیم؛ برای کران Sequence در Accepted History و Claim Event از PO-COUNT-00 و PO-COUNT-01 استفاده کنیم؛ سپس A2 `TypeOK` را تحت Mapping نتیجه بگیریم.  
+۶. PO-MAP-03 و PO-MAP-04 را از `MapInv` و A0 `TypeOK` اثبات‌شده، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
+۷. PO-HELPER-01 و PO-HELPER-02 را با بازکردن تعریف‌های Mapping و Source اثبات کنیم.  
+۸. PO-SEQ-01 را با بازکردن تعریف `NextEventSequence` و استفاده از برابری تعداد Eventهای نگاشت‌شده اثبات کنیم.  
+۹. PO-INIT-01 را اثبات کنیم.
 
 ### مرحله B — شبیه‌سازی Action
 
