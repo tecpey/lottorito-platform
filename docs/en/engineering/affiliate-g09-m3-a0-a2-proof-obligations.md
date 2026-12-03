@@ -66,7 +66,7 @@ MapInv ==
     /\ ClaimEventGenerationInjective
 ```
 
-Under `MapInv`, an empty event set implies `claimGeneration = 0`; when the generation is positive, coverage supplies an event at the current generation and injectivity makes it unique. These implications must be proved from the definitions (and the source event tuple's positive new-generation field), not assumed. In particular, establish existence and uniqueness explicitly before relying on `CHOOSE`. `PO-HELPER-01`, `PO-HELPER-02`, and `PO-SEQ-01` are definition-unfolding/rewriting obligations under the mapping, not additional assumptions or automatically inductive invariants.
+Under `MapInv` **together with A0 `TypeOK`** (specifically `claimGeneration \in 0..MaxGeneration`), an empty event set implies `claimGeneration = 0`; if the generation is positive, coverage supplies an event at the current generation and injectivity makes it unique. `MapInv` alone is not sufficient to derive the zero-generation case over arbitrary, ill-typed states. These implications must be proved from the definitions and `TypeOK`, not assumed. In particular, establish existence and uniqueness explicitly before relying on `CHOOSE`. `PO-HELPER-01`, `PO-HELPER-02`, and `PO-SEQ-01` are definition-unfolding/rewriting obligations under the mapping, not additional assumptions or automatically inductive invariants.
 
 ## 3. Source audit performed for this register
 
@@ -116,7 +116,7 @@ For the other eleven actions, prove that the mapped summary is unchanged. `Apply
 | PO-INIT-01 | Initial-state mapping | `A0.Init => A2Abstract!Init` under the mapping; empty A0 event set maps to A2 count 0, empty token/sequence sets and `NoClaimEvent` | Not proved |
 | PO-MAP-01 | Generation coverage | `{e[2] : e \in claimEvents} = 1..claimGeneration` | Proposed strengthening; not in source |
 | PO-MAP-02 | Generation injectivity | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | Proposed strengthening; not in source |
-| PO-MAP-03 | Mapping well-definedness | Derive empty-history/current-generation consistency plus existence and uniqueness of the current-generation Event; discharge `A0ToA2MappingWellDefined` | TLC config checks it; inductive proof not established |
+| PO-MAP-03 | Mapping well-definedness | Derive empty-history/current-generation consistency from `MapInv` plus A0 `TypeOK`, and derive existence/uniqueness of the current-generation Event; discharge `A0ToA2MappingWellDefined` | TLC config checks it; inductive proof not established |
 | PO-MAP-04 | Empty-event identity | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | TLC invariant configured; deductive proof not established |
 | PO-HELPER-01 | Fresh-token equivalence | Prove A0 `UsedClaimTokens = A2.consumedClaimTokens` and therefore equality of `FreshTokenValues` under the mapping | Not proved |
 | PO-HELPER-02 | Lifecycle-sequence equivalence | Prove A0/A2 `LifecycleEventSequences` equality under the sequence-set mapping and shared `acceptedHistory` | Not proved |
@@ -148,7 +148,7 @@ Together they establish the existence and uniqueness required by the mapping. Th
 
 1. Prove PO-MAP-01 and PO-MAP-02 inductive from A0 `Init` and each A0 action, under the explicit theorem context `Mutation = "none"`.
 2. Establish `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` as an inductive invariant; do not assume either conjunct or `A0ToA2MappingWellDefined`.
-3. Derive PO-MAP-03 and PO-MAP-04 from `MapInv`, including the generation-zero/empty-history case.
+3. Derive PO-MAP-03 and PO-MAP-04 from `MapInv` plus A0 `TypeOK`, including the generation-zero/empty-history case.
 4. Prove PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
 5. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
 6. Prove PO-INIT-01.
