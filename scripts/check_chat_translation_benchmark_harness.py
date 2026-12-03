@@ -81,6 +81,7 @@ schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
 fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
 if schema.get("$id") != "LOT-CHAT-BENCHMARK-HARNESS-INPUT-001":
     fail("input schema identity mismatch")
+locale_properties = schema["properties"]["cases"]["items"]["properties"]
 if schema["properties"]["description"].get("maxLength") != 2000:
     fail("description resource bound is missing from schema")
 if locale_properties["source_text"].get("maxLength") != 20000:
@@ -89,7 +90,6 @@ if locale_properties["protected_tokens"].get("maxItems") != 100 or locale_proper
     fail("protected-token resource bounds are missing from schema")
 if locale_properties["mock_sequence"].get("maxItems") != 10:
     fail("mock-event resource bound is missing from schema")
-locale_properties = schema["properties"]["cases"]["items"]["properties"]
 locale_pattern = "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
 if any(locale_properties[key].get("pattern") != locale_pattern for key in ("source_locale", "target_locale")):
     fail("input schema locale-tag pattern mismatch")
