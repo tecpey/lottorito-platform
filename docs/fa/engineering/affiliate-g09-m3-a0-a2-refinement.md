@@ -82,7 +82,8 @@ PASS در TLC فقط شواهدی برای مدل متناهی با ثابت‌�
 
 - [TLA+ Spec Refinement — راهنمای رسمی افزونه TLA+](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tla-refinement.md): بررسی Refinement با نمونه‌سازی Spec انتزاعی تحت Mapping و بررسی آن به‌عنوان Property مدل پیاده‌سازی.
 - [Lamport و Merz، Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): متغیرهای History و توسعه‌هایی که رفتار اصلی را حفظ می‌کنند.
-- [Abadi و Lamport، The Existence of Refinement Mappings](https://lamport.azurewebsites.net/pubs/refinement.pdf): Refinement Mapping و شرایط نیاز به History کمکی.
+- [Abadi و Lamport، The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/)، DOI: 10.1109/LICS.1988.5115: مبانی Refinement Mapping، History کمکی و شرایط کامل‌بودن روش.
+- [Lamport و Merz، Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): این پژوهش علاوه بر History، متغیرهای Prophecy و Stuttering را نیز بررسی می‌کند؛ نباید آن را با مقاله مستقل Abadi–Lamport درباره Refinement Mapping اشتباه گرفت.
 
 ## ۷. وضعیت فعلی
 
