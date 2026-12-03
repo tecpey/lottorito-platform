@@ -30,11 +30,11 @@ The public fixture contains only synthetic smoke-test strings. The SYNTHETIC lab
 
 ## 4. Run identity and reproducibility
 
-Each run records a canonical UUID run ID and UTC creation time, harness/protocol version and document ID, input schema ID, optional source revision (only a canonical 40- or 64-character lowercase hexadecimal Git commit SHA; any other environment value is omitted), input SHA-256, Python version, an unsigned 64-bit ordering seed and resulting case order, adapter name/version, attempt limit and retry-policy version, explicit retryable categories, external-network/customer-data flags (both false), semantic evaluation state (NOT_EVALUATED) and artifact schema version. `customer_data_used=false` is a caller assertion under the declared synthetic-only contract, not an independently verified fact; the harness does not inspect free text for PII.
+Each run records a canonical UUID run ID and UTC creation time, harness/protocol version and document ID, input schema ID, optional source revision (only a canonical 40- or 64-character lowercase hexadecimal Git commit SHA; any other environment value is omitted), canonical SHA-256 of the parsed dataset object (canonical UTF-8 JSON with sorted keys and compact separators, so whitespace/key-order changes do not alter the digest), Python version, an unsigned 64-bit ordering seed and resulting case order, adapter name/version, attempt limit and retry-policy version, explicit retryable categories, external-network/customer-data flags (both false), semantic evaluation state (NOT_EVALUATED) and artifact schema version. `customer_data_used=false` is a caller assertion under the declared synthetic-only contract, not an independently verified fact; the harness does not inspect free text for PII.
 
 Order is derived by sorting on SHA-256 of the numeric seed plus case_id; the same input and seed yield the same order. The seed is deliberately numeric so arbitrary user text cannot be copied into the manifest. This seed is not statistical random sampling and does not create a representative corpus.
 
-A per-case idempotency key is derived from run ID and case ID and reused across attempts. This tests local retry identity only; it does not promise exactly-once execution by an external provider.
+The loader returns the canonical dataset digest, and `execute_run()` recomputes and verifies it against the exact in-memory dataset before creating a manifest; a syntactically valid but unrelated digest is rejected. A per-case idempotency key is derived from run ID and case ID and reused across attempts. This tests local retry identity only; it does not promise exactly-once execution by an external provider.
 
 ## 5. Retry contract
 
