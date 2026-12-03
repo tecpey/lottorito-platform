@@ -72,7 +72,9 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "invalid-unicode"
             write_artifacts(output_dir, manifest, results)
-            self.assertEqual(verify_artifacts(output_dir)["manifest"]["run_id"], manifest["run_id"])
+            verified_manifest, verified_results = verify_artifacts(output_dir)
+            self.assertEqual(verified_manifest["run_id"], manifest["run_id"])
+            self.assertEqual(len(verified_results), len(results))
 
     def test_invalid_response_shape_is_rejected_without_retry(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
