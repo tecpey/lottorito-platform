@@ -46,6 +46,27 @@ A2.NextEventSequence ==
 
 تحت Mapping، این دو عبارت برابرند. این برابری مهم است: Protected Transitionها به `acceptedHistory` رکورد اضافه می‌کنند، اما Claim Event جدیدی نمی‌سازند؛ Sequence رویداد Claim بعدی باید در هر دو مدل سازگار باقی بماند.
 
+### تقویت شمارنده برای اثبات کران Sequence
+
+کران فیلد Sequence در `TypeOK` مدل A0 به یک Lemma شمارشی استقرایی صریح نیاز دارد. تقویت پیشنهادی:
+
+```tla
+AcceptedEventCountBound ==
+    Cardinality(acceptedHistory) + Cardinality(claimEvents)
+        <= mutationCount
+```
+
+این یک Invariant تقویتی است و صرفاً از `TypeOK` نتیجه نمی‌شود. در Baseline اعلام‌شده، هر Action موفق Claim، `mutationCount` را افزایش می‌دهد و یک Claim Event اضافه می‌کند؛ `ApplyProtectedTransition` نیز شمارنده را افزایش داده و یک رکورد به Accepted History می‌افزاید؛ سایر Actionها هر دو طرف را حفظ می‌کنند یا فقط سمت راست را افزایش می‌دهند. هیچ Action ردشده‌ای در Baseline بدون رکورد پذیرفته‌شده `mutationCount` را افزایش نمی‌دهد. این رابطه باید از `Init` و تمام Actionهای `Next` اثبات شود.
+
+با ترکیب آن و `mutationCount \in 0..10` در A0 `TypeOK` داریم:
+
+```tla
+NextEventSequence <= mutationCount + 1
+                  <= 11
+```
+
+برای هر Actionی که واقعاً رکورد درج می‌کند، Guard آن `mutationCount < 10` است؛ بنابراین Sequence رکورد درج‌شده حداکثر ۱۰ خواهد بود و در دامنه فعلی `1..12` در A0 و A2 قرار می‌گیرد. اثبات باید جداگانه نشان دهد هر رکورد درج‌شده Sequence فعلی `NextEventSequence` را دریافت می‌کند و هیچ Actionی History را حذف نمی‌کند. رابطه ضعیف‌تر `Cardinality(acceptedHistory) <= mutationCount` به‌تنهایی برای توجیه عبارت ترکیبی Sequence در A0 کافی نیست.
+
 دو برابری کمکی دیگر نیز برای Action Correspondence لازم‌اند:
 
 - مقدار A0 برای `UsedClaimTokens` باید با `consumedClaimTokens` در A2 برابر باشد؛ در نتیجه `FreshTokenValues` در هر دو مدل برابر می‌شود. این برابری برای اثبات یکسان بودن انتخاب Tokenهای مجاز در Actionهای Claim لازم است.
@@ -120,6 +141,8 @@ A0Action_i
 | PO-MAP-04 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
 | PO-HELPER-01 | برابری Fresh Token | برابری A0 `UsedClaimTokens` با A2 `consumedClaimTokens` و در نتیجه برابری `FreshTokenValues` تحت Mapping اثبات شود | اثبات نشده |
 | PO-HELPER-02 | برابری Lifecycle Sequence | برابری `LifecycleEventSequences` در A0 و A2 تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک اثبات شود | اثبات نشده |
+| PO-COUNT-01 | کران شمارنده رویدادهای پذیرفته‌شده | اثبات استقرایی `Cardinality(acceptedHistory) + Cardinality(claimEvents) <= mutationCount` از `Init` و تمام Actionهای `Next` در A0 | تقویت پیشنهادی؛ اثبات نشده |
+| PO-TYPE-01 | Invariant نوع‌درستی A0 | اثبات استقرایی `TypeOK` در A0؛ کران Tupleهای Sequence با PO-COUNT-01 و Guardهای درج اثبات شود | در TLC بررسی می‌شود؛ اثبات استقرایی هنوز نداریم |
 | PO-SEQ-01 | برابری عبارت Sequence | با فرض `claimEventCount = Cardinality(claimEvents)` برابری `NextEventSequence` در A0 و A2 اثبات شود | اثبات نشده |
 | PO-NEXT-01 | پوشش Disjunction مربوط به Next | هر ۱۴ شاخه A0 به Action متناظر A2 متصل باشد و هیچ شاخه‌ای حذف نشود | تطبیق سطح Source بررسی شده؛ اثبات در انتظار است |
 | PO-STEP-01…14 | شبیه‌سازی Action | ۱۴ Implication مربوط به Actionها، جداگانه و مطابق بخش ۳ اثبات شوند | اثبات نشده |
@@ -148,10 +171,12 @@ Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGenerat
 
 ۱. PO-MAP-01 و PO-MAP-02 را از A0 `Init` و هر Action، با Context صریح قضیه `Mutation = "none"`، اثبات کنیم.  
 ۲. `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` را به‌عنوان Invariant استقرایی اثبات کنیم؛ هیچ‌یک از دو جزء یا `A0ToA2MappingWellDefined` را فرض نگیریم.  
-۳. PO-MAP-03 و PO-MAP-04 را از `MapInv` به‌همراه `TypeOK` در A0، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
-۴. PO-HELPER-01 و PO-HELPER-02 را با بازکردن تعریف‌های Mapping و Source اثبات کنیم.  
-۵. PO-SEQ-01 را با بازکردن تعریف `NextEventSequence` و استفاده از برابری تعداد Eventهای نگاشت‌شده اثبات کنیم.  
-۶. PO-INIT-01 را اثبات کنیم.
+۳. PO-COUNT-01 یعنی `AcceptedEventCountBound` را از A0 `Init` و تمام Actionهای A0 به‌صورت استقرایی اثبات کنیم؛ سه Action تولیدکننده Claim، `ApplyProtectedTransition` و رفتار `RejectProtectedTransition` در Baseline را جداگانه پوشش دهیم.  
+۴. PO-TYPE-01 یعنی A0 `TypeOK` را از `Init` و تمام Actionها اثبات کنیم؛ برای کران Sequence در Accepted History و Claim Event از PO-COUNT-01 استفاده کنیم؛ سپس A2 `TypeOK` را تحت Mapping نتیجه بگیریم.  
+۵. PO-MAP-03 و PO-MAP-04 را از `MapInv` و A0 `TypeOK` اثبات‌شده، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
+۶. PO-HELPER-01 و PO-HELPER-02 را با بازکردن تعریف‌های Mapping و Source اثبات کنیم.  
+۷. PO-SEQ-01 را با بازکردن تعریف `NextEventSequence` و استفاده از برابری تعداد Eventهای نگاشت‌شده اثبات کنیم.  
+۸. PO-INIT-01 را اثبات کنیم.
 
 ### مرحله B — شبیه‌سازی Action
 
