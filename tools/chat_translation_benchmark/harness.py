@@ -784,6 +784,13 @@ def verify_artifacts(output_dir: Path) -> tuple[dict[str, Any], list[dict[str, A
     output_dir = output_dir.resolve()
     manifest_path = output_dir / "manifest.json"
     results_path = output_dir / "results.jsonl"
+    try:
+        entries = list(output_dir.iterdir())
+    except OSError as exc:
+        raise HarnessError("artifact directory cannot be listed") from exc
+    if ({entry.name for entry in entries} != {"manifest.json", "results.jsonl"}
+        or any(entry.is_symlink() or not entry.is_file() for entry in entries)):
+        raise HarnessError("artifact directory must contain only the two regular benchmark artifacts")
     if (manifest_path.is_symlink() or results_path.is_symlink()
         or not manifest_path.is_file() or not results_path.is_file()):
         raise HarnessError("run artifacts must be regular non-symlink files")
