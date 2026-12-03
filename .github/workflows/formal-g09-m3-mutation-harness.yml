@@ -4,9 +4,6 @@ on:
     paths:
       - 'formal/A2WorkerLeaseGeneration.tla'
       - 'scripts/formal/run_g09_m3_mutation_harness.py'
-      - '.github/workflows/formal-g09-m3-mutation-harness.yml'
-      - 'docs/en/engineering/affiliate-g09-m3-mutation-harness-design.md'
-      - 'docs/fa/engineering/affiliate-g09-m3-mutation-harness-design.md'
   workflow_dispatch:
 
 concurrency:
@@ -30,6 +27,8 @@ jobs:
         run: |
           java -version
           python3 --version
+      - name: Validate harness Python syntax
+        run: python3 -m py_compile scripts/formal/run_g09_m3_mutation_harness.py
       - name: Download and verify pinned TLA+ tools
         shell: bash
         run: |
