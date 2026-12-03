@@ -33,6 +33,10 @@ MAX_TOKEN_CHARS = 512
 MAX_EVENT_COUNT = 10
 MAX_IDENTIFIER_CHARS = 128
 MAX_LOCALE_CHARS = 64
+MAX_CASE_COUNT = 50
+MAX_SEED = (1 << 64) - 1
+CASE_ID_PATTERN = re.compile(r"(?:SMOKE|CASE)-[A-Z0-9]{1,32}(?:-[A-Z0-9]{1,16})*")
+SCENARIO_ID_PATTERN = re.compile(r"(?:GEN|FIN|SEC|CTX|FMT|OPS)-[A-Z0-9]{1,32}(?:-[A-Z0-9]{1,16})*")
 
 
 class HarnessError(ValueError):
@@ -170,6 +174,10 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
         seen.add(case_id)
         _require_bounded_string(case_id, "case_id", MAX_IDENTIFIER_CHARS)
         _require_bounded_string(case["scenario_id"], "scenario_id", MAX_IDENTIFIER_CHARS)
+        if not CASE_ID_PATTERN.fullmatch(case_id):
+            raise HarnessError("case_id must be an opaque synthetic CASE/SMOKE identifier")
+        if not SCENARIO_ID_PATTERN.fullmatch(case["scenario_id"]):
+            raise HarnessError("scenario_id must use an approved synthetic scenario-family prefix")
         for field in ("source_locale", "target_locale"):
             _require_bounded_string(case[field], field, MAX_LOCALE_CHARS)
         _require_bounded_string(case["source_text"], "source_text", MAX_TEXT_CHARS)
@@ -270,7 +278,7 @@ def _validate_response(response: dict[str, Any], protected_tokens: list[str]) ->
     return True, "SHAPE_AND_PROTECTED_TOKENS_PASS"
 
 
-def _stable_order(cases: list[dict[str, Any]], seed: str) -> list[dict[str, Any]]:
+def _stable_order(cases: list[dict[str, Any]], seed: int) -> list[dict[str, Any]]:
     return sorted(cases, key=lambda case: hashlib.sha256(f"{seed}:{case['case_id']}".encode()).hexdigest())
 
 
@@ -279,22 +287,43 @@ def execute_run(
     dataset_sha256: str,
     adapter: ProviderAdapter,
     *,
-    seed: str = "lottorito-offline-smoke-v1",
+    seed: int = 1,
     max_attempts: int = 2,
     run_id: str | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     if not isinstance(dataset, dict) or dataset.get("data_classification") != "SYNTHETIC":
         raise HarnessError("external provider egress is disabled for non-synthetic data")
-    _require_bounded_string(run_id or "generated", "run_id", MAX_IDENTIFIER_CHARS)
-    _require_bounded_string(seed, "seed", 256)
+    cases = dataset.get("cases")
+    if not isinstance(cases, list) or not 1 <= len(cases) <= MAX_CASE_COUNT:
+        raise HarnessError(f"cases must contain between 1 and {MAX_CASE_COUNT} entries")
+    case_ids: set[str] = set()
+    for case in cases:
+        if not isinstance(case, dict):
+            raise HarnessError("each case must be an object")
+        case_id = case.get("case_id")
+        scenario_id = case.get("scenario_id")
+        _require_bounded_string(case_id, "case_id", MAX_IDENTIFIER_CHARS)
+        _require_bounded_string(scenario_id, "scenario_id", MAX_IDENTIFIER_CHARS)
+        if not CASE_ID_PATTERN.fullmatch(case_id) or not SCENARIO_ID_PATTERN.fullmatch(scenario_id):
+            raise HarnessError("case/scenario identifiers must use approved opaque synthetic formats")
+        if case_id in case_ids:
+            raise HarnessError("case identifiers must be unique")
+        case_ids.add(case_id)
+    if type(seed) is not int or not 0 <= seed <= MAX_SEED:
+        raise HarnessError("seed must be an unsigned 64-bit integer")
+    run_id = run_id or str(uuid.uuid4())
+    try:
+        if str(uuid.UUID(run_id)) != run_id:
+            raise ValueError("non-canonical UUID")
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise HarnessError("run_id must be a canonical UUID") from exc
     if type(adapter) is not MockProviderAdapter:
         raise HarnessError("offline harness accepts MockProviderAdapter only")
     if type(max_attempts) is not int or not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:
         raise HarnessError(f"max_attempts must be an integer between 1 and {MAX_ALLOWED_ATTEMPTS}")
     if not isinstance(dataset_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", dataset_sha256):
         raise HarnessError("dataset_sha256 must be a lowercase SHA-256 digest")
-    run_id = run_id or str(uuid.uuid4())
-    ordered = _stable_order(dataset["cases"], seed)
+    ordered = _stable_order(cases, seed)
     results: list[dict[str, Any]] = []
     for case in ordered:
         case_id = case["case_id"]
@@ -455,8 +484,15 @@ def _validate_manifest(manifest: Any) -> None:
     if manifest.get("artifact_schema_version") != SCHEMA_VERSION:
         raise HarnessError("unsupported artifact schema version")
     for field in ("harness_version", "protocol_document_id", "protocol_version", "input_schema_id",
-                  "run_id", "created_at_utc", "python_version", "seed", "retry_policy", "cost_status"):
+                  "run_id", "created_at_utc", "python_version", "retry_policy", "cost_status"):
         _require_bounded_string(manifest.get(field), f"manifest.{field}", 256)
+    try:
+        if str(uuid.UUID(manifest["run_id"])) != manifest["run_id"]:
+            raise ValueError("non-canonical UUID")
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise HarnessError("manifest run_id must be a canonical UUID") from exc
+    if type(manifest.get("seed")) is not int or not 0 <= manifest["seed"] <= MAX_SEED:
+        raise HarnessError("manifest seed must be an unsigned 64-bit integer")
     for field in ("dataset_sha256", "results_sha256"):
         if not isinstance(manifest.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", manifest[field]):
             raise HarnessError(f"manifest {field} is invalid")
@@ -473,19 +509,22 @@ def _validate_manifest(manifest: Any) -> None:
     for field in ("external_network_used", "customer_data_used", "model_selection_authorized", "production_data_authorized"):
         if manifest.get(field) is not False:
             raise HarnessError("manifest safety/authorization flags are invalid")
-    if type(manifest.get("case_count")) is not int or manifest["case_count"] < 1:
+    if type(manifest.get("case_count")) is not int or not 1 <= manifest["case_count"] <= MAX_CASE_COUNT:
         raise HarnessError("manifest case_count is invalid")
     if type(manifest.get("max_attempts")) is not int or not 1 <= manifest["max_attempts"] <= MAX_ALLOWED_ATTEMPTS:
         raise HarnessError("manifest max_attempts is invalid")
     if not isinstance(manifest.get("case_order"), list) or len(manifest["case_order"]) != manifest["case_count"]:
         raise HarnessError("manifest case_order is invalid")
-    if (not all(isinstance(item, str) and 0 < len(item) <= MAX_IDENTIFIER_CHARS for item in manifest["case_order"])
+    if (not all(isinstance(item, str) and CASE_ID_PATTERN.fullmatch(item) for item in manifest["case_order"])
         or len(set(manifest["case_order"])) != len(manifest["case_order"])):
         raise HarnessError("manifest case_order contains invalid or duplicate identifiers")
     adapter = manifest.get("adapter")
     if not isinstance(adapter, dict) or set(adapter) != {"name", "version"} or adapter.get("name") != "mock":
         raise HarnessError("manifest adapter identity is invalid")
-    _require_bounded_string(adapter.get("version"), "manifest.adapter.version", 64)
+    if adapter.get("version") != "1.0.0":
+        raise HarnessError("manifest adapter version is invalid")
+    if manifest.get("cost_status") != "NOT_APPLICABLE_MOCK_PROVIDER" or manifest.get("cost_usd") is not None:
+        raise HarnessError("mock-provider cost metadata must remain not applicable and null")
     usage = manifest.get("total_usage")
     if not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}:
         raise HarnessError("manifest total_usage shape is invalid")
@@ -505,6 +544,8 @@ def _validate_result(row: Any) -> None:
                            ("status", 64), ("expected_status", 64), ("reason_code", 128),
                            ("idempotency_key", 64), ("source_sha256", 64)):
         _require_bounded_string(row.get(field), f"result.{field}", maximum)
+    if not CASE_ID_PATTERN.fullmatch(row["case_id"]) or not SCENARIO_ID_PATTERN.fullmatch(row["scenario_id"]):
+        raise HarnessError("result case/scenario identifiers are not approved opaque synthetic identifiers")
     allowed_statuses = {"MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS", "MOCK_PROVIDER_FAILURE",
                         "MOCK_PROTECTED_TOKEN_REJECTED", "MOCK_RESPONSE_REJECTED"}
     if row["status"] not in allowed_statuses or row["expected_status"] not in allowed_statuses:
@@ -616,8 +657,8 @@ def _validate_run_consistency(manifest: dict[str, Any], rows: list[dict[str, Any
 
 
 def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> None:
-    if not isinstance(results, list) or not results:
-        raise HarnessError("results must be a non-empty list")
+    if not isinstance(results, list) or not 1 <= len(results) <= MAX_CASE_COUNT:
+        raise HarnessError(f"results must contain between 1 and {MAX_CASE_COUNT} records")
     for row in results:
         _validate_result(row)
     if output_dir.is_symlink():
@@ -699,7 +740,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the offline-only Live Chat benchmark harness.")
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
-    parser.add_argument("--seed", default="lottorito-offline-smoke-v1")
+    parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--max-attempts", type=int, default=2)
     args = parser.parse_args(argv)
     dataset, digest = load_dataset(args.input)
