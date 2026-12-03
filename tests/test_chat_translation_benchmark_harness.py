@@ -374,5 +374,20 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 load_dataset(surrogate_path)
 
+
+    def test_rejects_unpaired_surrogates_in_tokens_seed_and_run_id(self):
+        bad = dict(self.dataset)
+        bad["cases"] = [dict(case) for case in self.dataset["cases"]]
+        bad["cases"][0]["protected_tokens"] = [chr(0xD800)]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "surrogate-token.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), seed=chr(0xD800))
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id=chr(0xD800))
+
 if __name__ == "__main__":
     unittest.main()

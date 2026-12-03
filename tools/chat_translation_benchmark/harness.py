@@ -172,9 +172,10 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
             if not re.fullmatch(locale_pattern, case[field]):
                 raise HarnessError(f"{field} must be a BCP 47-shaped language tag")
         if (not isinstance(case["protected_tokens"], list)
-            or len(case["protected_tokens"]) > MAX_TOKEN_COUNT
-            or not all(isinstance(token, str) and 0 < len(token) <= MAX_TOKEN_CHARS for token in case["protected_tokens"])):
+            or len(case["protected_tokens"]) > MAX_TOKEN_COUNT):
             raise HarnessError("protected_tokens must contain bounded non-empty strings")
+        for token in case["protected_tokens"]:
+            _require_bounded_string(token, "protected_token", MAX_TOKEN_CHARS)
         if (not isinstance(case["mock_sequence"], list) or not case["mock_sequence"]
             or len(case["mock_sequence"]) > MAX_EVENT_COUNT):
             raise HarnessError("mock_sequence must contain between 1 and 10 events")
@@ -278,10 +279,8 @@ def execute_run(
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     if not isinstance(dataset, dict) or dataset.get("data_classification") != "SYNTHETIC":
         raise HarnessError("external provider egress is disabled for non-synthetic data")
-    if not isinstance(run_id or "generated", str) or len(run_id or "generated") > MAX_IDENTIFIER_CHARS:
-        raise HarnessError("run_id must be a bounded string")
-    if not isinstance(seed, str) or not seed or len(seed) > 256:
-        raise HarnessError("seed must be a non-empty string of at most 256 characters")
+    _require_bounded_string(run_id or "generated", "run_id", MAX_IDENTIFIER_CHARS)
+    _require_bounded_string(seed, "seed", 256)
     if type(adapter) is not MockProviderAdapter:
         raise HarnessError("offline harness accepts MockProviderAdapter only")
     if type(max_attempts) is not int or not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:
@@ -455,10 +454,8 @@ def _validate_manifest(manifest: Any) -> None:
     for field in ("dataset_sha256", "results_sha256"):
         if not isinstance(manifest.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", manifest[field]):
             raise HarnessError(f"manifest {field} is invalid")
-    if manifest.get("source_revision") is not None and (
-        not isinstance(manifest["source_revision"], str) or len(manifest["source_revision"]) > 128
-    ):
-        raise HarnessError("manifest source_revision is invalid")
+    if manifest.get("source_revision") is not None:
+        _require_bounded_string(manifest["source_revision"], "manifest.source_revision", 128)
     if type(manifest.get("expectations_met")) is not bool:
         raise HarnessError("manifest expectations_met is invalid")
     if manifest.get("retry_policy") != "explicit_transient_categories_only_v1":
@@ -480,10 +477,9 @@ def _validate_manifest(manifest: Any) -> None:
         or len(set(manifest["case_order"])) != len(manifest["case_order"])):
         raise HarnessError("manifest case_order contains invalid or duplicate identifiers")
     adapter = manifest.get("adapter")
-    if (not isinstance(adapter, dict) or set(adapter) != {"name", "version"}
-        or adapter.get("name") != "mock" or not isinstance(adapter.get("version"), str)
-        or not adapter["version"] or len(adapter["version"]) > 64):
+    if not isinstance(adapter, dict) or set(adapter) != {"name", "version"} or adapter.get("name") != "mock":
         raise HarnessError("manifest adapter identity is invalid")
+    _require_bounded_string(adapter.get("version"), "manifest.adapter.version", 64)
     usage = manifest.get("total_usage")
     if not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}:
         raise HarnessError("manifest total_usage shape is invalid")
@@ -523,8 +519,7 @@ def _validate_result(row: Any) -> None:
     locale_pattern = r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*"
     if any(not re.fullmatch(locale_pattern, row[field]) for field in ("source_locale", "target_locale")):
         raise HarnessError("result locale tag shape is invalid")
-    if not isinstance(row.get("request_id"), str) or not row["request_id"] or len(row["request_id"]) > 512:
-        raise HarnessError("result request_id is invalid")
+    _require_bounded_string(row.get("request_id"), "result.request_id", 512)
     usage = row.get("usage")
     if usage is not None and (
         not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}
@@ -541,8 +536,7 @@ def _validate_result(row: Any) -> None:
             raise HarnessError("attempt record does not match an allowed exact shape")
         if type(attempt.get("attempt")) is not int or not 1 <= attempt["attempt"] <= MAX_ALLOWED_ATTEMPTS:
             raise HarnessError("attempt number is invalid")
-        if not isinstance(attempt.get("request_id"), str) or not attempt["request_id"]:
-            raise HarnessError("attempt request_id is invalid")
+        _require_bounded_string(attempt.get("request_id"), "attempt.request_id", 512)
         if set(attempt) == error_shape:
             if (not isinstance(attempt["error_category"], str) or attempt["error_category"] not in ALLOWED_ERROR_CATEGORIES
                 or type(attempt["retryable"]) is not bool
