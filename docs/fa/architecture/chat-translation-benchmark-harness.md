@@ -102,7 +102,9 @@ Pass شدن تست محلی فقط رفتار هماهنگ‌سازی آفلای
 - مرجع OpenAI API: https://developers.openai.com/api/reference/overview
 - Rate Limits و Retry محدود OpenAI: https://developers.openai.com/api/docs/guides/rate-limits
 - Deployment Checklist از OpenAI: https://developers.openai.com/api/docs/guides/deployment-checklist
+- OWASP Input Validation Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html (محدودیت اندازه و عمق پیش از Parse، اعتبارسنجی Schemaهای تو‌در‌تو، Decode سخت‌گیرانه و رد Unicode نامعتبر)
 - OWASP Secrets Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+- Python Unicode HOWTO: https://docs.python.org/3/howto/unicode.html (Decode/Encode سخت‌گیرانه و پردازش رشته‌های Unicode)
 - مستندات Python JSON Decoder: https://docs.python.org/3/library/json.html (رفتار object_pairs_hook و parse_constant)
 - مستندات API فایل‌سیستم Python: https://docs.python.org/3/library/os.html (رفتار flush/fsync و replace)
 - OWASP Logging Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
