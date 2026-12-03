@@ -217,7 +217,6 @@ class HarnessTests(unittest.TestCase):
         valid, reason = _validate_response({"text": "translated", "usage": None}, [])
         self.assertFalse(valid)
         self.assertEqual(reason, "INVALID_USAGE_SHAPE")
-
         cases = json.loads(json.dumps(self.dataset["cases"]))
         response_case = next(
             case for case in cases if case["mock_sequence"][0]["type"] == "response"
@@ -266,6 +265,22 @@ class HarnessTests(unittest.TestCase):
         error_event["retry_after_ms"] = 2_147_483_648
         with self.assertRaises(HarnessError):
             MockProviderAdapter(retry_cases)
+        null_retry_cases = json.loads(json.dumps(self.dataset["cases"]))
+        null_error_event = next(
+            event for case in null_retry_cases for event in case["mock_sequence"]
+            if event["type"] == "error"
+        )
+        null_error_event["retry_after_ms"] = None
+        with self.assertRaises(HarnessError):
+            MockProviderAdapter(null_retry_cases)
+        null_retry_dataset = dict(self.dataset)
+        null_retry_dataset["cases"] = null_retry_cases
+        with tempfile.TemporaryDirectory() as temp_dir:
+            null_path = Path(temp_dir) / "null-retry-delay.json"
+            null_path.write_text(json.dumps(null_retry_dataset), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(null_path)
+
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "oversized-retry-delay.json"
             bad_dataset = dict(self.dataset)
@@ -437,8 +452,7 @@ class HarnessTests(unittest.TestCase):
             output_dir = Path(temp_dir) / "partial"
             output_dir.mkdir()
             (output_dir / "results.jsonl").write_text("{}\n", encoding="utf-8")
-            with self.assertRaises(HarnessError):
-                verify_artifacts(output_dir)
+            with self.assertRaises(HarnessError):                verify_artifacts(output_dir)
 
     def test_artifact_writer_rejects_symlink_destination(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -657,8 +671,7 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "run"
             write_artifacts(output_dir, manifest, results)
-            manifest_path = output_dir / "manifest.json"
-            manifest_path.write_text('{"artifact_schema_version":"1.0.0","artifact_schema_version":"1.0.0"}', encoding="utf-8")
+            manifest_path = output_dir / "manifest.json"            manifest_path.write_text('{"artifact_schema_version":"1.0.0","artifact_schema_version":"1.0.0"}', encoding="utf-8")
             with self.assertRaises(HarnessError):
                 verify_artifacts(output_dir)
         with tempfile.TemporaryDirectory() as temp_dir:
