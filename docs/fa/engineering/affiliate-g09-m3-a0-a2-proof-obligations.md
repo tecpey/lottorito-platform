@@ -102,7 +102,7 @@ A0Action_i
 | PO-STUTTER-01 | حفظ Stuttering | Stuttering در A0 تحت State Mapping به Stuttering در A2 تبدیل شود | اثبات نشده |
 | PO-SYM-01 | صحت Symmetry | جایگشت Workerها باید Actionها، Invariantها و Mapping هر دو مدل را حفظ کند | در TLC Config فرض شده؛ اثبات/بازبینی مستقل در انتظار است |
 | PO-ASSUME-01 | مرز فرض‌ها | ثابت‌ها و `Mutation="none"` ثبت و اعمال شوند؛ هر ادعای گسترده‌تر نیازمند Config اثبات جدید است | پیکربندی ثبت شده؛ حالت‌های گسترده‌تر خارج از محدوده‌اند |
-| PO-ASSUME-02 | کنترل منفی Mutation | نشان دهیم چرا Mapping برای `Mutation="heartbeat_generation"` ادعا نمی‌شود و این مرز به‌عنوان Negative Control عمدی حفظ شود | سازوکار شکست در Source شناسایی شد؛ Regression مستقل هنوز اضافه نشده است |
+| PO-ASSUME-02 | کنترل منفی Mutation | نشان دهیم چرا Mapping برای `Mutation="heartbeat_generation"` ادعا نمی‌شود و این مرز به‌عنوان Negative Control عمدی حفظ شود | سازوکار شکست در Source شناسایی شد؛ Runner فعلی M3 انتظار دارد Mutation مربوط به Heartbeat Generation، Invariant به نام `HeartbeatDoesNotAdvanceGeneration` را نقض کند؛ Assertion منفی اختصاصی Mapping هنوز باقی است |
 
 ### چرا PO-MAP-01 و PO-MAP-02 صریح هستند؟
 
@@ -115,7 +115,7 @@ Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGenerat
 
 این دو شرط، وجود و یکتایی موردنیاز Mapping را نتیجه می‌دهند. این‌ها Lemmaهای پیشنهادی‌اند، نه Invariantهای پذیرفته‌شده؛ ابتدا باید Inductiveness آن‌ها در برابر هر ۱۴ Action و پیکربندی اعلام‌شده بررسی شود.
 
-**مرز مهم Mutation که در Source کشف شد:** در `ApplyProtectedTransition`، اگر `Mutation = "heartbeat_generation"` و عملیات Heartbeat باشد، `claimGeneration` افزایش می‌یابد، اما Event جدیدی به `claimEvents` اضافه نمی‌شود. این Mutation عمدی، پوشش Generation و `A0ToA2MappingWellDefined` را نقض می‌کند. پیکربندی پایه Refinement مقدار `Mutation = "none"` را ثابت می‌کند؛ بنابراین اثبات باید صریحاً به همین حالت محدود بماند. این موضوع نقصی در Baseline اعلام‌شده نیست؛ دلیلی است که نباید اثبات Mapping را به تمام حالت‌های Mutation تعمیم دهیم. بهتر است این مورد به یک Negative-control Regression مستقل تبدیل شود.
+**مرز مهم Mutation که در Source کشف شد:** در `ApplyProtectedTransition`، اگر `Mutation = "heartbeat_generation"` و عملیات Heartbeat باشد، `claimGeneration` افزایش می‌یابد، اما Event جدیدی به `claimEvents` اضافه نمی‌شود. این Mutation عمدی، پوشش Generation و `A0ToA2MappingWellDefined` را نقض می‌کند. پیکربندی پایه Refinement مقدار `Mutation = "none"` را ثابت می‌کند؛ بنابراین اثبات باید صریحاً به همین حالت محدود بماند. این موضوع نقصی در Baseline اعلام‌شده نیست؛ دلیلی است که نباید اثبات Mapping را به تمام حالت‌های Mutation تعمیم دهیم. بهتر است این مورد فایل `formal/G09M3MutantHeartbeatGeneration.cfg` و `run_g09_m3.sh` همین Mutation را در برابر `HeartbeatDoesNotAdvanceGeneration` از قبل اجرا می‌کنند؛ شکاف باقی‌مانده، Assertion منفی مستقیم و اختصاصی برای A0→A2 Mapping است، نه نبود تست Mutant پایه.
 
 ## ۵. تفکیک اثبات و تخصیص ابزار
 
