@@ -87,6 +87,23 @@ def action_mutation(action: str, old: str, new: str, label: str):
         return replace_exactly_once(block, old, new, label)
     return lambda source: replace_action_block(source, action, transform)
 
+def duplicate_sequence_mutation(action: str, label: str):
+    def transform(block: str) -> str:
+        block = replace_exactly_once(
+            block,
+            r"claimEventSequences' = claimEventSequences \cup {NextEventSequence}",
+            r"claimEventSequences' = claimEventSequences \cup {lastClaimEvent[15]}",
+            label + " sequence-set update"
+        )
+        block = replace_exactly_once(
+            block,
+            "lastClaimEvent' = ClaimEventRecord(w, \"reclaim\", token)",
+            "lastClaimEvent' = [ClaimEventRecord(w, \"reclaim\", token) EXCEPT ![15] = lastClaimEvent[15]]",
+            label + " latest-event sequence"
+        )
+        return block
+    return lambda source: replace_action_block(source, action, transform)
+
 MUTANTS = {
     "NC01_TOKEN_REUSE": {
         "family": "NC-01",
@@ -141,24 +158,14 @@ MUTANTS = {
         "target": "LifecycleEventSequenceUnique",
         "property_kind": "invariant",
         "scenario": "reclaim",
-        "apply": action_mutation(
-            "Reclaim",
-            r"claimEventSequences' = claimEventSequences \cup {NextEventSequence}",
-            r"claimEventSequences' = claimEventSequences \cup {lastClaimEvent[15]}",
-            "NC03 Reclaim sequence update"
-        ),
+        "apply": duplicate_sequence_mutation("Reclaim", "NC03 Reclaim"),
     },
     "NC03_COMPETING_DUPLICATE_SEQUENCE": {
         "family": "NC-03",
         "target": "LifecycleEventSequenceUnique",
         "property_kind": "invariant",
         "scenario": "competing",
-        "apply": action_mutation(
-            "CompetingReclaim",
-            r"claimEventSequences' = claimEventSequences \cup {NextEventSequence}",
-            r"claimEventSequences' = claimEventSequences \cup {lastClaimEvent[15]}",
-            "NC03 CompetingReclaim sequence update"
-        ),
+        "apply": duplicate_sequence_mutation("CompetingReclaim", "NC03 CompetingReclaim"),
     },
     "NC04_WRONG_LATEST_TOKEN": {
         "family": "NC-04",
