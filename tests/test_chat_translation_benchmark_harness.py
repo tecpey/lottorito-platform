@@ -1,4 +1,3 @@
-import copy
 import hashlib
 import json
 import os
@@ -8,7 +7,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
-    HarnessError, _canonical_hash, MAX_RETRY_AFTER_MS, MAX_USAGE_TOKENS, MAX_CASE_COUNT, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
+    HarnessError, MAX_RETRY_AFTER_MS, MAX_USAGE_TOKENS, MAX_CASE_COUNT, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,12 +61,10 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(row["attempt_count"], 1)
 
     def test_invalid_unicode_response_is_rejected_without_hashing_surrogate(self):
-        cases = copy.deepcopy(self.dataset["cases"])
-        cases[0]["mock_sequence"] = [{"type": "response", "text": "\\ud800"}]
-        dataset = dict(self.dataset, cases=cases)
-        adapter = MockProviderAdapter(dataset["cases"])
-        manifest, results = execute_run(dataset, _canonical_hash(dataset), adapter)
-        result = next(row for row in results if row["case_id"] == cases[0]["case_id"])
+        adapter = MockProviderAdapter(self.dataset["cases"])
+        with patch.object(adapter, "translate", return_value={"text": "\\ud800"}):
+            manifest, results = execute_run(self.dataset, self.digest, adapter)
+        result = next(row for row in results if row["case_id"] == "SMOKE-001")
         self.assertEqual(result["reason_code"], "INVALID_RESPONSE_UNICODE")
         self.assertEqual(result["status"], "MOCK_RESPONSE_REJECTED")
         self.assertIsNone(result["output_sha256"])
