@@ -66,7 +66,7 @@ MapInv ==
     /\ ClaimEventGenerationInjective
 ```
 
-از `MapInv` نتیجه می‌شود که خالی بودن مجموعه Eventها مستلزم `claimGeneration = 0` است؛ و اگر Generation مثبت باشد، Coverage وجود Event متناظر با Generation جاری را تضمین می‌کند و Injectivity آن را یکتا می‌سازد. این نتایج باید از تعریف‌ها (و مثبت بودن فیلد Generation جدید در Tuple هر Event) اثبات شوند، نه اینکه فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی باید صریحاً اثبات شود. همچنین `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` تعهدات بازنویسی و بازکردن تعریف‌ها تحت Mapping هستند؛ فرض مستقل یا Invariant استقرایی خودکار محسوب نمی‌شوند.
+از `MapInv` **به‌همراه `TypeOK` در مدل A0** (به‌طور مشخص `claimGeneration \in 0..MaxGeneration`) نتیجه می‌شود که خالی بودن مجموعه Eventها مستلزم `claimGeneration = 0` است؛ و اگر Generation مثبت باشد، Coverage وجود Event متناظر با Generation جاری را تضمین می‌کند و Injectivity آن را یکتا می‌سازد. `MapInv` به‌تنهایی برای نتیجه‌گیری حالت Generation صفر در Stateهای دلخواه و خارج از Type کافی نیست. این نتایج باید از تعریف‌ها و `TypeOK` اثبات شوند، نه اینکه فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی باید صریحاً اثبات شود. همچنین `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` تعهدات بازنویسی و بازکردن تعریف‌ها تحت Mapping هستند؛ فرض مستقل یا Invariant استقرایی خودکار محسوب نمی‌شوند.
 
 ## ۳. بازبینی Source انجام‌شده برای این دفتر
 
@@ -116,7 +116,7 @@ A0Action_i
 | PO-INIT-01 | نگاشت حالت اولیه | `A0.Init => A2Abstract!Init` تحت Mapping؛ مجموعه خالی Event در A0 به Count صفر، Setهای خالی و `NoClaimEvent` در A2 نگاشت شود | اثبات نشده |
 | PO-MAP-01 | پوشش Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` | تقویت پیشنهادی؛ هنوز در Source نیست |
 | PO-MAP-02 | تزریقی بودن Generation | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | تقویت پیشنهادی؛ هنوز در Source نیست |
-| PO-MAP-03 | تعریف‌پذیری Mapping | سازگاری History خالی با Generation جاری و وجود/یکتایی Event مربوط به Generation جاری را نتیجه بگیریم و `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات Inductive هنوز نداریم |
+| PO-MAP-03 | تعریف‌پذیری Mapping | سازگاری History خالی با Generation جاری را از `MapInv` به‌همراه `TypeOK` در A0، و وجود/یکتایی Event مربوط به Generation جاری را نتیجه بگیریم و `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات Inductive هنوز نداریم |
 | PO-MAP-04 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
 | PO-HELPER-01 | برابری Fresh Token | برابری A0 `UsedClaimTokens` با A2 `consumedClaimTokens` و در نتیجه برابری `FreshTokenValues` تحت Mapping اثبات شود | اثبات نشده |
 | PO-HELPER-02 | برابری Lifecycle Sequence | برابری `LifecycleEventSequences` در A0 و A2 تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک اثبات شود | اثبات نشده |
@@ -148,7 +148,7 @@ Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGenerat
 
 ۱. PO-MAP-01 و PO-MAP-02 را از A0 `Init` و هر Action، با Context صریح قضیه `Mutation = "none"`، اثبات کنیم.  
 ۲. `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` را به‌عنوان Invariant استقرایی اثبات کنیم؛ هیچ‌یک از دو جزء یا `A0ToA2MappingWellDefined` را فرض نگیریم.  
-۳. PO-MAP-03 و PO-MAP-04 را از `MapInv`، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
+۳. PO-MAP-03 و PO-MAP-04 را از `MapInv` به‌همراه `TypeOK` در A0، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
 ۴. PO-HELPER-01 و PO-HELPER-02 را با بازکردن تعریف‌های Mapping و Source اثبات کنیم.  
 ۵. PO-SEQ-01 را با بازکردن تعریف `NextEventSequence` و استفاده از برابری تعداد Eventهای نگاشت‌شده اثبات کنیم.  
 ۶. PO-INIT-01 را اثبات کنیم.
