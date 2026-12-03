@@ -177,12 +177,12 @@ def _validate_case_collection(cases: Any) -> None:
             _require_bounded_string(token, "protected_token", MAX_TOKEN_CHARS)
         if (not isinstance(case["mock_sequence"], list) or not 1 <= len(case["mock_sequence"]) <= MAX_EVENT_COUNT):
             raise HarnessError("mock_sequence must contain between 1 and 10 events")
-        if case["expected_status"] not in allowed_expected:
+        if not isinstance(case["expected_status"], str) or case["expected_status"] not in allowed_expected:
             raise HarnessError("unsupported expected_status")
         aggregate_text += len(case["source_text"].encode("utf-8"))
         aggregate_text += sum(len(token.encode("utf-8")) for token in case["protected_tokens"])
         for event in case["mock_sequence"]:
-            if not isinstance(event, dict) or event.get("type") not in {"response", "error"}:
+            if not isinstance(event, dict) or not isinstance(event.get("type"), str) or event["type"] not in {"response", "error"}:
                 raise HarnessError("invalid mock event")
             if event["type"] == "response":
                 if set(event) - {"type", "text", "usage"} or not {"type", "text"}.issubset(event):
@@ -198,7 +198,7 @@ def _validate_case_collection(cases: Any) -> None:
             else:
                 if not {"type", "category"}.issubset(event) or set(event) - {"type", "category", "retry_after_ms"}:
                     raise HarnessError("error event fields do not match the input schema")
-                if event["category"] not in ALLOWED_ERROR_CATEGORIES:
+                if not isinstance(event["category"], str) or event["category"] not in ALLOWED_ERROR_CATEGORIES:
                     raise HarnessError("mock error category is not in the explicit allow-list")
                 delay = event.get("retry_after_ms")
                 if delay is not None and (type(delay) is not int or not 0 <= delay <= 2_147_483_647):
