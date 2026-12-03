@@ -55,3 +55,17 @@ A2 جایگزین A0 نیست، Refinement را اثبات نمی‌کند، ب�
 ## نکته ابزارگذاری Runner
 
 Runner قبلی A0/A1 سعی می‌کرد خط Progress مربوط به TLC را طوری تطبیق دهد که شمارنده Generated و Distinct پشت‌سرهم باشند. خروجی واقعی TLC بین این دو مقدار، نرخ Throughput را نیز درج می‌کند؛ در نتیجه ستون TSV خالی می‌ماند، با وجود اینکه Log خام آمار را دارد. Runner مربوط به A0/A2 کل آخرین خط Progress را بدون Parse شکننده ذخیره می‌کند.
+
+## رابطه Refinement الزامی از A0 به A2 (هنوز اثبات نشده)
+
+برای هر State در A0، نگاشت پیشنهادی چنین است:
+
+- claimEventCount برابر Cardinality(claimEvents) باشد؛
+- consumedClaimTokens برابر مجموعه Token فیلد ششم تمام رکوردهای claimEvents باشد؛
+- claimEventSequences برابر مجموعه Sequence فیلد پانزدهم تمام رکوردهای claimEvents باشد؛
+- اگر claimEvents خالی است، lastClaimEvent برابر NoClaimEvent باشد؛ در غیر این صورت برابر یکتاترین رویداد با بیشترین Sequence باشد؛
+- تمام متغیرهای غیرمرتبط با Claim Event، از جمله acceptedHistory، بدون تغییر نگاشت شوند.
+
+این تعهد باید به‌صورت استقرایی اثبات شود: رابطه در Init برقرار باشد و سپس برای هر Action در A0، Action متناظر در A2 آن را حفظ کند. InitialClaim، Reclaim، CompetingReclaim، تمام Protected Mutationها و تمام عملیات ردشده باید صریحاً بررسی شوند. عملیات ردشده باید هر چهار خلاصه فشرده را بدون تغییر نگه دارند.
+
+اجرای جفت‌شده TLC برای A0/A2 فقط عملکرد را اندازه‌گیری می‌کند و این رابطه را اثبات نمی‌کند. پیش از اینکه A2 به‌عنوان Candidate مدل Core در نظر گرفته شود، بررسی مستقل Refinement/Step Simulation و کنترل‌های منفی بین‌مدلی همچنان الزامی است.
