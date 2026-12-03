@@ -1,0 +1,158 @@
+# G09 M3 — دفتر ثبت تعهدات اثبات Refinement از A0 به A2
+
+**نسخه:** ۰.۱.۰  
+**وضعیت:** مبنای طراحی؛ Draft؛ بدون ادعای اثبات یا پذیرش M3  
+**محدوده:** `formal/G09M3WorkerLeaseGeneration.tla` (A0)، `formal/A2WorkerLeaseGeneration.tla` (A2)، `formal/A0ToA2Refinement.tla`  
+**کار پیشین مرتبط:** PR #93، Wrapper تشخیصی Refinement از A0 به A2
+
+## ۱. هدف و مرز اثبات
+
+این دفتر، Refinement Mapping پیشنهادی فعلی را پیش از هر اجرای بزرگ دیگر TLC به تعهدات اثبات صریح و قابل‌ردیابی تبدیل می‌کند.
+
+جهت بررسی **A0 Concrete به A2 Abstract** است. پیکربندی اعلام‌شده مدل متناهی و ثابت است:
+
+- `Workers = {W0, W1}`
+- `LeaseDuration = 2`
+- `Mutation = "none"`
+- مقادیر تعریف‌شده در Source برای `MaxGeneration = 2` و `MaxTime = 2`
+- `SYMMETRY WorkerPermutations`
+
+تعهدات این دفتر فقط تحت همین پیکربندی معتبرند، مگر اینکه تغییر بعدی فرض‌ها را صریحاً گسترش دهد. به‌ویژه این کار، صحت تمام حالت‌های Mutation، تعداد دلخواه Workerها، Generation نامحدود یا اجرای Production را اثبات نمی‌کند.
+
+## ۲. نگاشت State و معادلات کلیدی
+
+متغیرهای عملیاتی مشترک به‌صورت Identity نگاشت می‌شوند. چهار متغیر Summary در A2 از A0 به شکل زیر به دست می‌آیند:
+
+```tla
+claimEventCount      <- Cardinality(claimEvents)
+consumedClaimTokens  <- {e[6] : e \in claimEvents}
+claimEventSequences  <- {e[15] : e \in claimEvents}
+lastClaimEvent       <- IF claimEvents = {}
+                        THEN A2NoClaimEvent
+                        ELSE CHOOSE e \in claimEvents :
+                               e[2] = claimGeneration
+```
+
+عبارت‌های Sequence نیز باید هم‌تراز باشند:
+
+```tla
+A0.NextEventSequence ==
+    Cardinality(acceptedHistory) + Cardinality(claimEvents) + 1
+
+A2.NextEventSequence ==
+    Cardinality(acceptedHistory) + claimEventCount + 1
+```
+
+تحت Mapping، این دو عبارت برابرند. این برابری مهم است: Protected Transitionها به `acceptedHistory` رکورد اضافه می‌کنند، اما Claim Event جدیدی نمی‌سازند؛ Sequence رویداد Claim بعدی باید در هر دو مدل سازگار باقی بماند.
+
+## ۳. بازبینی Source انجام‌شده برای این دفتر
+
+مقایسه سطح Source تأیید می‌کند که عملگرهای `Next` در A0 و A2 شامل ۱۴ خانواده Action یکسان هستند. بدنه Actionها در بخش‌هایی که مجموعه کامل Event در A0 با Summary در A2 جایگزین می‌شود و نیز در Tupleهای `UNCHANGED` تفاوت دارند. این فقط بازبینی ساختاری است و اثبات منطقی Implicationهای زیر محسوب نمی‌شود.
+
+۱۴ خانواده Action عبارت‌اند از:
+
+| شناسه | Action در A0/A2 | اثر انتزاعی مورد انتظار | تعهد اصلی |
+|---|---|---|---|
+| PO-STEP-01 | `StartRequest` | تغییر وضعیت Request؛ Summary بدون تغییر | انتقال Request در A2 و حفظ هر چهار Summary |
+| PO-STEP-02 | `AcquireSerializationPoint` | تغییر Lock/Request؛ Summary بدون تغییر | انتقال Lock در A2 و حفظ Summary |
+| PO-STEP-03 | `ReleaseSerializationPoint` | تغییر Lock/Request؛ Summary بدون تغییر | انتقال Release در A2 و حفظ Summary |
+| PO-STEP-04 | `InitialClaim` | افزودن یک Claim Event و به‌روزرسانی هر چهار Summary | Generation جدید، Token تازه، Sequence بعدی و Event آخر |
+| PO-STEP-05 | `Reclaim` | افزودن یک Claim Event و به‌روزرسانی هر چهار Summary | همان تطبیق Summary در InitialClaim |
+| PO-STEP-06 | `RejectClaim` | رد Request؛ Summary بدون تغییر | عدم ساخت Event و عدم تغییر Summary |
+| PO-STEP-07 | `CompetingReclaim` | افزودن یک Claim Event و به‌روزرسانی هر چهار Summary | تطبیق Reclaim با وجود Request در حالت Waiting |
+| PO-STEP-08 | `ApplyProtectedTransition` | افزودن Accepted History؛ Summary مربوط به Claim Event بدون تغییر | حفظ محاسبه Sequence برای Claim Event بعدی |
+| PO-STEP-09 | `RejectProtectedTransition` | رد Protected Request؛ Summary بدون تغییر | حفظ نگاشت رفتار Rejection و Mutation Count |
+| PO-STEP-10 | `AcquireSerializationBlocker` | تغییر External Blocker/Lock؛ Summary بدون تغییر | انتقال مختص Lock |
+| PO-STEP-11 | `ReleaseSerializationBlocker` | تغییر External Blocker/Lock؛ Summary بدون تغییر | انتقال مختص Lock |
+| PO-STEP-12 | `AdvancePersistenceTime` | تغییر ساعت Persistence؛ Summary بدون تغییر | حفظ Mapping در انتقال زمان |
+| PO-STEP-13 | `SetWorkerClockSkew` | تغییر ساعت Worker؛ Summary بدون تغییر | حفظ Mapping در انتقال Clock |
+| PO-STEP-14 | `AdvanceLifecycleVersion` | تغییر Lifecycle Version؛ Summary بدون تغییر | حفظ Mapping در انتقال Lifecycle |
+
+شکل قضیه هدف برای هر خانواده Action چنین است:
+
+```tla
+A0Action_i
+  => A2Abstract!Action_i
+```
+
+که در آن `A2Abstract` همان Instance فعلی A2 تحت Mapping است. اثبات باید Tuple متغیرهای A0 و A2 را صریحاً لحاظ کند؛ یکسان بودن نام Operatorها شاهد اثبات نیست.
+
+برای سه Action تولیدکننده Claim Event، هر چهار به‌روزرسانی Summary باید اثبات شوند:
+
+- `claimEventCount' = claimEventCount + 1`
+- `consumedClaimTokens' = consumedClaimTokens \cup {token}`
+- `claimEventSequences' = claimEventSequences \cup {NextEventSequence}`
+- `lastClaimEvent' = ClaimEventRecord(...)`
+
+برای ۱۱ Action دیگر باید ثابت شود Summary نگاشت‌شده بدون تغییر باقی می‌ماند. `ApplyProtectedTransition` یک Action غیر Claim ویژه است: `acceptedHistory` را تغییر می‌دهد، ولی وضعیت Claim Event را تغییر نمی‌دهد. اثر آن بر Sequence بعدی از طریق Cardinality مشترک `acceptedHistory` ثبت می‌شود.
+
+## ۴. تعهدات اثبات موردنیاز
+
+| شناسه | تعهد | گزاره / شاهد پیشنهادی | وضعیت |
+|---|---|---|---|
+| PO-INIT-01 | نگاشت حالت اولیه | `A0.Init => A2Abstract!Init` تحت Mapping؛ مجموعه خالی Event در A0 به Count صفر، Setهای خالی و `NoClaimEvent` در A2 نگاشت شود | اثبات نشده |
+| PO-MAP-01 | پوشش Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` | تقویت پیشنهادی؛ هنوز در Source نیست |
+| PO-MAP-02 | تزریقی بودن Generation | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | تقویت پیشنهادی؛ هنوز در Source نیست |
+| PO-MAP-03 | تعریف‌پذیری Mapping | سازگاری History خالی با Generation جاری و وجود/یکتایی Event مربوط به Generation جاری را نتیجه بگیریم و `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات Inductive هنوز نداریم |
+| PO-MAP-04 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
+| PO-SEQ-01 | برابری عبارت Sequence | با فرض `claimEventCount = Cardinality(claimEvents)` برابری `NextEventSequence` در A0 و A2 اثبات شود | اثبات نشده |
+| PO-NEXT-01 | پوشش Disjunction مربوط به Next | هر ۱۴ شاخه A0 به Action متناظر A2 متصل باشد و هیچ شاخه‌ای حذف نشود | تطبیق سطح Source بررسی شده؛ اثبات در انتظار است |
+| PO-STEP-01…14 | شبیه‌سازی Action | ۱۴ Implication مربوط به Actionها، جداگانه و مطابق بخش ۳ اثبات شوند | اثبات نشده |
+| PO-INV-01 | Invariantهای A2 | Type، Summary Coherence، Well-formedness رویداد، منشأ Initial Claim، یکتایی Token، Generation/Count، یکتایی/کامل بودن Sequence و Latest Token در Mapping اثبات شوند | در TLC Config بررسی می‌شوند؛ اثبات Inductive هنوز نداریم |
+| PO-STUTTER-01 | حفظ Stuttering | Stuttering در A0 تحت State Mapping به Stuttering در A2 تبدیل شود | اثبات نشده |
+| PO-SYM-01 | صحت Symmetry | جایگشت Workerها باید Actionها، Invariantها و Mapping هر دو مدل را حفظ کند | در TLC Config فرض شده؛ اثبات/بازبینی مستقل در انتظار است |
+| PO-ASSUME-01 | مرز فرض‌ها | ثابت‌ها و `Mutation="none"` ثبت و اعمال شوند؛ هر ادعای گسترده‌تر نیازمند Config اثبات جدید است | پیکربندی ثبت شده؛ حالت‌های گسترده‌تر خارج از محدوده‌اند |
+
+### چرا PO-MAP-01 و PO-MAP-02 صریح هستند؟
+
+Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGeneration` استفاده می‌کند. انتخاب باید در تمام Stateهای قابل‌دسترسی تعریف‌پذیر و یکتا باشد. Invariantهای فعلی A0 شامل `Cardinality(claimEvents) = claimGeneration` و Well-formedness مربوط به گام Generation هر Event هستند؛ با این حال نباید بدون اثبات فرض کنیم همین دو مورد به‌تنهایی حضور دقیقاً یک Event برای هر Generation را نتیجه می‌دهند.
+
+دو تقویت پیشنهادی مسیر مستقیم‌تری فراهم می‌کنند:
+
+۱. پوشش Generation: برای تمام Generationهای ۱ تا Generation جاری Event وجود داشته باشد.  
+۲. تزریقی بودن Generation: دو Event متمایز، مقدار Generation جدید یکسان نداشته باشند.
+
+این دو شرط، وجود و یکتایی موردنیاز Mapping را نتیجه می‌دهند. این‌ها Lemmaهای پیشنهادی‌اند، نه Invariantهای پذیرفته‌شده؛ ابتدا باید Inductiveness آن‌ها در برابر هر ۱۴ Action و پیکربندی اعلام‌شده بررسی شود.
+
+## ۵. تفکیک اثبات و تخصیص ابزار
+
+### مرحله A — Lemmaهای سطح State
+
+۱. PO-MAP-01 و PO-MAP-02 را از A0 `Init` و هر Action اثبات کنیم.  
+۲. PO-MAP-03 و PO-MAP-04 را نتیجه بگیریم.  
+۳. PO-SEQ-01 را اثبات کنیم.  
+۴. PO-INIT-01 را اثبات کنیم.
+
+### مرحله B — شبیه‌سازی Action
+
+PO-STEP-01 تا PO-STEP-14 را اثبات کنیم. ابتدا سه Action تولیدکننده Claim Event را انجام دهیم؛ زیرا هر چهار متغیر Summary را درگیر می‌کنند. سپس ۱۱ Action حفظ‌کننده Summary را اثبات کنیم. `ApplyProtectedTransition` باید جداگانه بررسی شود، چون `acceptedHistory` را تغییر می‌دهد و در نتیجه Sequence رویداد بعدی را تحت تأثیر قرار می‌دهد.
+
+### مرحله C — Invariantها و Refinement رفتار
+
+PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement در سطح Behavior را تکمیل کنیم. هر نتیجه باید صریحاً به‌عنوان Invariant، Action Implication یا قضیه Temporal طبقه‌بندی شود.
+
+### سیاست ابزارها
+
+- **TLAPS:** گزینه اصلی برای بررسی مکانیکی Lemmaهای Safety در سطح State و Action است. مستندات نسخه فعلی تصریح می‌کنند که استدلال Temporal عمومی انجام نمی‌دهد؛ بنابراین کل قضیه Temporal Refinement را بدون تفکیک به آن واگذار نمی‌کنیم.
+- **TLC:** برای کشف Counterexample متناهی و Regression در Configهای هدفمند حفظ می‌شود. اجرای کامل متناهی فقط شاهد محدود است.
+- **Apalache:** Wrapper فعلی را بدون تغییر وارد CI نمی‌کنیم. Wrapper از `CHOOSE` در `A2LastClaimEvent` استفاده می‌کند و جدول رسمی قابلیت‌های Apalache این Operator را پشتیبانی‌نشده اعلام می‌کند. همچنین Propagation مربوط به `ASSUME` و بخشی از رفتار `INSTANCE ... WITH` محدودیت دارد. ساخت نسخه سازگار با Apalache به استدلال هم‌ارزی مستقل و تست قابلیت‌های زبان پیش از پذیرش خروجی آن به‌عنوان Cross-check مستقل نیاز دارد.
+
+## ۶. دروازه‌های پذیرش این کار
+
+این دفتر فقط زمانی به‌عنوان Artifact طراحی مهندسی پذیرفته می‌شود که:
+
+- هر ۱۴ خانواده Action به Operatorهای Source متصل باشند؛
+- برای هر متغیر Mapping و هر Clause تغییر/عدم تغییر، تعهد مشخص تعیین شده باشد؛
+- Invariantهای تقویتی پیشنهادی از نظر Inductiveness بررسی شوند، نه اینکه صرفاً به TLC Config افزوده شوند؛
+- نسخه دقیق ابزارها و Syntax پشتیبانی‌شده پیش از ورود به CI تأیید شود؛
+- نسخه فارسی و انگلیسی از نظر معنا همگام بمانند.
+
+این دفتر Refinement را اثبات نمی‌کند، M3 را نمی‌بندد و مجوز A3، Merge یا Deployment صادر نمی‌کند. PR تا زمان وجود Artifactهای واقعی اثبات و بازبینی مستقل باید Draft باقی بماند.
+
+## ۷. مبنای پژوهشی
+
+- [Abadi و Lamport، The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/): Refinement Mapping، State و Stepهای پیاده‌سازی را به Spec انتزاعی متصل می‌کند؛ تحت فرض‌های مقاله ممکن است به متغیرهای کمکی نیاز باشد.
+- [مستندات رسمی TLAPS](https://proofs.tlapl.us/): بررسی مکانیکی اثبات‌های سلسله‌مراتبی TLA+؛ نسخه فعلی استدلال Temporal عمومی انجام نمی‌دهد.
+- [راهنمای شروع Apalache](https://apalache-mc.org/docs/apalache/index.html): تفاوت Model Checking نمادین با TLC و محدودیت اجرای Bounded.
+- [فهرست قابلیت‌های Apalache](https://apalache-mc.org/docs/apalache/features.html): سازگاری Syntax فعلی، از جمله عدم پشتیبانی از `CHOOSE` و محدودیت‌های `ASSUME` و Module Instanceها.
+- [Lamport و Merz، Auxiliary Variables in TLA+](https://lamport.org/pubs/auxiliary.pdf): متغیرهای History، Prophecy و Stuttering و توسعه‌های حفظ‌کننده رفتار.
