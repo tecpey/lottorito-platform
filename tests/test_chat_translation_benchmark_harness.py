@@ -87,6 +87,18 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(valid)
         self.assertEqual(reason, "INVALID_USAGE_SHAPE")
 
+    def test_json_nesting_scanner_ignores_brackets_inside_strings(self):
+        dataset = dict(self.dataset)
+        dataset["description"] = 'quoted \\\"text\\\" with ' + ("[{" * 200) + " and escaped \\\\"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            dataset_path = Path(temp_dir) / "brackets-in-string.json"
+            dataset_path.write_text(json.dumps(dataset, ensure_ascii=True), encoding="utf-8")
+            loaded, digest = load_dataset(dataset_path)
+            self.assertEqual(loaded["description"], dataset["description"])
+            self.assertEqual(digest, hashlib.sha256(
+                json.dumps(dataset, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest())
+
     def test_deeply_nested_json_is_rejected_as_harness_error(self):
         nested = "[" * 1500 + "0" + "]" * 1500
         with tempfile.TemporaryDirectory() as temp_dir:
