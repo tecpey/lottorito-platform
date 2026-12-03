@@ -98,9 +98,28 @@ Projection زیر مفید است، اما نگاشت تابعی کامل به A
 
 ### فهرست تطبیق Actionها
 
-فهرست Actionهایی که باید تک‌به‌تک تعیین تکلیف شوند: `StartRequest`، `AcquireSerializationBlocker`، `ReleaseSerializationBlocker`، `AcquireSerializationPoint`، `ReleaseSerializationPoint`، `CompetingReclaim`، `InitialClaim`، `Reclaim`، `RejectClaim`، `AdvancePersistenceTime`، `SetWorkerClockSkew`، `AdvanceLifecycleVersion`، `ApplyProtectedTransition` و `RejectProtectedTransition`.
+فهرست تطبیق منبع‌محور Actionها در جدول زیر آمده است. ستون «متغیرهای عملیاتی Primed» وضعیت‌هایی را نشان می‌دهد که Action به‌جز نمایش تاریخچه رویداد به‌روزرسانی می‌کند؛ تمام متغیرهایی که در این ستون نیستند باید مطابق بندهای `UNCHANGED` همان Action ثابت بمانند. Guardها و به‌روزرسانی‌های عملیاتی متناظر در A0 و A2 باید یکسان باشند.
 
-برای هر Action باید Precondition، متغیرهای Primed، متغیرهای UNCHANGED و Action متناظر A0/A2 ثبت شود. سه Action تولیدکننده Event باید همان `ClaimEventRecord` را به Ghost History اضافه کنند و هر چهار خلاصه A2 را به‌صورت اتمیک به‌روزرسانی کنند. سایر Actionها باید هم مجموعه Event در A0 و هم خلاصه‌های A2 را ثابت نگه دارند. عملیات ردشده Claim و Protected Transition نباید Event اضافه کنند یا هیچ خلاصه‌ای را تغییر دهند.
+| Action | متغیرهای عملیاتی Primed | تاریخچه رویداد A0 | خلاصه‌های رویداد A2 | به‌روزرسانی Ghost در مدل اثباتی |
+|---|---|---|---|---|
+| `StartRequest` | فیلدهای Request؛ `lastGuardFailed` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `AcquireSerializationBlocker` | `lockOwner`، `blockerAvailable` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `ReleaseSerializationBlocker` | `lockOwner` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `AcquireSerializationPoint` | `lockOwner`، `requestState`، `lockAcquireTime` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `ReleaseSerializationPoint` | `lockOwner`، `requestState`، `requestWorker`، `requestOp` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `CompetingReclaim` | مالک/Token/Generation/Expiry/State Claim؛ آرایه‌های Claim مربوط به Worker؛ `mutationCount`؛ `lastGuardFailed` | افزودن `ClaimEventRecord(w, "reclaim", token)` | افزایش Count؛ افزودن Token و Sequence؛ جایگزینی آخرین رکورد | افزودن مقدار پس از Transition از `lastClaimEvent` |
+| `InitialClaim` | مالک/Token/Generation/Expiry/State Claim؛ آرایه‌های Claim مربوط به Worker؛ `mutationCount`؛ فیلدهای آزادسازی Request و Lock؛ `lastGuardFailed` | افزودن `ClaimEventRecord(w, "claim", token)` | افزایش Count؛ افزودن Token و Sequence؛ جایگزینی آخرین رکورد | افزودن مقدار پس از Transition از `lastClaimEvent` |
+| `Reclaim` | مالک/Token/Generation/Expiry/State Claim؛ آرایه‌های Claim مربوط به Worker؛ `mutationCount`؛ فیلدهای آزادسازی Request و Lock؛ `lastGuardFailed` | افزودن `ClaimEventRecord(w, "reclaim", token)` | افزایش Count؛ افزودن Token و Sequence؛ جایگزینی آخرین رکورد | افزودن مقدار پس از Transition از `lastClaimEvent` |
+| `RejectClaim` | فیلدهای آزادسازی Request؛ `lastGuardFailed`؛ `lastFailureMutationCount` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `AdvancePersistenceTime` | `persistenceTime` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `SetWorkerClockSkew` | `workerClock` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `AdvanceLifecycleVersion` | `lifecycleVersion` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `ApplyProtectedTransition` | State و فیلدهای مالکیت Claim؛ احتمالاً `claimGeneration` در Mutation مشخص؛ `mutationCount`؛ `acceptedHistory`؛ فیلدهای آزادسازی Request و Lock؛ `lastGuardFailed` | بدون تغییر | بدون تغییر | بدون تغییر |
+| `RejectProtectedTransition` | فیلدهای آزادسازی Request و Lock؛ احتمالاً `mutationCount` در حالت `guard_mutates`؛ `lastGuardFailed`؛ `lastFailureMutationCount` | بدون تغییر | بدون تغییر | بدون تغییر |
+
+در سه Action تولیدکننده رویداد، A0 و A2 از سازنده یکسان `ClaimEventRecord` استفاده می‌کنند. تنها تفاوت فرمول Sequence رویداد، `Cardinality(claimEvents)` در برابر `claimEventCount` است که تعهد Projection باید برابری آن‌ها را اثبات کند. به همین ترتیب، Comprehension مربوط به `UsedClaimTokens` در A0 باید با `consumedClaimTokens` در A2 برابر باشد تا `FreshTokenValues` در هر دو مدل معادل بماند. هر چهار خلاصه A2 در هر سه Action به‌صورت اتمیک به‌روزرسانی می‌شوند. به‌روزرسانی عمومی Ghost، مقدار جدید `lastClaimEvent` را دقیقاً در همین Transitionها ثبت می‌کند؛ مشروط بر اینکه بررسی منبع تأیید کند هیچ Action دیگری آن متغیر را تغییر نمی‌دهد.
+
+این جدول موجودی حاصل از بازبینی منبع است، نه اثبات تکمیل‌شده. گام اثبات بعدی بررسی کامل Guardها، متغیرهای Primed، بندهای `UNCHANGED` و برابری Tuple رویداد در هر دو ماژول برای تک‌تک ردیف‌هاست. عملیات ردشده Claim و Protected Transition نباید Event اضافه کنند یا هیچ خلاصه‌ای را تغییر دهند.
 
 ### کنترل‌های منفی الزامی
 
