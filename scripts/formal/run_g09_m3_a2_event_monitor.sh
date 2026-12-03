@@ -2,10 +2,10 @@
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
-: "\${TLA2TOOLS_JAR:?TLA2TOOLS_JAR must point to the pinned tla2tools.jar}"
-OUT_DIR="\${TLC_OUT_DIR:-$ROOT/build/formal/g09-m3-a2-event-monitor}"
+: "${TLA2TOOLS_JAR:?TLA2TOOLS_JAR must point to the pinned tla2tools.jar}"
+OUT_DIR="${TLC_OUT_DIR:-$ROOT/build/formal/g09-m3-a2-event-monitor}"
 EXPECTED_SHA256="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
-TIME_BUDGET_SECONDS="\${TLC_TIME_BUDGET_SECONDS:-600}"
+TIME_BUDGET_SECONDS="${TLC_TIME_BUDGET_SECONDS:-600}"
 mkdir -p "$OUT_DIR"
 actual_sha256="$(sha256sum "$TLA2TOOLS_JAR" | awk '{print $1}')"
 if [[ "$actual_sha256" != "$EXPECTED_SHA256" ]]; then
@@ -33,7 +33,7 @@ rm -rf "$meta"
 mkdir -p "$meta"
 status=0
 set +e
-timeout --signal=TERM --kill-after=30s "\${TIME_BUDGET_SECONDS}s" \
+timeout --signal=TERM --kill-after=30s "${TIME_BUDGET_SECONDS}s" \
   java -XX:+UseParallelGC -Xmx1g -cp "$TLA2TOOLS_JAR" \
     tlc2.TLC -workers 1 -seed 1 -fp 0 -metadir "$meta" \
     -config formal/A2WorkerLeaseGenerationEventMonitor.cfg \
