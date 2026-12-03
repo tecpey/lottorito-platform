@@ -373,8 +373,16 @@ def execute_run(
                     else "MOCK_RESPONSE_REJECTED"
                 )
                 reason = validation_reason
-                candidate_text = response.get("text") if isinstance(response, dict) else None
-                output_text = candidate_text if isinstance(candidate_text, str) else None
+                candidate_text = response.get("text") if type(response) is dict else None
+                if type(candidate_text) is str:
+                    try:
+                        candidate_text.encode("utf-8", errors="strict")
+                    except UnicodeEncodeError:
+                        output_text = None
+                    else:
+                        output_text = candidate_text
+                else:
+                    output_text = None
                 usage = None  # Invalid response metadata is never persisted.
                 break
             final_status = "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS"
