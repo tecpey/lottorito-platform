@@ -136,7 +136,7 @@ Prove PO-STEP-01…14. Start with the three claim-producing actions because they
 Prove PO-INV-01 and PO-STUTTER-01, then assemble the behavior-level refinement argument. The intended theorem tree is:
 
 1. `A0.Init => A2Abstract!Init` under the mapping.
-2. `MapInv /\\ A0.Next => A2Abstract!Next` under the mapping.
+2. `MapInv /\ A0.Next => A2Abstract!Next` under the mapping.
 3. `MapInv` is inductive and is preserved by stuttering.
 4. Use the supported `PTL` backend for the final temporal implication `A0.Spec => A2Abstract!Spec`, if the exact theorem reduces to the propositional-temporal fragment supported by the pinned TLAPS release.
 
