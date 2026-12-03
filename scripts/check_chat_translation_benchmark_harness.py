@@ -90,6 +90,12 @@ if locale_properties["protected_tokens"].get("maxItems") != 100 or locale_proper
     fail("protected-token resource bounds are missing from schema")
 if locale_properties["mock_sequence"].get("maxItems") != 10:
     fail("mock-event resource bound is missing from schema")
+expected_error_categories = [
+    "rate_limit", "server_overloaded", "transient_timeout", "authentication", "authorization",
+    "quota", "billing", "invalid_request", "unsupported_configuration", "policy", "refusal", "unknown",
+]
+if locale_properties["mock_sequence"]["items"]["oneOf"][1]["properties"]["category"].get("enum") != expected_error_categories:
+    fail("mock error category allow-list is missing or out of sync")
 locale_pattern = "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
 if any(locale_properties[key].get("pattern") != locale_pattern for key in ("source_locale", "target_locale")):
     fail("input schema locale-tag pattern mismatch")

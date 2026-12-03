@@ -360,5 +360,19 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 verify_artifacts(output_dir)
 
+
+    def test_dataset_requires_utf8_and_rejects_unpaired_surrogates(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            utf16_path = Path(temp_dir) / "utf16.json"
+            utf16_path.write_bytes(json.dumps(self.dataset).encode("utf-16"))
+            with self.assertRaises(HarnessError):
+                load_dataset(utf16_path)
+            surrogate_path = Path(temp_dir) / "surrogate.json"
+            bad = dict(self.dataset)
+            bad["description"] = chr(0xD800)
+            surrogate_path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(surrogate_path)
+
 if __name__ == "__main__":
     unittest.main()

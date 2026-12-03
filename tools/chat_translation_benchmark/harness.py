@@ -106,12 +106,18 @@ def _reject_json_constant(value: str) -> None:
 
 
 def _strict_json_loads(value: str | bytes) -> Any:
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="strict")
     return json.loads(value, object_pairs_hook=_unique_object_pairs, parse_constant=_reject_json_constant)
 
 
 def _require_bounded_string(value: Any, field: str, maximum: int, *, non_empty: bool = True) -> None:
     if not isinstance(value, str) or (non_empty and not value) or len(value) > maximum:
         raise HarnessError(f"{field} must be a valid string of at most {maximum} characters")
+    try:
+        value.encode("utf-8", errors="strict")
+    except UnicodeEncodeError as exc:
+        raise HarnessError(f"{field} contains invalid Unicode scalar values") from exc
 
 
 def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
