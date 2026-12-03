@@ -340,7 +340,7 @@ def _validate_response(response: dict[str, Any], protected_tokens: list[str]) ->
         return False, "INVALID_RESPONSE_SHAPE"
     if (not isinstance(response.get("text"), str) or not response["text"].strip()
         or len(response["text"]) > MAX_TEXT_CHARS):
-        return False, "INVALID_OR_EMPTY_OR_OVERSIZED_RESPONSE_TEXT"
+        return False, "INVALID_OR_EMPTY_RESPONSE_TEXT"
     try:
         response["text"].encode("utf-8", errors="strict")
     except UnicodeEncodeError:
