@@ -120,13 +120,19 @@ def _require_bounded_string(value: Any, field: str, maximum: int, *, non_empty: 
         raise HarnessError(f"{field} contains invalid Unicode scalar values") from exc
 
 
-def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
+def _read_limited(path: Path, maximum: int, field: str) -> bytes:
     try:
-        raw = path.read_bytes()
+        with path.open("rb") as stream:
+            raw = stream.read(maximum + 1)
     except OSError as exc:
-        raise HarnessError("dataset cannot be read") from exc
-    if len(raw) > MAX_DATASET_BYTES:
-        raise HarnessError("dataset exceeds the maximum allowed byte size")
+        raise HarnessError(f"{field} cannot be read") from exc
+    if len(raw) > maximum:
+        raise HarnessError(f"{field} exceeds the maximum allowed byte size")
+    return raw
+
+
+def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
+    raw = _read_limited(path, MAX_DATASET_BYTES, "dataset")
     try:
         dataset = _strict_json_loads(raw)
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
@@ -671,10 +677,9 @@ def verify_artifacts(output_dir: Path) -> tuple[dict[str, Any], list[dict[str, A
         or not manifest_path.is_file() or not results_path.is_file()):
         raise HarnessError("run artifacts must be regular non-symlink files")
     try:
-        if manifest_path.stat().st_size > 64_000 or results_path.stat().st_size > MAX_ARTIFACT_BYTES:
-            raise HarnessError("run artifacts exceed the maximum allowed byte size")
-        manifest = _strict_json_loads(manifest_path.read_bytes())
-        results_bytes = results_path.read_bytes()
+        manifest_bytes = _read_limited(manifest_path, 64_000, "manifest")
+        results_bytes = _read_limited(results_path, MAX_ARTIFACT_BYTES, "results")
+        manifest = _strict_json_loads(manifest_bytes)
         lines = results_bytes.splitlines()
         if not lines or len(lines) > 50 or any(not line.strip() for line in lines):
             raise HarnessError("results JSONL has an invalid line count or blank record")

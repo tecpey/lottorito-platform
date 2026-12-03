@@ -389,5 +389,18 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(HarnessError):
             execute_run(self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id=chr(0xD800))
 
+
+    def test_verifier_enforces_artifact_byte_budget(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="artifact-budget"
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "oversized-artifacts"
+            write_artifacts(output_dir, manifest, results)
+            with (output_dir / "results.jsonl").open("ab") as stream:
+                stream.write(b" " * (2_097_153))
+            with self.assertRaises(HarnessError):
+                verify_artifacts(output_dir)
+
 if __name__ == "__main__":
     unittest.main()
