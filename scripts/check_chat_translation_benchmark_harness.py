@@ -61,6 +61,11 @@ def scan_python_source(source, filename="<memory>"):
                     findings.append(f"{filename}:{node.lineno}: forbidden dynamic import_module")
                 if isinstance(func.value, ast.Name) and func.value.id == "builtins" and func.attr in {"__import__", "eval", "exec"}:
                     findings.append(f"{filename}:{node.lineno}: forbidden builtins dynamic execution/import")
+            if (isinstance(func, ast.Name) and func.id == "getattr" and len(node.args) >= 2
+                and isinstance(node.args[0], ast.Name) and node.args[0].id in {"builtins", "__builtins__", "importlib"}
+                and isinstance(node.args[1], ast.Constant)
+                and node.args[1].value in {"__import__", "eval", "exec", "import_module"}):
+                findings.append(f"{filename}:{node.lineno}: forbidden indirect dynamic import/execution lookup")
     return findings
 
 def fail(message):
@@ -101,8 +106,8 @@ negative_sources = (
     "from importlib import import_module as load; load('requests')",
     "from builtins import __import__ as imp; imp('socket')",
     "import importlib as il; il.import_module('http.client')",
-    "from importlib import import_module as load; load('requests')",
-    "from builtins import __import__ as imp; imp('socket')",
+    "import importlib; getattr(importlib, 'import_module')('requests')",
+    "import builtins; getattr(builtins, '__import__')('socket')",
 )
 if any(not scan_python_source(sample) for sample in negative_sources):
     fail("AST guard negative-control self-test failed")

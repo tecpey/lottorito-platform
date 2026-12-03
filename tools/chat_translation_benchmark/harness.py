@@ -20,6 +20,15 @@ SCHEMA_VERSION = "1.0.0"
 HARNESS_VERSION = "1.0.0"
 RETRYABLE_CATEGORIES = {"rate_limit", "server_overloaded", "transient_timeout"}
 MAX_ALLOWED_ATTEMPTS = 3
+MAX_DATASET_BYTES = 1_048_576
+MAX_ARTIFACT_BYTES = 2_097_152
+MAX_DESCRIPTION_CHARS = 2_000
+MAX_TEXT_CHARS = 20_000
+MAX_TOKEN_COUNT = 100
+MAX_TOKEN_CHARS = 512
+MAX_EVENT_COUNT = 10
+MAX_IDENTIFIER_CHARS = 128
+MAX_LOCALE_CHARS = 64
 
 
 class HarnessError(ValueError):
@@ -79,18 +88,45 @@ def _canonical_hash(value: Any) -> str:
     return _sha256_bytes(payload)
 
 
+def _unique_object_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON object key")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError("non-standard JSON numeric constant")
+
+
+def _strict_json_loads(value: str | bytes) -> Any:
+    return json.loads(value, object_pairs_hook=_unique_object_pairs, parse_constant=_reject_json_constant)
+
+
+def _require_bounded_string(value: Any, field: str, maximum: int, *, non_empty: bool = True) -> None:
+    if not isinstance(value, str) or (non_empty and not value) or len(value) > maximum:
+        raise HarnessError(f"{field} must be a valid string of at most {maximum} characters")
+
+
 def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
-    raw = path.read_bytes()
     try:
-        dataset = json.loads(raw)
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise HarnessError("dataset is not valid UTF-8 JSON") from exc
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise HarnessError("dataset cannot be read") from exc
+    if len(raw) > MAX_DATASET_BYTES:
+        raise HarnessError("dataset exceeds the maximum allowed byte size")
+    try:
+        dataset = _strict_json_loads(raw)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise HarnessError("dataset is not valid strict UTF-8 JSON") from exc
     if not isinstance(dataset, dict) or dataset.get("schema_version") != SCHEMA_VERSION:
         raise HarnessError("unsupported dataset schema_version")
     if set(dataset) - {"schema_version", "data_classification", "description", "cases"}:
         raise HarnessError("dataset contains fields not allowed by the input schema")
-    if "description" in dataset and not isinstance(dataset["description"], str):
-        raise HarnessError("description must be a string")
+    if "description" in dataset:
+        _require_bounded_string(dataset["description"], "description", MAX_DESCRIPTION_CHARS, non_empty=False)
     if dataset.get("data_classification") != "SYNTHETIC":
         raise HarnessError("only data_classification=SYNTHETIC is accepted")
     cases = dataset.get("cases")
@@ -116,19 +152,22 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
         if not isinstance(case_id, str) or not case_id or case_id in seen:
             raise HarnessError("case_id must be non-empty and unique")
         seen.add(case_id)
-        for field in ("scenario_id", "source_locale", "target_locale", "source_text"):
-            if not isinstance(case[field], str) or not case[field]:
-                raise HarnessError(f"{field} must be a non-empty string")
+        _require_bounded_string(case_id, "case_id", MAX_IDENTIFIER_CHARS)
+        _require_bounded_string(case["scenario_id"], "scenario_id", MAX_IDENTIFIER_CHARS)
+        for field in ("source_locale", "target_locale"):
+            _require_bounded_string(case[field], field, MAX_LOCALE_CHARS)
+        _require_bounded_string(case["source_text"], "source_text", MAX_TEXT_CHARS)
         locale_pattern = r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*"
         for field in ("source_locale", "target_locale"):
             if not re.fullmatch(locale_pattern, case[field]):
                 raise HarnessError(f"{field} must be a BCP 47-shaped language tag")
-        if not isinstance(case["protected_tokens"], list) or not all(
-            isinstance(token, str) and token for token in case["protected_tokens"]
-        ):
-            raise HarnessError("protected_tokens must be a list of non-empty strings")
-        if not isinstance(case["mock_sequence"], list) or not case["mock_sequence"]:
-            raise HarnessError("mock_sequence must be a non-empty list")
+        if (not isinstance(case["protected_tokens"], list)
+            or len(case["protected_tokens"]) > MAX_TOKEN_COUNT
+            or not all(isinstance(token, str) and 0 < len(token) <= MAX_TOKEN_CHARS for token in case["protected_tokens"])):
+            raise HarnessError("protected_tokens must contain bounded non-empty strings")
+        if (not isinstance(case["mock_sequence"], list) or not case["mock_sequence"]
+            or len(case["mock_sequence"]) > MAX_EVENT_COUNT):
+            raise HarnessError("mock_sequence must contain between 1 and 10 events")
         if not isinstance(case["expected_status"], str) or case["expected_status"] not in allowed_expected:
             raise HarnessError("unsupported expected_status")
         for event in case["mock_sequence"]:
@@ -137,8 +176,7 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
             if event["type"] == "response":
                 if not {"type", "text"}.issubset(event) or set(event) - {"type", "text", "usage"}:
                     raise HarnessError("response event fields do not match the input schema")
-                if not isinstance(event.get("text"), str):
-                    raise HarnessError("mock response text must be a string")
+                _require_bounded_string(event.get("text"), "mock response text", MAX_TEXT_CHARS, non_empty=False)
                 usage = event.get("usage")
                 if usage is not None and (
                     not isinstance(usage, dict)
@@ -155,13 +193,20 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
                 if not {"type", "category"}.issubset(event) or set(event) - {"type", "category", "retry_after_ms"}:
                     raise HarnessError("error event fields do not match the input schema")
                 category = event.get("category")
-                if not isinstance(category, str) or not category:
-                    raise HarnessError("mock error requires category")
+                _require_bounded_string(category, "mock error category", 64)
                 delay = event.get("retry_after_ms")
                 if delay is not None and (
                     not isinstance(delay, int) or isinstance(delay, bool) or delay < 0
                 ):
                     raise HarnessError("retry_after_ms must be a non-negative integer")
+    aggregate_text = sum(
+        len(case["source_text"].encode("utf-8"))
+        + sum(len(token.encode("utf-8")) for token in case["protected_tokens"])
+        + sum(len(event.get("text", "").encode("utf-8")) for event in case["mock_sequence"] if event["type"] == "response")
+        for case in cases
+    )
+    if aggregate_text > MAX_DATASET_BYTES // 2:
+        raise HarnessError("dataset text payload exceeds the aggregate byte budget")
     return dataset, _sha256_bytes(raw)
 
 
@@ -218,8 +263,12 @@ def execute_run(
     max_attempts: int = 2,
     run_id: str | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    if dataset.get("data_classification") != "SYNTHETIC":
+    if not isinstance(dataset, dict) or dataset.get("data_classification") != "SYNTHETIC":
         raise HarnessError("external provider egress is disabled for non-synthetic data")
+    if not isinstance(run_id or "generated", str) or len(run_id or "generated") > MAX_IDENTIFIER_CHARS:
+        raise HarnessError("run_id must be a bounded string")
+    if not isinstance(seed, str) or not seed or len(seed) > 256:
+        raise HarnessError("seed must be a non-empty string of at most 256 characters")
     if type(adapter) is not MockProviderAdapter:
         raise HarnessError("offline harness accepts MockProviderAdapter only")
     if not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:
@@ -385,6 +434,22 @@ def _validate_manifest(manifest: Any) -> None:
         raise HarnessError("manifest commit marker is missing or invalid")
     if manifest.get("artifact_schema_version") != SCHEMA_VERSION:
         raise HarnessError("unsupported artifact schema version")
+    for field in ("harness_version", "protocol_document_id", "protocol_version", "input_schema_id",
+                  "run_id", "created_at_utc", "python_version", "seed", "retry_policy", "cost_status"):
+        _require_bounded_string(manifest.get(field), f"manifest.{field}", 256)
+    for field in ("dataset_sha256", "results_sha256"):
+        if not isinstance(manifest.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", manifest[field]):
+            raise HarnessError(f"manifest {field} is invalid")
+    if manifest.get("source_revision") is not None and (
+        not isinstance(manifest["source_revision"], str) or len(manifest["source_revision"]) > 128
+    ):
+        raise HarnessError("manifest source_revision is invalid")
+    if type(manifest.get("expectations_met")) is not bool:
+        raise HarnessError("manifest expectations_met is invalid")
+    if manifest.get("retry_policy") != "explicit_transient_categories_only_v1":
+        raise HarnessError("manifest retry policy is unsupported")
+    if manifest.get("retryable_categories") != sorted(RETRYABLE_CATEGORIES):
+        raise HarnessError("manifest retryable category allow-list is invalid")
     if manifest.get("dataset_classification") != "SYNTHETIC" or manifest.get("semantic_evaluation") != "NOT_EVALUATED":
         raise HarnessError("manifest classification or semantic boundary is invalid")
     for field in ("external_network_used", "customer_data_used", "model_selection_authorized", "production_data_authorized"):
@@ -396,10 +461,13 @@ def _validate_manifest(manifest: Any) -> None:
         raise HarnessError("manifest max_attempts is invalid")
     if not isinstance(manifest.get("case_order"), list) or len(manifest["case_order"]) != manifest["case_count"]:
         raise HarnessError("manifest case_order is invalid")
-    if not all(isinstance(item, str) and item for item in manifest["case_order"]):
-        raise HarnessError("manifest case_order contains invalid identifiers")
+    if (not all(isinstance(item, str) and 0 < len(item) <= MAX_IDENTIFIER_CHARS for item in manifest["case_order"])
+        or len(set(manifest["case_order"])) != len(manifest["case_order"])):
+        raise HarnessError("manifest case_order contains invalid or duplicate identifiers")
     adapter = manifest.get("adapter")
-    if not isinstance(adapter, dict) or set(adapter) != {"name", "version"} or adapter.get("name") != "mock":
+    if (not isinstance(adapter, dict) or set(adapter) != {"name", "version"}
+        or adapter.get("name") != "mock" or not isinstance(adapter.get("version"), str)
+        or not adapter["version"] or len(adapter["version"]) > 64):
         raise HarnessError("manifest adapter identity is invalid")
     usage = manifest.get("total_usage")
     if not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}:
@@ -415,10 +483,17 @@ def _validate_result(row: Any) -> None:
     if not isinstance(row, dict) or set(row) != _RESULT_KEYS:
         raise HarnessError("result record shape does not match the strict artifact contract")
     _reject_sensitive_keys(row)
-    for field in ("case_id", "scenario_id", "source_locale", "target_locale", "status",
-                  "expected_status", "reason_code", "idempotency_key", "source_sha256"):
-        if not isinstance(row.get(field), str) or not row[field]:
-            raise HarnessError("result record contains an invalid string field")
+    for field, maximum in (("case_id", MAX_IDENTIFIER_CHARS), ("scenario_id", MAX_IDENTIFIER_CHARS),
+                           ("source_locale", MAX_LOCALE_CHARS), ("target_locale", MAX_LOCALE_CHARS),
+                           ("status", 64), ("expected_status", 64), ("reason_code", 128),
+                           ("idempotency_key", 64), ("source_sha256", 64)):
+        _require_bounded_string(row.get(field), f"result.{field}", maximum)
+    allowed_statuses = {"MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS", "MOCK_PROVIDER_FAILURE",
+                        "MOCK_PROTECTED_TOKEN_REJECTED", "MOCK_RESPONSE_REJECTED"}
+    if row["status"] not in allowed_statuses or row["expected_status"] not in allowed_statuses:
+        raise HarnessError("result status is unsupported")
+    if not re.fullmatch(r"[0-9a-f]{64}", row["idempotency_key"]):
+        raise HarnessError("result idempotency_key is invalid")
     for field in ("expectation_met", "protected_tokens_passed"):
         if type(row.get(field)) is not bool:
             raise HarnessError("result record contains an invalid boolean field")
@@ -430,7 +505,7 @@ def _validate_result(row: Any) -> None:
         value = row.get(field)
         if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)):
             raise HarnessError("result digest is invalid")
-    if row.get("request_id") is not None and not isinstance(row["request_id"], str):
+    if not isinstance(row.get("request_id"), str) or not row["request_id"] or len(row["request_id"]) > 512:
         raise HarnessError("result request_id is invalid")
     usage = row.get("usage")
     if usage is not None and (
@@ -451,19 +526,73 @@ def _validate_result(row: Any) -> None:
         if not isinstance(attempt.get("request_id"), str) or not attempt["request_id"]:
             raise HarnessError("attempt request_id is invalid")
         if set(attempt) == error_shape:
-            if not isinstance(attempt["error_category"], str) or type(attempt["retryable"]) is not bool:
+            allowed_errors = RETRYABLE_CATEGORIES | {"authentication", "quota", "invalid_request", "policy", "unknown"}
+            if (not isinstance(attempt["error_category"], str) or attempt["error_category"] not in allowed_errors
+                or type(attempt["retryable"]) is not bool
+                or attempt["retryable"] != (attempt["error_category"] in RETRYABLE_CATEGORIES)):
                 raise HarnessError("attempt error metadata is invalid")
             delay = attempt["retry_after_ms_recorded"]
             if delay is not None and (type(delay) is not int or delay < 0):
                 raise HarnessError("attempt retry delay is invalid")
         else:
-            if attempt["response_received"] is not True or not isinstance(attempt["validation"], str):
+            if (attempt["response_received"] is not True or attempt["validation"] not in {
+                "SHAPE_AND_PROTECTED_TOKENS_PASS", "INVALID_OR_EMPTY_RESPONSE_TEXT",
+                "INVALID_USAGE_SHAPE", "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"}):
                 raise HarnessError("attempt response metadata is invalid")
         _reject_sensitive_keys(attempt)
     if [attempt["attempt"] for attempt in attempts] != list(range(1, len(attempts) + 1)):
         raise HarnessError("attempt sequence is not contiguous")
     if row.get("request_id") != attempts[-1]["request_id"]:
         raise HarnessError("result request_id does not match final attempt")
+    if row["expectation_met"] != (row["status"] == row["expected_status"]):
+        raise HarnessError("result expectation flag contradicts status fields")
+    passed = row["status"] == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS"
+    if row["protected_tokens_passed"] is not passed:
+        raise HarnessError("result protected-token flag contradicts status")
+    response_attempts = [a for a in attempts if "response_received" in a]
+    if response_attempts:
+        if len(response_attempts) != 1 or response_attempts[0] is not attempts[-1]:
+            raise HarnessError("a response must be the final and only response attempt")
+        validation = response_attempts[0]["validation"]
+        expected_status = ("MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS" if validation == "SHAPE_AND_PROTECTED_TOKENS_PASS"
+                           else "MOCK_PROTECTED_TOKEN_REJECTED" if validation.startswith("PROTECTED_TOKEN")
+                           else "MOCK_RESPONSE_REJECTED")
+        if row["status"] != expected_status:
+            raise HarnessError("result status contradicts final response validation")
+        if row["output_sha256"] is None:
+            raise HarnessError("response result is missing its output digest")
+    else:
+        if row["status"] != "MOCK_PROVIDER_FAILURE" or row["output_sha256"] is not None or row["usage"] is not None:
+            raise HarnessError("provider-failure result contains contradictory response fields")
+    for previous in attempts[:-1]:
+        if previous.get("retryable") is not True:
+            raise HarnessError("non-retryable attempt cannot be followed by another attempt")
+
+
+def _validate_run_consistency(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> None:
+    if len(rows) != manifest["case_count"]:
+        raise HarnessError("manifest case_count does not match results")
+    case_ids = [row["case_id"] for row in rows]
+    if case_ids != manifest["case_order"] or len(set(case_ids)) != len(case_ids):
+        raise HarnessError("manifest case_order does not match unique result records")
+    if manifest["expectations_met"] is not all(row["expectation_met"] for row in rows):
+        raise HarnessError("manifest expectations_met contradicts result records")
+    totals = {
+        "input_tokens": sum((row["usage"] or {}).get("input_tokens", 0) for row in rows),
+        "output_tokens": sum((row["usage"] or {}).get("output_tokens", 0) for row in rows),
+    }
+    if totals != manifest["total_usage"]:
+        raise HarnessError("manifest total_usage contradicts result records")
+    for row in rows:
+        if row["attempt_count"] > manifest["max_attempts"]:
+            raise HarnessError("result attempts exceed manifest max_attempts")
+        expected_key = _canonical_hash({"run_id": manifest["run_id"], "case_id": row["case_id"]})
+        if row["idempotency_key"] != expected_key:
+            raise HarnessError("result idempotency key does not bind run and case")
+        for attempt in row["attempts"]:
+            expected_request_id = f"mock-{manifest['run_id']}-{row['case_id']}-{attempt['attempt']}"
+            if attempt["request_id"] != expected_request_id:
+                raise HarnessError("attempt request ID does not bind run, case and attempt")
 
 
 def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> None:
@@ -485,6 +614,7 @@ def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[di
     committed_manifest["results_sha256"] = _sha256_bytes(results_bytes)
     committed_manifest["artifact_commit_marker"] = "MANIFEST_WRITTEN_LAST"
     _validate_manifest(committed_manifest)
+    _validate_run_consistency(committed_manifest, results)
     manifest_bytes = (
         json.dumps(committed_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     ).encode()
@@ -501,7 +631,15 @@ def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[di
                 os.fsync(stream.fileno())
             staged.append((temp_path, output_dir / name))
         for temp_path, destination in staged:
+            if destination.is_symlink() or destination.exists():
+                raise HarnessError("artifact destination already exists or is a symbolic link")
             os.replace(temp_path, destination)
+        if hasattr(os, "O_DIRECTORY"):
+            directory_fd = os.open(output_dir, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
     except Exception:
         for temp_path, _ in staged:
             temp_path.unlink(missing_ok=True)
@@ -515,24 +653,26 @@ def verify_artifacts(output_dir: Path) -> tuple[dict[str, Any], list[dict[str, A
     output_dir = output_dir.resolve()
     manifest_path = output_dir / "manifest.json"
     results_path = output_dir / "results.jsonl"
-    if not manifest_path.is_file() or not results_path.is_file():
-        raise HarnessError("run artifacts are incomplete; manifest and results are both required")
+    if (manifest_path.is_symlink() or results_path.is_symlink()
+        or not manifest_path.is_file() or not results_path.is_file()):
+        raise HarnessError("run artifacts must be regular non-symlink files")
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest_path.stat().st_size > 64_000 or results_path.stat().st_size > MAX_ARTIFACT_BYTES:
+            raise HarnessError("run artifacts exceed the maximum allowed byte size")
+        manifest = _strict_json_loads(manifest_path.read_bytes())
         results_bytes = results_path.read_bytes()
         lines = results_bytes.splitlines()
-        rows = [json.loads(line) for line in lines]
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise HarnessError("run artifacts are unreadable or invalid JSON") from exc
+        if not lines or len(lines) > 50 or any(not line.strip() for line in lines):
+            raise HarnessError("results JSONL has an invalid line count or blank record")
+        rows = [_strict_json_loads(line) for line in lines]
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise HarnessError("run artifacts are unreadable or invalid strict JSON") from exc
     _validate_manifest(manifest)
     if manifest.get("results_sha256") != _sha256_bytes(results_bytes):
         raise HarnessError("results digest does not match manifest")
-    if type(manifest.get("case_count")) is not int or manifest["case_count"] != len(rows):
-        raise HarnessError("manifest case_count does not match results")
     for row in rows:
         _validate_result(row)
-    if [row["case_id"] for row in rows] != manifest["case_order"]:
-        raise HarnessError("manifest case_order does not match result records")
+    _validate_run_consistency(manifest, rows)
     return manifest, rows
 
 

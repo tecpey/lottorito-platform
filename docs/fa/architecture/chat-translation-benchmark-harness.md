@@ -22,7 +22,7 @@ Harness اعتبارسنجی ورودی و الزام داده مصنوعی، ت
 
 ## ۳. قرارداد ورودی
 
-سند ورودی شامل schema_version، data_classification=SYNTHETIC و Caseهایی با شناسه پایدار، رشته برچسب زبان مبدأ/مقصد، متن مبدأ، Protected Tokenهای صریح، توالی پاسخ/خطای Mock آفلاین و نتیجه مورد انتظار Harness است. Loader فعلی فقط غیرخالی بودن رشته Locale را کنترل می‌کند و هنوز اعتبارسنجی کامل در برابر Registry استاندارد BCP 47 را انجام نمی‌دهد.
+سند ورودی شامل schema_version، data_classification=SYNTHETIC و Caseهایی با شناسه پایدار، رشته برچسب زبان مبدأ/مقصد، متن مبدأ، Protected Tokenهای صریح، توالی پاسخ/خطای Mock آفلاین و نتیجه مورد انتظار Harness است. Loader قالب نحوی شبیه BCP 47 را کنترل می‌کند، نه Canonicalization کامل در برابر Registry رسمی IANA. محدودیت‌های Runtime اکنون شامل اندازه Dataset تا ۱ MiB، حجم تجمیعی متن تا ۵۱۲ KiB، طول Description/Source/Response، طول Locale و شناسه‌ها، حداکثر ۱۰۰ Protected Token در هر Case، طول هر Token تا ۵۱۲ نویسه و حداکثر ۱۰ رخداد Mock در هر Case است. JSON Schema نیز محدودیت‌های فیلدی و مجموعه‌ای را منعکس می‌کند. Parser سخت‌گیر، کلید تکراری Object و ثابت عددی غیراستاندارد را رد می‌کند.
 
 توالی Mock صرفاً ابزار آزمون است؛ خروجی مدل، ترجمه Gold یا Reference ارزیابی نیست. نباید به‌عنوان شواهد مدل وارد Corpus ارزیابی کیفیت شود.
 
@@ -60,7 +60,7 @@ Harness آفلاین فعلی فقط فیلدهای الزامی پاسخ و غ�
 - manifest.json: Metadata ثبت‌شده اجرا و Digest مجموعه ورودی؛
 - results.jsonl: یک رکورد برای هر Case، شامل نتیجه، تعداد تلاش، Request ID، Idempotency Key، Hash مبدأ، Hash خروجی، نتیجه Token و semantic_evaluation=NOT_EVALUATED.
 
-هر فایل ابتدا در فایل موقت نوشته و سپس به‌صورت اتمیک جایگزین می‌شود؛ results.jsonl پیش از manifest.json منتشر می‌شود و Manifest نشانگر نهایی Commit است که Digest نتایج را در خود دارد. Writer و Verifier اجرایی، شکل دقیق و Allow-list شده Manifest/Result/Attempt/Usage را اعمال می‌کنند؛ فیلد ناشناخته و کلید ممنوعه متن خام/Secret را به‌صورت بازگشتی رد می‌کنند و Manifest مفقود، عدم تطبیق Digest، تعداد رکورد نادرست یا عدم تطبیق ترتیب Caseها را نیز رد می‌کنند. SHA-256 تغییر بایت‌ها نسبت به Manifest را آشکار می‌کند؛ اما چون Manifest امضا نشده و به ریشه اعتماد مستقلی متصل نیست، تضمین اصالت رمزنگاری‌شده Artifact محسوب نمی‌شود. مصرف‌کننده باید هر Run فاقد Manifest معتبر یا دارای Hash نامنطبق را رد کند. پوشه خروجی باید جدید یا خالی باشد؛ Artifact موجود بی‌صدا بازنویسی نمی‌شود. نه متن خام مبدأ و نه متن خروجی در رکورد نتایج کپی نمی‌شود. Runner آفلاین همچنین هر Adapterی جز کلاس دقیق MockProviderAdapter را رد می‌کند. Fixture Smoke Test مصنوعی و Version-controlled است.
+هر فایل ابتدا در فایل موقت نوشته و سپس به‌صورت اتمیک جایگزین می‌شود؛ results.jsonl پیش از manifest.json منتشر می‌شود و Manifest نشانگر نهایی Commit است که Digest نتایج را در خود دارد. Writer و Verifier اجرایی، شکل دقیق و Allow-list شده Manifest/Result/Attempt/Usage و ناورداهای بین رکوردها را اعمال می‌کنند: سازگاری Status و Expectation، توالی Response/Error، طبقه‌بندی Retry، اتصال Idempotency Key و Request ID به Run/Case/Attempt، یکتایی ترتیب Caseها، سقف تلاش و مجموع Usage. کلیدهای تکراری JSON، ثابت‌های عددی غیراستاندارد، فایل Artifact دارای Symlink، Artifact حجیم، فیلد ناشناخته و کلید ممنوعه متن خام/Secret به‌صورت بازگشتی رد می‌شوند. SHA-256 تغییر بایت‌ها نسبت به Manifest را آشکار می‌کند؛ اما چون Manifest امضا نشده و به ریشه اعتماد مستقلی متصل نیست، تضمین اصالت رمزنگاری‌شده Artifact محسوب نمی‌شود. مصرف‌کننده باید هر Run فاقد Manifest معتبر یا دارای Hash نامنطبق را رد کند. پوشه خروجی باید جدید یا خالی باشد؛ Artifact موجود بی‌صدا بازنویسی نمی‌شود. فایل‌های مرحله‌ای fsync می‌شوند و در سیستم‌عامل‌های پشتیبانی‌کننده، پس از انتشار Manifest، Directory نیز fsync می‌شود. این روش Primitive تراکنش چندفایلی نیست و رقابت خصمانه هم‌زمان روی مسیرها را به‌طور کامل حذف نمی‌کند. نه متن خام مبدأ و نه متن خروجی در رکورد نتایج کپی نمی‌شود. Runner آفلاین همچنین هر Adapterی جز کلاس دقیق MockProviderAdapter را رد می‌کند. Fixture Smoke Test مصنوعی و Version-controlled است.
 
 Adapter زنده آینده باید جداگانه تزریق و چرخش Secret سمت سرور، عدم ثبت API Key یا Authorization Header، حداقل‌سازی Payload و Redaction، بازبینی Endpoint/Region/Retention/store/قرارداد و حریم خصوصی، Gate مجوز Tenant/Policy/Cache پیش از خروج داده، اتصال Request ID Provider به Trace ID داخلی، Telemetry مصرف/Rate Limit/Billing و رفتار Cancellation/Deadline/Retry/Circuit Breaker/Budget را مشخص کند.
 
@@ -95,7 +95,7 @@ Pass شدن تست محلی فقط رفتار هماهنگ‌سازی آفلای
 - جهت‌های احراز‌شده: صفر از ۱۳۲.
 - انتخاب Provider/مدل و مجوز Runtime: هیچ‌کدام.
 
-بررسی ساختاری و تست Mock، کیفیت ترجمه، اعتبار آماری، پایایی Annotation انسانی، انطباق حریم خصوصی، گواهی امنیت یا آمادگی Production را اثبات نمی‌کند.
+کنترل AST یک بررسی ایستای Source است، نه Sandbox اجرایی. این کنترل Import مستقیم، Aliasهای رایج و برخی Lookupهای getattr را تشخیص می‌دهد؛ اما نبود همه مسیرهای Reflection/Import غیرمستقیم، افزونه Native یا مسیر شبکه در Runtime را اثبات نمی‌کند. بررسی ساختاری و تست Mock، کیفیت ترجمه، اعتبار آماری، پایایی Annotation انسانی، انطباق حریم خصوصی، گواهی امنیت یا آمادگی Production را اثبات نمی‌کند.
 
 ## ۱۱. منابع
 

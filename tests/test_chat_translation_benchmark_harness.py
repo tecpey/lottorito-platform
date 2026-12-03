@@ -227,5 +227,88 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 write_artifacts(Path(temp_dir) / "run", manifest, results)
 
+
+    def test_dataset_rejects_duplicate_json_keys_at_any_depth(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "duplicate.json"
+            path.write_text('{"schema_version":"1.0.0","schema_version":"1.0.0"}', encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+
+    def test_dataset_enforces_byte_and_text_limits(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "oversized.json"
+            path.write_text(" " * (1_048_577), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+        bad = dict(self.dataset)
+        bad["cases"] = [dict(self.dataset["cases"][0])]
+        bad["cases"][0]["source_text"] = "x" * 20_001
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "oversized-field.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+
+    def test_writer_rejects_expectation_and_manifest_usage_contradictions(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="consistency"
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            changed = [dict(row) for row in results]
+            changed[0]["expectation_met"] = not changed[0]["expectation_met"]
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "bad-expectation", manifest, changed)
+            changed = [dict(row) for row in results]
+            changed[0]["usage"] = {"input_tokens": 999, "output_tokens": 999}
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "bad-usage", manifest, changed)
+
+    def test_writer_rejects_attempts_above_manifest_limit(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="attempt-limit"
+        )
+        manifest["max_attempts"] = 1
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "bad-limit", manifest, results)
+
+    def test_writer_rejects_request_id_not_bound_to_attempt(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="request-binding"
+        )
+        changed = [dict(row) for row in results]
+        target = next(row for row in changed if row["attempt_count"] > 1)
+        target["attempts"] = [dict(attempt) for attempt in target["attempts"]]
+        target["attempts"][0]["request_id"] = "mock-forged-request"
+        target["request_id"] = target["attempts"][-1]["request_id"]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "bad-request-id", manifest, changed)
+
+    def test_verifier_rejects_duplicate_keys_and_symlink_artifact_files(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="strict-json"
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "run"
+            write_artifacts(output_dir, manifest, results)
+            manifest_path = output_dir / "manifest.json"
+            manifest_path.write_text('{"artifact_schema_version":"1.0.0","artifact_schema_version":"1.0.0"}', encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                verify_artifacts(output_dir)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            target = root / "target"
+            target.mkdir()
+            (target / "manifest.json").write_text("{}", encoding="utf-8")
+            (target / "results.jsonl").write_text("{}\\n", encoding="utf-8")
+            output_dir = root / "linked"
+            output_dir.mkdir()
+            (output_dir / "manifest.json").symlink_to(target / "manifest.json")
+            (output_dir / "results.jsonl").write_text("{}\\n", encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                verify_artifacts(output_dir)
+
 if __name__ == "__main__":
     unittest.main()
