@@ -92,6 +92,20 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(HarnessError):
             execute_run(oversized, self.digest, MockProviderAdapter(self.dataset["cases"]))
 
+    def test_in_memory_contract_rejects_python_type_subclasses(self):
+        class StringSubclass(str):
+            pass
+
+        bad_dataset = dict(self.dataset)
+        bad_dataset["schema_version"] = StringSubclass("1.0.0")
+        with self.assertRaises(HarnessError):
+            execute_run(bad_dataset, self.digest, MockProviderAdapter(self.dataset["cases"]))
+
+        bad_cases = json.loads(json.dumps(self.dataset["cases"]))
+        bad_cases[0]["expected_status"] = StringSubclass(bad_cases[0]["expected_status"])
+        with self.assertRaises(HarnessError):
+            MockProviderAdapter(bad_cases)
+
     def test_in_memory_runner_reapplies_top_level_dataset_schema(self):
         bad_description = dict(self.dataset)
         bad_description["description"] = "x" * 2_001
