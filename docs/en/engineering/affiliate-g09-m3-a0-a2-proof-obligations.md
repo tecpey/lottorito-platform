@@ -51,6 +51,23 @@ Two additional helper equalities are required for action correspondence:
 - A0 `UsedClaimTokens` equals A2 `consumedClaimTokens`; consequently A0 and A2 `FreshTokenValues` are equal. This is required to show that both models enable the same claim-token choices.
 - A0 `LifecycleEventSequences` equals A2 `LifecycleEventSequences` under the sequence-set mapping and shared `acceptedHistory`. This is required for the mapped sequence uniqueness/completeness invariants.
 
+The mapping-definedness predicate is supported by the following candidate invariant:
+
+```tla
+ClaimEventGenerationCoverage ==
+    {e[2] : e \in claimEvents} = 1..claimGeneration
+
+ClaimEventGenerationInjective ==
+    \A e1, e2 \in claimEvents :
+        e1[2] = e2[2] => e1 = e2
+
+MapInv ==
+    /\ ClaimEventGenerationCoverage
+    /\ ClaimEventGenerationInjective
+```
+
+Under `MapInv`, an empty event set implies `claimGeneration = 0`; when the generation is positive, coverage supplies an event at the current generation and injectivity makes it unique. These implications must be proved from the definitions (and the source event tuple's positive new-generation field), not assumed. In particular, establish existence and uniqueness explicitly before relying on `CHOOSE`. `PO-HELPER-01`, `PO-HELPER-02`, and `PO-SEQ-01` are definition-unfolding/rewriting obligations under the mapping, not additional assumptions or automatically inductive invariants.
+
 ## 3. Source audit performed for this register
 
 A source-level comparison of A0 and A2 confirms that their `Next` operators contain the same 14 action families. The action bodies differ where the A0 full event set is replaced by A2 summary updates, and in the corresponding `UNCHANGED` tuples. This is structural inspection only; it is not a proof of the action implications below.
@@ -123,18 +140,18 @@ The proposed pair of strengthening invariants gives a direct route:
 
 Together they establish the existence and uniqueness required by the mapping. They are candidate lemmas, not yet accepted invariants; first check their inductiveness against all 14 actions and the declared configuration.
 
-**Important mutation boundary discovered in source:** `ApplyProtectedTransition` conditionally increments `claimGeneration` for a heartbeat when `Mutation = "heartbeat_generation"`, but does not append to `claimEvents`. That deliberate mutation therefore breaks generation coverage and `A0ToA2MappingWellDefined`. The refinement baseline pins `Mutation = "none"`; the proof must remain explicitly scoped to that baseline. This is not a defect in the declared baseline. It is a reason not to generalize the mapping proof to every mutation mode, The existing `formal/G09M3MutantHeartbeatGeneration.cfg` and `run_g09_m3.sh` exercise this mutation against `HeartbeatDoesNotAdvanceGeneration`. This PR adds `formal/A0ToA2HeartbeatGenerationNegative.cfg` and a runner preflight that requires a counterexample to `A0ToA2MappingWellDefined` through `ApplyProtectedTransition` before the expensive baseline refinement run. The result is not yet validated until CI executes it.
+**Important mutation boundary discovered in source:** `ApplyProtectedTransition` conditionally increments `claimGeneration` for a heartbeat when `Mutation = "heartbeat_generation"`, but does not append to `claimEvents`. That deliberate mutation therefore breaks generation coverage and `A0ToA2MappingWellDefined`. The refinement baseline pins `Mutation = "none"`; the proof must remain explicitly scoped to that baseline. This is not a defect in the declared baseline; it is a reason not to generalize the mapping proof to every mutation mode. The existing `formal/G09M3MutantHeartbeatGeneration.cfg` and `run_g09_m3.sh` exercise this mutation against `HeartbeatDoesNotAdvanceGeneration`. This PR adds `formal/A0ToA2HeartbeatGenerationNegative.cfg` and a runner preflight that requires a counterexample to `A0ToA2MappingWellDefined` through `ApplyProtectedTransition` before the expensive baseline refinement run. The result is not validated until CI executes it.
 
 ## 5. Proof decomposition and tool allocation
 
 ### Stage A — state-level lemmas
 
-1. Prove PO-MAP-01 and PO-MAP-02 inductive from A0 `Init` and each A0 action.
-2. Derive PO-MAP-03 and PO-MAP-04.
-3. Prove PO-HELPER-01 and PO-HELPER-02.
-4. Prove PO-SEQ-01.
-5. Prove PO-INIT-01.
-6. Establish the mapping invariant `MapInv` as an inductive invariant of A0.
+1. Prove PO-MAP-01 and PO-MAP-02 inductive from A0 `Init` and each A0 action, under the explicit theorem context `Mutation = "none"`.
+2. Establish `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` as an inductive invariant; do not assume either conjunct or `A0ToA2MappingWellDefined`.
+3. Derive PO-MAP-03 and PO-MAP-04 from `MapInv`, including the generation-zero/empty-history case.
+4. Prove PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
+5. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
+6. Prove PO-INIT-01.
 
 ### Stage B — action simulation
 
@@ -149,7 +166,7 @@ Prove PO-INV-01 and PO-STUTTER-01, then assemble the behavior-level refinement a
 3. `MapInv` is inductive and is preserved by stuttering.
 4. Use the supported `PTL` backend for the final temporal implication `A0.Spec => A2Abstract!Spec`, if the exact theorem reduces to the propositional-temporal fragment supported by the pinned TLAPS release.
 
-The proof must explicitly state whether each result is an invariant, an action implication, or a temporal theorem. If the PTL backend cannot discharge the final step, report that limitation and keep the final temporal implication as a separately reviewed mathematical argument; do not mark the whole proof mechanically checked.
+The proof must explicitly state whether each result is an invariant, an action implication, or a temporal theorem. For `A2LastClaimEvent`, discharge the `CHOOSE` obligations explicitly: prove existence of a current-generation event, prove uniqueness, and prove the required property for every event satisfying the selection predicate. `Mutation = "none"` must appear in the theorem's formal context (or be derived from an explicit assumption theorem); a TLC `.cfg` value alone is not a deductive assumption. If the PTL backend cannot discharge the final step, report that limitation and keep the final temporal implication as a separately reviewed mathematical argument; do not mark the whole proof mechanically checked.
 
 ### Tool policy
 
