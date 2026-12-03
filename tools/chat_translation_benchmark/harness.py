@@ -234,7 +234,7 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise HarnessError("dataset is not valid strict UTF-8 JSON") from exc
     _validate_dataset_object(dataset)
-    return dataset, _sha256_bytes(raw)
+    return dataset, _canonical_hash(dataset)
 
 
 def _count_overlapping_occurrences(text: str, token: str) -> int:
@@ -315,6 +315,8 @@ def execute_run(
         raise HarnessError(f"max_attempts must be an integer between 1 and {MAX_ALLOWED_ATTEMPTS}")
     if not isinstance(dataset_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", dataset_sha256):
         raise HarnessError("dataset_sha256 must be a lowercase SHA-256 digest")
+    if dataset_sha256 != _canonical_hash(dataset):
+        raise HarnessError("dataset_sha256 does not match the canonical dataset content")
     ordered = _stable_order(cases, seed)
     results: list[dict[str, Any]] = []
     for case in ordered:
