@@ -165,11 +165,25 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
     return dataset, _sha256_bytes(raw)
 
 
+def _count_overlapping_occurrences(text: str, token: str) -> int:
+    """Count all exact occurrences, including character-overlapping matches."""
+    if not token:
+        raise ValueError("protected tokens must be non-empty")
+    count, start = 0, 0
+    while True:
+        index = text.find(token, start)
+        if index < 0:
+            return count
+        count += 1
+        start = index + 1
+
+
 def _protected_tokens_match(expected: list[str], output: str) -> bool:
     expected_counts = Counter(expected)
-    actual_counts: Counter[str] = Counter()
-    for token in expected_counts:
-        actual_counts[token] = output.count(token)
+    actual_counts = Counter({
+        token: _count_overlapping_occurrences(output, token)
+        for token in expected_counts
+    })
     return expected_counts == actual_counts
 
 
@@ -179,6 +193,8 @@ def _validate_response(response: dict[str, Any], protected_tokens: list[str]) ->
     usage = response.get("usage")
     if usage is not None:
         if not isinstance(usage, dict):
+            return False, "INVALID_USAGE_SHAPE"
+        if set(usage) != {"input_tokens", "output_tokens"}:
             return False, "INVALID_USAGE_SHAPE"
         for key in ("input_tokens", "output_tokens"):
             value = usage.get(key)
@@ -262,8 +278,9 @@ def execute_run(
                     else "MOCK_RESPONSE_REJECTED"
                 )
                 reason = validation_reason
-                output_text = response.get("text") if isinstance(response, dict) else None
-                usage = response.get("usage") if isinstance(response, dict) else None
+                candidate_text = response.get("text") if isinstance(response, dict) else None
+                output_text = candidate_text if isinstance(candidate_text, str) else None
+                usage = None  # Invalid response metadata is never persisted.
                 break
             final_status = "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS"
             reason = validation_reason
@@ -324,7 +341,121 @@ def execute_run(
     return manifest, results
 
 
+_MANIFEST_KEYS = {
+    "artifact_schema_version", "harness_version", "protocol_document_id", "protocol_version",
+    "input_schema_id", "source_revision", "run_id", "created_at_utc", "python_version",
+    "dataset_sha256", "dataset_classification", "case_count", "seed", "case_order", "adapter",
+    "max_attempts", "retry_policy", "retryable_categories", "external_network_used",
+    "customer_data_used", "semantic_evaluation", "model_selection_authorized",
+    "production_data_authorized", "total_usage", "cost_usd", "cost_status", "expectations_met",
+    "results_sha256", "artifact_commit_marker",
+}
+_RESULT_KEYS = {
+    "case_id", "scenario_id", "source_locale", "target_locale", "status", "expected_status",
+    "expectation_met", "reason_code", "attempt_count", "attempts", "request_id",
+    "idempotency_key", "source_sha256", "output_sha256", "usage",
+    "protected_tokens_passed", "semantic_evaluation",
+}
+_ATTEMPT_KEYS = {
+    "attempt", "request_id", "error_category", "retryable", "retry_after_ms_recorded",
+    "response_received", "validation",
+}
+_SENSITIVE_RAW_KEYS = {
+    "source_text", "output_text", "raw_text", "prompt", "completion",
+    "api_key", "authorization", "secret", "credential", "transcript",
+}
+
+
+def _reject_sensitive_keys(value: Any) -> None:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if key.casefold() in _SENSITIVE_RAW_KEYS:
+                raise HarnessError("artifact contains a prohibited raw-content or secret field")
+            _reject_sensitive_keys(child)
+    elif isinstance(value, list):
+        for child in value:
+            _reject_sensitive_keys(child)
+
+
+def _validate_manifest(manifest: Any) -> None:
+    if not isinstance(manifest, dict) or set(manifest) != _MANIFEST_KEYS:
+        raise HarnessError("manifest shape does not match the strict artifact contract")
+    _reject_sensitive_keys(manifest)
+    if manifest.get("artifact_commit_marker") != "MANIFEST_WRITTEN_LAST":
+        raise HarnessError("manifest commit marker is missing or invalid")
+    if manifest.get("artifact_schema_version") != SCHEMA_VERSION:
+        raise HarnessError("unsupported artifact schema version")
+    if manifest.get("dataset_classification") != "SYNTHETIC" or manifest.get("semantic_evaluation") != "NOT_EVALUATED":
+        raise HarnessError("manifest classification or semantic boundary is invalid")
+    for field in ("external_network_used", "customer_data_used", "model_selection_authorized", "production_data_authorized"):
+        if manifest.get(field) is not False:
+            raise HarnessError("manifest safety/authorization flags are invalid")
+    if type(manifest.get("case_count")) is not int or manifest["case_count"] < 1:
+        raise HarnessError("manifest case_count is invalid")
+    if type(manifest.get("max_attempts")) is not int or not 1 <= manifest["max_attempts"] <= MAX_ALLOWED_ATTEMPTS:
+        raise HarnessError("manifest max_attempts is invalid")
+    if not isinstance(manifest.get("case_order"), list) or len(manifest["case_order"]) != manifest["case_count"]:
+        raise HarnessError("manifest case_order is invalid")
+    if not all(isinstance(item, str) and item for item in manifest["case_order"]):
+        raise HarnessError("manifest case_order contains invalid identifiers")
+    adapter = manifest.get("adapter")
+    if not isinstance(adapter, dict) or set(adapter) != {"name", "version"} or adapter.get("name") != "mock":
+        raise HarnessError("manifest adapter identity is invalid")
+    usage = manifest.get("total_usage")
+    if not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}:
+        raise HarnessError("manifest total_usage shape is invalid")
+    if any(type(usage[key]) is not int or usage[key] < 0 for key in usage):
+        raise HarnessError("manifest total_usage values are invalid")
+    digest = manifest.get("results_sha256")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise HarnessError("manifest results digest is invalid")
+
+
+def _validate_result(row: Any) -> None:
+    if not isinstance(row, dict) or set(row) != _RESULT_KEYS:
+        raise HarnessError("result record shape does not match the strict artifact contract")
+    _reject_sensitive_keys(row)
+    for field in ("case_id", "scenario_id", "source_locale", "target_locale", "status",
+                  "expected_status", "reason_code", "idempotency_key", "source_sha256"):
+        if not isinstance(row.get(field), str) or not row[field]:
+            raise HarnessError("result record contains an invalid string field")
+    for field in ("expectation_met", "protected_tokens_passed"):
+        if type(row.get(field)) is not bool:
+            raise HarnessError("result record contains an invalid boolean field")
+    if type(row.get("attempt_count")) is not int or not 1 <= row["attempt_count"] <= MAX_ALLOWED_ATTEMPTS:
+        raise HarnessError("result attempt_count is invalid")
+    if row.get("semantic_evaluation") != "NOT_EVALUATED":
+        raise HarnessError("result semantic-evaluation boundary is invalid")
+    for field in ("source_sha256", "output_sha256"):
+        value = row.get(field)
+        if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)):
+            raise HarnessError("result digest is invalid")
+    if row.get("request_id") is not None and not isinstance(row["request_id"], str):
+        raise HarnessError("result request_id is invalid")
+    usage = row.get("usage")
+    if usage is not None and (
+        not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}
+        or any(type(usage[key]) is not int or usage[key] < 0 for key in usage)
+    ):
+        raise HarnessError("result usage shape is invalid")
+    attempts = row.get("attempts")
+    if not isinstance(attempts, list) or len(attempts) != row["attempt_count"]:
+        raise HarnessError("result attempts collection is invalid")
+    for attempt in attempts:
+        if not isinstance(attempt, dict) or not set(attempt).issubset(_ATTEMPT_KEYS):
+            raise HarnessError("attempt record contains an unknown field")
+        if type(attempt.get("attempt")) is not int or not 1 <= attempt["attempt"] <= MAX_ALLOWED_ATTEMPTS:
+            raise HarnessError("attempt number is invalid")
+        if not isinstance(attempt.get("request_id"), str):
+            raise HarnessError("attempt request_id is invalid")
+        _reject_sensitive_keys(attempt)
+
+
 def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> None:
+    if not isinstance(results, list) or not results:
+        raise HarnessError("results must be a non-empty list")
+    for row in results:
+        _validate_result(row)
     if output_dir.is_symlink():
         raise HarnessError("output directory must not be a symbolic link")
     output_dir = output_dir.resolve()
@@ -338,6 +469,7 @@ def write_artifacts(output_dir: Path, manifest: dict[str, Any], results: list[di
     committed_manifest = dict(manifest)
     committed_manifest["results_sha256"] = _sha256_bytes(results_bytes)
     committed_manifest["artifact_commit_marker"] = "MANIFEST_WRITTEN_LAST"
+    _validate_manifest(committed_manifest)
     manifest_bytes = (
         json.dumps(committed_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     ).encode()
@@ -377,16 +509,15 @@ def verify_artifacts(output_dir: Path) -> tuple[dict[str, Any], list[dict[str, A
         rows = [json.loads(line) for line in lines]
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise HarnessError("run artifacts are unreadable or invalid JSON") from exc
-    if not isinstance(manifest, dict) or manifest.get("artifact_commit_marker") != "MANIFEST_WRITTEN_LAST":
-        raise HarnessError("manifest commit marker is missing or invalid")
+    _validate_manifest(manifest)
     if manifest.get("results_sha256") != _sha256_bytes(results_bytes):
         raise HarnessError("results digest does not match manifest")
     if type(manifest.get("case_count")) is not int or manifest["case_count"] != len(rows):
         raise HarnessError("manifest case_count does not match results")
-    if any(not isinstance(row, dict) or row.get("semantic_evaluation") != "NOT_EVALUATED" for row in rows):
-        raise HarnessError("result record shape or semantic-evaluation boundary is invalid")
-    if any("source_text" in row or "output_text" in row for row in rows):
-        raise HarnessError("raw source/output text must not be persisted in result records")
+    for row in rows:
+        _validate_result(row)
+    if [row["case_id"] for row in rows] != manifest["case_order"]:
+        raise HarnessError("manifest case_order does not match result records")
     return manifest, rows
 
 

@@ -7,7 +7,7 @@
 
 این بسته قرارداد اجرای قابل‌بازتولید و مستقل از Provider و یک Harness مرجع محلی را برای آزمون هماهنگ‌سازی Benchmark ایجاد می‌کند. عمداً فقط یک Provider قطعی از نوع Mock پیاده‌سازی شده است. این بسته نه Runtime ترجمه Live Chat است و نه اتصال OpenAI.
 
-Harness اعتبارسنجی ورودی و الزام داده مصنوعی، ترتیب قطعی سناریوها با Seed ثبت‌شده، استفاده مجدد از Idempotency Key ثابت هر سناریو در Retry، طبقه‌بندی صریح خطاهای Retryپذیر و محدودیت تلاش‌ها، بررسی شکل پاسخ و تعداد دقیق Protected Tokenها، Manifest امن و Artifactهای JSONL و آزمون آفلاین برای مسیرهای موفق/خطای گذرا/غیرقابل Retry/تغییر Token را نشان می‌دهد.
+Harness اعتبارسنجی ورودی و الزام داده مصنوعی، ترتیب قطعی سناریوها با Seed ثبت‌شده، استفاده مجدد از Idempotency Key ثابت هر سناریو در Retry، طبقه‌بندی صریح خطاهای Retryپذیر و محدودیت تلاش‌ها، بررسی شکل پاسخ و تعداد رخدادهای هم‌پوشان Protected Tokenها، اعتبارسنجی سخت‌گیرانه Response/Usage و Manifest/Artifactهای JSONL با Schema محدود و آزمون آفلاین برای مسیرهای موفق/خطای گذرا/غیرقابل Retry/تغییر Token را نشان می‌دهد.
 
 این Harness کیفیت ترجمه، صحت معنایی، طبیعی‌بودن زبان بومی، دسترسی مدل/API، رفتار Provider، جداسازی Tenant در سرویس در حال اجرا، تأخیر، صورتحساب، انطباق حریم خصوصی یا آمادگی Production را اثبات نمی‌کند.
 
@@ -52,7 +52,7 @@ Harness آفلاین فعلی فقط فیلدهای الزامی پاسخ و غ�
 
 این Harness تشخیص زبان، هم‌ارزی Semantic Atom، قطبیت/شرط/اتصال Entity، MQM، ایمنی RTL/Bidi، ارزیابی Prompt Injection، کفایت متن مبدأ یا طبیعی‌بودن متن مقصد را پیاده‌سازی نمی‌کند. این موارد Validatorهای آینده و ارزیابی انسانی مستقل هستند. حفظ Token برای برخی سناریوها لازم است، اما صحت معنایی نیست.
 
-عدم تطبیق Token یک رد سخت Harness است و Retry نمی‌شود. تعداد رخداد دقیق رشته سنجیده می‌شود؛ Normalization یونیکد، تغییر نشانه‌گذاری یا تطبیق تقریبی مجاز نیست تا تغییر Token پنهان نشود.
+عدم تطبیق Token یک رد سخت Harness است و Retry نمی‌شود. تعداد رخدادهای دقیق و هم‌پوشان رشته نیز شمرده می‌شود (جست‌وجو در هر مرحله یک نویسه جلو می‌رود)؛ Normalization یونیکد، تغییر نشانه‌گذاری یا تطبیق تقریبی مجاز نیست تا تغییر Token پنهان نشود.
 
 ## ۷. Artifactها و حریم خصوصی
 
@@ -60,7 +60,7 @@ Harness آفلاین فعلی فقط فیلدهای الزامی پاسخ و غ�
 - manifest.json: Metadata تغییرناپذیر اجرا و Digest مجموعه ورودی؛
 - results.jsonl: یک رکورد برای هر Case، شامل نتیجه، تعداد تلاش، Request ID، Idempotency Key، Hash مبدأ، Hash خروجی، نتیجه Token و semantic_evaluation=NOT_EVALUATED.
 
-هر فایل ابتدا در فایل موقت نوشته و سپس به‌صورت اتمیک جایگزین می‌شود؛ results.jsonl پیش از manifest.json منتشر می‌شود و Manifest نشانگر نهایی Commit است که Digest نتایج را در خود دارد. Verifier اجرایی، Manifest مفقود، عدم تطبیق Digest، تعداد رکورد نادرست یا وجود متن خام مبدأ/خروجی در رکوردها را رد می‌کند. مصرف‌کننده باید هر Run فاقد Manifest معتبر یا دارای Hash نامنطبق را رد کند. پوشه خروجی باید جدید یا خالی باشد؛ Artifact موجود بی‌صدا بازنویسی نمی‌شود. نه متن خام مبدأ و نه متن خروجی در رکورد نتایج کپی نمی‌شود. Runner آفلاین همچنین هر Adapterی جز کلاس دقیق MockProviderAdapter را رد می‌کند. Fixture Smoke Test مصنوعی و Version-controlled است.
+هر فایل ابتدا در فایل موقت نوشته و سپس به‌صورت اتمیک جایگزین می‌شود؛ results.jsonl پیش از manifest.json منتشر می‌شود و Manifest نشانگر نهایی Commit است که Digest نتایج را در خود دارد. Writer و Verifier اجرایی، شکل دقیق و Allow-list شده Manifest/Result/Attempt/Usage را اعمال می‌کنند؛ فیلد ناشناخته و کلید ممنوعه متن خام/Secret را به‌صورت بازگشتی رد می‌کنند و Manifest مفقود، عدم تطبیق Digest، تعداد رکورد نادرست یا عدم تطبیق ترتیب Caseها را نیز رد می‌کنند. SHA-256 تغییر بایت‌ها نسبت به Manifest را آشکار می‌کند؛ اما چون Manifest امضا نشده و به ریشه اعتماد مستقلی متصل نیست، تضمین اصالت رمزنگاری‌شده Artifact محسوب نمی‌شود. مصرف‌کننده باید هر Run فاقد Manifest معتبر یا دارای Hash نامنطبق را رد کند. پوشه خروجی باید جدید یا خالی باشد؛ Artifact موجود بی‌صدا بازنویسی نمی‌شود. نه متن خام مبدأ و نه متن خروجی در رکورد نتایج کپی نمی‌شود. Runner آفلاین همچنین هر Adapterی جز کلاس دقیق MockProviderAdapter را رد می‌کند. Fixture Smoke Test مصنوعی و Version-controlled است.
 
 Adapter زنده آینده باید جداگانه تزریق و چرخش Secret سمت سرور، عدم ثبت API Key یا Authorization Header، حداقل‌سازی Payload و Redaction، بازبینی Endpoint/Region/Retention/store/قرارداد و حریم خصوصی، Gate مجوز Tenant/Policy/Cache پیش از خروج داده، اتصال Request ID Provider به Trace ID داخلی، Telemetry مصرف/Rate Limit/Billing و رفتار Cancellation/Deadline/Retry/Circuit Breaker/Budget را مشخص کند.
 
@@ -74,7 +74,7 @@ Adapter زنده آینده باید جداگانه تزریق و چرخش Secre
     python -m unittest discover -s tests -p "test_chat_translation_benchmark_harness.py" -v
     python scripts/check_chat_translation_benchmark_harness.py
 
-آزمون‌های الزامی شامل الزام داده مصنوعی، ترتیب قطعی، پاسخ Mock موفق، Retry محدود خطای گذرا، عدم Retry خطای غیرقابل Retry، ثبات Idempotency Key، رد Token حذف‌شده/تغییرکرده/تکرارشده، وضعیت معنایی NOT_EVALUATED، Parse شدن Artifact و تطبیق Hash، جلوگیری از بازنویسی پوشه خروجی و نبود Adapter خارجی است.
+آزمون‌های الزامی شامل رخدادهای هم‌پوشان Protected Token، رد Artifact تو‌در‌تو و فیلد ناشناخته، Allow-list کردن Usage، الزام داده مصنوعی، ترتیب قطعی، پاسخ Mock موفق، Retry محدود خطای گذرا، عدم Retry خطای غیرقابل Retry، ثبات Idempotency Key، رد Token حذف‌شده/تغییرکرده/تکرارشده، وضعیت معنایی NOT_EVALUATED، Parse شدن Artifact و تطبیق Hash، جلوگیری از بازنویسی پوشه خروجی و نبود Adapter خارجی است.
 
 Pass شدن تست محلی فقط رفتار هماهنگ‌سازی آفلاین آزموده‌شده را ثابت می‌کند؛ هیچ مدل ترجمه یا جهت زبانی را احراز نمی‌کند.
 

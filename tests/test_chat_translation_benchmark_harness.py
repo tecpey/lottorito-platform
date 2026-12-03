@@ -1,12 +1,11 @@
 import hashlib
-import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
-    HarnessError, MockProviderAdapter, _protected_tokens_match, execute_run, load_dataset, main, verify_artifacts, write_artifacts
+    HarnessError, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,6 +179,49 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 load_dataset(path)
 
+
+    def test_overlapping_protected_token_occurrences_are_counted(self):
+        self.assertTrue(_protected_tokens_match(["aba"], "aba"))
+        self.assertFalse(_protected_tokens_match(["aba"], "ababa"))
+        self.assertTrue(_protected_tokens_match(["aba", "aba"], "ababa"))
+        self.assertFalse(_protected_tokens_match(["aa"], "aaa"))
+
+    def test_response_usage_rejects_unknown_metadata(self):
+        valid, reason = _validate_response(
+            {"text": "plain response", "usage": {
+                "input_tokens": 1, "output_tokens": 2, "unexpected": {"raw": "value"}
+            }},
+            [],
+        )
+        self.assertFalse(valid)
+        self.assertEqual(reason, "INVALID_USAGE_SHAPE")
+
+    def test_artifact_verifier_rejects_nested_raw_content_and_unknown_fields(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="nested-privacy"
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "run"
+            write_artifacts(output_dir, manifest, results)
+            rows_path = output_dir / "results.jsonl"
+            rows = [json.loads(line) for line in rows_path.read_text(encoding="utf-8").splitlines()]
+            rows[0]["unexpected_metadata"] = {"source_text": "must never persist"}
+            rows_path.write_text("".join(json.dumps(row) + "\\n" for row in rows), encoding="utf-8")
+            manifest_path = output_dir / "manifest.json"
+            committed = json.loads(manifest_path.read_text(encoding="utf-8"))
+            committed["results_sha256"] = hashlib.sha256(rows_path.read_bytes()).hexdigest()
+            manifest_path.write_text(json.dumps(committed), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                verify_artifacts(output_dir)
+
+    def test_artifact_writer_rejects_unknown_nested_usage_fields(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="nested-usage"
+        )
+        results[0]["usage"] = {"input_tokens": 1, "output_tokens": 2, "private": "unexpected"}
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "run", manifest, results)
 
 if __name__ == "__main__":
     unittest.main()

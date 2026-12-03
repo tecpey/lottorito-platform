@@ -7,7 +7,7 @@
 
 This package establishes a reproducible, provider-neutral execution contract and a local-only reference harness for testing benchmark orchestration. It deliberately implements **only a deterministic mock provider**. It is not the Live Chat translation runtime and is not an OpenAI integration.
 
-The harness demonstrates input validation and synthetic-only gating, deterministic seeded case ordering, stable per-case idempotency key reuse across retries, explicit retry classification and bounded attempts, response-shape and exact protected-token multiset checks, safe manifests and JSONL artifacts, and offline tests for success/transient/non-retryable/token-mutation paths.
+The harness demonstrates input validation and synthetic-only gating, deterministic seeded case ordering, stable per-case idempotency key reuse across retries, explicit retry classification and bounded attempts, response-shape and overlap-aware protected-token multiset checks, strict response/usage validation, and schema-validated manifests and JSONL artifacts, and offline tests for success/transient/non-retryable/token-mutation paths.
 
 It cannot demonstrate translation quality, semantic correctness, native-language naturalness, model/API availability, Provider behavior, tenant isolation in a running service, latency, billing, privacy compliance or production readiness.
 
@@ -52,13 +52,13 @@ The current offline harness performs only required response fields/non-empty tex
 
 It does **not** implement language identification, semantic-atom equivalence, polarity/condition/entity binding, MQM, RTL/Bidi safety, prompt-injection assessment, source adequacy or target naturalness. Those remain explicit future validators and human-evaluation work. Token preservation is necessary for some cases but is not semantic correctness.
 
-A token mismatch is a hard harness rejection and is not retried. Exact string occurrence counts are used; Unicode normalization, punctuation rewriting or approximate matching cannot hide a mutation.
+A token mismatch is a hard harness rejection and is not retried. Overlapping exact string occurrences are counted (the search advances one character after each match); Unicode normalization, punctuation rewriting or approximate matching cannot hide a mutation.
 
 ## 7. Artifacts and privacy
 
 A successful offline run writes manifest.json (immutable run metadata and dataset digest) and results.jsonl (one record per case, including outcome, attempts, request IDs, idempotency key, source hash, output hash, protected-token result and semantic_evaluation=NOT_EVALUATED).
 
-Each file is staged and atomically replaced; results.jsonl is published before manifest.json, which is the final commit marker and contains the results digest. The executable verifier rejects a missing manifest, digest mismatch, incorrect record count or records containing raw source/output text. Consumers must reject a run without a valid manifest and matching results hash. The output directory must be new or empty; existing artifacts are not silently overwritten. Neither raw source text nor output text is copied into result records. The offline runner also rejects every adapter type except the exact MockProviderAdapter class. The smoke fixture itself is synthetic and version-controlled.
+Each file is staged and atomically replaced; results.jsonl is published before manifest.json, which is the final commit marker and contains the results digest. The writer and verifier enforce exact allow-listed manifest/result/attempt/usage shapes, reject unknown nested fields and prohibited raw-content/secret keys recursively, and reject a missing manifest, digest mismatch, incorrect record count or case-order mismatch. SHA-256 detects byte changes relative to the manifest; because the manifest is not signed or anchored in an independent trust store, this is not a cryptographic authenticity guarantee. Consumers must reject a run without a valid manifest and matching results hash. The output directory must be new or empty; existing artifacts are not silently overwritten. Neither raw source text nor output text is copied into result records. The offline runner also rejects every adapter type except the exact MockProviderAdapter class. The smoke fixture itself is synthetic and version-controlled.
 
 A future live adapter must separately specify server-side secret injection/rotation, no API key or Authorization header in logs, payload minimization/redaction, endpoint/region/retention/store and contractual privacy review, tenant/policy/cache authorization before external egress, provider request ID/internal trace ID correlation, usage/rate-limit/billing telemetry, cancellation/deadline/retry/circuit-breaker/budget behavior.
 
@@ -72,7 +72,7 @@ Run the offline smoke CLI and suite:
     python -m unittest discover -s tests -p "test_chat_translation_benchmark_harness.py" -v
     python scripts/check_chat_translation_benchmark_harness.py
 
-Required tests cover synthetic-only gating, deterministic ordering, successful mock response, bounded transient retry, non-retryable failure, idempotency-key stability, token omission/mutation/duplication rejection, semantic status NOT_EVALUATED, parseable artifacts/hash matching, overwrite protection and absence of external adapters.
+Required tests cover overlapping protected-token occurrences, strict nested artifact rejection, response usage allow-listing, synthetic-only gating, deterministic ordering, successful mock response, bounded transient retry, non-retryable failure, idempotency-key stability, token omission/mutation/duplication rejection, semantic status NOT_EVALUATED, parseable artifacts/hash matching, overwrite protection and absence of external adapters.
 
 A passing local test suite establishes only tested offline orchestration behavior. It does not qualify a translation model or locale direction.
 
