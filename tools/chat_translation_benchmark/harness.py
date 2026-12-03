@@ -68,6 +68,7 @@ class MockProviderAdapter:
     version = "1.0.0"
 
     def __init__(self, cases: list[dict[str, Any]]) -> None:
+        _validate_case_collection(cases)
         self._sequences = {case["case_id"]: list(case["mock_sequence"]) for case in cases}
         self.calls: list[dict[str, Any]] = []
 
@@ -133,6 +134,77 @@ def _read_limited(path: Path, maximum: int, field: str) -> bytes:
     if len(raw) > maximum:
         raise HarnessError(f"{field} exceeds the maximum allowed byte size")
     return raw
+
+
+def _validate_case_collection(cases: Any) -> None:
+    """Apply the same structural and resource bounds to every in-memory entry point."""
+    if not isinstance(cases, list) or not 1 <= len(cases) <= MAX_CASE_COUNT:
+        raise HarnessError(f"cases must contain between 1 and {MAX_CASE_COUNT} entries")
+    allowed_expected = {
+        "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",
+        "MOCK_PROVIDER_FAILURE",
+        "MOCK_PROTECTED_TOKEN_REJECTED",
+        "MOCK_RESPONSE_REJECTED",
+    }
+    seen: set[str] = set()
+    aggregate_text = 0
+    required = {
+        "case_id", "scenario_id", "source_locale", "target_locale", "source_text",
+        "protected_tokens", "mock_sequence", "expected_status",
+    }
+    locale_pattern = r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*"
+    for case in cases:
+        if not isinstance(case, dict) or set(case) != required:
+            raise HarnessError("case fields do not match the strict input contract")
+        case_id = case["case_id"]
+        scenario_id = case["scenario_id"]
+        _require_bounded_string(case_id, "case_id", MAX_IDENTIFIER_CHARS)
+        _require_bounded_string(scenario_id, "scenario_id", MAX_IDENTIFIER_CHARS)
+        if not CASE_ID_PATTERN.fullmatch(case_id) or not SCENARIO_ID_PATTERN.fullmatch(scenario_id):
+            raise HarnessError("case/scenario identifiers must use approved opaque synthetic formats")
+        if case_id in seen:
+            raise HarnessError("case identifiers must be unique")
+        seen.add(case_id)
+        for field in ("source_locale", "target_locale"):
+            _require_bounded_string(case[field], field, MAX_LOCALE_CHARS)
+            if not re.fullmatch(locale_pattern, case[field]):
+                raise HarnessError(f"{field} must be a BCP 47-shaped language tag")
+        _require_bounded_string(case["source_text"], "source_text", MAX_TEXT_CHARS)
+        if (not isinstance(case["protected_tokens"], list)
+            or len(case["protected_tokens"]) > MAX_TOKEN_COUNT):
+            raise HarnessError("protected_tokens must contain bounded non-empty strings")
+        for token in case["protected_tokens"]:
+            _require_bounded_string(token, "protected_token", MAX_TOKEN_CHARS)
+        if (not isinstance(case["mock_sequence"], list) or not 1 <= len(case["mock_sequence"]) <= MAX_EVENT_COUNT):
+            raise HarnessError("mock_sequence must contain between 1 and 10 events")
+        if case["expected_status"] not in allowed_expected:
+            raise HarnessError("unsupported expected_status")
+        aggregate_text += len(case["source_text"].encode("utf-8"))
+        aggregate_text += sum(len(token.encode("utf-8")) for token in case["protected_tokens"])
+        for event in case["mock_sequence"]:
+            if not isinstance(event, dict) or event.get("type") not in {"response", "error"}:
+                raise HarnessError("invalid mock event")
+            if event["type"] == "response":
+                if set(event) - {"type", "text", "usage"} or not {"type", "text"}.issubset(event):
+                    raise HarnessError("response event fields do not match the input schema")
+                _require_bounded_string(event.get("text"), "mock response text", MAX_TEXT_CHARS, non_empty=False)
+                aggregate_text += len(event["text"].encode("utf-8"))
+                usage = event.get("usage")
+                if usage is not None and (
+                    not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}
+                    or any(type(usage.get(key)) is not int or usage[key] < 0 for key in ("input_tokens", "output_tokens"))
+                ):
+                    raise HarnessError("usage must contain non-negative integer input_tokens/output_tokens")
+            else:
+                if not {"type", "category"}.issubset(event) or set(event) - {"type", "category", "retry_after_ms"}:
+                    raise HarnessError("error event fields do not match the input schema")
+                if event["category"] not in ALLOWED_ERROR_CATEGORIES:
+                    raise HarnessError("mock error category is not in the explicit allow-list")
+                delay = event.get("retry_after_ms")
+                if delay is not None and (type(delay) is not int or not 0 <= delay <= 2_147_483_647):
+                    raise HarnessError("retry_after_ms must be a bounded non-negative integer")
+    if aggregate_text > MAX_DATASET_BYTES // 2:
+        raise HarnessError("dataset text payload exceeds the aggregate byte budget")
 
 
 def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
@@ -294,21 +366,8 @@ def execute_run(
     if not isinstance(dataset, dict) or dataset.get("data_classification") != "SYNTHETIC":
         raise HarnessError("external provider egress is disabled for non-synthetic data")
     cases = dataset.get("cases")
-    if not isinstance(cases, list) or not 1 <= len(cases) <= MAX_CASE_COUNT:
-        raise HarnessError(f"cases must contain between 1 and {MAX_CASE_COUNT} entries")
-    case_ids: set[str] = set()
-    for case in cases:
-        if not isinstance(case, dict):
-            raise HarnessError("each case must be an object")
-        case_id = case.get("case_id")
-        scenario_id = case.get("scenario_id")
-        _require_bounded_string(case_id, "case_id", MAX_IDENTIFIER_CHARS)
-        _require_bounded_string(scenario_id, "scenario_id", MAX_IDENTIFIER_CHARS)
-        if not CASE_ID_PATTERN.fullmatch(case_id) or not SCENARIO_ID_PATTERN.fullmatch(scenario_id):
-            raise HarnessError("case/scenario identifiers must use approved opaque synthetic formats")
-        if case_id in case_ids:
-            raise HarnessError("case identifiers must be unique")
-        case_ids.add(case_id)
+    _validate_case_collection(cases)
+    _validate_case_collection(cases)
     if type(seed) is not int or not 0 <= seed <= MAX_SEED:
         raise HarnessError("seed must be an unsigned 64-bit integer")
     run_id = run_id or str(uuid.uuid4())
