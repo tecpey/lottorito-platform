@@ -35,7 +35,7 @@ class HarnessTests(unittest.TestCase):
         first = MockProviderAdapter(self.dataset["cases"])
         second = MockProviderAdapter(self.dataset["cases"])
         manifest_a, _ = execute_run(self.dataset, self.digest, first, seed=42, run_id="00000000-0000-4000-8000-000000000002")
-        manifest_b, _ = execute_run(self.dataset, self.digest, second, seed="same", run_id="00000000-0000-4000-8000-000000000003")
+        manifest_b, _ = execute_run(self.dataset, self.digest, second, seed=42, run_id="00000000-0000-4000-8000-000000000003")
         self.assertEqual(manifest_a["case_order"], manifest_b["case_order"])
 
     def test_retry_uses_same_idempotency_key_and_is_bounded(self):
