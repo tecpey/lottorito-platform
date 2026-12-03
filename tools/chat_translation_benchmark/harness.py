@@ -377,7 +377,6 @@ def execute_run(
         raise HarnessError("external provider egress is disabled for non-synthetic data")
     cases = dataset.get("cases")
     _validate_case_collection(cases)
-    _validate_case_collection(cases)
     if type(seed) is not int or not 0 <= seed <= MAX_SEED:
         raise HarnessError("seed must be an unsigned 64-bit integer")
     run_id = run_id or str(uuid.uuid4())
