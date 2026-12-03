@@ -1,5 +1,6 @@
 # G09 M3 — دفتر ثبت تعهدات اثبات Refinement از A0 به A2
 
+**شناسه سند:** G09-M3-A0-A2-PROOF-OBLIGATIONS-FA-V1  
 **نسخه:** ۰.۱.۰  
 **وضعیت:** مبنای طراحی؛ Draft؛ بدون ادعای اثبات یا پذیرش M3  
 **محدوده:** `formal/G09M3WorkerLeaseGeneration.tla` (A0)، `formal/A2WorkerLeaseGeneration.tla` (A2)، `formal/A0ToA2Refinement.tla`  
