@@ -125,6 +125,7 @@ Together they establish the existence and uniqueness required by the mapping. Th
 2. Derive PO-MAP-03 and PO-MAP-04.
 3. Prove PO-SEQ-01.
 4. Prove PO-INIT-01.
+5. Establish the mapping invariant `MapInv` as an inductive invariant of A0.
 
 ### Stage B — action simulation
 
@@ -132,11 +133,18 @@ Prove PO-STEP-01…14. Start with the three claim-producing actions because they
 
 ### Stage C — invariants and behavior refinement
 
-Prove PO-INV-01 and PO-STUTTER-01, then assemble the behavior-level refinement argument. The proof must explicitly state whether each result is an invariant, an action implication, or a temporal theorem.
+Prove PO-INV-01 and PO-STUTTER-01, then assemble the behavior-level refinement argument. The intended theorem tree is:
+
+1. `A0.Init => A2Abstract!Init` under the mapping.
+2. `MapInv /\\ A0.Next => A2Abstract!Next` under the mapping.
+3. `MapInv` is inductive and is preserved by stuttering.
+4. Use the supported `PTL` backend for the final temporal implication `A0.Spec => A2Abstract!Spec`, if the exact theorem reduces to the propositional-temporal fragment supported by the pinned TLAPS release.
+
+The proof must explicitly state whether each result is an invariant, an action implication, or a temporal theorem. If the PTL backend cannot discharge the final step, report that limitation and keep the final temporal implication as a separately reviewed mathematical argument; do not mark the whole proof mechanically checked.
 
 ### Tool policy
 
-- **TLAPS:** primary candidate for mechanically checked state/action safety lemmas. Its current release is documented as not performing general temporal reasoning; do not assign it the whole temporal refinement theorem without decomposing the proof.
+- **TLAPS:** primary candidate for mechanically checked state/action safety lemmas. Pin a released version and run a compatibility spike before writing the full proof. The official site currently lists 1.4.5; the 1.4.5 release notes explicitly warn that 1.4.4 contains a soundness bug, so 1.4.4 must not be used. TLAPS does not perform general temporal reasoning, but its `PTL` backend can discharge suitable propositional-temporal assembly steps after the state/action obligations have been proved. The target decomposition is: inductive mapping invariant; initialization mapping; next-step simulation under that invariant; stuttering preservation; then a final behavior implication using `PTL` where supported.
 - **TLC:** retain for finite counterexample discovery and regression on scoped configurations. A complete finite run is bounded evidence only.
 - **Apalache:** do not add the current wrapper to CI unchanged. The current wrapper uses `CHOOSE` in `A2LastClaimEvent`, and the official Apalache feature table marks `CHOOSE` unsupported. The table also flags `ASSUME` propagation and some `INSTANCE ... WITH` behavior as limited. A separate compatibility adaptation would require its own equivalence argument and feature-level tests before its results can be treated as an independent cross-check.
 
@@ -155,7 +163,9 @@ This register does **not** establish refinement, close M3, authorize A3, merge, 
 ## 7. Research basis
 
 - [Abadi and Lamport, The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/): a refinement mapping maps implementation states and steps to the abstract specification; auxiliary variables may be needed under the paper's assumptions.
-- [TLAPS official documentation](https://proofs.tlapl.us/): TLAPS mechanically checks hierarchical TLA+ proofs; the current release does not perform general temporal reasoning.
+- [TLAPS official documentation](https://proofs.tlapl.us/): TLAPS mechanically checks hierarchical TLA+ proofs; it does not perform general temporal reasoning.
+- [TLAPS tutorial — hierarchical proofs](https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/Hierarchical_proofs.html): shows the separation between inductive initialization/next-step obligations and the final `PTL` temporal step.
+- [TLAPS 1.4.5 release notes](https://github.com/tlaplus/tlapm/releases/tag/v1.4.5): the 1.4.5 release fixes a soundness bug; the 1.4.4 release must not be used.
 - [Apalache Getting Started](https://apalache-mc.org/docs/apalache/index.html): symbolic model checking versus explicit-state TLC and finite bounded executions.
 - [Apalache Supported Features](https://apalache-mc.org/docs/apalache/features.html): current syntax compatibility, including unsupported `CHOOSE` and limitations around `ASSUME` and module instances.
 - [Lamport and Merz, Auxiliary Variables in TLA+](https://lamport.org/pubs/auxiliary.pdf): history, prophecy, and stuttering variables, and behavior-preserving specification extensions.
