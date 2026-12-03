@@ -42,7 +42,7 @@ timeout --signal=TERM --kill-after=30s "${TIME_BUDGET_SECONDS}s" \
 status=$?
 set -e
 cat "$log"
-progress="$(grep -E 'Progress\\(' "$log" | tail -1 || true)"
+progress="$(grep -E 'Progress\(' "$log" | tail -1 || true)"
 depth="$(grep -F 'The depth of the complete state graph search is' "$log" | tail -1 || true)"
 if [[ "$status" -eq 0 ]] && grep -Fq 'Model checking completed. No error has been found.' "$log"; then
   outcome="COMPLETED_NO_INVARIANT_VIOLATION"
