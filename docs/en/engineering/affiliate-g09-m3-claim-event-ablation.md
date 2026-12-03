@@ -98,9 +98,28 @@ The proof-only model is implemented separately in `formal/A2WorkerLeaseGeneratio
 
 ### Action correspondence inventory
 
-The action inventory to discharge is: `StartRequest`, `AcquireSerializationBlocker`, `ReleaseSerializationBlocker`, `AcquireSerializationPoint`, `ReleaseSerializationPoint`, `CompetingReclaim`, `InitialClaim`, `Reclaim`, `RejectClaim`, `AdvancePersistenceTime`, `SetWorkerClockSkew`, `AdvanceLifecycleVersion`, `ApplyProtectedTransition`, and `RejectProtectedTransition`.
+The source-level action inventory is below. “Operational primed variables” lists the state updated by the action apart from the event-history representation; all variables not primed by an action are constrained by its `UNCHANGED` clauses. The A0 and A2 action guards and operational updates are intended to be identical.
 
-For each action, record its precondition, primed variables, unchanged variables, and the corresponding A0/A2 action. The three event-producing actions must append the identical `ClaimEventRecord` to the ghost history and update all four A2 summaries atomically. All other actions must preserve both the A0 event set and A2 summaries. Rejected claim/protected-transition actions must not append an event or mutate any summary.
+| Action | Operational primed variables | A0 event history | A2 event summaries | Proof-model ghost update |
+|---|---|---|---|---|
+| `StartRequest` | request fields; `lastGuardFailed` | unchanged | unchanged | unchanged |
+| `AcquireSerializationBlocker` | `lockOwner`, `blockerAvailable` | unchanged | unchanged | unchanged |
+| `ReleaseSerializationBlocker` | `lockOwner` | unchanged | unchanged | unchanged |
+| `AcquireSerializationPoint` | `lockOwner`, `requestState`, `lockAcquireTime` | unchanged | unchanged | unchanged |
+| `ReleaseSerializationPoint` | `lockOwner`, `requestState`, `requestWorker`, `requestOp` | unchanged | unchanged | unchanged |
+| `CompetingReclaim` | claim owner/token/generation/expiry/state; worker claim arrays; `mutationCount`; `lastGuardFailed` | append `ClaimEventRecord(w, "reclaim", token)` | increment count; add token and sequence; replace latest record | append post-state `lastClaimEvent` |
+| `InitialClaim` | claim owner/token/generation/expiry/state; worker claim arrays; `mutationCount`; request and lock release fields; `lastGuardFailed` | append `ClaimEventRecord(w, "claim", token)` | increment count; add token and sequence; replace latest record | append post-state `lastClaimEvent` |
+| `Reclaim` | claim owner/token/generation/expiry/state; worker claim arrays; `mutationCount`; request and lock release fields; `lastGuardFailed` | append `ClaimEventRecord(w, "reclaim", token)` | increment count; add token and sequence; replace latest record | append post-state `lastClaimEvent` |
+| `RejectClaim` | request release fields; `lastGuardFailed`; `lastFailureMutationCount` | unchanged | unchanged | unchanged |
+| `AdvancePersistenceTime` | `persistenceTime` | unchanged | unchanged | unchanged |
+| `SetWorkerClockSkew` | `workerClock` | unchanged | unchanged | unchanged |
+| `AdvanceLifecycleVersion` | `lifecycleVersion` | unchanged | unchanged | unchanged |
+| `ApplyProtectedTransition` | work state/claim ownership fields; possibly `claimGeneration` under the designated mutation; `mutationCount`; `acceptedHistory`; request and lock release fields; `lastGuardFailed` | unchanged | unchanged | unchanged |
+| `RejectProtectedTransition` | request and lock release fields; possibly `mutationCount` under `guard_mutates`; `lastGuardFailed`; `lastFailureMutationCount` | unchanged | unchanged | unchanged |
+
+For the three event-producing actions, A0 and A2 use the same `ClaimEventRecord` constructor. Their only event-sequence expression difference is `Cardinality(claimEvents)` versus `claimEventCount`; the projection obligation equates these values. Likewise, A0's `UsedClaimTokens` comprehension over `claimEvents` must equal A2's `consumedClaimTokens`, making `FreshTokenValues` equivalent. The four A2 summary updates are atomic in each of the three actions. The generic ghost update records the new `lastClaimEvent` on exactly those transitions, conditional on the verified fact that no other action changes that variable.
+
+This is a source-review inventory, not yet a discharged proof. The next proof step is to check each row's complete guards, primed variables, `UNCHANGED` clauses, and event tuple equality against both modules. Rejected claim/protected-transition actions must not append an event or mutate any summary.
 
 ### Required negative controls
 
