@@ -669,6 +669,12 @@ def _validate_run_consistency(manifest: dict[str, Any], rows: list[dict[str, Any
     case_ids = [row["case_id"] for row in rows]
     if case_ids != manifest["case_order"] or len(set(case_ids)) != len(case_ids):
         raise HarnessError("manifest case_order does not match unique result records")
+    expected_order = sorted(
+        case_ids,
+        key=lambda case_id: hashlib.sha256(f"{manifest['seed']}:{case_id}".encode("utf-8")).hexdigest(),
+    )
+    if case_ids != expected_order:
+        raise HarnessError("result order cannot be reproduced from the manifest seed")
     if manifest["expectations_met"] is not all(row["expectation_met"] for row in rows):
         raise HarnessError("manifest expectations_met contradicts result records")
     totals = {
