@@ -101,5 +101,8 @@ The AST guard is a static source check, not an execution sandbox. It detects dir
 - OpenAI rate limits: https://developers.openai.com/api/docs/guides/rate-limits
 - OpenAI deployment checklist: https://developers.openai.com/api/docs/guides/deployment-checklist
 - OWASP Secrets Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+- Python JSON decoder: https://docs.python.org/3/library/json.html (object_pairs_hook and parse_constant behavior)
+- Python filesystem APIs: https://docs.python.org/3/library/os.html (flush/fsync and replace semantics)
+- OWASP Logging Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
 - NIST AI RMF 1.0, MEASURE: https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf
 - Related: LOT-CHAT-AI-ENGINE-001/LDR-044 and LOT-CHAT-MODEL-BENCHMARK-001/LDR-045.

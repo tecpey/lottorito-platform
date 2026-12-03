@@ -1,7 +1,9 @@
 import hashlib
 import json
+import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
@@ -333,6 +335,30 @@ class HarnessTests(unittest.TestCase):
             path.write_text(json.dumps(bad), encoding="utf-8")
             with self.assertRaises(HarnessError):
                 load_dataset(path)
+
+
+    def test_writer_failure_between_file_publications_fails_closed(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="publish-failure"
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "interrupted"
+            real_replace = os.replace
+            calls = {"count": 0}
+
+            def fail_manifest_publish(source, destination):
+                calls["count"] += 1
+                if calls["count"] == 2:
+                    raise OSError("injected manifest publication failure")
+                return real_replace(source, destination)
+
+            with patch("tools.chat_translation_benchmark.harness.os.replace", side_effect=fail_manifest_publish):
+                with self.assertRaises(OSError):
+                    write_artifacts(output_dir, manifest, results)
+            self.assertTrue((output_dir / "results.jsonl").is_file())
+            self.assertFalse((output_dir / "manifest.json").exists())
+            with self.assertRaises(HarnessError):
+                verify_artifacts(output_dir)
 
 if __name__ == "__main__":
     unittest.main()

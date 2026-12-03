@@ -103,5 +103,8 @@ Pass شدن تست محلی فقط رفتار هماهنگ‌سازی آفلای
 - Rate Limits و Retry محدود OpenAI: https://developers.openai.com/api/docs/guides/rate-limits
 - Deployment Checklist از OpenAI: https://developers.openai.com/api/docs/guides/deployment-checklist
 - OWASP Secrets Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+- مستندات Python JSON Decoder: https://docs.python.org/3/library/json.html (رفتار object_pairs_hook و parse_constant)
+- مستندات API فایل‌سیستم Python: https://docs.python.org/3/library/os.html (رفتار flush/fsync و replace)
+- OWASP Logging Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
 - NIST AI RMF 1.0، بخش MEASURE: https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf
 - اسناد مرتبط: LOT-CHAT-AI-ENGINE-001/LDR-044 و LOT-CHAT-MODEL-BENCHMARK-001/LDR-045.
