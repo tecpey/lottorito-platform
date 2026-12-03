@@ -7,7 +7,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
-    HarnessError, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
+    HarnessError, MAX_RETRY_AFTER_MS, MAX_USAGE_TOKENS, MAX_CASE_COUNT, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -179,6 +179,44 @@ class HarnessTests(unittest.TestCase):
             path.write_text(json.dumps(bad_dataset), encoding="utf-8")
             with self.assertRaises(HarnessError):
                 load_dataset(path)
+
+    def test_json_schema_numeric_caps_match_runtime_contract(self):
+        schema_path = ROOT / "docs/en/architecture/chat-translation-benchmark-input.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        variants = schema["properties"]["cases"]["items"]["properties"]["mock_sequence"]["items"]["oneOf"]
+        response = next(item for item in variants if item["properties"]["type"].get("const") == "response")
+        error = next(item for item in variants if item["properties"]["type"].get("const") == "error")
+        usage = response["properties"]["usage"]["properties"]
+        self.assertEqual(usage["input_tokens"]["maximum"], MAX_USAGE_TOKENS)
+        self.assertEqual(usage["output_tokens"]["maximum"], MAX_USAGE_TOKENS)
+        self.assertEqual(error["properties"]["retry_after_ms"]["maximum"], MAX_RETRY_AFTER_MS)
+
+    def test_artifact_writer_enforces_usage_and_retry_numeric_caps(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]),
+            run_id="00000000-0000-4000-8000-000000000020"
+        )
+        changed = [dict(row) for row in results]
+        success = next(row for row in changed if row["status"] == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS")
+        success["usage"] = {"input_tokens": MAX_USAGE_TOKENS + 1, "output_tokens": 0}
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "oversized-result-usage", manifest, changed)
+
+        changed = [dict(row) for row in results]
+        retrying = next(row for row in changed if row["attempt_count"] > 1)
+        retrying["attempts"] = [dict(attempt) for attempt in retrying["attempts"]]
+        retrying["attempts"][0]["retry_after_ms_recorded"] = MAX_RETRY_AFTER_MS + 1
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "oversized-attempt-delay", manifest, changed)
+
+        bad_manifest = dict(manifest)
+        bad_manifest["total_usage"] = dict(manifest["total_usage"])
+        bad_manifest["total_usage"]["input_tokens"] = MAX_USAGE_TOKENS * MAX_CASE_COUNT + 1
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "oversized-manifest-usage", bad_manifest, results)
 
     def test_source_revision_rejects_non_sha_environment_values(self):
         with patch.dict(os.environ, {"GITHUB_SHA": "person@example.com"}):
