@@ -206,7 +206,7 @@ class HarnessTests(unittest.TestCase):
             rows_path = output_dir / "results.jsonl"
             rows = [json.loads(line) for line in rows_path.read_text(encoding="utf-8").splitlines()]
             rows[0]["unexpected_metadata"] = {"source_text": "must never persist"}
-            rows_path.write_text("".join(json.dumps(row) + "\\n" for row in rows), encoding="utf-8")
+            rows_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
             manifest_path = output_dir / "manifest.json"
             committed = json.loads(manifest_path.read_text(encoding="utf-8"))
             committed["results_sha256"] = hashlib.sha256(rows_path.read_bytes()).hexdigest()

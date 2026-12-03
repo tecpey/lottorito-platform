@@ -56,7 +56,7 @@ A token mismatch is a hard harness rejection and is not retried. Overlapping exa
 
 ## 7. Artifacts and privacy
 
-A successful offline run writes manifest.json (immutable run metadata and dataset digest) and results.jsonl (one record per case, including outcome, attempts, request IDs, idempotency key, source hash, output hash, protected-token result and semantic_evaluation=NOT_EVALUATED).
+A successful offline run writes manifest.json (recorded run metadata and dataset digest) and results.jsonl (one record per case, including outcome, attempts, request IDs, idempotency key, source hash, output hash, protected-token result and semantic_evaluation=NOT_EVALUATED).
 
 Each file is staged and atomically replaced; results.jsonl is published before manifest.json, which is the final commit marker and contains the results digest. The writer and verifier enforce exact allow-listed manifest/result/attempt/usage shapes, reject unknown nested fields and prohibited raw-content/secret keys recursively, and reject a missing manifest, digest mismatch, incorrect record count or case-order mismatch. SHA-256 detects byte changes relative to the manifest; because the manifest is not signed or anchored in an independent trust store, this is not a cryptographic authenticity guarantee. Consumers must reject a run without a valid manifest and matching results hash. The output directory must be new or empty; existing artifacts are not silently overwritten. Neither raw source text nor output text is copied into result records. The offline runner also rejects every adapter type except the exact MockProviderAdapter class. The smoke fixture itself is synthetic and version-controlled.
 

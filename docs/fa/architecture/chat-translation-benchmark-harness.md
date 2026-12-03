@@ -57,7 +57,7 @@ Harness آفلاین فعلی فقط فیلدهای الزامی پاسخ و غ�
 ## ۷. Artifactها و حریم خصوصی
 
 اجرای موفق آفلاین این فایل‌ها را می‌نویسد:
-- manifest.json: Metadata تغییرناپذیر اجرا و Digest مجموعه ورودی؛
+- manifest.json: Metadata ثبت‌شده اجرا و Digest مجموعه ورودی؛
 - results.jsonl: یک رکورد برای هر Case، شامل نتیجه، تعداد تلاش، Request ID، Idempotency Key، Hash مبدأ، Hash خروجی، نتیجه Token و semantic_evaluation=NOT_EVALUATED.
 
 هر فایل ابتدا در فایل موقت نوشته و سپس به‌صورت اتمیک جایگزین می‌شود؛ results.jsonl پیش از manifest.json منتشر می‌شود و Manifest نشانگر نهایی Commit است که Digest نتایج را در خود دارد. Writer و Verifier اجرایی، شکل دقیق و Allow-list شده Manifest/Result/Attempt/Usage را اعمال می‌کنند؛ فیلد ناشناخته و کلید ممنوعه متن خام/Secret را به‌صورت بازگشتی رد می‌کنند و Manifest مفقود، عدم تطبیق Digest، تعداد رکورد نادرست یا عدم تطبیق ترتیب Caseها را نیز رد می‌کنند. SHA-256 تغییر بایت‌ها نسبت به Manifest را آشکار می‌کند؛ اما چون Manifest امضا نشده و به ریشه اعتماد مستقلی متصل نیست، تضمین اصالت رمزنگاری‌شده Artifact محسوب نمی‌شود. مصرف‌کننده باید هر Run فاقد Manifest معتبر یا دارای Hash نامنطبق را رد کند. پوشه خروجی باید جدید یا خالی باشد؛ Artifact موجود بی‌صدا بازنویسی نمی‌شود. نه متن خام مبدأ و نه متن خروجی در رکورد نتایج کپی نمی‌شود. Runner آفلاین همچنین هر Adapterی جز کلاس دقیق MockProviderAdapter را رد می‌کند. Fixture Smoke Test مصنوعی و Version-controlled است.
