@@ -17,7 +17,7 @@ FORBIDDEN_IMPORT_ROOTS = {
 
 
 def scan_python_source(source, filename="<memory>"):
-    """Return forbidden imports and dynamic-execution findings from Python AST."""
+    """Return forbidden imports and dynamic execution calls found by AST."""
     try:
         tree = ast.parse(source, filename=filename)
     except SyntaxError as exc:
@@ -98,6 +98,9 @@ negative_sources = (
     "__import__('http.client')",
     "import importlib; importlib.import_module('requests')",
     "eval('1 + 1')",
+    "from importlib import import_module as load; load('requests')",
+    "from builtins import __import__ as imp; imp('socket')",
+    "import importlib as il; il.import_module('http.client')",
     "from importlib import import_module as load; load('requests')",
     "from builtins import __import__ as imp; imp('socket')",
 )
