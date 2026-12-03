@@ -94,10 +94,18 @@ class HarnessTests(unittest.TestCase):
 
     def test_mock_adapter_defensively_copies_and_binds_cases(self):
         mutable_cases = json.loads(json.dumps(self.dataset["cases"]))
+        response_case = next(
+            case for case in mutable_cases
+            if any(event["type"] == "response" for event in case["mock_sequence"])
+        )
+        response_event = next(event for event in response_case["mock_sequence"] if event["type"] == "response")
+        original_text = response_event["text"]
         adapter = MockProviderAdapter(mutable_cases)
-        mutable_cases[0]["mock_sequence"][0]["text"] = "x" * 20_001
-        with self.assertRaises(HarnessError):
-            execute_run(self.dataset, self.digest, adapter)
+        response_event["text"] = "x" * 20_001
+        returned = adapter.translate({
+            "case_id": response_case["case_id"], "attempt": 1, "idempotency_key": "test-key"
+        })
+        self.assertEqual(returned["text"], original_text)
 
         different = json.loads(json.dumps(self.dataset["cases"]))
         different[0]["source_text"] = "different source"
@@ -126,19 +134,18 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(HarnessError):
             MockProviderAdapter(bad_cases)
 
-        bad_cases = json.loads(json.dumps(self.dataset["cases"]))
+        retry_cases = json.loads(json.dumps(self.dataset["cases"]))
         error_event = next(
-            event for case in bad_cases for event in case["mock_sequence"]
+            event for case in retry_cases for event in case["mock_sequence"]
             if event["type"] == "error"
         )
         error_event["retry_after_ms"] = 2_147_483_648
         with self.assertRaises(HarnessError):
-            MockProviderAdapter(bad_cases)
-
+            MockProviderAdapter(retry_cases)
         with tempfile.TemporaryDirectory() as temp_dir:
-            path = Path(temp_dir) / "oversized-usage.json"
+            path = Path(temp_dir) / "oversized-retry-delay.json"
             bad_dataset = dict(self.dataset)
-            bad_dataset["cases"] = bad_cases
+            bad_dataset["cases"] = retry_cases
             path.write_text(json.dumps(bad_dataset), encoding="utf-8")
             with self.assertRaises(HarnessError):
                 load_dataset(path)
