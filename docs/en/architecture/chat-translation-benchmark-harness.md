@@ -38,7 +38,7 @@ A per-case idempotency key is derived from run ID and case ID and reused across 
 
 ## 5. Retry contract
 
-Only explicit transient categories are retryable: rate_limit, server_overloaded and transient_timeout.
+The input contract accepts only a finite error-category allow-list: rate_limit, server_overloaded, transient_timeout, authentication, authorization, quota, billing, invalid_request, unsupported_configuration, policy, refusal and unknown. Only the first three are retryable: rate_limit, server_overloaded and transient_timeout. Unknown free-form provider error strings are rejected rather than copied into artifacts.
 
 Authentication/authorization, invalid request or unsupported configuration, billing/quota hard limits, policy/refusal, response-schema/protected-token validation failures, and unknown/unclassified errors are non-retryable.
 

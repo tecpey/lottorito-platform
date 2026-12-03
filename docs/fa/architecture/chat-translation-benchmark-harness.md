@@ -38,7 +38,7 @@ Idempotency Key هر Case از Run ID و Case ID مشتق می‌شود و در 
 
 ## ۵. قرارداد Retry
 
-فقط دسته‌های گذرای صریح زیر Retryپذیرند: rate_limit، server_overloaded و transient_timeout.
+قرارداد ورودی فقط یک Allow-list محدود از دسته خطاها را می‌پذیرد: rate_limit، server_overloaded، transient_timeout، authentication، authorization، quota، billing، invalid_request، unsupported_configuration، policy، refusal و unknown. فقط سه دسته نخست Retryپذیرند. رشته آزاد و ناشناخته خطای Provider رد می‌شود تا وارد Artifact نشود.
 
 خطای احراز هویت/مجوز، درخواست نامعتبر یا پیکربندی پشتیبانی‌نشده، سقف سخت Billing/Quota، Policy/Refusal، خطای Schema پاسخ یا Protected Token و خطای ناشناخته Retryپذیر نیستند.
 

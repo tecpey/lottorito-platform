@@ -19,6 +19,10 @@ from typing import Any, Protocol
 SCHEMA_VERSION = "1.0.0"
 HARNESS_VERSION = "1.0.0"
 RETRYABLE_CATEGORIES = {"rate_limit", "server_overloaded", "transient_timeout"}
+ALLOWED_ERROR_CATEGORIES = RETRYABLE_CATEGORIES | {
+    "authentication", "authorization", "quota", "billing", "invalid_request",
+    "unsupported_configuration", "policy", "refusal", "unknown",
+}
 MAX_ALLOWED_ATTEMPTS = 3
 MAX_DATASET_BYTES = 1_048_576
 MAX_ARTIFACT_BYTES = 2_097_152
@@ -193,7 +197,8 @@ def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
                 if not {"type", "category"}.issubset(event) or set(event) - {"type", "category", "retry_after_ms"}:
                     raise HarnessError("error event fields do not match the input schema")
                 category = event.get("category")
-                _require_bounded_string(category, "mock error category", 64)
+                if not isinstance(category, str) or category not in ALLOWED_ERROR_CATEGORIES:
+                    raise HarnessError("mock error category is not in the explicit allow-list")
                 delay = event.get("retry_after_ms")
                 if delay is not None and (
                     not isinstance(delay, int) or isinstance(delay, bool) or delay < 0
@@ -233,7 +238,9 @@ def _protected_tokens_match(expected: list[str], output: str) -> bool:
 
 
 def _validate_response(response: dict[str, Any], protected_tokens: list[str]) -> tuple[bool, str]:
-    if not isinstance(response, dict) or not isinstance(response.get("text"), str) or not response["text"].strip():
+    if not isinstance(response, dict) or set(response) not in ({"text"}, {"text", "usage"}):
+        return False, "INVALID_RESPONSE_SHAPE"
+    if not isinstance(response.get("text"), str) or not response["text"].strip():
         return False, "INVALID_OR_EMPTY_RESPONSE_TEXT"
     usage = response.get("usage")
     if usage is not None:
@@ -271,8 +278,10 @@ def execute_run(
         raise HarnessError("seed must be a non-empty string of at most 256 characters")
     if type(adapter) is not MockProviderAdapter:
         raise HarnessError("offline harness accepts MockProviderAdapter only")
-    if not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:
-        raise HarnessError(f"max_attempts must be between 1 and {MAX_ALLOWED_ATTEMPTS}")
+    if type(max_attempts) is not int or not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:
+        raise HarnessError(f"max_attempts must be an integer between 1 and {MAX_ALLOWED_ATTEMPTS}")
+    if not isinstance(dataset_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", dataset_sha256):
+        raise HarnessError("dataset_sha256 must be a lowercase SHA-256 digest")
     run_id = run_id or str(uuid.uuid4())
     ordered = _stable_order(dataset["cases"], seed)
     results: list[dict[str, Any]] = []
@@ -505,6 +514,9 @@ def _validate_result(row: Any) -> None:
         value = row.get(field)
         if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)):
             raise HarnessError("result digest is invalid")
+    locale_pattern = r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*"
+    if any(not re.fullmatch(locale_pattern, row[field]) for field in ("source_locale", "target_locale")):
+        raise HarnessError("result locale tag shape is invalid")
     if not isinstance(row.get("request_id"), str) or not row["request_id"] or len(row["request_id"]) > 512:
         raise HarnessError("result request_id is invalid")
     usage = row.get("usage")
@@ -526,8 +538,7 @@ def _validate_result(row: Any) -> None:
         if not isinstance(attempt.get("request_id"), str) or not attempt["request_id"]:
             raise HarnessError("attempt request_id is invalid")
         if set(attempt) == error_shape:
-            allowed_errors = RETRYABLE_CATEGORIES | {"authentication", "quota", "invalid_request", "policy", "unknown"}
-            if (not isinstance(attempt["error_category"], str) or attempt["error_category"] not in allowed_errors
+            if (not isinstance(attempt["error_category"], str) or attempt["error_category"] not in ALLOWED_ERROR_CATEGORIES
                 or type(attempt["retryable"]) is not bool
                 or attempt["retryable"] != (attempt["error_category"] in RETRYABLE_CATEGORIES)):
                 raise HarnessError("attempt error metadata is invalid")
@@ -537,7 +548,8 @@ def _validate_result(row: Any) -> None:
         else:
             if (attempt["response_received"] is not True or attempt["validation"] not in {
                 "SHAPE_AND_PROTECTED_TOKENS_PASS", "INVALID_OR_EMPTY_RESPONSE_TEXT",
-                "INVALID_USAGE_SHAPE", "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"}):
+                "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE",
+                "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"}):
                 raise HarnessError("attempt response metadata is invalid")
         _reject_sensitive_keys(attempt)
     if [attempt["attempt"] for attempt in attempts] != list(range(1, len(attempts) + 1)):
@@ -549,6 +561,8 @@ def _validate_result(row: Any) -> None:
     passed = row["status"] == "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS"
     if row["protected_tokens_passed"] is not passed:
         raise HarnessError("result protected-token flag contradicts status")
+    if not passed and row["usage"] is not None:
+        raise HarnessError("non-success result must not persist response usage")
     response_attempts = [a for a in attempts if "response_received" in a]
     if response_attempts:
         if len(response_attempts) != 1 or response_attempts[0] is not attempts[-1]:

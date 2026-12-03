@@ -135,8 +135,20 @@
                     },
                     "category": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
+                      "enum": [
+                        "rate_limit",
+                        "server_overloaded",
+                        "transient_timeout",
+                        "authentication",
+                        "authorization",
+                        "quota",
+                        "billing",
+                        "invalid_request",
+                        "unsupported_configuration",
+                        "policy",
+                        "refusal",
+                        "unknown"
+                      ]
                     },
                     "retry_after_ms": {
                       "type": "integer",

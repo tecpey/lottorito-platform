@@ -310,5 +310,29 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(HarnessError):
                 verify_artifacts(output_dir)
 
+
+    def test_response_rejects_unknown_top_level_fields(self):
+        valid, reason = _validate_response({"text": "translated", "unexpected": "sensitive"}, [])
+        self.assertFalse(valid)
+        self.assertEqual(reason, "INVALID_RESPONSE_SHAPE")
+
+    def test_execute_run_rejects_boolean_attempt_limit_and_bad_dataset_digest(self):
+        adapter = MockProviderAdapter(self.dataset["cases"])
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, self.digest, adapter, max_attempts=True)
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, "not-a-sha256", MockProviderAdapter(self.dataset["cases"]))
+
+    def test_dataset_rejects_unclassified_mock_error_category(self):
+        bad = dict(self.dataset)
+        bad["cases"] = [dict(case) for case in self.dataset["cases"]]
+        target = next(case for case in bad["cases"] if case["case_id"] == "SMOKE-003")
+        target["mock_sequence"] = [{"type": "error", "category": "secret-bearing-unclassified-error"}]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "bad-error-category.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+
 if __name__ == "__main__":
     unittest.main()
