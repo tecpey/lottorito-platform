@@ -93,7 +93,7 @@ A passing local test suite establishes only tested offline orchestration behavio
 - Qualified directions: 0/132.
 - Provider/model selection and runtime authorization: none.
 
-The AST guard is a static source check, not an execution sandbox. It detects direct imports, common aliases and selected getattr-based lookups, but cannot prove the absence of every reflective/indirect import, native extension or runtime network path. Structural checks and mock tests do not establish translation quality, statistical validity, human annotation reliability, privacy compliance, security certification or production readiness.
+The AST guard is a static source check, not an execution sandbox or a security boundary. It detects direct imports, common aliases and selected getattr-based lookups, but does not perform complete data-flow/taint analysis and cannot prove the absence of every reflective or indirect import (for example, alias chains, `builtins.__dict__`/`__builtins__` subscription, or `vars()`-based lookup), native extension, subprocess-mediated behavior or runtime network path. The guard is useful as a narrow regression tripwire only; isolation must come from process/container/OS controls if a future threat model requires it. Structural checks and mock tests do not establish translation quality, statistical validity, human annotation reliability, privacy compliance, security certification or production readiness.
 
 ## 11. References
 
