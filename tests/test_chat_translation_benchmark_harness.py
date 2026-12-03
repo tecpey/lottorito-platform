@@ -62,7 +62,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_invalid_unicode_response_is_rejected_without_hashing_surrogate(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
-        with patch.object(adapter, "translate", return_value={"text": "\\ud800"}):
+        with patch.object(adapter, "translate", return_value={"text": "\ud800"}):
             manifest, results = execute_run(self.dataset, self.digest, adapter)
         result = next(row for row in results if row["case_id"] == "SMOKE-001")
         self.assertEqual(result["reason_code"], "INVALID_RESPONSE_UNICODE")
