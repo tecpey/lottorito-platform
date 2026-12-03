@@ -1,0 +1,61 @@
+name: G09 M3 A2 Claim-Event Mutation Sensitivity
+on:
+  pull_request:
+    paths:
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'scripts/formal/run_g09_m3_mutation_harness.py'
+      - '.github/workflows/formal-g09-m3-mutation-harness.yml'
+      - 'docs/en/engineering/affiliate-g09-m3-mutation-harness-design.md'
+      - 'docs/fa/engineering/affiliate-g09-m3-mutation-harness-design.md'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'scripts/formal/run_g09_m3_mutation_harness.py'
+      - '.github/workflows/formal-g09-m3-mutation-harness.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: g09-m3-mutation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mutation-sensitivity:
+    name: A2 action-level mutation sensitivity (12 variants / 15 paths)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Java and Python runtimes
+        run: |
+          java -version
+          python3 --version
+      - name: Download and verify pinned TLA+ tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Run focused baseline, reachability, and mutant checks
+        env:
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-mutation-harness
+          TLC_CASE_TIMEOUT_SECONDS: '90'
+        run: python3 scripts/formal/run_g09_m3_mutation_harness.py
+      - name: Preserve mutation logs, traces, generated modules, and manifests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-a2-mutation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-mutation-harness/
+          if-no-files-found: warn
+          retention-days: 30
