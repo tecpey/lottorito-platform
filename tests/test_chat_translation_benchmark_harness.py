@@ -13,6 +13,7 @@ from tools.chat_translation_benchmark.harness import (
     MAX_CASE_COUNT,
     MAX_TEXT_CHARS,
     MockProviderAdapter,
+    _count_overlapping_occurrences,
     _protected_tokens_match,
     _validate_response,
     execute_run,
@@ -551,6 +552,22 @@ class HarnessTests(unittest.TestCase):
     def test_overlapping_token_counting_is_not_non_overlapping_count(self):
         self.assertEqual(_protected_tokens_match(["aba"], "ababa"), False)
         self.assertEqual(_protected_tokens_match(["aba", "aba"], "ababa"), True)
+
+    def test_protected_token_count_stops_after_excess_multiplicity(self):
+        text = "a" * 20_000
+        token = "a" * 413
+        self.assertEqual(
+            _count_overlapping_occurrences(text, token, stop_after=1),
+            2,
+        )
+        tokens = ["a" * size for size in range(413, 513)]
+        self.assertFalse(_protected_tokens_match(tokens, text))
+
+    def test_protected_token_count_rejects_invalid_early_exit_cap(self):
+        with self.assertRaises(ValueError):
+            _count_overlapping_occurrences("aaaa", "aa", stop_after=True)
+        with self.assertRaises(ValueError):
+            _count_overlapping_occurrences("aaaa", "aa", stop_after=-1)
 
     def test_response_usage_rejects_unknown_metadata(self):
         valid, reason = _validate_response(
