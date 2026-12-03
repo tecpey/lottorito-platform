@@ -100,7 +100,9 @@ The AST guard is a static source check, not an execution sandbox or a security b
 - OpenAI API reference: https://developers.openai.com/api/reference/overview
 - OpenAI rate limits: https://developers.openai.com/api/docs/guides/rate-limits
 - OpenAI deployment checklist: https://developers.openai.com/api/docs/guides/deployment-checklist
+- OWASP Input Validation Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html (pre-parse size/depth bounds, nested schema validation, strict decoding and rejection of malformed Unicode)
 - OWASP Secrets Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+- Python Unicode HOWTO: https://docs.python.org/3/howto/unicode.html (strict decoding/encoding and Unicode string handling)
 - Python JSON decoder: https://docs.python.org/3/library/json.html (object_pairs_hook and parse_constant behavior)
 - Python filesystem APIs: https://docs.python.org/3/library/os.html (flush/fsync and replace semantics)
 - OWASP Logging Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
