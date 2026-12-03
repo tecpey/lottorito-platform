@@ -102,7 +102,7 @@ For the other eleven actions, prove that the mapped summary is unchanged. `Apply
 | PO-STUTTER-01 | Stuttering preservation | Show A0 stuttering maps to A2 stuttering under the state mapping | Not proved |
 | PO-SYM-01 | Symmetry soundness | Establish that worker permutation preserves A0 actions, A2 actions, invariants, and the mapping | Assumed by TLC symmetry configuration; independent proof/review pending |
 | PO-ASSUME-01 | Assumption boundary | Record and enforce the fixed constants and `Mutation="none"`; any broader claim requires a new proof configuration | Configuration recorded; broader modes excluded |
-| PO-ASSUME-02 | Mutation negative control | Show why the mapping is not claimed for `Mutation="heartbeat_generation"`; preserve this as a deliberate negative-control boundary | Source-level failure mechanism identified; existing M3 runner expects the heartbeat-generation mutant to violate `HeartbeatDoesNotAdvanceGeneration`; mapping-specific negative assertion still pending |
+| PO-ASSUME-02 | Mutation negative control | Show why the mapping is not claimed for `Mutation="heartbeat_generation"`; preserve this as a deliberate negative-control boundary | Mapping-specific config and runner check added; CI evidence pending |
 
 ### Why PO-MAP-01 and PO-MAP-02 are explicit
 
@@ -115,7 +115,7 @@ The proposed pair of strengthening invariants gives a direct route:
 
 Together they establish the existence and uniqueness required by the mapping. They are candidate lemmas, not yet accepted invariants; first check their inductiveness against all 14 actions and the declared configuration.
 
-**Important mutation boundary discovered in source:** `ApplyProtectedTransition` conditionally increments `claimGeneration` for a heartbeat when `Mutation = "heartbeat_generation"`, but does not append to `claimEvents`. That deliberate mutation therefore breaks generation coverage and `A0ToA2MappingWellDefined`. The refinement baseline pins `Mutation = "none"`; the proof must remain explicitly scoped to that baseline. This is not a defect in the declared baseline. It is a reason not to generalize the mapping proof to every mutation mode, The existing `formal/G09M3MutantHeartbeatGeneration.cfg` and `run_g09_m3.sh` already exercise this mutation against `HeartbeatDoesNotAdvanceGeneration`; the remaining gap is a direct A0→A2 mapping-specific negative assertion, not a missing baseline mutant test.
+**Important mutation boundary discovered in source:** `ApplyProtectedTransition` conditionally increments `claimGeneration` for a heartbeat when `Mutation = "heartbeat_generation"`, but does not append to `claimEvents`. That deliberate mutation therefore breaks generation coverage and `A0ToA2MappingWellDefined`. The refinement baseline pins `Mutation = "none"`; the proof must remain explicitly scoped to that baseline. This is not a defect in the declared baseline. It is a reason not to generalize the mapping proof to every mutation mode, The existing `formal/G09M3MutantHeartbeatGeneration.cfg` and `run_g09_m3.sh` exercise this mutation against `HeartbeatDoesNotAdvanceGeneration`. This PR adds `formal/A0ToA2HeartbeatGenerationNegative.cfg` and a runner preflight that requires a counterexample to `A0ToA2MappingWellDefined` through `ApplyProtectedTransition` before the expensive baseline refinement run. The result is not yet validated until CI executes it.
 
 ## 5. Proof decomposition and tool allocation
 
@@ -148,7 +148,11 @@ The proof must explicitly state whether each result is an invariant, an action i
 - **TLC:** retain for finite counterexample discovery and regression on scoped configurations. A complete finite run is bounded evidence only.
 - **Apalache:** do not add the current wrapper to CI unchanged. The current wrapper uses `CHOOSE` in `A2LastClaimEvent`, and the official Apalache feature table marks `CHOOSE` unsupported. The table also flags `ASSUME` propagation and some `INSTANCE ... WITH` behavior as limited. A separate compatibility adaptation would require its own equivalence argument and feature-level tests before its results can be treated as an independent cross-check.
 
-## 6. Acceptance gates for this work item
+## 6. Evidence-integrity correction
+
+The refinement runner previously interpolated the quoted output of `java -version` directly into JSON, which could make `manifest.json` invalid. The runner now emits `manifest.json`, `negative-control-result.json`, and `final-result.json` through Python's standard JSON serializer and validates each with `python3 -m json.tool`. This repairs the serialization path; it does not retroactively validate the manifest from the earlier timed-out run.
+
+## 7. Acceptance gates for this work item
 
 This register is accepted as an engineering design artifact only when:
 
@@ -160,7 +164,7 @@ This register is accepted as an engineering design artifact only when:
 
 This register does **not** establish refinement, close M3, authorize A3, merge, or deploy. The PR must remain Draft until actual proof artifacts and independent review exist.
 
-## 7. Research basis
+## 8. Research basis
 
 - [Abadi and Lamport, The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/): a refinement mapping maps implementation states and steps to the abstract specification; auxiliary variables may be needed under the paper's assumptions.
 - [TLAPS official documentation](https://proofs.tlapl.us/): TLAPS mechanically checks hierarchical TLA+ proofs; it does not perform general temporal reasoning.
