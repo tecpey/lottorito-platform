@@ -1,0 +1,52 @@
+name: G09 M3 A0-to-A2 Refinement Check
+on:
+  pull_request:
+    paths:
+      - 'formal/A0ToA2Refinement.tla'
+      - 'formal/A0ToA2Refinement.cfg'
+      - 'scripts/formal/run_g09_m3_a0_to_a2_refinement.sh'
+  workflow_dispatch:
+
+concurrency:
+  group: g09-m3-a0-a2-refinement-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  refinement:
+    name: A0 concrete to A2 abstract refinement (TLC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Java runtime
+        run: java -version
+      - name: Download and verify pinned TLA+ tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Run A0-to-A2 refinement check
+        env:
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-a0-a2-refinement
+          TLC_TIMEOUT_SECONDS: '1800'
+          TLC_WORKERS: '4'
+        run: bash scripts/formal/run_g09_m3_a0_to_a2_refinement.sh
+      - name: Preserve refinement logs and evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-a0-a2-refinement-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-a0-a2-refinement/
+          if-no-files-found: warn
+          retention-days: 30
