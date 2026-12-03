@@ -16,6 +16,10 @@ on:
       - "scripts/check_chat_translation_author_qualification.py"
       - "scripts/check_chat_translation_qualification_assessment.py"
       - "scripts/check_chat_ai_translation_engine.py"
+      - "scripts/check_chat_model_benchmark.py"
+      - "scripts/check_chat_translation_benchmark_harness.py"
+      - "tools/chat_translation_benchmark/**"
+      - "tests/**"
       - ".github/workflows/docs-governance.yml"
   workflow_dispatch:
 
@@ -54,3 +58,7 @@ jobs:
         run: python scripts/check_chat_ai_translation_engine.py
       - name: Validate Live Chat model benchmark protocol
         run: python scripts/check_chat_model_benchmark.py
+      - name: Validate offline benchmark harness governance
+        run: python scripts/check_chat_translation_benchmark_harness.py
+      - name: Test offline benchmark harness
+        run: python -m unittest discover -s tests -p "test_chat_translation_benchmark_harness.py" -v

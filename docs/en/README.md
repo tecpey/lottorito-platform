@@ -101,3 +101,7 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 ### Live Chat model benchmark
 - [LOT-CHAT-MODEL-BENCHMARK-001 — controlled model benchmark protocol](architecture/chat-model-benchmark.md) and [machine-readable protocol registry](architecture/chat-model-benchmark.json): paired, blinded, risk-based model comparison with human MQM, critical invariants, uncertainty and cost-per-accepted-translation; not executed and no model approved.
+
+
+### Offline Live Chat benchmark harness
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — offline mock harness](architecture/chat-translation-benchmark-harness.md), [input schema](architecture/chat-translation-benchmark-input.schema.json), five-case synthetic smoke fixture and local runner. No network/API adapter or translation-quality evidence.
