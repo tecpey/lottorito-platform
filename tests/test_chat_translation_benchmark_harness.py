@@ -72,6 +72,26 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(_protected_tokens_match(["USD", "USD"], "USD only"))
         self.assertFalse(_protected_tokens_match(["+10.00"], "-10.00"))
 
+    def test_in_memory_runner_reapplies_text_and_event_bounds(self):
+        oversized = dict(self.dataset)
+        oversized["cases"] = [dict(self.dataset["cases"][0])]
+        oversized["cases"][0]["source_text"] = "x" * 20_001
+        with self.assertRaises(HarnessError):
+            execute_run(oversized, self.digest, MockProviderAdapter(self.dataset["cases"]))
+
+    def test_mock_adapter_rejects_unbounded_in_memory_event_sequences(self):
+        oversized_cases = [dict(self.dataset["cases"][0])]
+        oversized_cases[0]["mock_sequence"] = oversized_cases[0]["mock_sequence"] * 11
+        with self.assertRaises(HarnessError):
+            MockProviderAdapter(oversized_cases)
+
+    def test_in_memory_runner_rejects_unbounded_protected_token_lists(self):
+        oversized = dict(self.dataset)
+        oversized["cases"] = [dict(self.dataset["cases"][0])]
+        oversized["cases"][0]["protected_tokens"] = ["TOKEN"] * 101
+        with self.assertRaises(HarnessError):
+            execute_run(oversized, self.digest, MockProviderAdapter(self.dataset["cases"]))
+
     def test_runner_and_writer_enforce_case_count_limit(self):
         oversized = dict(self.dataset)
         oversized["cases"] = self.dataset["cases"] * 11
