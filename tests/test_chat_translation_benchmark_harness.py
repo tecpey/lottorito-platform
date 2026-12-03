@@ -92,6 +92,22 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(HarnessError):
             execute_run(oversized, self.digest, MockProviderAdapter(self.dataset["cases"]))
 
+    def test_in_memory_runner_reapplies_top_level_dataset_schema(self):
+        bad_description = dict(self.dataset)
+        bad_description["description"] = "x" * 2_001
+        with self.assertRaises(HarnessError):
+            execute_run(bad_description, self.digest, MockProviderAdapter(self.dataset["cases"]))
+
+        bad_metadata = dict(self.dataset)
+        bad_metadata["unexpected_metadata"] = "must not be silently accepted"
+        with self.assertRaises(HarnessError):
+            execute_run(bad_metadata, self.digest, MockProviderAdapter(self.dataset["cases"]))
+
+        bad_version = dict(self.dataset)
+        bad_version["schema_version"] = "2.0.0"
+        with self.assertRaises(HarnessError):
+            execute_run(bad_version, self.digest, MockProviderAdapter(self.dataset["cases"]))
+
     def test_mock_adapter_defensively_copies_and_binds_cases(self):
         mutable_cases = json.loads(json.dumps(self.dataset["cases"]))
         response_case = next(
