@@ -615,7 +615,7 @@ def _validate_result(row: Any) -> None:
         else:
             if (attempt["response_received"] is not True or type(attempt["validation"]) is not str or attempt["validation"] not in {
                 "SHAPE_AND_PROTECTED_TOKENS_PASS", "INVALID_OR_EMPTY_RESPONSE_TEXT",
-                "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE",
+                "INVALID_USAGE_SHAPE", "INVALID_RESPONSE_SHAPE", "INVALID_RESPONSE_UNICODE",
                 "PROTECTED_TOKEN_MULTIPLICITY_OR_VALUE_MISMATCH"}):
                 raise HarnessError("attempt response metadata is invalid")
         _reject_sensitive_keys(attempt)
