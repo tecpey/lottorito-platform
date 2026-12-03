@@ -122,7 +122,7 @@ def _strict_json_loads(value: str | bytes) -> Any:
 
 
 def _require_bounded_string(value: Any, field: str, maximum: int, *, non_empty: bool = True) -> None:
-    if not isinstance(value, str) or (non_empty and not value) or len(value) > maximum:
+    if type(value) is not str or (non_empty and not value) or len(value) > maximum:
         raise HarnessError(f"{field} must be a valid string of at most {maximum} characters")
     try:
         value.encode("utf-8", errors="strict")
@@ -143,7 +143,7 @@ def _read_limited(path: Path, maximum: int, field: str) -> bytes:
 
 def _validate_case_collection(cases: Any) -> None:
     """Apply the same structural and resource bounds to every in-memory entry point."""
-    if not isinstance(cases, list) or not 1 <= len(cases) <= MAX_CASE_COUNT:
+    if type(cases) is not list or not 1 <= len(cases) <= MAX_CASE_COUNT:
         raise HarnessError(f"cases must contain between 1 and {MAX_CASE_COUNT} entries")
     allowed_expected = {
         "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",
@@ -159,7 +159,7 @@ def _validate_case_collection(cases: Any) -> None:
     }
     locale_pattern = r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*"
     for case in cases:
-        if not isinstance(case, dict) or set(case) != required:
+        if type(case) is not dict or set(case) != required:
             raise HarnessError("case fields do not match the strict input contract")
         case_id = case["case_id"]
         scenario_id = case["scenario_id"]
@@ -175,19 +175,19 @@ def _validate_case_collection(cases: Any) -> None:
             if not re.fullmatch(locale_pattern, case[field]):
                 raise HarnessError(f"{field} must be a BCP 47-shaped language tag")
         _require_bounded_string(case["source_text"], "source_text", MAX_TEXT_CHARS)
-        if (not isinstance(case["protected_tokens"], list)
+        if (type(case["protected_tokens"]) is not list
             or len(case["protected_tokens"]) > MAX_TOKEN_COUNT):
             raise HarnessError("protected_tokens must contain bounded non-empty strings")
         for token in case["protected_tokens"]:
             _require_bounded_string(token, "protected_token", MAX_TOKEN_CHARS)
-        if (not isinstance(case["mock_sequence"], list) or not 1 <= len(case["mock_sequence"]) <= MAX_EVENT_COUNT):
+        if (type(case["mock_sequence"]) is not list or not 1 <= len(case["mock_sequence"]) <= MAX_EVENT_COUNT):
             raise HarnessError("mock_sequence must contain between 1 and 10 events")
         if not isinstance(case["expected_status"], str) or case["expected_status"] not in allowed_expected:
             raise HarnessError("unsupported expected_status")
         aggregate_text += len(case["source_text"].encode("utf-8"))
         aggregate_text += sum(len(token.encode("utf-8")) for token in case["protected_tokens"])
         for event in case["mock_sequence"]:
-            if not isinstance(event, dict) or not isinstance(event.get("type"), str) or event["type"] not in {"response", "error"}:
+            if type(event) is not dict or not isinstance(event.get("type"), str) or event["type"] not in {"response", "error"}:
                 raise HarnessError("invalid mock event")
             if event["type"] == "response":
                 if set(event) - {"type", "text", "usage"} or not {"type", "text"}.issubset(event):
@@ -196,7 +196,7 @@ def _validate_case_collection(cases: Any) -> None:
                 aggregate_text += len(event["text"].encode("utf-8"))
                 usage = event.get("usage")
                 if usage is not None and (
-                    not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}
+                    type(usage) is not dict or set(usage) != {"input_tokens", "output_tokens"}
                     or any(type(usage.get(key)) is not int or not 0 <= usage[key] <= MAX_USAGE_TOKENS for key in ("input_tokens", "output_tokens"))
                 ):
                     raise HarnessError("usage must contain non-negative integer input_tokens/output_tokens")
@@ -212,104 +212,28 @@ def _validate_case_collection(cases: Any) -> None:
         raise HarnessError("dataset text payload exceeds the aggregate byte budget")
 
 
+def _validate_dataset_object(dataset: Any) -> None:
+    """Validate the complete JSON dataset contract for file and in-memory callers."""
+    required = {"schema_version", "data_classification", "cases"}
+    allowed = required | {"description"}
+    if type(dataset) is not dict or not required.issubset(dataset) or set(dataset) - allowed:
+        raise HarnessError("dataset fields do not match the strict input schema")
+    if dataset["schema_version"] != SCHEMA_VERSION:
+        raise HarnessError("unsupported dataset schema_version")
+    if dataset["data_classification"] != "SYNTHETIC":
+        raise HarnessError("only data_classification=SYNTHETIC is accepted")
+    if "description" in dataset:
+        _require_bounded_string(dataset["description"], "description", MAX_DESCRIPTION_CHARS, non_empty=False)
+    _validate_case_collection(dataset["cases"])
+
+
 def load_dataset(path: Path) -> tuple[dict[str, Any], str]:
     raw = _read_limited(path, MAX_DATASET_BYTES, "dataset")
     try:
         dataset = _strict_json_loads(raw)
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise HarnessError("dataset is not valid strict UTF-8 JSON") from exc
-    if not isinstance(dataset, dict) or dataset.get("schema_version") != SCHEMA_VERSION:
-        raise HarnessError("unsupported dataset schema_version")
-    if set(dataset) - {"schema_version", "data_classification", "description", "cases"}:
-        raise HarnessError("dataset contains fields not allowed by the input schema")
-    if "description" in dataset:
-        _require_bounded_string(dataset["description"], "description", MAX_DESCRIPTION_CHARS, non_empty=False)
-    if dataset.get("data_classification") != "SYNTHETIC":
-        raise HarnessError("only data_classification=SYNTHETIC is accepted")
-    cases = dataset.get("cases")
-    if not isinstance(cases, list) or not cases or len(cases) > 50:
-        raise HarnessError("cases must contain between 1 and 50 entries")
-    seen: set[str] = set()
-    allowed_expected = {
-        "MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS",
-        "MOCK_PROVIDER_FAILURE",
-        "MOCK_PROTECTED_TOKEN_REJECTED",
-        "MOCK_RESPONSE_REJECTED",
-    }
-    for case in cases:
-        required = {
-            "case_id", "scenario_id", "source_locale", "target_locale", "source_text",
-            "protected_tokens", "mock_sequence", "expected_status",
-        }
-        if not isinstance(case, dict) or not required.issubset(case):
-            raise HarnessError("case is missing required fields")
-        if set(case) != required:
-            raise HarnessError("case contains fields not allowed by the input schema")
-        case_id = case["case_id"]
-        if not isinstance(case_id, str) or not case_id or case_id in seen:
-            raise HarnessError("case_id must be non-empty and unique")
-        seen.add(case_id)
-        _require_bounded_string(case_id, "case_id", MAX_IDENTIFIER_CHARS)
-        _require_bounded_string(case["scenario_id"], "scenario_id", MAX_IDENTIFIER_CHARS)
-        if not CASE_ID_PATTERN.fullmatch(case_id):
-            raise HarnessError("case_id must be an opaque synthetic CASE/SMOKE identifier")
-        if not SCENARIO_ID_PATTERN.fullmatch(case["scenario_id"]):
-            raise HarnessError("scenario_id must use an approved synthetic scenario-family prefix")
-        for field in ("source_locale", "target_locale"):
-            _require_bounded_string(case[field], field, MAX_LOCALE_CHARS)
-        _require_bounded_string(case["source_text"], "source_text", MAX_TEXT_CHARS)
-        locale_pattern = r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*"
-        for field in ("source_locale", "target_locale"):
-            if not re.fullmatch(locale_pattern, case[field]):
-                raise HarnessError(f"{field} must be a BCP 47-shaped language tag")
-        if (not isinstance(case["protected_tokens"], list)
-            or len(case["protected_tokens"]) > MAX_TOKEN_COUNT):
-            raise HarnessError("protected_tokens must contain bounded non-empty strings")
-        for token in case["protected_tokens"]:
-            _require_bounded_string(token, "protected_token", MAX_TOKEN_CHARS)
-        if (not isinstance(case["mock_sequence"], list) or not case["mock_sequence"]
-            or len(case["mock_sequence"]) > MAX_EVENT_COUNT):
-            raise HarnessError("mock_sequence must contain between 1 and 10 events")
-        if not isinstance(case["expected_status"], str) or case["expected_status"] not in allowed_expected:
-            raise HarnessError("unsupported expected_status")
-        for event in case["mock_sequence"]:
-            if not isinstance(event, dict) or event.get("type") not in {"response", "error"}:
-                raise HarnessError("invalid mock event")
-            if event["type"] == "response":
-                if not {"type", "text"}.issubset(event) or set(event) - {"type", "text", "usage"}:
-                    raise HarnessError("response event fields do not match the input schema")
-                _require_bounded_string(event.get("text"), "mock response text", MAX_TEXT_CHARS, non_empty=False)
-                usage = event.get("usage")
-                if usage is not None and (
-                    not isinstance(usage, dict)
-                    or set(usage) != {"input_tokens", "output_tokens"}
-                    or any(
-                        not isinstance(usage.get(key), int)
-                        or isinstance(usage.get(key), bool)
-                        or not 0 <= usage[key] <= MAX_USAGE_TOKENS
-                        for key in ("input_tokens", "output_tokens")
-                    )
-                ):
-                    raise HarnessError("usage must contain non-negative integer input_tokens/output_tokens")
-            else:
-                if not {"type", "category"}.issubset(event) or set(event) - {"type", "category", "retry_after_ms"}:
-                    raise HarnessError("error event fields do not match the input schema")
-                category = event.get("category")
-                if not isinstance(category, str) or category not in ALLOWED_ERROR_CATEGORIES:
-                    raise HarnessError("mock error category is not in the explicit allow-list")
-                delay = event.get("retry_after_ms")
-                if delay is not None and (
-                    not isinstance(delay, int) or isinstance(delay, bool) or not 0 <= delay <= MAX_RETRY_AFTER_MS
-                ):
-                    raise HarnessError("retry_after_ms must be a non-negative integer")
-    aggregate_text = sum(
-        len(case["source_text"].encode("utf-8"))
-        + sum(len(token.encode("utf-8")) for token in case["protected_tokens"])
-        + sum(len(event.get("text", "").encode("utf-8")) for event in case["mock_sequence"] if event["type"] == "response")
-        for case in cases
-    )
-    if aggregate_text > MAX_DATASET_BYTES // 2:
-        raise HarnessError("dataset text payload exceeds the aggregate byte budget")
+    _validate_dataset_object(dataset)
     return dataset, _sha256_bytes(raw)
 
 
@@ -373,10 +297,8 @@ def execute_run(
     max_attempts: int = 2,
     run_id: str | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    if not isinstance(dataset, dict) or dataset.get("data_classification") != "SYNTHETIC":
-        raise HarnessError("external provider egress is disabled for non-synthetic data")
-    cases = dataset.get("cases")
-    _validate_case_collection(cases)
+    _validate_dataset_object(dataset)
+    cases = dataset["cases"]
     if type(seed) is not int or not 0 <= seed <= MAX_SEED:
         raise HarnessError("seed must be an unsigned 64-bit integer")
     run_id = run_id or str(uuid.uuid4())
@@ -599,7 +521,7 @@ def _validate_manifest(manifest: Any) -> None:
     if manifest.get("cost_status") != "NOT_APPLICABLE_MOCK_PROVIDER" or manifest.get("cost_usd") is not None:
         raise HarnessError("mock-provider cost metadata must remain not applicable and null")
     usage = manifest.get("total_usage")
-    if not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}:
+    if type(usage) is not dict or set(usage) != {"input_tokens", "output_tokens"}:
         raise HarnessError("manifest total_usage shape is invalid")
     if any(type(usage[key]) is not int or not 0 <= usage[key] <= MAX_USAGE_TOKENS * MAX_CASE_COUNT for key in usage):
         raise HarnessError("manifest total_usage values are invalid")
@@ -642,7 +564,7 @@ def _validate_result(row: Any) -> None:
     _require_bounded_string(row.get("request_id"), "result.request_id", 512)
     usage = row.get("usage")
     if usage is not None and (
-        not isinstance(usage, dict) or set(usage) != {"input_tokens", "output_tokens"}
+        type(usage) is not dict or set(usage) != {"input_tokens", "output_tokens"}
         or any(type(usage[key]) is not int or not 0 <= usage[key] <= MAX_USAGE_TOKENS for key in usage)
     ):
         raise HarnessError("result usage shape is invalid")
