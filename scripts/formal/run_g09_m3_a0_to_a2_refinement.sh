@@ -140,10 +140,11 @@ set +e
 tlc_status=$?
 set -e
 
-if grep -Fq "Model checking completed. No error has been found." "$LOG"; then
+if [[ "$tlc_status" -eq 0 ]] \
+  && grep -Fq "Model checking completed. No error has been found." "$LOG"; then
   outcome="REFINEMENT_PASS"
   exit_status=0
-  reason="A0 behaviors satisfy the mapped A2 abstract specification within the declared finite model."
+  reason="TLC exited successfully and reported complete model checking with no error within the declared finite model."
 elif [[ "$tlc_status" -eq 124 || "$tlc_status" -eq 130 || "$tlc_status" -eq 137 ]]; then
   outcome="TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS"
   exit_status=1
