@@ -638,12 +638,14 @@ def _validate_result(row: Any) -> None:
         expected_status = ("MOCK_RESPONSE_SHAPE_AND_TOKEN_CHECKS_PASS" if validation == "SHAPE_AND_PROTECTED_TOKENS_PASS"
                            else "MOCK_PROTECTED_TOKEN_REJECTED" if validation.startswith("PROTECTED_TOKEN")
                            else "MOCK_RESPONSE_REJECTED")
-        if row["status"] != expected_status:
-            raise HarnessError("result status contradicts final response validation")
+        if row["status"] != expected_status or row["reason_code"] != validation:
+            raise HarnessError("result status/reason contradicts final response validation")
         if row["output_sha256"] is None:
             raise HarnessError("response result is missing its output digest")
     else:
-        if row["status"] != "MOCK_PROVIDER_FAILURE" or row["output_sha256"] is not None or row["usage"] is not None:
+        expected_reason = f"PROVIDER_ERROR:{attempts[-1]['error_category']}"
+        if (row["status"] != "MOCK_PROVIDER_FAILURE" or row["output_sha256"] is not None
+            or row["usage"] is not None or row["reason_code"] != expected_reason):
             raise HarnessError("provider-failure result contains contradictory response fields")
     for previous in attempts[:-1]:
         if previous.get("retryable") is not True:
