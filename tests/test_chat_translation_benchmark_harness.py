@@ -20,7 +20,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_smoke_fixture_expected_outcomes(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
-        manifest, results = execute_run(self.dataset, self.digest, adapter, run_id="run-fixed")
+        manifest, results = execute_run(self.dataset, self.digest, adapter, run_id="00000000-0000-4000-8000-000000000001")
         self.assertTrue(manifest["expectations_met"])
         self.assertEqual(len(results), 5)
         self.assertEqual({row["semantic_evaluation"] for row in results}, {"NOT_EVALUATED"})
@@ -34,13 +34,13 @@ class HarnessTests(unittest.TestCase):
     def test_order_is_deterministic_for_seed(self):
         first = MockProviderAdapter(self.dataset["cases"])
         second = MockProviderAdapter(self.dataset["cases"])
-        manifest_a, _ = execute_run(self.dataset, self.digest, first, seed="same", run_id="a")
-        manifest_b, _ = execute_run(self.dataset, self.digest, second, seed="same", run_id="b")
+        manifest_a, _ = execute_run(self.dataset, self.digest, first, seed=42, run_id="00000000-0000-4000-8000-000000000002")
+        manifest_b, _ = execute_run(self.dataset, self.digest, second, seed="same", run_id="00000000-0000-4000-8000-000000000003")
         self.assertEqual(manifest_a["case_order"], manifest_b["case_order"])
 
     def test_retry_uses_same_idempotency_key_and_is_bounded(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
-        _, _ = execute_run(self.dataset, self.digest, adapter, run_id="retry-test", max_attempts=2)
+        _, _ = execute_run(self.dataset, self.digest, adapter, run_id="00000000-0000-4000-8000-000000000004", max_attempts=2)
         calls = [call for call in adapter.calls if call["case_id"] == "SMOKE-002"]
         self.assertEqual(len(calls), 2)
         self.assertEqual(calls[0]["idempotency_key"], calls[1]["idempotency_key"])
@@ -48,21 +48,21 @@ class HarnessTests(unittest.TestCase):
 
     def test_non_retryable_error_is_not_retried(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
-        _, results = execute_run(self.dataset, self.digest, adapter, run_id="no-retry")
+        _, results = execute_run(self.dataset, self.digest, adapter, run_id="00000000-0000-4000-8000-000000000005")
         row = next(item for item in results if item["case_id"] == "SMOKE-003")
         self.assertEqual(row["attempt_count"], 1)
         self.assertEqual(row["status"], "MOCK_PROVIDER_FAILURE")
 
     def test_protected_token_mutation_is_rejected_without_retry(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
-        _, results = execute_run(self.dataset, self.digest, adapter, run_id="token-test")
+        _, results = execute_run(self.dataset, self.digest, adapter, run_id="00000000-0000-4000-8000-000000000006")
         row = next(item for item in results if item["case_id"] == "SMOKE-004")
         self.assertEqual(row["status"], "MOCK_PROTECTED_TOKEN_REJECTED")
         self.assertEqual(row["attempt_count"], 1)
 
     def test_invalid_response_shape_is_rejected_without_retry(self):
         adapter = MockProviderAdapter(self.dataset["cases"])
-        _, results = execute_run(self.dataset, self.digest, adapter, run_id="shape-test")
+        _, results = execute_run(self.dataset, self.digest, adapter, run_id="00000000-0000-4000-8000-000000000007")
         row = next(item for item in results if item["case_id"] == "SMOKE-005")
         self.assertEqual(row["status"], "MOCK_RESPONSE_REJECTED")
         self.assertEqual(row["attempt_count"], 1)
@@ -71,6 +71,35 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(_protected_tokens_match(["USD", "USD"], "USD and USD"))
         self.assertFalse(_protected_tokens_match(["USD", "USD"], "USD only"))
         self.assertFalse(_protected_tokens_match(["+10.00"], "-10.00"))
+
+    def test_runner_and_writer_enforce_case_count_limit(self):
+        oversized = dict(self.dataset)
+        oversized["cases"] = self.dataset["cases"] * 11
+        with self.assertRaises(HarnessError):
+            execute_run(oversized, self.digest, MockProviderAdapter(oversized["cases"]))
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "too-many", {}, [{}] * 51)
+
+    def test_case_and_scenario_ids_must_be_opaque_synthetic_identifiers(self):
+        bad = dict(self.dataset)
+        bad["cases"] = [dict(self.dataset["cases"][0])]
+        bad["cases"][0]["case_id"] = "person@example.com"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "pii-id.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(HarnessError):
+                load_dataset(path)
+
+    def test_mock_manifest_rejects_non_null_cost_metadata(self):
+        manifest, results = execute_run(
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]),
+            run_id="00000000-0000-4000-8000-000000000017"
+        )
+        manifest["cost_usd"] = "must-not-be-persisted"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaises(HarnessError):
+                write_artifacts(Path(temp_dir) / "bad-cost", manifest, results)
 
     def test_non_synthetic_dataset_is_rejected(self):
         data = dict(self.dataset)
@@ -97,7 +126,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_artifacts_are_parseable_and_output_not_overwritten(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="artifact-test"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000008"
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "run"
@@ -204,7 +233,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_artifact_verifier_rejects_nested_raw_content_and_unknown_fields(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="nested-privacy"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000009"
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "run"
@@ -222,7 +251,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_artifact_writer_rejects_unknown_nested_usage_fields(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="nested-usage"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000010"
         )
         results[0]["usage"] = {"input_tokens": 1, "output_tokens": 2, "private": "unexpected"}
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -254,7 +283,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_writer_rejects_expectation_and_manifest_usage_contradictions(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="consistency"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000011"
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             changed = [dict(row) for row in results]
@@ -268,7 +297,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_writer_rejects_attempts_above_manifest_limit(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="attempt-limit"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000012"
         )
         manifest["max_attempts"] = 1
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -277,7 +306,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_writer_rejects_request_id_not_bound_to_attempt(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="request-binding"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000013"
         )
         changed = [dict(row) for row in results]
         target = next(row for row in changed if row["attempt_count"] > 1)
@@ -290,7 +319,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_verifier_rejects_duplicate_keys_and_symlink_artifact_files(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="strict-json"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000014"
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "run"
@@ -339,7 +368,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_writer_failure_between_file_publications_fails_closed(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="publish-failure"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000015"
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "interrupted"
@@ -392,7 +421,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_verifier_enforces_artifact_byte_budget(self):
         manifest, results = execute_run(
-            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="artifact-budget"
+            self.dataset, self.digest, MockProviderAdapter(self.dataset["cases"]), run_id="00000000-0000-4000-8000-000000000016"
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / "oversized-artifacts"
