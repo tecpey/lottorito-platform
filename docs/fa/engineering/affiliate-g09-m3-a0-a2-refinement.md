@@ -1,0 +1,89 @@
+# بررسی Refinement از A0 به A2 در G09 M3
+
+**نسخه:** ۰.۱.۰  
+**وضعیت:** بررسی تشخیصی Refinement؛ در وضعیت Draft؛ بدون تغییر معیار پذیرش M3  
+**منابع اصلی:** \`formal/G09M3WorkerLeaseGeneration.tla\` (A0)، \`formal/A2WorkerLeaseGeneration.tla\` (A2)  
+**Wrapper:** \`formal/A0ToA2Refinement.tla\`
+
+## ۱. هدف و جهت بررسی
+
+A0 مجموعه کامل \`claimEvents\` را ذخیره می‌کند؛ A2 یک Summary فشرده نگه می‌دارد. این بررسی فقط یک جهت مشخص را ارزیابی می‌کند:
+
+> **A0 رفتار Concrete و A2 رفتار Abstract است. بررسی می‌کنیم آیا هر رفتار A0 به رفتاری مجاز در A2 نگاشت می‌شود یا خیر.**
+
+در TLA+، Wrapper ماژول A2 را با یک Refinement Mapping نمونه‌سازی می‌کند و \`A2Abstract!Spec\` را به‌عنوان Property مربوط به \`Spec\` مدل A0 بررسی می‌کند. جهت معکوس، یعنی A2 به A0، ادعا نمی‌شود؛ زیرا A2 تمام Payloadهای تاریخی لازم برای بازسازی State کامل A0 را نگه نمی‌دارد.
+
+## ۲. تابع Abstraction پیشنهادی
+
+متغیرهای عملیاتی مشترک به‌صورت Identity نگاشت می‌شوند. چهار متغیر Summary در A2 از مجموعه کامل رویدادهای A0 استخراج می‌شوند:
+
+\`\`\`tla
+claimEventCount      <- Cardinality(claimEvents)
+consumedClaimTokens  <- {e[6] : e \in claimEvents}
+claimEventSequences  <- {e[15] : e \in claimEvents}
+lastClaimEvent       <- IF claimEvents = {}
+                        THEN A2NoClaimEvent
+                        ELSE CHOOSE e \in claimEvents :
+                               e[2] = claimGeneration
+\`\`\`
+
+\`A2NoClaimEvent\` دقیقاً Tuple مربوط به حالت بدون رویداد در A2 است. Wrapper برابری آن با \`A2Abstract!NoClaimEvent\` را بررسی می‌کند.
+
+عبارت \`CHOOSE\` فقط زمانی معتبر است که در هر State غیرخالی و قابل‌دسترسی A0 دقیقاً یک Event وجود داشته باشد که فیلد Generation جدید آن (\`e[2]\`) با \`claimGeneration\` جاری برابر باشد. خاصیت \`A0ToA2MappingWellDefined\` وجود و یکتایی این Event را بررسی می‌کند؛ Invariantهای Generation و Count در A0 نیز فعال هستند.
+
+## ۳. تعهدات Refinement
+
+Property اصلی TLC چنین است:
+
+\`\`\`tla
+Refinement == A2Abstract!Spec
+\`\`\`
+
+در Config، رفتار از \`Spec\` مدل A0 گرفته می‌شود و \`Refinement\` به‌عنوان Property بررسی می‌شود. این همان الگوی استاندارد Refinement در TLA+ است: بررسی Spec سطح Abstract نمونه‌سازی‌شده در برابر Spec پیاده‌سازی تحت یک State Mapping.
+
+این اجرا همچنین موارد زیر را بررسی می‌کند:
+- Invariantهای فعلی A0 در حوزه Type، Lease، Ownership، Authorization، Generation و History.
+- تعریف‌پذیری Mapping و برابری Tuple حالت بدون Event.
+- صحت Type و تمام Invariantهای Summary-specific در A2 نگاشت‌شده.
+- تقارن Workerها با همان رابطه \`WorkerPermutations\` که در مدل‌های تشخیصی A0/A2 استفاده شده است.
+
+تعهدات اصلی گام‌به‌گام عبارت‌اند از:
+۱. Initialization باید History خالی A0 را به Count صفر، Setهای خالی و \`NoClaimEvent\` در A2 نگاشت کند.  
+۲. هر یک از ۱۴ Action در A0 باید به یک Step در A2 یا یک Stuttering Step در مدل Abstract نگاشت شود.  
+۳. Actionهای تولیدکننده Claim Event باید یک Event به A0 اضافه کنند و Count/Token/Sequence/Latest Event در A2 را به‌صورت سازگار به‌روزرسانی کنند.  
+۴. Protected Transitionها باید \`acceptedHistory\` را در هر دو مدل به‌روزرسانی کنند؛ تعداد Eventهای نگاشت‌شده باید \`NextEventSequence\` را هم‌تراز نگه دارد.  
+۵. عملیات ردشده و Actionهای نامرتبط باید Mapping را حفظ کنند.  
+۶. Stuttering در A0 باید در State نگاشت‌شده A2 نیز Stuttering باقی بماند.
+
+PASS در TLC فقط شواهدی برای مدل متناهی با ثابت‌ها و کران‌های تعریف‌شده است؛ این نتیجه Proof نامتناهی با TLAPS محسوب نمی‌شود.
+
+## ۴. کنترل‌های اجرا
+
+- نسخه پین‌شده TLA+ Tools v1.7.4 / TLC 2.19؛ SHA-256 فایل JAR توسط Runner کنترل می‌شود.
+- Git blob SHA فایل‌های منبع A0 و A2 پین و پیش از اجرا اعتبارسنجی می‌شود.
+- ثابت‌ها: \`Workers={W0,W1}\`، \`LeaseDuration=2\`، \`Mutation="none"\`؛ مقادیر \`MaxGeneration=2\` و \`MaxTime=2\` در Source تعریف شده‌اند.
+- \`SYMMETRY WorkerPermutations\` مطابق Configهای Canonical حفظ می‌شود.
+- اجرای آزمایشی Refinement با چهار Worker در TLC، Heap یک گیگابایتی و بودجه ۳۰ دقیقه انجام می‌شود. اجرای جفت‌شده قبلی A0/A2 با یک Worker و بودجه ۱۰ دقیقه انجام شده بود؛ بنابراین نتایج آن‌ها معیار مستقیم مقایسه عملکرد نیستند.
+- خروجی خام TLC، کپی Source و Config، پوشه metadir، Manifest و نتیجه نهایی به‌صورت Artifact نگهداری می‌شوند.
+- Timeout، خطای Parser/Config یا خروجی طبقه‌بندی‌نشده، ناقص/نامعتبر است و هرگز PASS محسوب نمی‌شود.
+
+## ۵. تفسیر نتیجه
+
+| نتیجه | معنا |
+|---|---|
+| \`REFINEMENT_PASS\` | TLC بررسی متناهی Refinement از A0 به A2 را کامل کرده و نقضی نیافته است |
+| \`REFINEMENT_OR_INVARIANT_VIOLATION\` | TLC Counterexample تولید کرده است؛ باید مشخص شود Mapping، یک Invariant در A2 یا یک Invariant در A0 نقض شده است |
+| \`TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS\` | جست‌وجو کامل نشده و هیچ نتیجه‌ای درباره Refinement نمی‌توان گرفت |
+| \`INVALID_OR_INCOMPLETE\` | خطای Runtime، Parser، Config یا شواهد؛ هیچ نتیجه‌ای درباره Refinement نمی‌توان گرفت |
+
+اجرای موفق ثابت نمی‌کند A2 می‌تواند Payloadهای تاریخی A0 را بازسازی کند، جهت معکوس Refinement را اثبات نمی‌کند و مجوز بسته‌شدن M3، A3، Merge یا Deployment نیست.
+
+## ۶. مبنای پژوهشی
+
+- [TLA+ Spec Refinement — راهنمای رسمی افزونه TLA+](https://github.com/tlaplus/vscode-tlaplus/blob/master/resources/knowledgebase/tla-refinement.md): بررسی Refinement با نمونه‌سازی Spec انتزاعی تحت Mapping و بررسی آن به‌عنوان Property مدل پیاده‌سازی.
+- [Lamport و Merz، Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121): متغیرهای History و توسعه‌هایی که رفتار اصلی را حفظ می‌کنند.
+- [Abadi و Lamport، The Existence of Refinement Mappings](https://lamport.azurewebsites.net/pubs/refinement.pdf): Refinement Mapping و شرایط نیاز به History کمکی.
+
+## ۷. وضعیت فعلی
+
+این Wrapper و Workflow صرفاً تشخیصی و در وضعیت Draft هستند. نتیجه Refinement در انتظار CI و بازبینی مستقل است. موفقیت Mutation Sensitivity در A0/A2 جایگزین این بررسی Refinement نیست. M3 تا زمان بررسی تعهدات رسمی و تمام شواهد موردنیاز باز باقی می‌ماند.
