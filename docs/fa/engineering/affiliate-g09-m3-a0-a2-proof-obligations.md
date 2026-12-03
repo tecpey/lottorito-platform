@@ -132,11 +132,18 @@ PO-STEP-01 تا PO-STEP-14 را اثبات کنیم. ابتدا سه Action تو
 
 ### مرحله C — Invariantها و Refinement رفتار
 
-PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement در سطح Behavior را تکمیل کنیم. هر نتیجه باید صریحاً به‌عنوان Invariant، Action Implication یا قضیه Temporal طبقه‌بندی شود.
+PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement در سطح Behavior را تکمیل کنیم. درخت قضیه موردنظر:
+
+۱. `A0.Init => A2Abstract!Init` تحت Mapping.
+۲. `MapInv /\\ A0.Next => A2Abstract!Next` تحت Mapping.
+۳. `MapInv` یک Invariant استقرایی باشد و با Stuttering حفظ شود.
+۴. برای Implication زمانی نهایی `A0.Spec => A2Abstract!Spec`، در صورتی که قضیه دقیقاً به Fragment زمانی گزاره‌ای پشتیبانی‌شده تقلیل یابد، از Backend به نام `PTL` استفاده شود.
+
+هر نتیجه باید صریحاً به‌عنوان Invariant، Action Implication یا قضیه Temporal طبقه‌بندی شود. اگر Backend مربوط به PTL نتواند گام نهایی را بررسی کند، محدودیت باید صریحاً گزارش شود و Implication زمانی نهایی به‌عنوان استدلال ریاضی جداگانه و بازبینی‌شده باقی بماند؛ کل Proof نباید Mechanically Checked معرفی شود.
 
 ### سیاست ابزارها
 
-- **TLAPS:** گزینه اصلی برای بررسی مکانیکی Lemmaهای Safety در سطح State و Action است. مستندات نسخه فعلی تصریح می‌کنند که استدلال Temporal عمومی انجام نمی‌دهد؛ بنابراین کل قضیه Temporal Refinement را بدون تفکیک به آن واگذار نمی‌کنیم.
+- **TLAPS:** گزینه اصلی برای بررسی مکانیکی Lemmaهای Safety در سطح State و Action است. پیش از نوشتن Proof کامل، یک Compatibility Spike با نسخه Release پین‌شده اجرا می‌کنیم. سایت رسمی در حال حاضر نسخه 1.4.5 را معرفی می‌کند؛ یادداشت انتشار 1.4.5 صریحاً می‌گوید نسخه 1.4.4 دارای Soundness Bug بوده و نباید استفاده شود. TLAPS استدلال Temporal عمومی انجام نمی‌دهد، اما Backend با نام `PTL` می‌تواند گام‌های مناسب Propositional-Temporal را پس از اثبات تعهدات State/Action بررسی کند. تجزیه هدف چنین است: Invariant بودن Mapping، نگاشت Initialization، شبیه‌سازی Next تحت آن Invariant، حفظ Stuttering و در نهایت Implication رفتاری با `PTL` در محدوده پشتیبانی‌شده.
 - **TLC:** برای کشف Counterexample متناهی و Regression در Configهای هدفمند حفظ می‌شود. اجرای کامل متناهی فقط شاهد محدود است.
 - **Apalache:** Wrapper فعلی را بدون تغییر وارد CI نمی‌کنیم. Wrapper از `CHOOSE` در `A2LastClaimEvent` استفاده می‌کند و جدول رسمی قابلیت‌های Apalache این Operator را پشتیبانی‌نشده اعلام می‌کند. همچنین Propagation مربوط به `ASSUME` و بخشی از رفتار `INSTANCE ... WITH` محدودیت دارد. ساخت نسخه سازگار با Apalache به استدلال هم‌ارزی مستقل و تست قابلیت‌های زبان پیش از پذیرش خروجی آن به‌عنوان Cross-check مستقل نیاز دارد.
 
@@ -155,7 +162,9 @@ PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement �
 ## ۷. مبنای پژوهشی
 
 - [Abadi و Lamport، The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/): Refinement Mapping، State و Stepهای پیاده‌سازی را به Spec انتزاعی متصل می‌کند؛ تحت فرض‌های مقاله ممکن است به متغیرهای کمکی نیاز باشد.
-- [مستندات رسمی TLAPS](https://proofs.tlapl.us/): بررسی مکانیکی اثبات‌های سلسله‌مراتبی TLA+؛ نسخه فعلی استدلال Temporal عمومی انجام نمی‌دهد.
+- [مستندات رسمی TLAPS](https://proofs.tlapl.us/): بررسی مکانیکی اثبات‌های سلسله‌مراتبی TLA+؛ استدلال Temporal عمومی انجام نمی‌دهد.
+- [آموزش TLAPS — Hierarchical Proofs](https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/Hierarchical_proofs.html): تفکیک تعهدات Initialization و Next-step استقرایی از گام Temporal نهایی با Backend مربوط به `PTL`.
+- [یادداشت انتشار TLAPS 1.4.5](https://github.com/tlaplus/tlapm/releases/tag/v1.4.5): نسخه 1.4.5 یک Soundness Bug را اصلاح می‌کند؛ نسخه 1.4.4 نباید استفاده شود.
 - [راهنمای شروع Apalache](https://apalache-mc.org/docs/apalache/index.html): تفاوت Model Checking نمادین با TLC و محدودیت اجرای Bounded.
 - [فهرست قابلیت‌های Apalache](https://apalache-mc.org/docs/apalache/features.html): سازگاری Syntax فعلی، از جمله عدم پشتیبانی از `CHOOSE` و محدودیت‌های `ASSUME` و Module Instanceها.
 - [Lamport و Merz، Auxiliary Variables in TLA+](https://lamport.org/pubs/auxiliary.pdf): متغیرهای History، Prophecy و Stuttering و توسعه‌های حفظ‌کننده رفتار.
