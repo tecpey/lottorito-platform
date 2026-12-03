@@ -55,3 +55,17 @@ A2 does not replace A0, prove refinement, prove complete audit reconstruction, a
 ## Runner instrumentation note
 
 The previous A0/A1 runner attempted to match a TLC progress line as if generated and distinct-state counts were adjacent. Actual TLC output inserts throughput fields between them, leaving the TSV summary empty even though the raw logs contain progress. The A0/A2 runner records the complete final Progress line verbatim to avoid brittle parsing and preserve source evidence.
+
+## Required A0-to-A2 refinement relation (not yet proved)
+
+For each A0 state, the candidate mapping is:
+
+- claimEventCount = Cardinality(claimEvents);
+- consumedClaimTokens = {e[6] : e ∈ claimEvents};
+- claimEventSequences = {e[15] : e ∈ claimEvents};
+- lastClaimEvent is NoClaimEvent when claimEvents is empty; otherwise it is the unique event with the greatest sequence number;
+- all non-Claim-Event state variables, including acceptedHistory, map identically.
+
+The proof obligation is inductive: establish the relation in Init, then for every A0 action show that its A2 counterpart preserves the relation. Explicitly cover InitialClaim, Reclaim, CompetingReclaim, every protected mutation, and every rejected operation. Rejected operations must leave all four compact summaries unchanged.
+
+The TLC A0/A2 paired run measures performance only. It does not prove this relation. A separate refinement/step-simulation check and cross-model negative controls remain mandatory before A2 can be considered as a Core candidate.
