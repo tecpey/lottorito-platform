@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import json
 import os
@@ -7,7 +8,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from tools.chat_translation_benchmark.harness import (
-    HarnessError, MAX_RETRY_AFTER_MS, MAX_USAGE_TOKENS, MAX_CASE_COUNT, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
+    HarnessError, _canonical_hash, MAX_RETRY_AFTER_MS, MAX_USAGE_TOKENS, MAX_CASE_COUNT, MockProviderAdapter, _protected_tokens_match, _validate_response, execute_run, load_dataset, main, verify_artifacts, write_artifacts
 )
 
 ROOT = Path(__file__).resolve().parents[1]
