@@ -96,7 +96,7 @@ The proof obligations are:
 
 The proof-only full-history model is implemented in `formal/A2WorkerLeaseGenerationHistory.tla`, configured by `formal/A2WorkerLeaseGenerationHistory.cfg`, and run by `scripts/formal/run_g09_m3_a2_history_proof.sh`. After correcting the initial declaration-order issue (`NoClaimEvent` before `Init`), TLC parsed and semantically processed both modules and entered breadth-first model checking. On run `47103686770` at head SHA `87a47dd7af90394e39f5ccb63ddca2af8dfa956c`, it reached depth 19 after 600 seconds with 72,124,422 generated states, 11,311,975 distinct states, and 4,599,707 states remaining in the queue. The runner correctly recorded `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS`; no invariant violation was reported before timeout, but no completion or PASS was established. The TLC log and metadata were preserved in artifact `15716234707` (181,570,339 bytes; SHA-256 `725dee613f3c1f8d024aba3ae14741e1b858b5d67c67aba322957a910c6ed6d5`).
 
-The measured state explosion means that increasing the timeout alone is not an adequate next step. A lower-cost proof strategy is being evaluated: retain A2's already-existing token and sequence sets, and replace the full `ghostClaimEvents` set with a small number of monotonic Boolean history monitors. Each monitor starts `TRUE` and, exactly when `lastClaimEvent` changes, is updated to its previous value conjoined with the corresponding predicate over the newly emitted full event. This can preserve the universal event-local obligations (for example, every emitted event advances generation exactly once, is well formed, and satisfies the initial-claim source-state rule) without storing every old payload. The A2 sets/count/current-event invariants continue to cover token non-reuse, sequence uniqueness/completeness, count/generation, and latest-token consistency. This is a proposed property-monitor abstraction, not a full A0/A2 refinement mapping; it must be implemented, mutation-tested, and independently checked before acceptance. The full-history model remains a diagnostic reference until the alternative has evidence.
+The full-history model remains a diagnostic reference. A compact sticky-monitor experiment was subsequently run, but the latest evidence does not justify keeping those monitors in the acceptance path. TLC checks configured invariants in every reachable state. Each of the three event-producing A2 actions atomically changes `lastClaimEvent`, while the other actions leave it unchanged; therefore the state immediately after each emitted event is checked against the event-local invariants before a later event can replace the snapshot. For the three predicates already expressed as invariants over `lastClaimEvent`, sticky Boolean monitors duplicate that coverage while adding auxiliary state. This conclusion is limited to those event-local predicates; it does not reconstruct earlier full event payloads or prove the A0/A2 refinement relation.
 
 ### Action correspondence inventory
 
@@ -137,3 +137,35 @@ The proof harness must include mutation-specific negative controls and demonstra
 Each control must produce a reproducible counterexample against the intended invariant. A control that does not fail is evidence of a gap in the invariant or test harness, not a pass.
 
 The paired A0/A2 TLC run remains a performance diagnostic only. It does not prove this relation, refinement, or complete audit reconstruction. A2 remains diagnostic only; no A3, merge, deployment, or M3 closure is authorized by this experiment.
+
+## Latest CI evidence and monitor reassessment
+
+Run: [47106633210](https://github.com/tecpey/lottorito-platform/actions/runs/47106633210)  
+PR head SHA: `d75550dff2d5a724b4997d24ccdda844c089179f`  
+TLC toolchain: TLA+ Tools v1.7.4 / TLC 2.19; JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+
+The paired A0/A2 job completed its diagnostic wrapper successfully, but **both TLC variants exhausted their 600-second budgets**. The runner explicitly classified both as `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS`:
+
+| Metric at timeout | A0 | A2 |
+|---|---:|---:|
+| Generated states | 92,548,050 | 93,150,721 |
+| Distinct states | 14,341,186 | 14,433,014 |
+| Queue remaining | 5,700,599 | 5,738,315 |
+| Last reported depth | 19 | 19 |
+
+This single incomplete pair shows no material A2 performance advantage. It is not a completed model-checking result and must not be described as PASS.
+
+The compact Event Monitor job also timed out after 600 seconds: depth 19, 86,706,837 generated states, 13,496,426 distinct states, and 5,417,289 states remaining in the queue. Its outcome was `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS`; no invariant violation was reported before timeout, but completion was not established.
+
+### Decision on the sticky Event Monitor
+
+The three sticky monitors duplicate the existing state-invariant checks for:
+- generation advances exactly once;
+- the current emitted Claim Event is well formed;
+- an initial Claim originates from `ready`.
+
+Because TLC checks invariants on every reachable state, and each event-producing action atomically updates `lastClaimEvent`, a malformed event is checked in the state created by its emission. A later event cannot erase the earlier counterexample before TLC has checked that state. The sticky monitors therefore add state-space overhead without adding coverage for these three event-local properties. The monitor job is removed from the main CI workflow; its TLA+ module and runner remain as a non-gating diagnostic artifact for reproducibility. This does not remove the need for the six negative controls, nor does it prove full historical-payload equivalence or A0/A2 refinement.
+
+### Next verification step
+
+Build an isolated mutation harness with six transition-semantic mutants. For NC-05, check the rejected-operation non-mutation obligation as an action/temporal property, separately for `RejectClaim` and `RejectProtectedTransition`; do not infer it solely from `GuardFailureHasZeroMutation`, which checks `mutationCount` rather than all four event-summary variables. Each mutant must produce a counterexample against its named target property, while the unmutated baseline must satisfy the same property within the selected finite model bounds. A timeout, parser failure, or unrelated invariant failure is not a killed mutant.
