@@ -471,6 +471,8 @@ class HarnessTests(unittest.TestCase):
             execute_run(self.dataset, self.digest, adapter, max_attempts=True)
         with self.assertRaises(HarnessError):
             execute_run(self.dataset, "not-a-sha256", MockProviderAdapter(self.dataset["cases"]))
+        with self.assertRaises(HarnessError):
+            execute_run(self.dataset, "0" * 64, MockProviderAdapter(self.dataset["cases"]))
 
     def test_dataset_rejects_unclassified_mock_error_category(self):
         bad = dict(self.dataset)
