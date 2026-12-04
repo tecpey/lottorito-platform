@@ -6,6 +6,7 @@ FORMAL_DIR="$ROOT/formal"
 OUT_DIR="${TLC_OUT_DIR:-$ROOT/build/formal/g09-m3-a0-a2-refinement}"
 JAR="${TLA2TOOLS_JAR:?TLA2TOOLS_JAR must point to pinned tla2tools.jar}"
 TIMEOUT_SECONDS="${TLC_TIMEOUT_SECONDS:-1800}"
+NEGATIVE_TIMEOUT_SECONDS="${TLC_NEGATIVE_TIMEOUT_SECONDS:-180}"
 WORKERS="${TLC_WORKERS:-4}"
 HEAP="${TLC_HEAP:-1g}"
 EXPECTED_JAR_SHA="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
@@ -15,6 +16,7 @@ EXPECTED_A2_BLOB_SHA="20144f914f725c4e40bd40d7e353604f9fa5a38d"
 mkdir -p "$OUT_DIR"
 cp "$FORMAL_DIR/A0ToA2Refinement.tla" "$OUT_DIR/"
 cp "$FORMAL_DIR/A0ToA2Refinement.cfg" "$OUT_DIR/"
+cp "$FORMAL_DIR/A0ToA2HeartbeatGenerationNegative.cfg" "$OUT_DIR/"
 cp "$FORMAL_DIR/G09M3WorkerLeaseGeneration.tla" "$OUT_DIR/"
 cp "$FORMAL_DIR/A2WorkerLeaseGeneration.tla" "$OUT_DIR/"
 
@@ -44,22 +46,86 @@ fi
 
 git_sha="$(git -C "$ROOT" rev-parse HEAD)"
 java_version="$(java -version 2>&1 | head -n 1)"
-cat > "$OUT_DIR/manifest.json" <<EOF
-{
-  "experiment": "G09_M3_A0_TO_A2_REFINEMENT",
-  "git_sha": "$git_sha",
-  "a0_git_blob_sha": "$actual_a0_blob_sha",
-  "a2_git_blob_sha": "$actual_a2_blob_sha",
-  "tla_tools_jar_sha256": "$actual_jar_sha",
-  "java_version": "$java_version",
-  "timeout_seconds": $TIMEOUT_SECONDS,
-  "workers": $WORKERS,
-  "heap": "$HEAP",
-  "workers_symmetry": "WorkerPermutations",
-  "mutation": "none",
-  "mapping_direction": "A0 concrete -> A2 abstract"
-}
-EOF
+
+# First prove that the declared abstraction boundary is intentional:
+# the heartbeat_generation mutant advances claimGeneration without adding a
+# Claim Event, so the A0 -> A2 latest-event mapping must be rejected.
+NEGATIVE_LOG="$OUT_DIR/heartbeat-generation-negative.log"
+set +e
+(
+  cd "$FORMAL_DIR"
+  timeout --signal=INT --kill-after=15s "${NEGATIVE_TIMEOUT_SECONDS}s" \
+    java "-Xmx${HEAP}" -cp "$JAR" tlc2.TLC \
+      -workers 1 -seed 1 -fp 0 \
+      -metadir "$OUT_DIR/heartbeat-generation-negative-metadir" \
+      -config A0ToA2HeartbeatGenerationNegative.cfg A0ToA2Refinement.tla
+) > "$NEGATIVE_LOG" 2>&1
+negative_tlc_status=$?
+set -e
+
+negative_log_sha="$(sha256sum "$NEGATIVE_LOG" | awk '{print $1}')"
+if [[ "$negative_tlc_status" -ne 0 ]] \
+  && grep -Fq "Invariant A0ToA2MappingWellDefined is violated" "$NEGATIVE_LOG" \
+  && grep -Fq "ApplyProtectedTransition" "$NEGATIVE_LOG"; then
+  negative_outcome="EXPECTED_MAPPING_VIOLATION"
+  negative_reason="The heartbeat_generation mutant advanced claimGeneration without adding a Claim Event; the mapping invariant was violated on the protected transition."
+else
+  negative_outcome="NEGATIVE_CONTROL_NOT_CONFIRMED"
+  negative_reason="Expected A0ToA2MappingWellDefined counterexample through ApplyProtectedTransition was not observed."
+fi
+
+python3 - "$OUT_DIR/negative-control-result.json" "$negative_outcome" "$negative_tlc_status" "$negative_reason" "$negative_log_sha" <<'PY'
+import json
+import sys
+
+path, status, exit_status, reason, log_sha = sys.argv[1:]
+with open(path, "w", encoding="utf-8") as stream:
+    json.dump({
+        "status": status,
+        "tlc_exit_status": int(exit_status),
+        "reason": reason,
+        "log_sha256": log_sha,
+        "mutation": "heartbeat_generation",
+        "expected_invariant": "A0ToA2MappingWellDefined",
+    }, stream, indent=2, sort_keys=True)
+    stream.write("\n")
+PY
+python3 -m json.tool "$OUT_DIR/negative-control-result.json" >/dev/null
+
+python3 - "$OUT_DIR/manifest.json" "$git_sha" "$actual_a0_blob_sha" "$actual_a2_blob_sha" "$actual_jar_sha" "$java_version" "$TIMEOUT_SECONDS" "$NEGATIVE_TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$negative_outcome" "$negative_log_sha" <<'PY'
+import json
+import sys
+
+(path, git_sha, a0_sha, a2_sha, jar_sha, java_version, timeout_seconds,
+ negative_timeout_seconds, workers, heap, negative_status, negative_log_sha) = sys.argv[1:]
+with open(path, "w", encoding="utf-8") as stream:
+    json.dump({
+        "experiment": "G09_M3_A0_TO_A2_REFINEMENT",
+        "git_sha": git_sha,
+        "a0_git_blob_sha": a0_sha,
+        "a2_git_blob_sha": a2_sha,
+        "tla_tools_jar_sha256": jar_sha,
+        "java_version": java_version,
+        "timeout_seconds": int(timeout_seconds),
+        "negative_control_timeout_seconds": int(negative_timeout_seconds),
+        "workers": int(workers),
+        "heap": heap,
+        "workers_symmetry": "WorkerPermutations",
+        "mutation": "none",
+        "mapping_direction": "A0 concrete -> A2 abstract",
+        "heartbeat_generation_negative_control": negative_status,
+        "heartbeat_generation_negative_log_sha256": negative_log_sha,
+    }, stream, indent=2, sort_keys=True)
+    stream.write("\n")
+PY
+python3 -m json.tool "$OUT_DIR/manifest.json" >/dev/null
+
+if [[ "$negative_outcome" != "EXPECTED_MAPPING_VIOLATION" ]]; then
+  echo "NEGATIVE_CONTROL_RESULT=$negative_outcome"
+  echo "NEGATIVE_CONTROL_LOG_SHA256=$negative_log_sha"
+  tail -n 100 "$NEGATIVE_LOG"
+  exit 2
+fi
 
 LOG="$OUT_DIR/tlc.log"
 set +e
@@ -74,10 +140,11 @@ set +e
 tlc_status=$?
 set -e
 
-if grep -Fq "Model checking completed. No error has been found." "$LOG"; then
+if [[ "$tlc_status" -eq 0 ]] \
+  && grep -Fq "Model checking completed. No error has been found." "$LOG"; then
   outcome="REFINEMENT_PASS"
   exit_status=0
-  reason="A0 behaviors satisfy the mapped A2 abstract specification within the declared finite model."
+  reason="TLC exited successfully and reported complete model checking with no error within the declared finite model."
 elif [[ "$tlc_status" -eq 124 || "$tlc_status" -eq 130 || "$tlc_status" -eq 137 ]]; then
   outcome="TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS"
   exit_status=1
@@ -93,16 +160,25 @@ else
 fi
 
 log_sha="$(sha256sum "$LOG" | awk '{print $1}')"
-cat > "$OUT_DIR/final-result.json" <<EOF
-{
-  "status": "$outcome",
-  "tlc_exit_status": $tlc_status,
-  "reason": "$reason",
-  "log_sha256": "$log_sha",
-  "scope": "Finite bounded A0-to-A2 refinement check only; no unbounded proof or M3 closure."
-}
-EOF
+python3 - "$OUT_DIR/final-result.json" "$outcome" "$tlc_status" "$reason" "$log_sha" <<'PY'
+import json
+import sys
 
+path, status, exit_status, reason, log_sha = sys.argv[1:]
+with open(path, "w", encoding="utf-8") as stream:
+    json.dump({
+        "status": status,
+        "tlc_exit_status": int(exit_status),
+        "reason": reason,
+        "log_sha256": log_sha,
+        "scope": "Finite bounded A0-to-A2 refinement check only; no unbounded proof or M3 closure.",
+    }, stream, indent=2, sort_keys=True)
+    stream.write("\n")
+PY
+python3 -m json.tool "$OUT_DIR/final-result.json" >/dev/null
+
+echo "NEGATIVE_CONTROL_RESULT=$negative_outcome"
+echo "NEGATIVE_CONTROL_LOG_SHA256=$negative_log_sha"
 echo "REFINEMENT_RESULT=$outcome"
 echo "TLC_EXIT_STATUS=$tlc_status"
 echo "TLC_LOG_SHA256=$log_sha"
