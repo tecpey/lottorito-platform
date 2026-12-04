@@ -226,3 +226,20 @@ This register does **not** establish refinement, close M3, authorize A3, merge, 
 - [Apalache Getting Started](https://apalache-mc.org/docs/apalache/index.html): symbolic model checking versus explicit-state TLC and finite bounded executions.
 - [Apalache Supported Features](https://apalache-mc.org/docs/apalache/features.html): current syntax compatibility, including unsupported `CHOOSE` and limitations around `ASSUME` and module instances.
 - [Lamport and Merz, Auxiliary Variables in TLA+](https://lamport.org/pubs/auxiliary.pdf): history, prophecy, and stuttering variables, and behavior-preserving specification extensions.
+
+
+## 9. Latest execution evidence (2026-12-03)
+
+The refinement workflow was executed on PR head `1d3f439a48aabc6c4a8e814f99b1139070f10ded`:
+
+- Workflow run: [47198402811](https://github.com/tecpey/lottorito-platform/actions/runs/47198402811), attempt 1; job `144582917504`.
+- Toolchain: TLC 2.19 from the pinned TLA+ Tools 1.7.4 JAR; JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- Negative control: **EXPECTED_MAPPING_VIOLATION**. The runner observed the expected `A0ToA2MappingWellDefined` violation through `ApplyProtectedTransition`. Negative-control log SHA-256: `b651ac4bad2e18dd4841365b16eb633f56135ec72a29a4044be436e06827a400`.
+- Baseline: **TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS**; TLC exit status `124` after the configured 1,800-second budget. TLC log SHA-256: `fa129bb34c795340a25d1bd240d82859e09c4f94ee58d5ef8d34aa1aa5e98024`.
+- At the final progress report, TLC had generated 154,319,971 states, found 23,609,303 distinct states, and had 9,165,508 states queued at depth 20. The run used four workers and a 1 GiB heap.
+- Preserved artifact: [artifact 15773503280](https://github.com/tecpey/lottorito-platform/actions/runs/47198402811/artifacts/15773503280), SHA-256 `017152d86b58e898429793546d3539fd2ced5bd5666bb249434862e445e9bc21` (474,355,755 bytes).
+- Documentation Governance run [47198402836](https://github.com/tecpey/lottorito-platform/actions/runs/47198402836) succeeded on the same head.
+
+Interpretation: the negative control is validated for its declared mutation and finite configuration. The baseline refinement did **not** complete; the timeout is neither a counterexample nor a PASS. The state-space growth is now the immediate TLC scalability issue. Do not treat a longer timeout alone as a proof strategy. The next diagnostic should separate (a) A0 safety-invariant checking, (b) mapped A2 summary-invariant checking, and (c) the temporal `Refinement` property, recording completion and resource use for each. In parallel, proceed with the deductive proof path: first the inductive strengthening invariants and A0 `TypeOK`, then mapping definedness and per-action simulation. Keep the theorem context explicitly scoped to `Mutation = "none"`.
+
+This evidence supersedes earlier wording in this register that described the latest negative-control result as pending or the baseline run as still in progress. It does not establish refinement, unbounded correctness, M3 closure, or A3 authorization.
