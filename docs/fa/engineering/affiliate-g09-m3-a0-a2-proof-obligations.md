@@ -226,3 +226,22 @@ Runner مربوط به Refinement قبلاً خروجی کوتیشن‌دار `j
 - [راهنمای شروع Apalache](https://apalache-mc.org/docs/apalache/index.html): تفاوت Model Checking نمادین با TLC و محدودیت اجرای Bounded.
 - [فهرست قابلیت‌های Apalache](https://apalache-mc.org/docs/apalache/features.html): سازگاری Syntax فعلی، از جمله عدم پشتیبانی از `CHOOSE` و محدودیت‌های `ASSUME` و Module Instanceها.
 - [Lamport و Merz، Auxiliary Variables in TLA+](https://lamport.org/pubs/auxiliary.pdf): متغیرهای History، Prophecy و Stuttering و توسعه‌های حفظ‌کننده رفتار.
+
+
+## ۹. شواهد آخرین اجرا (۲۰۲۶-۱۲-۰۳)
+
+Workflow مربوط به Refinement روی HEAD زیر از PR اجرا شد:
+
+`1d3f439a48aabc6c4a8e814f99b1139070f10ded`
+
+- اجرای Workflow: [47198402811](https://github.com/tecpey/lottorito-platform/actions/runs/47198402811)، تلاش اول؛ Job برابر `144582917504`.
+- زنجیره ابزار: TLC 2.19 از JAR پین‌شده TLA+ Tools 1.7.4؛ مقدار SHA-256 فایل JAR برابر `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- کنترل منفی: **EXPECTED_MAPPING_VIOLATION**. Runner نقض مورد انتظار `A0ToA2MappingWellDefined` را از مسیر `ApplyProtectedTransition` مشاهده کرد. SHA-256 لاگ کنترل منفی: `b651ac4bad2e18dd4841365b16eb633f56135ec72a29a4044be436e06827a400`.
+- اجرای پایه: **TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS**؛ TLC پس از پایان بودجه زمانی تنظیم‌شده ۱۸۰۰ ثانیه، با کد خروجی `124` متوقف شد. SHA-256 لاگ TLC: `fa129bb34c795340a25d1bd240d82859e09c4f94ee58d5ef8d34aa1aa5e98024`.
+- در آخرین گزارش پیشرفت، TLC تعداد ۱۵۴٬۳۱۹٬۹۷۱ حالت تولید کرده بود؛ ۲۳٬۶۰۹٬۳۰۳ حالت متمایز یافته بود و ۹٬۱۶۵٬۵۰۸ حالت در عمق ۲۰ در صف باقی مانده بود. اجرا با چهار Worker و Heap یک GiB انجام شد.
+- Artifact حفظ‌شده: [شناسه 15773503280](https://github.com/tecpey/lottorito-platform/actions/runs/47198402811/artifacts/15773503280)، مقدار SHA-256 برابر `017152d86b58e898429793546d3539fd2ced5bd5666bb249434862e445e9bc21` (حجم ۴۷۴٬۳۵۵٬۷۵۵ بایت).
+- اجرای Documentation Governance با شناسه [47198402836](https://github.com/tecpey/lottorito-platform/actions/runs/47198402836) روی همان HEAD موفق شد.
+
+تفسیر: کنترل منفی برای Mutation و پیکربندی متناهی اعلام‌شده اعتبارسنجی شده است. Refinement پایه **تکمیل نشده است**؛ Timeout نه Counterexample است و نه PASS. رشد فضای حالت اکنون مسئله فوری مقیاس‌پذیری TLC است. صرفاً افزایش Timeout نباید راهبرد اثبات تلقی شود. گام تشخیصی بعدی باید بررسی‌های زیر را از هم جدا کند: (الف) ناورداهای ایمنی A0، (ب) ناورداهای Summary در A2 نگاشت‌شده، و (ج) ویژگی زمانی `Refinement`. برای هرکدام باید تکمیل اجرا و مصرف منابع جداگانه ثبت شود. هم‌زمان مسیر اثبات استنتاجی ادامه یابد: ابتدا ناورداهای تقویتی استقرایی و `TypeOK` در A0، سپس تعریف‌پذیری Mapping و شبیه‌سازی تک‌تک Actionها. Context قضایا باید صریحاً به `Mutation = "none"` محدود باشد.
+
+این شواهد، عبارت‌های قبلی این دفتر را که کنترل منفی را در انتظار اجرا یا اجرای پایه را همچنان در حال انجام توصیف می‌کردند، به‌روزرسانی می‌کند. این شواهد Refinement، صحت نامحدود، بسته‌شدن M3 یا مجوز A3 را اثبات نمی‌کند.
