@@ -4,6 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FORMAL_DIR="$ROOT/formal"
 OUT_DIR="${TLC_OUT_DIR:-$ROOT/build/formal/g09-m3-a0-a2-refinement}"
+METADIR_ROOT="${TLC_METADIR_ROOT:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/g09-m3-a0-a2-refinement-metadir}"
+WORKFLOW_FILE="$ROOT/.github/workflows/formal-g09-m3-a0-to-a2-refinement.yml"
 JAR="${TLA2TOOLS_JAR:?TLA2TOOLS_JAR must point to pinned tla2tools.jar}"
 TIMEOUT_SECONDS="${TLC_TIMEOUT_SECONDS:-1800}"
 NEGATIVE_TIMEOUT_SECONDS="${TLC_NEGATIVE_TIMEOUT_SECONDS:-180}"
@@ -13,7 +15,7 @@ EXPECTED_JAR_SHA="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e
 EXPECTED_A0_BLOB_SHA="6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
 EXPECTED_A2_BLOB_SHA="20144f914f725c4e40bd40d7e353604f9fa5a38d"
 
-mkdir -p "$OUT_DIR"
+mkdir -p "$OUT_DIR" "$METADIR_ROOT"
 cp "$FORMAL_DIR/A0ToA2Refinement.tla" "$OUT_DIR/"
 cp "$FORMAL_DIR/A0ToA2Refinement.cfg" "$OUT_DIR/"
 cp "$FORMAL_DIR/A0ToA2HeartbeatGenerationNegative.cfg" "$OUT_DIR/"
@@ -30,6 +32,11 @@ git_blob_sha() {
 actual_jar_sha="$(sha256sum "$JAR" | awk '{print $1}')"
 actual_a0_blob_sha="$(git_blob_sha "$FORMAL_DIR/G09M3WorkerLeaseGeneration.tla")"
 actual_a2_blob_sha="$(git_blob_sha "$FORMAL_DIR/A2WorkerLeaseGeneration.tla")"
+actual_wrapper_blob_sha="$(git_blob_sha "$FORMAL_DIR/A0ToA2Refinement.tla")"
+actual_baseline_cfg_blob_sha="$(git_blob_sha "$FORMAL_DIR/A0ToA2Refinement.cfg")"
+actual_negative_cfg_blob_sha="$(git_blob_sha "$FORMAL_DIR/A0ToA2HeartbeatGenerationNegative.cfg")"
+actual_runner_blob_sha="$(git_blob_sha "$ROOT/scripts/formal/run_g09_m3_a0_to_a2_refinement.sh")"
+actual_workflow_blob_sha="$(git_blob_sha "$WORKFLOW_FILE")"
 
 if [[ "$actual_jar_sha" != "$EXPECTED_JAR_SHA" ]]; then
   echo "TLA+ JAR SHA-256 mismatch: expected $EXPECTED_JAR_SHA, got $actual_jar_sha" >&2
@@ -44,7 +51,12 @@ if [[ "$actual_a2_blob_sha" != "$EXPECTED_A2_BLOB_SHA" ]]; then
   exit 2
 fi
 
-git_sha="$(git -C "$ROOT" rev-parse HEAD)"
+checkout_sha="$(git -C "$ROOT" rev-parse HEAD)"
+pr_head_sha="${PR_HEAD_SHA:-}"
+pr_base_sha="${PR_BASE_SHA:-}"
+github_sha="${GITHUB_SHA:-}"
+github_ref="${GITHUB_REF:-}"
+github_event_name="${GITHUB_EVENT_NAME:-}"
 java_version="$(java -version 2>&1 | head -n 1)"
 
 # First prove that the declared abstraction boundary is intentional:
@@ -57,7 +69,7 @@ set +e
   timeout --signal=INT --kill-after=15s "${NEGATIVE_TIMEOUT_SECONDS}s" \
     java "-Xmx${HEAP}" -cp "$JAR" tlc2.TLC \
       -workers 1 -seed 1 -fp 0 \
-      -metadir "$OUT_DIR/heartbeat-generation-negative-metadir" \
+      -metadir "$METADIR_ROOT/heartbeat-generation-negative-metadir" \
       -config A0ToA2HeartbeatGenerationNegative.cfg A0ToA2Refinement.tla
 ) > "$NEGATIVE_LOG" 2>&1
 negative_tlc_status=$?
@@ -92,25 +104,39 @@ with open(path, "w", encoding="utf-8") as stream:
 PY
 python3 -m json.tool "$OUT_DIR/negative-control-result.json" >/dev/null
 
-python3 - "$OUT_DIR/manifest.json" "$git_sha" "$actual_a0_blob_sha" "$actual_a2_blob_sha" "$actual_jar_sha" "$java_version" "$TIMEOUT_SECONDS" "$NEGATIVE_TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$negative_outcome" "$negative_log_sha" <<'PY'
+python3 - "$OUT_DIR/manifest.json" "$checkout_sha" "$pr_head_sha" "$pr_base_sha" "$github_sha" "$github_ref" "$github_event_name" "$actual_a0_blob_sha" "$actual_a2_blob_sha" "$actual_wrapper_blob_sha" "$actual_baseline_cfg_blob_sha" "$actual_negative_cfg_blob_sha" "$actual_runner_blob_sha" "$actual_workflow_blob_sha" "$actual_jar_sha" "$java_version" "$TIMEOUT_SECONDS" "$NEGATIVE_TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$negative_outcome" "$negative_log_sha" <<'PY'
 import json
 import sys
 
-(path, git_sha, a0_sha, a2_sha, jar_sha, java_version, timeout_seconds,
+(path, checkout_sha, pr_head_sha, pr_base_sha, github_sha, github_ref,
+ event_name, a0_sha, a2_sha, wrapper_sha, baseline_cfg_sha, negative_cfg_sha,
+ runner_sha, workflow_sha, jar_sha, java_version, timeout_seconds,
  negative_timeout_seconds, workers, heap, negative_status, negative_log_sha) = sys.argv[1:]
 with open(path, "w", encoding="utf-8") as stream:
     json.dump({
         "experiment": "G09_M3_A0_TO_A2_REFINEMENT",
-        "git_sha": git_sha,
+        "checkout_sha": checkout_sha,
+        "git_sha": checkout_sha,
+        "github_sha": github_sha,
+        "github_ref": github_ref,
+        "github_event_name": event_name,
+        "pr_head_sha": pr_head_sha or None,
+        "pr_base_sha": pr_base_sha or None,
         "a0_git_blob_sha": a0_sha,
         "a2_git_blob_sha": a2_sha,
+        "refinement_wrapper_git_blob_sha": wrapper_sha,
+        "baseline_config_git_blob_sha": baseline_cfg_sha,
+        "negative_config_git_blob_sha": negative_cfg_sha,
+        "runner_git_blob_sha": runner_sha,
+        "workflow_git_blob_sha": workflow_sha,
         "tla_tools_jar_sha256": jar_sha,
         "java_version": java_version,
         "timeout_seconds": int(timeout_seconds),
         "negative_control_timeout_seconds": int(negative_timeout_seconds),
         "workers": int(workers),
         "heap": heap,
-        "workers_symmetry": "WorkerPermutations",
+        "workers_symmetry": "WorkerPermutations (baseline only)",
+        "negative_control_symmetry": "disabled; mutant violates mapping uniqueness",
         "mutation": "none",
         "mapping_direction": "A0 concrete -> A2 abstract",
         "heartbeat_generation_negative_control": negative_status,
@@ -134,7 +160,7 @@ set +e
   timeout --signal=INT --kill-after=30s "${TIMEOUT_SECONDS}s" \
     java "-Xmx${HEAP}" -cp "$JAR" tlc2.TLC \
       -workers "$WORKERS" -seed 1 -fp 0 \
-      -metadir "$OUT_DIR/metadir" \
+      -metadir "$METADIR_ROOT/baseline-metadir" \
       -config A0ToA2Refinement.cfg A0ToA2Refinement.tla
 ) > "$LOG" 2>&1
 tlc_status=$?

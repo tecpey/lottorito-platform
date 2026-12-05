@@ -2,6 +2,8 @@ name: G09 M3 A0-to-A2 Refinement Check
 on:
   pull_request:
     paths:
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
       - 'formal/A0ToA2Refinement.tla'
       - 'formal/A0ToA2Refinement.cfg'
       - 'formal/A0ToA2HeartbeatGenerationNegative.cfg'
@@ -42,6 +44,8 @@ jobs:
           TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-a0-a2-refinement
           TLC_TIMEOUT_SECONDS: '1800'
           TLC_WORKERS: '4'
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
         run: bash scripts/formal/run_g09_m3_a0_to_a2_refinement.sh
       - name: Preserve refinement logs and evidence
         if: always()
