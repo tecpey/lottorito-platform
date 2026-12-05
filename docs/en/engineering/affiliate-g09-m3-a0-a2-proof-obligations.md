@@ -197,7 +197,7 @@ The proof must explicitly state whether each result is an invariant, an action i
 
 ### Tool policy
 
-- **TLAPS:** primary candidate for mechanically checked state/action safety lemmas. Pin a released version and run a compatibility spike before writing the full proof. The official site currently lists 1.4.5; the 1.4.5 release notes explicitly warn that 1.4.4 contains a soundness bug, so 1.4.4 must not be used. TLAPS does not perform general temporal reasoning, but its `PTL` backend can discharge suitable propositional-temporal assembly steps after the state/action obligations have been proved. The target decomposition is: inductive mapping invariant; initialization mapping; next-step simulation under that invariant; stuttering preservation; then a final behavior implication using `PTL` where supported.
+- **TLAPS:** primary candidate for mechanically checked state/action safety lemmas. Pin a released version and run a compatibility spike before writing the full proof. The latest numbered stable release is 1.5.0; the official project also publishes the rolling 1.6.0-pre build. The 1.6.0-pre tag is mutable, so pin its resolved commit and platform asset digest. At the 2026-12-05 audit, the tag resolved to commit 290e5f01c849f285b2ef9d6e119545dec750b76f and the x86_64 Linux asset digest was sha256:9483aa49a31973412c742c7a5db6797c6aede77fef1ddf30bdb8e7f6aba1b16a. This build includes --strict (merged TLAPS PR #278): exit 10 for failed obligations, 11 for incomplete proofs, and 12 for empty explicit targets. CI must invoke --strict, check the expected obligation count, and inspect structured failure markers; exit status alone is insufficient until the compatibility fixtures pass. TLAPS does not perform general temporal reasoning, but its `PTL` backend can discharge suitable propositional-temporal assembly steps after the state/action obligations have been proved. The target decomposition is: inductive mapping invariant; initialization mapping; next-step simulation under that invariant; stuttering preservation; then a final behavior implication using `PTL` where supported.
 - **TLC:** retain for finite counterexample discovery and regression on scoped configurations. A complete finite run is bounded evidence only.
 - **Apalache:** do not add the current wrapper to CI unchanged. The current wrapper uses `CHOOSE` in `A2LastClaimEvent`, and the official Apalache feature table marks `CHOOSE` unsupported. The table also flags `ASSUME` propagation and some `INSTANCE ... WITH` behavior as limited. A separate compatibility adaptation would require its own equivalence argument and feature-level tests before its results can be treated as an independent cross-check.
 
@@ -243,3 +243,34 @@ The refinement workflow was executed on PR head `1d3f439a48aabc6c4a8e814f99b1139
 Interpretation: the negative control is validated for its declared mutation and finite configuration. The baseline refinement did **not** complete; the timeout is neither a counterexample nor a PASS. The state-space growth is now the immediate TLC scalability issue. Do not treat a longer timeout alone as a proof strategy. The next diagnostic should separate (a) A0 safety-invariant checking, (b) mapped A2 summary-invariant checking, and (c) the temporal `Refinement` property, recording completion and resource use for each. In parallel, proceed with the deductive proof path: first the inductive strengthening invariants and A0 `TypeOK`, then mapping definedness and per-action simulation. Keep the theorem context explicitly scoped to `Mutation = "none"`.
 
 This evidence supersedes earlier wording in this register that described the latest negative-control result as pending or the baseline run as still in progress. It does not establish refinement, unbounded correctness, M3 closure, or A3 authorization.
+
+
+## 10. Follow-up execution and audit findings (2026-12-05)
+
+Refinement workflow run 47287111858 (job 144886349572) on PR head 2d4a6df9cf895f20d1c6a979fd8e4a2e0b7a1a70 also ended in timeout. Documentation Governance run 47287111852 succeeded.
+
+- Negative control: EXPECTED_MAPPING_VIOLATION; log SHA-256 6b359ef7ea6362b95839e7f74e1f0ca8fcaa737a46aa49294a95154cd4e63fca.
+- Baseline: TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS; TLC exit 124; log SHA-256 1933676022ff07fedaf32568bfc03ce4b6def80e530b4eaeff20d2bdbefcb60c.
+- At timeout: 140,697,076 generated states, 21,683,260 distinct states, 8,512,740 queued at depth 19. This is not a refinement PASS.
+- Artifact 15820200679 was 450,322,942 bytes (digest 43b4ad19566390a8c2150438af155081883b7fc8d1d2e3b491c4c3b4d2589d16), containing 1,142 files.
+
+### Corrected proof dependency order
+
+The proof register must explicitly include these independent obligations:
+
+- PO-FINITE-01: prove IsFiniteSet(claimEvents) and IsFiniteSet(acceptedHistory) from empty initialization and closure of finite sets under singleton insertion. This must not depend on Cardinality, full TypeOK, or the accepted-event count bound.
+- PO-SEQ-02: prove LifecycleEventSequenceUnique and LifecycleEventSequenceComplete as one combined inductive invariant. Do not attempt a sequential proof in which either is assumed to establish the other.
+- PO-FRESH-01: for each history-appending action, use old sequence completeness to show the new sequence N+1 is absent from 1..N; then prove the new record is not already in its history set. This is essential because S' = S union {record} does not imply Cardinality(S') = Cardinality(S)+1 unless record is fresh.
+- Keep PO-SEQ-01 for the separate A0/A2 NextEventSequence arithmetic equality; it is not the combined history invariant.
+
+Recommended dependency order: PO-FINITE-01; PO-COUNT-00; PO-SEQ-02 together with the explicit freshness reasoning in PO-FRESH-01; PO-COUNT-01; PO-TYPE-01; mapping definedness; helper equalities; initialization; 14 action simulations; stuttering and behavior refinement. The exact proof tree may refine this order, but it must remain acyclic and may not assume the invariant it is proving.
+
+### Symmetry finding
+
+The refinement property has the syntactic form A2Abstract!Spec, where Spec is Init / [][Next]_vars. TLC treats this as implied-initial and implied-action checking, not as a separate liveness property. Symmetry is valid for those checks only if the concrete specification and all mapped properties are symmetric after substitution. The mapping's CHOOSE is equivariant on baseline-reachable states if the selected current-generation event is proven unique. The heartbeat-generation mutant deliberately breaks that condition; its negative-control configuration must therefore run without WorkerPermutations. See Lamport, Specifying Systems, §14.3.4.
+
+### CI evidence hardening committed for follow-up validation
+
+The runner now records the checkout SHA, PR head SHA, PR base SHA, GitHub event/ref, and Git blob hashes for A0, A2, the wrapper, both configs, runner, and workflow. TLC metadata directories are moved outside the uploaded evidence directory so normal artifacts contain logs/configs/results rather than hundreds of megabytes of internal state. The workflow path filter now includes both A0 and A2 source modules. Worker symmetry has been removed from the heartbeat-generation negative-control config.
+
+These code changes are committed on the PR branch after run 18; their behavior is not yet validated by a subsequent CI run. No refinement proof, unbounded result, M3 closure, A3 authorization, merge, or deployment is established.

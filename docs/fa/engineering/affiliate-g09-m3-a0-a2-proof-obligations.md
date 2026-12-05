@@ -197,7 +197,7 @@ PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement �
 
 ### سیاست ابزارها
 
-- **TLAPS:** گزینه اصلی برای بررسی مکانیکی Lemmaهای Safety در سطح State و Action است. پیش از نوشتن Proof کامل، یک Compatibility Spike با نسخه Release پین‌شده اجرا می‌کنیم. سایت رسمی در حال حاضر نسخه 1.4.5 را معرفی می‌کند؛ یادداشت انتشار 1.4.5 صریحاً می‌گوید نسخه 1.4.4 دارای Soundness Bug بوده و نباید استفاده شود. TLAPS استدلال Temporal عمومی انجام نمی‌دهد، اما Backend با نام `PTL` می‌تواند گام‌های مناسب Propositional-Temporal را پس از اثبات تعهدات State/Action بررسی کند. تجزیه هدف چنین است: Invariant بودن Mapping، نگاشت Initialization، شبیه‌سازی Next تحت آن Invariant، حفظ Stuttering و در نهایت Implication رفتاری با `PTL` در محدوده پشتیبانی‌شده.
+- **TLAPS:** گزینه اصلی برای بررسی مکانیکی Lemmaهای Safety در سطح State و Action است. پیش از نوشتن Proof کامل، یک Compatibility Spike با نسخه Release پین‌شده اجرا می‌کنیم. آخرین نسخه پایدار شماره‌دار 1.5.0 است؛ پروژه Build پیش‌انتشار Rolling با نام 1.6.0-pre نیز منتشر می‌کند. Tag این نسخه متغیر است؛ بنابراین باید Commit حل‌شده و Digest فایل اجرایی پلتفرم Pin شوند. در بازبینی ۲۰۲۶-۱۲-۰۵، Tag به Commit برابر با 290e5f01c849f285b2ef9d6e119545dec750b76f اشاره می‌کرد و Digest فایل x86_64 Linux برابر با sha256:9483aa49a31973412c742c7a5db6797c6aede77fef1ddf30bdb8e7f6aba1b16a بود. این Build قابلیت --strict را دارد (ادغام‌شده در TLAPS PR #278): کد ۱۰ برای تعهد ناموفق، ۱۱ برای اثبات ناقص و ۱۲ برای Target صریح خالی. CI باید --strict را اجرا کند، تعداد مورد انتظار تعهدات را کنترل کند و Markerهای خطای ساختاریافته را بررسی کند؛ تا پیش از اجرای Fixtureهای سازگاری، کد خروجی به‌تنهایی کافی نیست. TLAPS استدلال Temporal عمومی انجام نمی‌دهد، اما Backend با نام `PTL` می‌تواند گام‌های مناسب Propositional-Temporal را پس از اثبات تعهدات State/Action بررسی کند. تجزیه هدف چنین است: Invariant بودن Mapping، نگاشت Initialization، شبیه‌سازی Next تحت آن Invariant، حفظ Stuttering و در نهایت Implication رفتاری با `PTL` در محدوده پشتیبانی‌شده.
 - **TLC:** برای کشف Counterexample متناهی و Regression در Configهای هدفمند حفظ می‌شود. اجرای کامل متناهی فقط شاهد محدود است.
 - **Apalache:** Wrapper فعلی را بدون تغییر وارد CI نمی‌کنیم. Wrapper از `CHOOSE` در `A2LastClaimEvent` استفاده می‌کند و جدول رسمی قابلیت‌های Apalache این Operator را پشتیبانی‌نشده اعلام می‌کند. همچنین Propagation مربوط به `ASSUME` و بخشی از رفتار `INSTANCE ... WITH` محدودیت دارد. ساخت نسخه سازگار با Apalache به استدلال هم‌ارزی مستقل و تست قابلیت‌های زبان پیش از پذیرش خروجی آن به‌عنوان Cross-check مستقل نیاز دارد.
 
@@ -245,3 +245,34 @@ Workflow مربوط به Refinement روی HEAD زیر از PR اجرا شد:
 تفسیر: کنترل منفی برای Mutation و پیکربندی متناهی اعلام‌شده اعتبارسنجی شده است. Refinement پایه **تکمیل نشده است**؛ Timeout نه Counterexample است و نه PASS. رشد فضای حالت اکنون مسئله فوری مقیاس‌پذیری TLC است. صرفاً افزایش Timeout نباید راهبرد اثبات تلقی شود. گام تشخیصی بعدی باید بررسی‌های زیر را از هم جدا کند: (الف) ناورداهای ایمنی A0، (ب) ناورداهای Summary در A2 نگاشت‌شده، و (ج) ویژگی زمانی `Refinement`. برای هرکدام باید تکمیل اجرا و مصرف منابع جداگانه ثبت شود. هم‌زمان مسیر اثبات استنتاجی ادامه یابد: ابتدا ناورداهای تقویتی استقرایی و `TypeOK` در A0، سپس تعریف‌پذیری Mapping و شبیه‌سازی تک‌تک Actionها. Context قضایا باید صریحاً به `Mutation = "none"` محدود باشد.
 
 این شواهد، عبارت‌های قبلی این دفتر را که کنترل منفی را در انتظار اجرا یا اجرای پایه را همچنان در حال انجام توصیف می‌کردند، به‌روزرسانی می‌کند. این شواهد Refinement، صحت نامحدود، بسته‌شدن M3 یا مجوز A3 را اثبات نمی‌کند.
+
+
+## ۱۰. اجرای پیگیری و یافته‌های بازبینی (۲۰۲۶-۱۲-۰۵)
+
+اجرای Refinement با شناسه 47287111858 و Job برابر 144886349572 روی HEAD برابر با 2d4a6df9cf895f20d1c6a979fd8e4a2e0b7a1a70 نیز با Timeout خاتمه یافت. اجرای Documentation Governance با شناسه 47287111852 موفق شد.
+
+- کنترل منفی: EXPECTED_MAPPING_VIOLATION؛ SHA-256 لاگ: 6b359ef7ea6362b95839e7f74e1f0ca8fcaa737a46aa49294a95154cd4e63fca.
+- Baseline: TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS؛ کد خروجی TLC برابر 124؛ SHA-256 لاگ: 1933676022ff07fedaf32568bfc03ce4b6def80e530b4eaeff20d2bdbefcb60c.
+- هنگام Timeout تعداد 140,697,076 حالت تولید شده، 21,683,260 حالت متمایز بوده و 8,512,740 حالت در عمق 19 در صف باقی مانده بود. این نتیجه Refinement PASS نیست.
+- Artifact با شناسه 15820200679 حجمی برابر با 450,322,942 بایت داشت (Digest برابر با 43b4ad19566390a8c2150438af155081883b7fc8d1d2e3b491c4c3b4d2589d16) و شامل 1,142 فایل بود.
+
+### ترتیب اصلاح‌شده وابستگی تعهدات اثبات
+
+دفتر اثبات باید این تعهدات مستقل را صریحاً اضافه کند:
+
+- PO-FINITE-01: اثبات IsFiniteSet(claimEvents) و IsFiniteSet(acceptedHistory) از Initialization خالی و بسته‌بودن مجموعه متناهی نسبت به افزودن یک عضو. این اثبات نباید به Cardinality، کل TypeOK یا کران شمارنده رویدادهای پذیرفته‌شده وابسته باشد.
+- PO-SEQ-02: اثبات LifecycleEventSequenceUnique و LifecycleEventSequenceComplete به‌صورت یک Invariant ترکیبی و استقرایی. نباید یکی را در اثبات ترتیبی، فرض لازم برای اثبات دیگری قرار داد.
+- PO-FRESH-01: برای هر Action افزاینده History، از کامل‌بودن توالی قبلی نتیجه بگیریم Sequence جدید N+1 در مجموعه 1..N وجود ندارد؛ سپس ثابت کنیم رکورد جدید قبلاً عضو مجموعه History نبوده است. این مرحله ضروری است، زیرا S' = S ∪ {record} به‌تنهایی افزایش Cardinality به‌اندازه یک را تضمین نمی‌کند.
+- PO-SEQ-01 برای برابری حسابی NextEventSequence در A0 و A2 حفظ شود؛ این شناسه نباید با Invariant ترکیبی History جایگزین شود.
+
+ترتیب پیشنهادی وابستگی‌ها: PO-FINITE-01؛ PO-COUNT-00؛ PO-SEQ-02 همراه با استدلال صریح تازگی PO-FRESH-01؛ PO-COUNT-01؛ PO-TYPE-01؛ تعریف‌پذیری Mapping؛ برابری‌های کمکی؛ Initialization؛ شبیه‌سازی ۱۴ Action؛ Stuttering و Refinement رفتاری. درخت دقیق اثبات می‌تواند اصلاح شود، اما باید بدون دور وابستگی بماند و نباید Invariant مورد اثبات را از پیش فرض کند.
+
+### یافته مربوط به Symmetry
+
+Property مربوط به Refinement ساختار A2Abstract!Spec را دارد و Spec برابر Init / [][Next]_vars است. TLC این ساختار را به بررسی ImpliedInit و ImpliedAction تبدیل می‌کند، نه یک Property مستقل از نوع Liveness. استفاده از Symmetry در این بررسی‌ها فقط در صورتی معتبر است که Specification Concrete و تمام Propertyهای نگاشت‌شده پس از Substitution متقارن باشند. عملگر CHOOSE در Mapping، در Stateهای قابل‌دسترسی Baseline و به شرط اثبات یکتایی Event مربوط به Generation جاری، تحت جایگشت Workerها هم‌وردا خواهد بود. Mutant مربوط به heartbeat-generation عمداً این شرط را نقض می‌کند؛ بنابراین Config کنترل منفی باید بدون WorkerPermutations اجرا شود. مبنا: Lamport، کتاب Specifying Systems، بخش 14.3.4.
+
+### تغییرات ثبت شواهد CI
+
+Runner اکنون SHA مربوط به Checkout، Head و Base مربوط به PR، GitHub Event/Ref و Git Blob Hash مربوط به A0، A2، Wrapper، دو Config، Runner و Workflow را ثبت می‌کند. پوشه‌های Metadata مربوط به TLC از مسیر Artifact خارج شده‌اند تا Artifact معمولی فقط Log، Config و نتایج را نگهداری کند، نه صدها مگابایت State داخلی. فیلتر مسیر Workflow نیز دو ماژول Source مربوط به A0 و A2 را پوشش می‌دهد. Symmetry از Config کنترل منفی heartbeat-generation حذف شده است.
+
+این تغییرات کد پس از اجرای ۱۸ روی Branch مربوط به PR Commit شده‌اند؛ رفتار آن‌ها هنوز در CI بعدی اعتبارسنجی نشده است. هیچ اثبات Refinement، نتیجه نامحدود، بسته‌شدن M3، مجوز A3، Merge یا Deployment حاصل نشده است.
