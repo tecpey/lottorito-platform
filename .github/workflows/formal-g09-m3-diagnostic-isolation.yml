@@ -1,0 +1,67 @@
+name: G09 M3 Diagnostic Isolation (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      diagnostic_mode:
+        description: "Run exactly one isolated TLC diagnostic"
+        required: true
+        type: choice
+        default: property-only
+        options:
+          - full-refinement
+          - property-only
+          - a0-invariants
+          - a2-type
+          - a2-summary
+          - a2-lifecycle-unique
+          - a2-lifecycle-complete
+          - mapping
+
+concurrency:
+  group: g09-m3-diagnostic-isolation-${{ github.ref }}-${{ inputs.diagnostic_mode }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    name: TLC diagnostic — ${{ inputs.diagnostic_mode }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out selected branch and commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Java runtime
+        run: java -version
+      - name: Download and verify pinned TLA+ tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Run selected isolated diagnostic
+        env:
+          DIAGNOSTIC_MODE: ${{ inputs.diagnostic_mode }}
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-diagnostic-isolation
+          TLC_TIMEOUT_SECONDS: "900"
+          TLC_NEGATIVE_TIMEOUT_SECONDS: "180"
+          TLC_WORKERS: "4"
+          TLC_HEAP: "1g"
+          TLC_COVERAGE_MINUTES: "5"
+        run: bash scripts/formal/run_g09_m3_diagnostic_isolation.sh "$DIAGNOSTIC_MODE"
+      - name: Preserve diagnostic logs and evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-diagnostic-${{ inputs.diagnostic_mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-diagnostic-isolation/
+          if-no-files-found: warn
+          retention-days: 30
