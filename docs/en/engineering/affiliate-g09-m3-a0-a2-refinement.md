@@ -1,5 +1,6 @@
 # G09 M3 A0-to-A2 Refinement Check
 
+**Document ID:** G09-M3-A0-A2-REFINEMENT-EN-V1  
 **Version:** 0.1.0  
 **Status:** Diagnostic refinement check; Draft; not an M3 acceptance change  
 **Canonical sources:** \`formal/G09M3WorkerLeaseGeneration.tla\` (A0), \`formal/A2WorkerLeaseGeneration.tla\` (A2)  
