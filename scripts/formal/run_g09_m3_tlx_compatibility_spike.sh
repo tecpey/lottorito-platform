@@ -16,7 +16,7 @@ for file in A0ToA2Refinement.tla A0ToA2Refinement.cfg A0ToA2HeartbeatGenerationN
 done
 
 checkout_sha="$(git -C "$ROOT" rev-parse HEAD)"
-tlx_version="$(tlx --version 2>&1 | head -n 1 || true)"
+tlx_version="${TLX_VERSION:-unknown}"
 tlx_path="$(command -v tlx)"
 tlx_sha256="$(sha256sum "$tlx_path" | awk '{print $1}')"
 runner_blob_sha="$(git -C "$ROOT" hash-object "$ROOT/scripts/formal/run_g09_m3_tlx_compatibility_spike.sh")"

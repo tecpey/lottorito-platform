@@ -39,12 +39,12 @@ jobs:
       - name: Verify TLX installation
         run: |
           set -euo pipefail
-          tlx --version
-          tlx check -h >/dev/null
+          tlx check -h >/dev/null 2>&1
           sha256sum "${{ steps.setup-tlx.outputs.tlx-path }}"
       - name: Run isolated A0-to-A2 compatibility spike
         env:
           TLX_OUT_DIR: ${{ runner.temp }}/g09-m3-tlx-compatibility
+          TLX_VERSION: ${{ steps.setup-tlx.outputs.version }}
           TLX_TIMEOUT_SECONDS: '1800'
           TLX_NEGATIVE_TIMEOUT_SECONDS: '180'
           TLX_WORKERS: '4'
