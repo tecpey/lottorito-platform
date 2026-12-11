@@ -47,8 +47,8 @@ The runner records the checkout SHA, model/config/runner/workflow Git blob hashe
 
 ## 4. Execution protocol
 
-1. Use the GitHub Actions **G09 M3 Diagnostic Isolation (manual)** workflow on this branch.
-2. Select one diagnostic mode per invocation. Do not launch multiple modes concurrently: contention would invalidate runtime comparisons.
+1. In this isolated branch, set the single mode in `formal/G09M3DiagnosticMode.txt` to one allowed value and commit that change. The branch-scoped `push` trigger runs exactly that mode. The selector starts at `property-only`.
+2. Do not launch multiple modes concurrently: contention would invalidate runtime comparisons. The `workflow_dispatch` input is retained for future use after the workflow is present on the default branch; it is not relied on for this isolated branch.
 3. Preserve the complete artifact for each run. Do not compare runs with different source/config/tool hashes or materially different runner fingerprints.
 4. For initial attribution, run each mode once to identify whether it completes, times out, or produces a counterexample. A counterexample is a finding to inspect, not automatically a defect in the abstract model.
 5. For performance claims, collect at least five paired observations per compared mode, alternate/interleave the order, and record runner fingerprints. This workflow is profile-assisted; do not use its wall times as clean throughput benchmarks. If a hotspot is identified, run a separate unprofiled benchmark protocol with the same pinned toolchain.
