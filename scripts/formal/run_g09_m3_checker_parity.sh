@@ -192,12 +192,19 @@ classify() {
 }
 tlx_status="$(classify tlx "$tlx_rc" "$OUT_DIR/tlx-baseline.log")"
 tlc_status="$(classify tlc "$tlc_rc" "$OUT_DIR/tlc-baseline.log")"
+tlx_negative_status="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["status"])' "$OUT_DIR/tlx-negative-result.json")"
+tlc_negative_status="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["status"])' "$OUT_DIR/tlc-negative-result.json")"
+tlx_version_reported="$(head -n 1 "$OUT_DIR/tlx-baseline.log" | sed -n 's/^tlx version //p')"
+if [[ "$tlx_version_reported" != "0.2.1" ]]; then
+  tlx_status="INVALID_OR_INCOMPLETE"
+fi
 tlx_sha="$(sha256sum "$OUT_DIR/tlx-baseline.log" | awk '{print $1}')"
 tlc_log_sha="$(sha256sum "$OUT_DIR/tlc-baseline.log" | awk '{print $1}')"
 
-python3 - "$OUT_DIR/final-result.json" "$tlx_status" "$tlc_status" "$tlx_rc" "$tlc_rc" "$symmetry_status" "$tlx_sha" "$tlc_log_sha" <<'PY'
+python3 - "$OUT_DIR/final-result.json" "$tlx_status" "$tlc_status" "$tlx_rc" "$tlc_rc" "$symmetry_status" "$tlx_sha" "$tlc_log_sha" "$tlx_negative_status" "$tlc_negative_status" "$tlx_version_reported" <<'PY'
 import json, sys
-(path, tlx, tlc, tlx_rc, tlc_rc, symmetry, tlx_sha, tlc_sha) = sys.argv[1:]
+(path, tlx, tlc, tlx_rc, tlc_rc, symmetry, tlx_sha, tlc_sha,
+ tlx_negative, tlc_negative, tlx_version) = sys.argv[1:]
 parity = "NOT_COMPARABLE_INCOMPLETE"
 if tlx == "FINITE_CHECK_PASS" and tlc == "FINITE_CHECK_PASS":
     parity = "BOTH_FINITE_CHECKS_COMPLETED_NO_ERROR_COMPARE_COUNTS_DEPTH_AND_ACTION_COVERAGE"
@@ -206,6 +213,9 @@ elif tlx == "FINITE_COUNTEREXAMPLE" or tlc == "FINITE_COUNTEREXAMPLE":
 with open(path, "w", encoding="utf-8") as f:
     json.dump({
         "tlx_status": tlx, "tlc_status": tlc,
+        "tlx_version_reported": tlx_version,
+        "tlx_negative_control": tlx_negative,
+        "tlc_negative_control": tlc_negative,
         "tlx_exit_status": int(tlx_rc), "tlc_exit_status": int(tlc_rc),
         "symmetry_diagnostic": symmetry,
         "tlx_log_sha256": tlx_sha, "tlc_log_sha256": tlc_sha,
@@ -215,8 +225,9 @@ with open(path, "w", encoding="utf-8") as f:
     f.write("\n")
 PY
 
-echo "TLX_NEGATIVE=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["status"])' "$OUT_DIR/tlx-negative-result.json")"
-echo "TLC_NEGATIVE=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["status"])' "$OUT_DIR/tlc-negative-result.json")"
+echo "TLX_NEGATIVE=$tlx_negative_status"
+echo "TLC_NEGATIVE=$tlc_negative_status"
+echo "TLX_VERSION=$tlx_version_reported"
 echo "SYMMETRY_DIAGNOSTIC=$symmetry_status"
 echo "TLX_BASELINE=$tlx_status"
 echo "TLC_BASELINE=$tlc_status"
@@ -224,4 +235,7 @@ echo "PARITY_RESULT=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[
 tail -n 60 "$OUT_DIR/tlx-baseline.log"
 tail -n 60 "$OUT_DIR/tlc-baseline.log"
 
-[[ "$tlx_status" == "FINITE_CHECK_PASS" && "$tlc_status" == "FINITE_CHECK_PASS" && "$symmetry_status" != "SYMMETRY_COUNTEREXAMPLE" ]]
+[[ "$tlx_status" == "FINITE_CHECK_PASS" && "$tlc_status" == "FINITE_CHECK_PASS" \
+   && "$tlx_negative_status" == "EXPECTED_MAPPING_VIOLATION" \
+   && "$tlc_negative_status" == "EXPECTED_MAPPING_VIOLATION" \
+   && "$symmetry_status" != "SYMMETRY_COUNTEREXAMPLE" ]]

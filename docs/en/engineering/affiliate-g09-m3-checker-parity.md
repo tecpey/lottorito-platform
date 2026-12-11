@@ -12,7 +12,7 @@ This experiment therefore pins the exact TLC oracle declared by TLX v0.2.1:
 - Reported build: `2026-10-02T16:35:56.5Z`
 - TLX release: v0.2.1, installed by checksum-verifying action pinned to commit `1a3635dc4134187f7f41c325c29901d5074e0eb1`.
 
-The release URL is not trusted by itself: the downloaded jar must match both the declared SHA-256 and manifest revision. The upstream release asset has been re-uploaded before; checksum mismatch must fail closed.
+The TLC v1.8.0 release asset URL has been re-uploaded with different bytes, so it is not used as the download source. The exact pinned jar is fetched from the immutable TLX v0.2.1 source commit `1a3635dc4134187f7f41c325c29901d5074e0eb1`, path `tests/deps/tla2tools.jar`. The downloaded bytes must match both the declared SHA-256 and manifest revision. Any mismatch fails closed. The TLX tag is unsigned; the source commit is pinned by full Git object ID and the jar is independently SHA-256 checked.
 
 ## Comparison contract
 
