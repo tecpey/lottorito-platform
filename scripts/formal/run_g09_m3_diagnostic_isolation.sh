@@ -158,7 +158,7 @@ negative_tlc_status=$?
 set -e
 
 negative_log_sha="$(sha256sum "$NEGATIVE_LOG" | awk '{print $1}')"
-if python3 - "$NEGATIVE_LOG" <<'PY'
+if python3 - "$NEGATIVE_LOG" "$negative_tlc_status" <<'PY'
 import re, sys
 log = open(sys.argv[1], encoding="utf-8", errors="replace").read()
 marker = "Error: The behavior up to this point is:"
@@ -167,6 +167,8 @@ if "Error: Invariant A0ToA2MappingWellDefined is violated." not in log or marker
 trace = log.split(marker, 1)[1]
 actions = re.findall(r"^State \d+: <([^>]+)>", trace, flags=re.MULTILINE)
 if not any(re.match(r"ApplyProtectedTransition\b", action) for action in actions):
+    raise SystemExit(1)
+if int(sys.argv[2]) != 12:
     raise SystemExit(1)
 PY
 then
