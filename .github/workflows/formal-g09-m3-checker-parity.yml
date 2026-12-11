@@ -43,7 +43,7 @@ jobs:
           java -version
           jar="$RUNNER_TEMP/tla2tools-2026.10.02.jar"
           curl --fail --location --silent --show-error --retry 3 \
-            https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar \
+            https://raw.githubusercontent.com/tlaplus-x/tlx/1a3635dc4134187f7f41c325c29901d5074e0eb1/tests/deps/tla2tools.jar \
             --output "$jar"
           echo "b490f45c1de08e4ff9753259a00338981b9cf464f01ca9e9cd5f19f33cf0bb92  $jar" | sha256sum --check -
           unzip -p "$jar" META-INF/MANIFEST.MF | grep -F "X-Git-Revision: 1813307068bbc5759a441df820f3f548948d6b7a"

@@ -12,7 +12,7 @@ This experiment therefore pins the exact TLC oracle declared by TLX v0.2.1:
 - Reported build: `2026-10-02T16:35:56.5Z`
 - TLX release: v0.2.1, installed by checksum-verifying action pinned to commit `1a3635dc4134187f7f41c325c29901d5074e0eb1`.
 
-The release URL is not trusted by itself: the downloaded jar must match both the declared SHA-256 and manifest revision. The upstream release asset has been re-uploaded before; checksum mismatch must fail closed.
+The mutable TLC v1.8.0 release asset returned bytes that did not match the pinned SHA-256 in the first attempt (Run 48779497520). That run correctly failed closed before model execution. The workflow now retrieves the exact oracle jar committed in TLX v0.2.1 at commit `1a3635dc4134187f7f41c325c29901d5074e0eb1`, then verifies the declared SHA-256 and manifest revision. The source tag is unsigned, so the immutable commit identifier plus content digest are both recorded; the content digest is the decisive byte-level identity.
 
 ## Comparison contract
 
