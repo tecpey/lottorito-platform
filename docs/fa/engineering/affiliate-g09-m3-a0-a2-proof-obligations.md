@@ -199,7 +199,7 @@ PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement �
 
 - **TLAPS:** گزینه اصلی برای بررسی مکانیکی Lemmaهای Safety در سطح State و Action است. پیش از نوشتن Proof کامل، یک Compatibility Spike با نسخه Release پین‌شده اجرا می‌کنیم. آخرین نسخه پایدار شماره‌دار 1.5.0 است؛ پروژه Build پیش‌انتشار Rolling با نام 1.6.0-pre نیز منتشر می‌کند. Tag این نسخه متغیر است؛ بنابراین باید Commit حل‌شده و Digest فایل اجرایی پلتفرم Pin شوند. در بازبینی ۲۰۲۶-۱۲-۰۵، Tag به Commit برابر با 290e5f01c849f285b2ef9d6e119545dec750b76f اشاره می‌کرد و Digest فایل x86_64 Linux برابر با sha256:9483aa49a31973412c742c7a5db6797c6aede77fef1ddf30bdb8e7f6aba1b16a بود. این Build قابلیت --strict را دارد (ادغام‌شده در TLAPS PR #278): کد ۱۰ برای تعهد ناموفق، ۱۱ برای اثبات ناقص و ۱۲ برای Target صریح خالی. CI باید --strict را اجرا کند، تعداد مورد انتظار تعهدات را کنترل کند و Markerهای خطای ساختاریافته را بررسی کند؛ تا پیش از اجرای Fixtureهای سازگاری، کد خروجی به‌تنهایی کافی نیست. TLAPS استدلال Temporal عمومی انجام نمی‌دهد، اما Backend با نام `PTL` می‌تواند گام‌های مناسب Propositional-Temporal را پس از اثبات تعهدات State/Action بررسی کند. تجزیه هدف چنین است: Invariant بودن Mapping، نگاشت Initialization، شبیه‌سازی Next تحت آن Invariant، حفظ Stuttering و در نهایت Implication رفتاری با `PTL` در محدوده پشتیبانی‌شده.
 - **TLC:** برای کشف Counterexample متناهی و Regression در Configهای هدفمند حفظ می‌شود. اجرای کامل متناهی فقط شاهد محدود است.
-- **Apalache:** Wrapper فعلی را بدون تغییر وارد CI نمی‌کنیم. Wrapper از `CHOOSE` در `A2LastClaimEvent` استفاده می‌کند و جدول رسمی قابلیت‌های Apalache این Operator را پشتیبانی‌نشده اعلام می‌کند. همچنین Propagation مربوط به `ASSUME` و بخشی از رفتار `INSTANCE ... WITH` محدودیت دارد. ساخت نسخه سازگار با Apalache به استدلال هم‌ارزی مستقل و تست قابلیت‌های زبان پیش از پذیرش خروجی آن به‌عنوان Cross-check مستقل نیاز دارد.
+- **Apalache:** استفاده فعلی از `CHOOSE` به‌تنهایی مانع ورود مدل به مسیر بررسی Apalache نیست؛ Operator دقیق این مدل از نوع *Bounded CHOOSE* یعنی `CHOOSE x \in claimEvents` است و مستندات Apalache آن را پشتیبانی‌شده معرفی می‌کنند. پیاده‌سازی ممکن است هر عضو واجد شرط را انتخاب کند و تضمین Repeatability نمی‌دهد؛ اما اگر اثبات کنیم دقیقاً یک Event مربوط به Generation جاری وجود دارد، مقدار انتخاب‌شده از نظر ریاضی یکتا است. بااین‌حال جدول قابلیت‌ها برای Propagation مربوط به `ASSUME` و بخشی از رفتار `INSTANCE ... WITH` محدودیت ثبت کرده است؛ `Cardinality` نیز قیود SMT از مرتبه O(n²) تولید می‌کند. بنابراین یک Compatibility Spike مستقل با Apalache 0.63.0 (منتشرشده در ۲۰۲۶-۱۱-۰۹) لازم است: ابتدا Fixtureهای Bounded-CHOOSE با صفر، یک و چند Witness؛ سپس Substitutionهای دقیق INSTANCE، نحوه برخورد با ASSUME و عبارت‌های Cardinality در Wrapper. مدل تبدیل‌شده یا ناقص را تا زمان روشن‌شدن هم‌ارزی معنایی و پوشش تمام Constructهای پشتیبانی‌نشده، Cross-check مستقل محسوب نکنیم.
 
 ## ۶. اصلاح یکپارچگی شواهد
 
@@ -276,3 +276,26 @@ Property مربوط به Refinement ساختار A2Abstract!Spec را دارد �
 Runner اکنون SHA مربوط به Checkout، Head و Base مربوط به PR، GitHub Event/Ref و Git Blob Hash مربوط به A0، A2، Wrapper، دو Config، Runner و Workflow را ثبت می‌کند. پوشه‌های Metadata مربوط به TLC از مسیر Artifact خارج شده‌اند تا Artifact معمولی فقط Log، Config و نتایج را نگهداری کند، نه صدها مگابایت State داخلی. فیلتر مسیر Workflow نیز دو ماژول Source مربوط به A0 و A2 را پوشش می‌دهد. Symmetry از Config کنترل منفی heartbeat-generation حذف شده است.
 
 این تغییرات کد پس از اجرای ۱۸ روی Branch مربوط به PR Commit شده‌اند؛ رفتار آن‌ها هنوز در CI بعدی اعتبارسنجی نشده است. هیچ اثبات Refinement، نتیجه نامحدود، بسته‌شدن M3، مجوز A3، Merge یا Deployment حاصل نشده است.
+
+
+## ۱۱. تشخیص اجرای ۲۰ و طراحی گام بعدی اعتبارسنجی (۲۰۲۶-۱۲-۰۵)
+
+اجرای ۲۰ با شناسه `47560551501` با Timeout طبقه‌بندی‌شده خاتمه یافت و PASS نیست. Hash لاگ Baseline برابر `c6b83e5770482abad8f9e35a2b6b886a84a76ee6abc43b9cc3cd509d7fede343` است؛ فایل `final-result.json` کد خروجی TLC برابر ۱۲۴ و وضعیت `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS` را ثبت می‌کند. آخرین خط Progress در ثانیه ۱۸۰۰، تعداد 143,625,352 حالت تولیدشده، 22,090,417 حالت متمایز و 8,650,075 حالت در صف در عمق ۲۰ را نشان می‌دهد. کنترل منفی تأیید شد (کد خروجی ۱۲؛ Hash لاگ `673e61f81d7345fd597a3c9170035087e882a80f5383a37c5051bf1f2a22117e`)؛ State Trace واقعی و چاپ‌شده توسط TLC شامل `ApplyProtectedTransition` است. حجم Artifact با شناسه `15950437332` برابر 16,094 بایت است.
+
+### یافته‌ها و اصلاحات
+
+- صف Baseline در زمان Timeout همچنان به‌طور قابل‌توجهی در حال رشد بود؛ افزایش ساده Timeout، بهینه‌سازی مبتنی بر شواهد نیست. ابتدا باید Coverage مربوط به Actionها و Operatorها و عوامل اصلی رشد فضای State جمع‌آوری شود.
+- شرط قبلی Runner برای کنترل منفی، نام `ApplyProtectedTransition` را در کل Log جست‌وجو می‌کرد. با اینکه Trace واقعی Run 20 این Action را دارد، Predicate پذیرش از خود شواهد ضعیف‌تر بود. Runner اکنون فقط متن پس از Marker مربوط به Counterexample را Parse می‌کند و وجود Heading به‌شکل `State N: <ApplyProtectedTransition ...>` را بررسی می‌کند.
+- Runner اکنون Coverage را هر پنج دقیقه درخواست می‌کند و از `-XX:+UseParallelGC` استفاده می‌کند؛ این کار با توصیه Throughput که JVM/TLC در Log چاپ کرده منطبق است. این موارد تنظیمات تشخیصی/کارایی هستند و فرض صحت مدل نیستند.
+- هنگام اندازه‌گیری این تغییرات، نسخه TLC ثابت نگه داشته می‌شود. Run 20 نسخه `TLC2 Version 2.19 ... rev 5a47802` را گزارش می‌کند؛ تغییر هم‌زمان Checker، مقایسه عملکرد را مخدوش می‌کند. نسخه پیش‌انتشار مستقل TLA+ Tools 1.8.0 بعداً و در Matrix جداگانه، پس از Profile اولیه Benchmark می‌شود.
+- نام ابزارها باید دقیق تفکیک شود: TLC Model Checker درون `tla2tools.jar` قرار دارد؛ TLAPS یک سیستم اثبات جداگانه است. Pin نسخه TLAPS 1.6.0-pre و سیاست `--strict` فقط به Job اثبات TLAPS در آینده مربوط است، نه Runner مربوط به TLC. هنوز هیچ Proof با TLAPS اجرا نشده است.
+- Bounded `CHOOSE` در Apalache مستنداً پشتیبانی می‌شود، برخلاف Unbounded `CHOOSE`؛ اما پیاده‌سازی انتخاب، Repeatability را تضمین نمی‌کند. بنابراین تعهد اثبات Singleton Witness برای Cross-check با Apalache اساسی است. محدودیت‌های مستندشده در Propagation مربوط به `ASSUME` و `INSTANCE ... WITH` و هزینه O(n²) برای Encoding مربوط به `Cardinality` نیز باید لحاظ شوند.
+
+### دروازه‌های بعدی
+
+۱. خروجی Coverage جدید را بررسی و Actionها و Expressionهای پرتکرار یا پرهزینه را شناسایی کنیم.
+۲. Compatibility Spike جداگانه و Pin‌شده با Apalache 0.63.0 روی Fixtureهای مستقل Bounded-CHOOSE، INSTANCE، ASSUME و Cardinality اجرا کنیم؛ Baseline TLC فعلاً تغییر نکند.
+۳. تجزیه Proof-oriented را حول PO-FINITE-01، PO-SEQ-02، PO-FRESH-01، کران شمارنده‌ها، پوشش/یکتایی Generation و ۱۴ شبیه‌سازی Action بسازیم. TLC همچنان ابزار کشف Counterexample متناهی است؛ PASS متناهی به‌تنهایی قضیه نامحدود نیست.
+۴. هر نوع کاهش فضای State (مانند VIEW، State/Action Constraint، حذف Action یا کاهش Worker) باید استدلال صریح حفظ Property مورد بررسی را همراه داشته باشد. صرفاً برای سبزکردن CI، Constraint اضافه نکنیم.
+
+Instrumentation مربوط به Runner و اصلاح مستندات برای اعتبارسنجی ثبت شده‌اند؛ هنوز اجرای Workflow بعدی آن‌ها را تأیید نکرده است. M3 باز می‌ماند؛ اثبات نامحدود، مجوز A3، Merge یا Deployment حاصل نشده است.

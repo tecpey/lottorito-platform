@@ -11,6 +11,7 @@ TIMEOUT_SECONDS="${TLC_TIMEOUT_SECONDS:-1800}"
 NEGATIVE_TIMEOUT_SECONDS="${TLC_NEGATIVE_TIMEOUT_SECONDS:-180}"
 WORKERS="${TLC_WORKERS:-4}"
 HEAP="${TLC_HEAP:-1g}"
+COVERAGE_MINUTES=5
 EXPECTED_JAR_SHA="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 EXPECTED_A0_BLOB_SHA="6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
 EXPECTED_A2_BLOB_SHA="20144f914f725c4e40bd40d7e353604f9fa5a38d"
@@ -76,14 +77,27 @@ negative_tlc_status=$?
 set -e
 
 negative_log_sha="$(sha256sum "$NEGATIVE_LOG" | awk '{print $1}')"
-if [[ "$negative_tlc_status" -ne 0 ]] \
-  && grep -Fq "Invariant A0ToA2MappingWellDefined is violated" "$NEGATIVE_LOG" \
-  && grep -Fq "ApplyProtectedTransition" "$NEGATIVE_LOG"; then
+# Parse only TLC's emitted counterexample trace; a matching name elsewhere
+# in the log is not evidence that the trace traversed that action.
+if python3 - "$NEGATIVE_LOG" <<'PY'
+import re
+import sys
+
+log = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+marker = "Error: The behavior up to this point is:"
+if "Error: Invariant A0ToA2MappingWellDefined is violated." not in log or marker not in log:
+    raise SystemExit(1)
+trace = log.split(marker, 1)[1]
+actions = re.findall(r"^State \d+: <([^>]+)>", trace, flags=re.MULTILINE)
+if not any(re.match(r"ApplyProtectedTransition\b", action) for action in actions):
+    raise SystemExit(1)
+PY
+then
   negative_outcome="EXPECTED_MAPPING_VIOLATION"
-  negative_reason="The heartbeat_generation mutant advanced claimGeneration without adding a Claim Event; the mapping invariant was violated on the protected transition."
+  negative_reason="The heartbeat_generation mutant violated A0ToA2MappingWellDefined, and the parsed counterexample state trace includes ApplyProtectedTransition."
 else
   negative_outcome="NEGATIVE_CONTROL_NOT_CONFIRMED"
-  negative_reason="Expected A0ToA2MappingWellDefined counterexample through ApplyProtectedTransition was not observed."
+  negative_reason="The expected invariant violation and ApplyProtectedTransition action were not both found in TLC's parsed counterexample trace."
 fi
 
 python3 - "$OUT_DIR/negative-control-result.json" "$negative_outcome" "$negative_tlc_status" "$negative_reason" "$negative_log_sha" <<'PY'
@@ -133,6 +147,8 @@ with open(path, "w", encoding="utf-8") as stream:
         "java_version": java_version,
         "timeout_seconds": int(timeout_seconds),
         "negative_control_timeout_seconds": int(negative_timeout_seconds),
+        "coverage_interval_minutes": 5,
+        "jvm_gc": "UseParallelGC",
         "workers": int(workers),
         "heap": heap,
         "workers_symmetry": "WorkerPermutations (baseline only)",
@@ -158,8 +174,8 @@ set +e
 (
   cd "$FORMAL_DIR"
   timeout --signal=INT --kill-after=30s "${TIMEOUT_SECONDS}s" \
-    java "-Xmx${HEAP}" -cp "$JAR" tlc2.TLC \
-      -workers "$WORKERS" -seed 1 -fp 0 \
+    java -XX:+UseParallelGC "-Xmx${HEAP}" -cp "$JAR" tlc2.TLC \
+      -coverage "$COVERAGE_MINUTES" -workers "$WORKERS" -seed 1 -fp 0 \
       -metadir "$METADIR_ROOT/baseline-metadir" \
       -config A0ToA2Refinement.cfg A0ToA2Refinement.tla
 ) > "$LOG" 2>&1
