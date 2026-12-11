@@ -159,17 +159,16 @@ A0Action_i
 
 ### چرا PO-MAP-01 و PO-MAP-02 صریح هستند؟
 
-Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGeneration` استفاده می‌کند. انتخاب باید در تمام Stateهای قابل‌دسترسی تعریف‌پذیر و یکتا باشد. Invariantهای فعلی A0 شامل `Cardinality(claimEvents) = claimGeneration` و Well-formedness مربوط به گام Generation هر Event هستند؛ با این حال نباید بدون اثبات فرض کنیم همین دو مورد به‌تنهایی حضور دقیقاً یک Event برای هر Generation را نتیجه می‌دهند.
+Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGeneration` استفاده می‌کند. تعریف‌پذیری و یکتایی این انتخاب باید در تمام Stateهای قابل‌دسترسی توجیه شود. مسیر اثبات عمداً به حقایق استقرایی محلی و یک قضیه مشتق‌شده درباره مجموعه‌های متناهی تقسیم شده است:
 
-دو تقویت پیشنهادی مسیر مستقیم‌تری فراهم می‌کنند:
+۱. بازه Generation: Generation هر Event ثبت‌شده مثبت و حداکثر برابر `claimGeneration` جاری باشد.
+۲. تزریقی بودن Generation: دو Claim Event متمایز Generation یکسان نداشته باشند.
+۳. برابری شمارش موجود: `Cardinality(claimEvents) = claimGeneration`.
+۴. دامنه متناهی Eventها: PO-FINITE-01 متناهی بودن `claimEvents` را از دامنه متناهی Record اثبات کند؛ مستقل از اثبات کامل `TypeOK`.
 
-۱. پوشش Generation: برای تمام Generationهای ۱ تا Generation جاری Event وجود داشته باشد.  
-۲. تزریقی بودن Generation: دو Event متمایز، مقدار Generation جدید یکسان نداشته باشند.
+برای تصویر متناهی `Gens == {e[2] : e \in claimEvents}`، Injectivity می‌دهد `Cardinality(Gens) = Cardinality(claimEvents)`. Range می‌دهد `Gens \subseteq 1..claimGeneration`؛ Invariant شمارش و کران عدد طبیعی، برابری Cardinality دو مجموعه `Gens` و `1..claimGeneration` را فراهم می‌کنند. بنابراین زیرمجموعه برابر کل مجموعه است و Coverage به‌صورت قضیه مشتق‌شده به دست می‌آید. این نتیجه برای Generation مثبت Witness جاری را می‌سازد و Injectivity یکتایی آن را تضمین می‌کند. حالت Generation صفر و History خالی نیز از همان روابط Coverage و Count نتیجه می‌شود. قضیه مشتق‌شده، فرض استقرایی جدید نیست.
 
-این دو شرط، وجود و یکتایی موردنیاز Mapping را نتیجه می‌دهند. این‌ها Lemmaهای پیشنهادی‌اند، نه Invariantهای پذیرفته‌شده؛ ابتدا باید Inductiveness آن‌ها در برابر هر ۱۴ Action و پیکربندی اعلام‌شده بررسی شود.
-
-**مرز مهم Mutation که در Source کشف شد:** در `ApplyProtectedTransition`، اگر `Mutation = "heartbeat_generation"` و عملیات Heartbeat باشد، `claimGeneration` افزایش می‌یابد، اما Event جدیدی به `claimEvents` اضافه نمی‌شود. این Mutation عمدی، پوشش Generation و `A0ToA2MappingWellDefined` را نقض می‌کند. پیکربندی پایه Refinement مقدار `Mutation = "none"` را ثابت می‌کند؛ بنابراین اثبات باید صریحاً به همین حالت محدود بماند. این موضوع نقصی در Baseline اعلام‌شده نیست؛ دلیلی است که نباید اثبات Mapping را به تمام حالت‌های Mutation تعمیم دهیم. فایل `formal/G09M3MutantHeartbeatGeneration.cfg` و اسکریپت `run_g09_m3.sh` این Mutation را در برابر `HeartbeatDoesNotAdvanceGeneration` اجرا می‌کنند. این PR فایل `formal/A0ToA2HeartbeatGenerationNegative.cfg` و یک Preflight در Runner اضافه می‌کند که پیش از اجرای پرهزینه Baseline، وجود Counterexample برای `A0ToA2MappingWellDefined` از مسیر `ApplyProtectedTransition` را الزامی می‌کند. تا زمان اجرای CI، این نتیجه هنوز اعتبارسنجی نشده است.
-
+Mutant عمدی `heartbeat_generation` مقدار `claimGeneration` را بدون افزودن رکورد به `claimEvents` افزایش می‌دهد؛ در نتیجه برابری شمارش را نقض می‌کند و باید خارج از Context قضیه Baseline یعنی `Mutation = "none"` باقی بماند. دو خاصیت Range و Injectivity باید برای تمام ۱۴ Action Baseline و به‌صورت Action-by-action اثبات شوند، نه اینکه از اجرای متناهی TLC استنتاج شوند.
 ## ۵. تفکیک اثبات و تخصیص ابزار
 
 ### مرحله A — Lemmaهای سطح State
