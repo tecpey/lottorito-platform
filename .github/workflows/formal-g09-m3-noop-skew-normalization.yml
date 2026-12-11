@@ -1,0 +1,60 @@
+name: G09 M3 No-op Clock-Skew Transition Normalization
+
+on:
+  push:
+    branches:
+      - research/g09-m3-noop-skew-normalization
+    paths:
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A0ToA2Refinement.tla'
+      - 'formal/A0ToA2Refinement.cfg'
+      - 'formal/A0ToA2HeartbeatGenerationNegative.cfg'
+      - 'scripts/formal/run_g09_m3_noop_skew_normalization.sh'
+      - '.github/workflows/formal-g09-m3-noop-skew-normalization.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: g09-m3-noop-skew-normalization-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  normalization-check:
+    name: TLC 2.19 — stuttering-equivalent skew normalization
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Java runtime
+        run: java -version
+      - name: Download and verify pinned TLA+ Tools 1.7.4
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Run normalized A0-to-A2 refinement check
+        env:
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-noop-skew-normalization
+          TLC_TIMEOUT_SECONDS: '1800'
+          TLC_WORKERS: '4'
+          TLC_HEAP: '1g'
+        run: bash scripts/formal/run_g09_m3_noop_skew_normalization.sh
+      - name: Preserve normalization evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-noop-skew-normalization-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-noop-skew-normalization/
+          if-no-files-found: warn
+          retention-days: 30
