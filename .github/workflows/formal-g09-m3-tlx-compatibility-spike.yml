@@ -1,0 +1,59 @@
+name: G09 M3 TLX Compatibility Spike
+
+on:
+  push:
+    branches:
+      - research/g09-m3-tlx-compatibility-spike
+    paths:
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A0ToA2Refinement.tla'
+      - 'formal/A0ToA2Refinement.cfg'
+      - 'formal/A0ToA2HeartbeatGenerationNegative.cfg'
+      - 'scripts/formal/run_g09_m3_tlx_compatibility_spike.sh'
+      - '.github/workflows/formal-g09-m3-tlx-compatibility-spike.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-tlx-compatibility-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tlx-compatibility:
+    name: A0 concrete to A2 abstract cross-check (TLX)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install checksum-verified TLX v0.2.1
+        id: setup-tlx
+        uses: tlaplus-x/tlx@1a3635dc4134187f7f41c325c29901d5074e0eb1 # v0.2.1
+        with:
+          version: v0.2.1
+      - name: Verify TLX installation
+        run: |
+          set -euo pipefail
+          tlx --version
+          tlx check -h >/dev/null
+          sha256sum "${{ steps.setup-tlx.outputs.tlx-path }}"
+      - name: Run isolated A0-to-A2 compatibility spike
+        env:
+          TLX_OUT_DIR: ${{ runner.temp }}/g09-m3-tlx-compatibility
+          TLX_TIMEOUT_SECONDS: '1800'
+          TLX_NEGATIVE_TIMEOUT_SECONDS: '180'
+          TLX_WORKERS: '4'
+        run: bash scripts/formal/run_g09_m3_tlx_compatibility_spike.sh
+      - name: Preserve TLX evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-tlx-compatibility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-tlx-compatibility/
+          if-no-files-found: warn
+          retention-days: 30
