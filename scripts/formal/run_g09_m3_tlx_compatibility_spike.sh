@@ -34,7 +34,7 @@ set +e
   timeout --signal=INT --kill-after=15s "${NEGATIVE_TIMEOUT_SECONDS}s" \
     tlx check A0ToA2Refinement.tla \
       -config A0ToA2HeartbeatGenerationNegative.cfg \
-      -tlc -workers 1 -seed 1 -fp 0 \
+      -tlc -workers 1 -seed 1 \
       -metadir "$METADIR_ROOT/negative" \
       -stats "json=$OUT_DIR/negative-stats.json"
 ) >"$NEGATIVE_LOG" 2>&1
@@ -92,7 +92,6 @@ with open(path, "w", encoding="utf-8") as f:
         "baseline_mutation": "none",
         "workers": int(workers),
         "seed": 1,
-        "fingerprint_seed": 0,
         "coverage_interval_minutes": 5,
         "timeout_seconds": int(timeout),
         "runner_git_blob_sha": runner,
@@ -123,7 +122,7 @@ set +e
   timeout --signal=INT --kill-after=30s "${TIMEOUT_SECONDS}s" \
     tlx check A0ToA2Refinement.tla \
       -config A0ToA2Refinement.cfg \
-      -tlc -workers "$WORKERS" -seed 1 -fp 0 \
+      -tlc -workers "$WORKERS" -seed 1 \
       -coverage "$COVERAGE_MINUTES" \
       -metadir "$METADIR_ROOT/baseline" \
       -stats "json=$OUT_DIR/tlx-stats.json"

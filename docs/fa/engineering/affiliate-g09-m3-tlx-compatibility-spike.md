@@ -27,7 +27,7 @@ Workflow، فایل‌های واقعی A0/A2/Wrapper/CFG را از همان Che
 
 - Commit SHA و Git Blob Hash مربوط به مدل، Wrapper، CFG، Runner و Workflow؛
 - نسخه TLX و SHA-256 فایل اجرایی؛
-- اجرای Baseline متناهی با -tlc، چهار Worker، Seed ثابت، Coverage پنج‌دقیقه‌ای و آمار JSON؛
+- اجرای Baseline متناهی با -tlc، چهار Worker، Seed تصادفی ثابت، Coverage پنج‌دقیقه‌ای و آمار JSON؛
 - کنترل منفی heartbeat-generation که برای تأیید آن، هم نقض Invariant مورد انتظار و هم وجود ApplyProtectedTransition در Trace واقعی Counterexample الزامی است؛
 - Log خام، طبقه‌بندی نتیجه، Manifest و آمار در Artifact نگهداری‌شده.
 

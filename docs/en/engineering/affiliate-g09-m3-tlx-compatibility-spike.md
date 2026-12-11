@@ -25,7 +25,7 @@ The workflow runs the exact A0/A2/wrapper/configuration files from its checkout 
 
 - commit and Git blob hashes for the model, wrapper, CFG, runner and workflow;
 - TLX version and executable SHA-256;
-- the baseline finite check with -tlc, four workers, fixed seed/fingerprint seed, five-minute action coverage and JSON statistics;
+- the baseline finite check with -tlc, four workers, fixed random seed, five-minute action coverage and JSON statistics;
 - the heartbeat-generation negative control, requiring both the expected mapping invariant violation and ApplyProtectedTransition inside the emitted counterexample trace;
 - raw logs, result classifications, manifest and statistics as a retained artifact.
 
