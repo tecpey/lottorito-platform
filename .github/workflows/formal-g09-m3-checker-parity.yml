@@ -3,7 +3,7 @@ name: G09 M3 Single-Worker TLC-TLX Parity (2026 Oracle)
 on:
   push:
     branches:
-      - research/g09-m3-checker-parity-2026
+      - research/g09-m3-checker-parity-2026-r1
     paths:
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/A2WorkerLeaseGeneration.tla'
