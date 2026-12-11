@@ -71,6 +71,8 @@ jobs:
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "Selected diagnostic mode: $mode"
+      - name: Validate diagnostic runner shell syntax
+        run: bash -n scripts/formal/run_g09_m3_diagnostic_isolation.sh
       - name: Verify Java runtime
         run: java -version
       - name: Download and verify pinned TLA+ tools
