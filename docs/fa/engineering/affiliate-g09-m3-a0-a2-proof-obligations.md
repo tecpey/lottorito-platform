@@ -88,6 +88,7 @@ ClaimEventGenerationCoverage ==
 MapInv ==
     /\ ClaimEventGenerationRange
     /\ ClaimEventGenerationInjective
+    /\ ClaimEventCountMatchesGeneration
 ```
 
 به‌جای فرض گرفتن برابری کامل Coverage به‌عنوان یک Invariant پایه، تقویت ساده‌تر و محلی‌تر `ClaimEventGenerationRange` را اثبات می‌کنیم. `ClaimEventGenerationRange`، `ClaimEventGenerationInjective` و Invariant موجود `ClaimEventCountMatchesGeneration` باید جداگانه اثبات شوند. PO-FINITE-01 متناهی بودن `claimEvents` را از دامنه Cartesian Product متناهی آن فراهم می‌کند، بدون وابستگی به قضیه کامل `TypeOK` یا کران شمارنده. Range می‌دهد `Gens \subseteq 1..claimGeneration`؛ Injectivity می‌دهد `Cardinality(Gens) = Cardinality(claimEvents)`؛ Invariant شمارش موجود می‌دهد `Cardinality(claimEvents) = claimGeneration`؛ و `claimGeneration \in 0..MaxGeneration` می‌دهد `Cardinality(1..claimGeneration) = claimGeneration`. چون هر دو مجموعه متناهی‌اند، زیرمجموعه بودن همراه با برابری Cardinality، `ClaimEventGenerationCoverage` را نتیجه می‌دهد. Coverage مشتق‌شده، وجود Witness برای Generation جاری را تضمین می‌کند و Injectivity یکتایی آن را. حالت خالی نیز نتیجه می‌شود: اگر `claimGeneration = 0` باشد، Coverage تصویر Generation را خالی می‌کند و در نتیجه `claimEvents = {}`؛ برعکس، خالی بودن Eventها همراه با Invariant شمارش، Generation صفر را نتیجه می‌دهد. این نتایج باید از تعهدات ذکرشده اثبات شوند و نباید فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی را صریحاً اثبات می‌کنیم. `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` نیز تعهدات بازکردن تعریف و بازنویسی تحت Mapping هستند، نه فرض مستقل یا Invariant استقرایی خودکار.
@@ -140,9 +141,10 @@ A0Action_i
 | PO-INIT-01 | نگاشت حالت اولیه | `A0.Init => A2Abstract!Init` تحت Mapping؛ مجموعه خالی Event در A0 به Count صفر، Setهای خالی و `NoClaimEvent` در A2 نگاشت شود | اثبات نشده |
 | PO-MAP-01 | بازه Generation | `{e[2] : e \in claimEvents} \subseteq 1..claimGeneration` | تقویت پیشنهادی؛ هنوز در Source نیست |
 | PO-MAP-02 | تزریقی بودن Generation | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | تقویت پیشنهادی؛ هنوز در Source نیست |
-| PO-MAP-03 | استنتاج Coverage Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` از PO-FINITE-01، PO-MAP-01، PO-MAP-02 و `ClaimEventCountMatchesGeneration` نتیجه شود | قضیه مشتق‌شده؛ هنوز اثبات نشده |
-| PO-MAP-04 | تعریف‌پذیری Mapping | با Coverage و Injectivity، وجود Witness مربوط به Generation جاری و یکتایی آن را اثبات و سازگاری History خالی با Generation جاری را نتیجه بگیریم؛ سپس `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات استنتاجی هنوز نداریم |
-| PO-MAP-05 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
+| PO-MAP-03 | برابری تعداد Event و Generation | Invariant موجود `Cardinality(claimEvents) = claimGeneration` به‌صورت Inductive اثبات شود؛ Range، تازگی رکورد را هنگام درج Claim Event فراهم می‌کند | Invariant موجود در TLC؛ اثبات استنتاجی هنوز نداریم |
+| PO-MAP-04 | استنتاج Coverage Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` از PO-FINITE-01، PO-MAP-01، PO-MAP-02، PO-MAP-03 و کران Type مربوط به Generation نتیجه شود | قضیه مشتق‌شده؛ هنوز اثبات نشده |
+| PO-MAP-05 | تعریف‌پذیری Mapping | با Coverage و Injectivity، وجود Witness مربوط به Generation جاری و یکتایی آن را اثبات و سازگاری History خالی با Generation جاری را نتیجه بگیریم؛ سپس `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات استنتاجی هنوز نداریم |
+| PO-MAP-06 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
 | PO-HELPER-01 | برابری Fresh Token | برابری A0 `UsedClaimTokens` با A2 `consumedClaimTokens` و در نتیجه برابری `FreshTokenValues` تحت Mapping اثبات شود | اثبات نشده |
 | PO-HELPER-02 | برابری Lifecycle Sequence | برابری `LifecycleEventSequences` در A0 و A2 تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک اثبات شود | اثبات نشده |
 | PO-COUNT-00 | کران شمارنده Mutation | اثبات استقرایی `mutationCount \in 0..10` از A0 `Init` و تمام Actionهای `Next` با `Mutation = "none"` | جزء Type مربوط به A0 `TypeOK`؛ اثبات مستقل هنوز نداریم |
@@ -173,16 +175,18 @@ Mutant عمدی `heartbeat_generation` مقدار `claimGeneration` را بدو�
 
 ### مرحله A — Lemmaهای سطح State
 
-۱. PO-MAP-01 و PO-MAP-02 را از A0 `Init` و هر Action، با Context صریح قضیه `Mutation = "none"`، اثبات کنیم.  
-۲. `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` را به‌عنوان Invariant استقرایی اثبات کنیم؛ هیچ‌یک از دو جزء یا `A0ToA2MappingWellDefined` را فرض نگیریم.  
-۳. PO-COUNT-00 یعنی `MutationCountRange` را به‌عنوان یک جزء مستقل استقرایی اثبات کنیم و برای آن به قضیه کامل A0 `TypeOK` استناد نکنیم.  
-۴. PO-COUNT-01 یعنی `AcceptedEventCountBound` را از A0 `Init` و تمام Actionهای A0 به‌صورت استقرایی اثبات کنیم؛ سه Action تولیدکننده Claim، `ApplyProtectedTransition` و رفتار `RejectProtectedTransition` در Baseline را جداگانه پوشش دهیم.  
-۵. PO-TYPE-01 یعنی A0 `TypeOK` را از `Init` و تمام Actionها اثبات کنیم؛ برای کران Sequence در Accepted History و Claim Event از PO-COUNT-00 و PO-COUNT-01 استفاده کنیم؛ سپس A2 `TypeOK` را تحت Mapping نتیجه بگیریم.  
-۶. PO-MAP-03 و PO-MAP-04 را از `MapInv` و A0 `TypeOK` اثبات‌شده، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
-۷. PO-HELPER-01 و PO-HELPER-02 را با بازکردن تعریف‌های Mapping و Source اثبات کنیم.  
-۸. PO-SEQ-01 را با بازکردن تعریف `NextEventSequence` و استفاده از برابری تعداد Eventهای نگاشت‌شده اثبات کنیم.  
-۹. PO-INIT-01 را اثبات کنیم.
-
+۱. PO-FINITE-01 را از دامنه‌های متناهی Record و مستقل از TypeOK کامل A0 و کران‌های Cardinality اثبات کنیم.
+۲. PO-MAP-01 یعنی بازه Generation را از A0 `Init` و هر ۱۴ Action A0، با فرض صریح `Mutation = "none"`، به‌صورت Inductive اثبات کنیم.
+۳. PO-MAP-02 یعنی Injectivity مربوط به Generation را اثبات کنیم؛ در هر Action درج Event، از PO-MAP-01 استفاده کنیم تا Generation جدید را بزرگ‌تر از Generation تمام Eventهای قبلی نشان دهیم.
+۴. PO-MAP-03 یعنی `Cardinality(claimEvents) = claimGeneration` را به‌صورت Inductive اثبات کنیم. در حالت درج، باید از تازگی حاصل از PO-MAP-01 استفاده شود؛ افزایش Cardinality بر اثر Union را بدون اثبات عدم عضویت رکورد جدید فرض نکنیم.
+۵. `MapInv == ClaimEventGenerationRange /\ ClaimEventGenerationInjective /\ ClaimEventCountMatchesGeneration` را برقرار کنیم؛ هیچ‌یک از اجزا یا `A0ToA2MappingWellDefined` را از پیش فرض نگیریم.
+۶. PO-COUNT-00 یعنی `MutationCountRange` را به‌عنوان جزء مستقل Inductive اثبات کنیم و به TypeOK کامل A0 ارجاع ندهیم.
+۷. PO-COUNT-01 یعنی `AcceptedEventCountBound` را از A0 `Init` و همه Actionها اثبات کنیم؛ سه Action تولیدکننده Claim، `ApplyProtectedTransition` و `RejectProtectedTransition` را در Baseline صریحاً لحاظ کنیم.
+۸. کران Type مربوط به Generation و PO-TYPE-01 یعنی TypeOK کامل A0 را از `Init` و همه Actionها اثبات کنیم؛ برای کران Sequence در Tupleهای Event از PO-COUNT-00 و PO-COUNT-01 استفاده کنیم؛ سپس TypeOK در A2 را تحت Mapping نتیجه بگیریم.
+۹. PO-MAP-04 یعنی Coverage مربوط به Generation را از PO-FINITE-01 و PO-MAP-01 تا PO-MAP-03 به‌همراه کران Type مربوط به Generation، با استدلال Cardinality متناهی نتیجه بگیریم؛ سپس PO-MAP-05 یعنی تعریف‌پذیری Mapping را از Coverage و Injectivity، از جمله حالت Generation صفر و History خالی، اثبات کنیم.
+۱۰. PO-MAP-06 یعنی هویت No Event و PO-HELPER-01 و PO-HELPER-02 را با بازکردن Mapping و Definitionهای Source اثبات کنیم.
+۱۱. PO-SEQ-01 را با بازکردن `NextEventSequence` و استفاده از برابری Count رویدادهای نگاشت‌شده اثبات کنیم.
+۱۲. PO-INIT-01 را اثبات کنیم.
 ### مرحله B — شبیه‌سازی Action
 
 PO-STEP-01 تا PO-STEP-14 را اثبات کنیم. ابتدا سه Action تولیدکننده Claim Event را انجام دهیم؛ زیرا هر چهار متغیر Summary را درگیر می‌کنند. سپس ۱۱ Action حفظ‌کننده Summary را اثبات کنیم. `ApplyProtectedTransition` باید جداگانه بررسی شود، چون `acceptedHistory` را تغییر می‌دهد و در نتیجه Sequence رویداد بعدی را تحت تأثیر قرار می‌دهد.

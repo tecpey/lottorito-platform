@@ -88,6 +88,7 @@ ClaimEventGenerationCoverage ==
 MapInv ==
     /\ ClaimEventGenerationRange
     /\ ClaimEventGenerationInjective
+    /\ ClaimEventCountMatchesGeneration
 ```
 
 Use the weaker, action-local strengthening `ClaimEventGenerationRange` rather than assuming full coverage directly. Prove `ClaimEventGenerationRange`, `ClaimEventGenerationInjective`, and the existing `ClaimEventCountMatchesGeneration` independently. PO-FINITE-01 supplies finiteness of `claimEvents` from its finite Cartesian-product domain, without relying on the full `TypeOK` theorem or the count bound. The range gives `Gens \subseteq 1..claimGeneration`; injectivity gives `Cardinality(Gens) = Cardinality(claimEvents)`; the existing count invariant gives `Cardinality(claimEvents) = claimGeneration`; and `claimGeneration \in 0..MaxGeneration` gives `Cardinality(1..claimGeneration) = claimGeneration`. Since both sets are finite, subset plus equal cardinality yields `ClaimEventGenerationCoverage`. This derived coverage establishes the current-generation witness; injectivity establishes its uniqueness. The empty case follows as well: if `claimGeneration = 0`, coverage makes the generation image empty, which forces `claimEvents = {}`; conversely an empty event set and the count invariant force generation zero. Prove these consequences from the stated obligations; do not assume them. Establish existence and uniqueness explicitly before relying on `CHOOSE`. `PO-HELPER-01`, `PO-HELPER-02`, and `PO-SEQ-01` are definition-unfolding/rewriting obligations under the mapping, not additional assumptions or automatically inductive invariants.
@@ -140,9 +141,10 @@ For the other eleven actions, prove that the mapped summary is unchanged. `Apply
 | PO-INIT-01 | Initial-state mapping | `A0.Init => A2Abstract!Init` under the mapping; empty A0 event set maps to A2 count 0, empty token/sequence sets and `NoClaimEvent` | Not proved |
 | PO-MAP-01 | Generation range | `{e[2] : e \in claimEvents} \subseteq 1..claimGeneration` | Proposed strengthening; not in source |
 | PO-MAP-02 | Generation injectivity | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | Proposed strengthening; not in source |
-| PO-MAP-03 | Generation coverage derivation | Derive `{e[2] : e \in claimEvents} = 1..claimGeneration` from PO-FINITE-01, PO-MAP-01, PO-MAP-02, and `ClaimEventCountMatchesGeneration` | Derived theorem; not yet proved |
-| PO-MAP-04 | Mapping well-definedness | Use coverage and injectivity to establish the current-generation witness and its uniqueness; derive empty-history/current-generation consistency and discharge `A0ToA2MappingWellDefined` | TLC config checks it; inductive proof not established |
-| PO-MAP-05 | Empty-event identity | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | TLC invariant configured; deductive proof not established |
+| PO-MAP-03 | Event-count/generation equality | Prove the existing `Cardinality(claimEvents) = claimGeneration` inductively; the range fact supplies freshness when a claim event is inserted | Existing TLC invariant; deductive proof not established |
+| PO-MAP-04 | Generation coverage derivation | Derive `{e[2] : e \in claimEvents} = 1..claimGeneration` from PO-FINITE-01, PO-MAP-01, PO-MAP-02, PO-MAP-03, and the generation type bound | Derived theorem; not yet proved |
+| PO-MAP-05 | Mapping well-definedness | Use coverage and injectivity to establish the current-generation witness and its uniqueness; derive empty-history/current-generation consistency and discharge `A0ToA2MappingWellDefined` | TLC config checks it; inductive proof not established |
+| PO-MAP-06 | Empty-event identity | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | TLC invariant configured; deductive proof not established |
 | PO-HELPER-01 | Fresh-token equivalence | Prove A0 `UsedClaimTokens = A2.consumedClaimTokens` and therefore equality of `FreshTokenValues` under the mapping | Not proved |
 | PO-HELPER-02 | Lifecycle-sequence equivalence | Prove A0/A2 `LifecycleEventSequences` equality under the sequence-set mapping and shared `acceptedHistory` | Not proved |
 | PO-COUNT-00 | Mutation-count range | Prove `mutationCount \in 0..10` inductively from A0 `Init` and all `Next` actions under `Mutation = "none"` | Type component of A0 `TypeOK`; not separately proved |
@@ -173,15 +175,18 @@ The deliberate `heartbeat_generation` mutant increments `claimGeneration` withou
 
 ### Stage A — state-level lemmas
 
-1. Prove PO-MAP-01 and PO-MAP-02 inductive from A0 `Init` and each A0 action, under the explicit theorem context `Mutation = "none"`.
-2. Establish `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` as an inductive invariant; do not assume either conjunct or `A0ToA2MappingWellDefined`.
-3. Prove PO-COUNT-00 (`MutationCountRange`) as a standalone inductive component, without citing the full A0 `TypeOK` theorem.
-4. Prove PO-COUNT-01 (`AcceptedEventCountBound`) inductively from A0 `Init` and every A0 action; account explicitly for the three claim-producing actions, `ApplyProtectedTransition`, and `RejectProtectedTransition` under the declared baseline.
-5. Prove PO-TYPE-01 (the full A0 `TypeOK`) from `Init` and every action, using PO-COUNT-00 and PO-COUNT-01 for event-sequence tuple bounds; then derive A2 `TypeOK` under the mapping.
-6. Derive PO-MAP-03 and PO-MAP-04 from `MapInv` plus proved A0 `TypeOK`, including the generation-zero/empty-history case.
-7. Prove PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
-8. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
-9. Prove PO-INIT-01.
+1. Prove PO-FINITE-01 from the finite record domains, independently of full A0 `TypeOK` and cardinality bounds.
+2. Prove PO-MAP-01 (generation range) inductively from A0 `Init` and all 14 A0 actions under `Mutation = "none"`.
+3. Prove PO-MAP-02 (generation injectivity); for each insertion action, use PO-MAP-01 to show the new generation is strictly greater than every existing event generation.
+4. Prove PO-MAP-03 (`Cardinality(claimEvents) = claimGeneration`) inductively. The insertion case must use the freshness established by PO-MAP-01; do not assume set union increases cardinality without proving the new record is absent.
+5. Establish `MapInv == ClaimEventGenerationRange /\ ClaimEventGenerationInjective /\ ClaimEventCountMatchesGeneration`; do not assume any conjunct or `A0ToA2MappingWellDefined`.
+6. Prove PO-COUNT-00 (`MutationCountRange`) as a standalone inductive component, without citing the full A0 `TypeOK` theorem.
+7. Prove PO-COUNT-01 (`AcceptedEventCountBound`) inductively from A0 `Init` and every A0 action; account explicitly for the three claim-producing actions, `ApplyProtectedTransition`, and `RejectProtectedTransition` under the declared baseline.
+8. Prove the relevant generation type bound and PO-TYPE-01 (full A0 `TypeOK`) from `Init` and every action, using PO-COUNT-00 and PO-COUNT-01 for event-sequence tuple bounds; then derive A2 `TypeOK` under the mapping.
+9. Derive PO-MAP-04 (generation coverage) from PO-FINITE-01, PO-MAP-01..03, and the generation type bound by finite-cardinality reasoning; derive PO-MAP-05 (mapping definedness) from coverage and injectivity, including generation zero/empty history.
+10. Prove PO-MAP-06 (empty-event identity), PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
+11. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
+12. Prove PO-INIT-01.
 
 ### Stage B — action simulation
 
