@@ -63,7 +63,7 @@ The runner records the checkout SHA, model/config/runner/workflow Git blob hashe
 - `NEGATIVE_CONTROL_NOT_CONFIRMED`: the diagnostic is not started; the experiment is invalid until the negative control is repaired or explained.
 - `INVALID_OR_INCOMPLETE`: tool/setup/result classification failed; do not interpret as a model result.
 
-A successful isolated check does not establish the conjunction of checks omitted from that configuration. In particular, a property-only pass does not prove the separately omitted invariants, and an invariant-only pass does not prove the temporal refinement property.
+A successful isolated check does not establish the conjunction of checks omitted from that configuration. In particular, a property-only pass does not prove the separately omitted invariants, and an invariant-only pass does not prove the temporal refinement property. Because the mapping uses a bounded `CHOOSE` expression for the latest Claim Event, a property-only result must not be treated as a valid abstraction result unless the separate mapping diagnostic also completes without error.
 
 ## 6. Evidence and acceptance boundary
 
