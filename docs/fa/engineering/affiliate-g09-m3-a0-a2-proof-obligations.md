@@ -75,19 +75,22 @@ NextEventSequence <= mutationCount + 1
 Predicate مربوط به تعریف‌پذیری Mapping باید بر پایه Invariant پیشنهادی زیر پشتیبانی شود:
 
 ```tla
-ClaimEventGenerationCoverage ==
-    {e[2] : e \in claimEvents} = 1..claimGeneration
+ClaimEventGenerationRange ==
+    {e[2] : e \in claimEvents} \subseteq 1..claimGeneration
 
 ClaimEventGenerationInjective ==
     \A e1, e2 \in claimEvents :
         e1[2] = e2[2] => e1 = e2
 
+ClaimEventGenerationCoverage ==
+    {e[2] : e \in claimEvents} = 1..claimGeneration
+
 MapInv ==
-    /\ ClaimEventGenerationCoverage
+    /\ ClaimEventGenerationRange
     /\ ClaimEventGenerationInjective
 ```
 
-از `MapInv` **به‌همراه `TypeOK` در مدل A0** (به‌طور مشخص `claimGeneration \in 0..MaxGeneration`) نتیجه می‌شود که خالی بودن مجموعه Eventها مستلزم `claimGeneration = 0` است؛ و اگر Generation مثبت باشد، Coverage وجود Event متناظر با Generation جاری را تضمین می‌کند و Injectivity آن را یکتا می‌سازد. `MapInv` به‌تنهایی برای نتیجه‌گیری حالت Generation صفر در Stateهای دلخواه و خارج از Type کافی نیست. این نتایج باید از تعریف‌ها و `TypeOK` اثبات شوند، نه اینکه فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی باید صریحاً اثبات شود. همچنین `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` تعهدات بازنویسی و بازکردن تعریف‌ها تحت Mapping هستند؛ فرض مستقل یا Invariant استقرایی خودکار محسوب نمی‌شوند.
+به‌جای فرض گرفتن برابری کامل Coverage به‌عنوان یک Invariant پایه، تقویت ساده‌تر و محلی‌تر `ClaimEventGenerationRange` را اثبات می‌کنیم. `ClaimEventGenerationRange`، `ClaimEventGenerationInjective` و Invariant موجود `ClaimEventCountMatchesGeneration` باید جداگانه اثبات شوند. PO-FINITE-01 متناهی بودن `claimEvents` را از دامنه Cartesian Product متناهی آن فراهم می‌کند، بدون وابستگی به قضیه کامل `TypeOK` یا کران شمارنده. Range می‌دهد `Gens \subseteq 1..claimGeneration`؛ Injectivity می‌دهد `Cardinality(Gens) = Cardinality(claimEvents)`؛ Invariant شمارش موجود می‌دهد `Cardinality(claimEvents) = claimGeneration`؛ و `claimGeneration \in 0..MaxGeneration` می‌دهد `Cardinality(1..claimGeneration) = claimGeneration`. چون هر دو مجموعه متناهی‌اند، زیرمجموعه بودن همراه با برابری Cardinality، `ClaimEventGenerationCoverage` را نتیجه می‌دهد. Coverage مشتق‌شده، وجود Witness برای Generation جاری را تضمین می‌کند و Injectivity یکتایی آن را. حالت خالی نیز نتیجه می‌شود: اگر `claimGeneration = 0` باشد، Coverage تصویر Generation را خالی می‌کند و در نتیجه `claimEvents = {}`؛ برعکس، خالی بودن Eventها همراه با Invariant شمارش، Generation صفر را نتیجه می‌دهد. این نتایج باید از تعهدات ذکرشده اثبات شوند و نباید فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی را صریحاً اثبات می‌کنیم. `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` نیز تعهدات بازکردن تعریف و بازنویسی تحت Mapping هستند، نه فرض مستقل یا Invariant استقرایی خودکار.
 
 ## ۳. بازبینی Source انجام‌شده برای این دفتر
 
@@ -135,10 +138,11 @@ A0Action_i
 | شناسه | تعهد | گزاره / شاهد پیشنهادی | وضعیت |
 |---|---|---|---|
 | PO-INIT-01 | نگاشت حالت اولیه | `A0.Init => A2Abstract!Init` تحت Mapping؛ مجموعه خالی Event در A0 به Count صفر، Setهای خالی و `NoClaimEvent` در A2 نگاشت شود | اثبات نشده |
-| PO-MAP-01 | پوشش Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` | تقویت پیشنهادی؛ هنوز در Source نیست |
+| PO-MAP-01 | بازه Generation | `{e[2] : e \in claimEvents} \subseteq 1..claimGeneration` | تقویت پیشنهادی؛ هنوز در Source نیست |
 | PO-MAP-02 | تزریقی بودن Generation | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | تقویت پیشنهادی؛ هنوز در Source نیست |
-| PO-MAP-03 | تعریف‌پذیری Mapping | سازگاری History خالی با Generation جاری را از `MapInv` به‌همراه `TypeOK` در A0، و وجود/یکتایی Event مربوط به Generation جاری را نتیجه بگیریم و `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات Inductive هنوز نداریم |
-| PO-MAP-04 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
+| PO-MAP-03 | استنتاج Coverage Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` از PO-FINITE-01، PO-MAP-01، PO-MAP-02 و `ClaimEventCountMatchesGeneration` نتیجه شود | قضیه مشتق‌شده؛ هنوز اثبات نشده |
+| PO-MAP-04 | تعریف‌پذیری Mapping | با Coverage و Injectivity، وجود Witness مربوط به Generation جاری و یکتایی آن را اثبات و سازگاری History خالی با Generation جاری را نتیجه بگیریم؛ سپس `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات استنتاجی هنوز نداریم |
+| PO-MAP-05 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
 | PO-HELPER-01 | برابری Fresh Token | برابری A0 `UsedClaimTokens` با A2 `consumedClaimTokens` و در نتیجه برابری `FreshTokenValues` تحت Mapping اثبات شود | اثبات نشده |
 | PO-HELPER-02 | برابری Lifecycle Sequence | برابری `LifecycleEventSequences` در A0 و A2 تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک اثبات شود | اثبات نشده |
 | PO-COUNT-00 | کران شمارنده Mutation | اثبات استقرایی `mutationCount \in 0..10` از A0 `Init` و تمام Actionهای `Next` با `Mutation = "none"` | جزء Type مربوط به A0 `TypeOK`؛ اثبات مستقل هنوز نداریم |
@@ -299,3 +303,26 @@ Runner اکنون SHA مربوط به Checkout، Head و Base مربوط به PR
 ۴. هر نوع کاهش فضای State (مانند VIEW، State/Action Constraint، حذف Action یا کاهش Worker) باید استدلال صریح حفظ Property مورد بررسی را همراه داشته باشد. صرفاً برای سبزکردن CI، Constraint اضافه نکنیم.
 
 Instrumentation مربوط به Runner و اصلاح مستندات برای اعتبارسنجی ثبت شده‌اند؛ هنوز اجرای Workflow بعدی آن‌ها را تأیید نکرده است. M3 باز می‌ماند؛ اثبات نامحدود، مجوز A3، Merge یا Deployment حاصل نشده است.
+
+
+## ۱۲. شواهد Run 22 و ممیزی تطبیق Checkerها (۲۰۲۶-۱۲-۱۱)
+
+### Run 22 — Baseline با TLC 2.19
+
+Workflow با شناسه [48775287436](https://github.com/tecpey/lottorito-platform/actions/runs/48775287436)، Job برابر `149949645836`، روی Head مربوط به PR با شناسه `9e467780258d019478fe03f30dd07e8a4707a1b3` اجرا شد (Checkout مربوط به Merge در GitHub برابر `a3fd4be91074829826ed0c9dd2748307cd6a1ee3`). هویت ابزار: TLC 2.19، Revision برابر `5a47802`، فایل JAR از TLA+ Tools 1.7.4 با SHA-256 برابر `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+
+- کنترل منفی: **EXPECTED_MAPPING_VIOLATION**، کد خروجی TLC برابر ۱۲؛ نتیجه، `A0ToA2MappingWellDefined` و `ApplyProtectedTransition` را ثبت کرده است. SHA-256 لاگ: `f9d6b999605c991babe0093610a3c57b7104ebd9c93c89b5372c49efd46c14b9`.
+- Baseline: **TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS**، کد خروجی TLC برابر ۱۲۴ پس از ۱۸۰۰ ثانیه. SHA-256 لاگ: `da2915bd83640752f127c56f573ed44276756b20ffdde9bfb18c21788d8b14b5`.
+- آخرین Progress: تعداد 77,672,403 حالت تولیدشده، 12,163,032 حالت متمایز و 4,929,852 حالت در صف در عمق ۱۹. صف همچنان در حال رشد بود؛ گراف حالت کامل نشد و Refinement PASS به دست نیامد.
+- Artifact با شناسه [16520610474](https://github.com/tecpey/lottorito-platform/actions/runs/48775287436/artifacts/16520610474)، حجم ZIP برابر 58,985 بایت و SHA-256 برابر `337018181ce4b1904e9f749484aa3c2cf7001fd01cfa82a237432b3542496c73`. شواهد استخراج‌شده شامل Configهای دقیق، Sourceهای A0/A2/Wrapper، Manifest، Trace کنترل منفی و Log مربوط به TLC است.
+- اجرای Documentation Governance با شناسه [48775287409](https://github.com/tecpey/lottorito-platform/actions/runs/48775287409) موفق شد.
+
+تفسیر: این یک Timeout دیگر برای Baseline است، نه Counterexample و نه PASS. شواهد کنترل منفی برای Mutant و مدل متناهی تعریف‌شده معتبر است. کاهش Throughput در Run 22 و رشد صف، افزایش ساده زمان اجرا را توجیه نمی‌کند. مطالعه کارایی بعدی باید بررسی Invariantها را از Property زمانی Refinement جدا و Coverage مربوط به TLC را برای شناسایی Operatorها/Actionهای پرهزینه استفاده کند؛ هر اجرای Partitionشده صرفاً تشخیصی است و نباید به‌عنوان بررسی کامل Refinement معرفی شود.
+
+### آزمایش سازگاری TLX — Gate زنجیره تأمین
+
+نخستین تلاش تطبیق، [48779497520](https://github.com/tecpey/lottorito-platform/actions/runs/48779497520)، پیش از اجرای مدل متوقف شد. نصب و بررسی TLX v0.2.1 موفق بود، اما URL انتشار TLC نسخه v1.8.0 فایلی با SHA-256 متفاوت از Oracle پین‌شده در TLX ارائه کرد. SHA مورد انتظار در Pin رسمی TLX v0.2.1 برابر `b490f45c1de08e4ff9753259a00338981b9cf464f01ca9e9cd5f19f33cf0bb92` است؛ Digest فعلی Asset انتشار GitHub برابر `f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a` گزارش شده است. مستندات رسمی TLX صریحاً هشدار می‌دهد Asset انتشار v1.8.0 با Revision دیگری مجدداً بارگذاری شده است. Workflow به‌درستی Fail-closed شد؛ در این تلاش هیچ نتیجه مدل یا Artifact وجود ندارد.
+
+اجرای اصلاح‌شده و مستقل [48782248658](https://github.com/tecpey/lottorito-platform/actions/runs/48782248658)، JAR دقیق پین‌شده را از Commit تغییرناپذیر Source مربوط به TLX v0.2.1 با شناسه `1a3635dc4134187f7f41c325c29901d5074e0eb1` و مسیر `tests/deps/tla2tools.jar` دریافت می‌کند و سپس SHA-256 و Revision در Manifest را بررسی می‌کند. هنگام به‌روزرسانی این دفتر، نصب TLX و بررسی Oracle مربوط به TLC موفق شده و اجرای مدل تطبیقی تک‌Worker در جریان بود. هنوز نتیجه Parity اعلام نمی‌شود.
+
+Oracle دقیق TLC همان نسخه‌ای است که TLX v0.2.1 اعلام کرده است، نه Asset متغیر و مجدداً بارگذاری‌شده‌ای که URL انتشار TLA+ v1.8.0 اکنون ارائه می‌دهد. اجرای تک‌Worker کامل باید Verdict و نام Propertyها، تعداد Generated/Distinct، عمق و اعتبار معنایی Counterexample را طبق قرارداد سازگاری رسمی مقایسه کند. این همچنان تطبیق متناهی Checkerهاست، نه اثبات Refinement نامحدود یا بسته‌شدن M3.

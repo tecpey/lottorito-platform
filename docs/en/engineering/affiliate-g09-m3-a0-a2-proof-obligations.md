@@ -1,28 +1,28 @@
-# G09 M3 — A0→A2 Refinement Proof-Obligation Register
+# G09 M3 — دفتر ثبت تعهدات اثبات Refinement از A0 به A2
 
-**Document ID:** G09-M3-A0-A2-PROOF-OBLIGATIONS-EN-V1  
-**Version:** 0.1.0  
-**Status:** Design baseline; Draft; no proof or M3 acceptance claim  
-**Scope:** `formal/G09M3WorkerLeaseGeneration.tla` (A0), `formal/A2WorkerLeaseGeneration.tla` (A2), `formal/A0ToA2Refinement.tla`  
-**Parent work:** PR #93, A0→A2 diagnostic refinement wrapper
+**شناسه سند:** G09-M3-A0-A2-PROOF-OBLIGATIONS-FA-V1  
+**نسخه:** ۰.۱.۰  
+**وضعیت:** مبنای طراحی؛ Draft؛ بدون ادعای اثبات یا پذیرش M3  
+**محدوده:** `formal/G09M3WorkerLeaseGeneration.tla` (A0)، `formal/A2WorkerLeaseGeneration.tla` (A2)، `formal/A0ToA2Refinement.tla`  
+**کار پیشین مرتبط:** PR #93، Wrapper تشخیصی Refinement از A0 به A2
 
-## 1. Purpose and proof boundary
+## ۱. هدف و مرز اثبات
 
-This register turns the current candidate refinement mapping into explicit, traceable proof obligations before any further large TLC run.
+این دفتر، Refinement Mapping پیشنهادی فعلی را پیش از هر اجرای بزرگ دیگر TLC به تعهدات اثبات صریح و قابل‌ردیابی تبدیل می‌کند.
 
-The direction is **A0 concrete → A2 abstract**. The declared model configuration is finite and fixed:
+جهت بررسی **A0 Concrete به A2 Abstract** است. پیکربندی اعلام‌شده مدل متناهی و ثابت است:
 
 - `Workers = {W0, W1}`
 - `LeaseDuration = 2`
 - `Mutation = "none"`
-- source-defined `MaxGeneration = 2`, `MaxTime = 2`
+- مقادیر تعریف‌شده در Source برای `MaxGeneration = 2` و `MaxTime = 2`
 - `SYMMETRY WorkerPermutations`
 
-The obligations in this register apply only to that declared model unless a later change explicitly broadens the assumptions. In particular, they do not prove correctness for all mutation modes, arbitrary worker counts, unbounded generations, or production execution.
+تعهدات این دفتر فقط تحت همین پیکربندی معتبرند، مگر اینکه تغییر بعدی فرض‌ها را صریحاً گسترش دهد. به‌ویژه این کار، صحت تمام حالت‌های Mutation، تعداد دلخواه Workerها، Generation نامحدود یا اجرای Production را اثبات نمی‌کند.
 
-## 2. State mapping and key equations
+## ۲. نگاشت State و معادلات کلیدی
 
-Shared operational variables are mapped identically. The A2 summary variables are mapped from A0 as follows:
+متغیرهای عملیاتی مشترک به‌صورت Identity نگاشت می‌شوند. چهار متغیر Summary در A2 از A0 به شکل زیر به دست می‌آیند:
 
 ```tla
 claimEventCount      <- Cardinality(claimEvents)
@@ -34,7 +34,7 @@ lastClaimEvent       <- IF claimEvents = {}
                                e[2] = claimGeneration
 ```
 
-The event sequence expressions must also align:
+عبارت‌های Sequence نیز باید هم‌تراز باشند:
 
 ```tla
 A0.NextEventSequence ==
@@ -44,11 +44,11 @@ A2.NextEventSequence ==
     Cardinality(acceptedHistory) + claimEventCount + 1
 ```
 
-Under the mapping, these expressions are equal. This equality is material: protected transitions append to `acceptedHistory` without appending a Claim Event, and the next Claim Event sequence must remain consistent in both models.
+تحت Mapping، این دو عبارت برابرند. این برابری مهم است: Protected Transitionها به `acceptedHistory` رکورد اضافه می‌کنند، اما Claim Event جدیدی نمی‌سازند؛ Sequence رویداد Claim بعدی باید در هر دو مدل سازگار باقی بماند.
 
-### Count-to-sequence strengthening
+### تقویت شمارنده برای اثبات کران Sequence
 
-The sequence-field bounds in A0 `TypeOK` require an explicit inductive counting lemma. Use the stronger candidate:
+کران فیلد Sequence در `TypeOK` مدل A0 به یک Lemma شمارشی استقرایی صریح نیاز دارد. تقویت پیشنهادی:
 
 ```tla
 AcceptedEventCountBound ==
@@ -56,244 +56,272 @@ AcceptedEventCountBound ==
         <= mutationCount
 ```
 
-This is a strengthening invariant, not a consequence of `TypeOK` alone. In the declared baseline, each successful claim action increments `mutationCount` and adds one claim event; `ApplyProtectedTransition` increments it and adds one accepted-history record; the other actions preserve both sides or only increase the right-hand side. No baseline rejection action increments `mutationCount` without an accepted record. Prove this from `Init` and every `Next` action before using it.
+این یک Invariant تقویتی است و صرفاً از `TypeOK` نتیجه نمی‌شود. در Baseline اعلام‌شده، هر Action موفق Claim، `mutationCount` را افزایش می‌دهد و یک Claim Event اضافه می‌کند؛ `ApplyProtectedTransition` نیز شمارنده را افزایش داده و یک رکورد به Accepted History می‌افزاید؛ سایر Actionها هر دو طرف را حفظ می‌کنند یا فقط سمت راست را افزایش می‌دهند. هیچ Action ردشده‌ای در Baseline بدون رکورد پذیرفته‌شده `mutationCount` را افزایش نمی‌دهد. این رابطه باید از `Init` و تمام Actionهای `Next` اثبات شود.
 
-Prove `MutationCountRange == mutationCount \in 0..10` independently as a separate conjunct of A0 `TypeOK` (PO-COUNT-00); do not cite the full `TypeOK` theorem here. Together with PO-COUNT-00, it gives:
+ابتدا باید `MutationCountRange == mutationCount \in 0..10` را به‌عنوان یک جزء مستقل از A0 `TypeOK` (تعهد PO-COUNT-00) اثبات کنیم؛ در این مرحله نباید به قضیه کامل `TypeOK` استناد کنیم. با PO-COUNT-00 داریم:
 
 ```tla
 NextEventSequence <= mutationCount + 1
                   <= 11
 ```
 
-For any action that actually inserts a record, its guard requires `mutationCount < 10`, so the inserted record's sequence is at most 10. This is within the existing A0/A2 sequence domains `1..12`. The proof must separately establish that each inserted record receives the current `NextEventSequence` and that no action removes history. The looser bound `Cardinality(acceptedHistory) <= mutationCount` is not enough by itself to justify the combined A0 sequence expression.
+برای هر Actionی که واقعاً رکورد درج می‌کند، Guard آن `mutationCount < 10` است؛ بنابراین Sequence رکورد درج‌شده حداکثر ۱۰ خواهد بود و در دامنه فعلی `1..12` در A0 و A2 قرار می‌گیرد. اثبات باید جداگانه نشان دهد هر رکورد درج‌شده Sequence فعلی `NextEventSequence` را دریافت می‌کند و هیچ Actionی History را حذف نمی‌کند. رابطه ضعیف‌تر `Cardinality(acceptedHistory) <= mutationCount` به‌تنهایی برای توجیه عبارت ترکیبی Sequence در A0 کافی نیست.
 
-Two additional helper equalities are required for action correspondence:
+دو برابری کمکی دیگر نیز برای Action Correspondence لازم‌اند:
 
-- A0 `UsedClaimTokens` equals A2 `consumedClaimTokens`; consequently A0 and A2 `FreshTokenValues` are equal. This is required to show that both models enable the same claim-token choices.
-- A0 `LifecycleEventSequences` equals A2 `LifecycleEventSequences` under the sequence-set mapping and shared `acceptedHistory`. This is required for the mapped sequence uniqueness/completeness invariants.
+- مقدار A0 برای `UsedClaimTokens` باید با `consumedClaimTokens` در A2 برابر باشد؛ در نتیجه `FreshTokenValues` در هر دو مدل برابر می‌شود. این برابری برای اثبات یکسان بودن انتخاب Tokenهای مجاز در Actionهای Claim لازم است.
+- مقدار A0 و A2 برای `LifecycleEventSequences` باید تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک برابر باشد. این شرط برای Invariantهای یکتایی و کامل بودن Sequence لازم است.
 
-The mapping-definedness predicate is supported by the following candidate invariant:
+Predicate مربوط به تعریف‌پذیری Mapping باید بر پایه Invariant پیشنهادی زیر پشتیبانی شود:
 
 ```tla
-ClaimEventGenerationCoverage ==
-    {e[2] : e \in claimEvents} = 1..claimGeneration
+ClaimEventGenerationRange ==
+    {e[2] : e \in claimEvents} \subseteq 1..claimGeneration
 
 ClaimEventGenerationInjective ==
     \A e1, e2 \in claimEvents :
         e1[2] = e2[2] => e1 = e2
 
+ClaimEventGenerationCoverage ==
+    {e[2] : e \in claimEvents} = 1..claimGeneration
+
 MapInv ==
-    /\ ClaimEventGenerationCoverage
+    /\ ClaimEventGenerationRange
     /\ ClaimEventGenerationInjective
 ```
 
-Under `MapInv` **together with A0 `TypeOK`** (specifically `claimGeneration \in 0..MaxGeneration`), an empty event set implies `claimGeneration = 0`; if the generation is positive, coverage supplies an event at the current generation and injectivity makes it unique. `MapInv` alone is not sufficient to derive the zero-generation case over arbitrary, ill-typed states. These implications must be proved from the definitions and `TypeOK`, not assumed. In particular, establish existence and uniqueness explicitly before relying on `CHOOSE`. `PO-HELPER-01`, `PO-HELPER-02`, and `PO-SEQ-01` are definition-unfolding/rewriting obligations under the mapping, not additional assumptions or automatically inductive invariants.
+به‌جای فرض گرفتن برابری کامل Coverage به‌عنوان یک Invariant پایه، تقویت ساده‌تر و محلی‌تر `ClaimEventGenerationRange` را اثبات می‌کنیم. `ClaimEventGenerationRange`، `ClaimEventGenerationInjective` و Invariant موجود `ClaimEventCountMatchesGeneration` باید جداگانه اثبات شوند. PO-FINITE-01 متناهی بودن `claimEvents` را از دامنه Cartesian Product متناهی آن فراهم می‌کند، بدون وابستگی به قضیه کامل `TypeOK` یا کران شمارنده. Range می‌دهد `Gens \subseteq 1..claimGeneration`؛ Injectivity می‌دهد `Cardinality(Gens) = Cardinality(claimEvents)`؛ Invariant شمارش موجود می‌دهد `Cardinality(claimEvents) = claimGeneration`؛ و `claimGeneration \in 0..MaxGeneration` می‌دهد `Cardinality(1..claimGeneration) = claimGeneration`. چون هر دو مجموعه متناهی‌اند، زیرمجموعه بودن همراه با برابری Cardinality، `ClaimEventGenerationCoverage` را نتیجه می‌دهد. Coverage مشتق‌شده، وجود Witness برای Generation جاری را تضمین می‌کند و Injectivity یکتایی آن را. حالت خالی نیز نتیجه می‌شود: اگر `claimGeneration = 0` باشد، Coverage تصویر Generation را خالی می‌کند و در نتیجه `claimEvents = {}`؛ برعکس، خالی بودن Eventها همراه با Invariant شمارش، Generation صفر را نتیجه می‌دهد. این نتایج باید از تعهدات ذکرشده اثبات شوند و نباید فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی را صریحاً اثبات می‌کنیم. `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` نیز تعهدات بازکردن تعریف و بازنویسی تحت Mapping هستند، نه فرض مستقل یا Invariant استقرایی خودکار.
 
-## 3. Source audit performed for this register
+## ۳. بازبینی Source انجام‌شده برای این دفتر
 
-A source-level comparison of A0 and A2 confirms that their `Next` operators contain the same 14 action families. The action bodies differ where the A0 full event set is replaced by A2 summary updates, and in the corresponding `UNCHANGED` tuples. This is structural inspection only; it is not a proof of the action implications below.
+مقایسه سطح Source تأیید می‌کند که عملگرهای `Next` در A0 و A2 شامل ۱۴ خانواده Action یکسان هستند. مقایسه خط‌به‌خط بدنه Actionها فقط تفاوت‌های موردانتظار در Summary رویداد را نشان داد: سه Action تولیدکننده Claim، درج Event در A0 را با چهار Assignment مربوط به Summary در A2 جایگزین می‌کنند؛ سایر Actionها این Summaryها را از طریق Tupleهای `UNCHANGED` حفظ می‌کنند. `ApplyProtectedTransition`، `acceptedHistory` مشترک را تغییر می‌دهد، اما Claim Event جدیدی اضافه نمی‌کند. این صرفاً بازبینی ساختاری است و اثبات منطقی Implicationهای زیر محسوب نمی‌شود.
 
-The 14 action families are:
+۱۴ خانواده Action عبارت‌اند از:
 
-| ID | A0/A2 action | Expected abstract effect | Primary obligation |
+| شناسه | Action در A0/A2 | اثر انتزاعی مورد انتظار | تعهد اصلی |
 |---|---|---|---|
-| PO-STEP-01 | `StartRequest` | Request state changes; summary unchanged | A2 request transition; all four summary variables unchanged |
-| PO-STEP-02 | `AcquireSerializationPoint` | Lock/request state changes; summary unchanged | A2 lock transition; summary unchanged |
-| PO-STEP-03 | `ReleaseSerializationPoint` | Lock/request state changes; summary unchanged | A2 release transition; summary unchanged |
-| PO-STEP-04 | `InitialClaim` | Add one Claim Event; update all four summaries | New generation, fresh token, next sequence, latest event |
-| PO-STEP-05 | `Reclaim` | Add one Claim Event; update all four summaries | Same summary correspondence as InitialClaim |
-| PO-STEP-06 | `RejectClaim` | Rejected request; summary unchanged | No Claim Event and no summary mutation |
-| PO-STEP-07 | `CompetingReclaim` | Add one Claim Event; update all four summaries | Reclaim correspondence despite waiting request |
-| PO-STEP-08 | `ApplyProtectedTransition` | Append accepted history; Claim Event summary unchanged | Preserve sequence arithmetic for the next Claim Event |
-| PO-STEP-09 | `RejectProtectedTransition` | Rejected protected request; summary unchanged | Rejection and mutation-count behavior remain mapped |
-| PO-STEP-10 | `AcquireSerializationBlocker` | External blocker/lock changes; summary unchanged | Lock-only transition |
-| PO-STEP-11 | `ReleaseSerializationBlocker` | External blocker/lock changes; summary unchanged | Lock-only transition |
-| PO-STEP-12 | `AdvancePersistenceTime` | Persistence clock changes; summary unchanged | Time transition preserves mapping |
-| PO-STEP-13 | `SetWorkerClockSkew` | Worker clock changes; summary unchanged | Clock transition preserves mapping |
-| PO-STEP-14 | `AdvanceLifecycleVersion` | Lifecycle version changes; summary unchanged | Lifecycle transition preserves mapping |
+| PO-STEP-01 | `StartRequest` | تغییر وضعیت Request؛ Summary بدون تغییر | انتقال Request در A2 و حفظ هر چهار Summary |
+| PO-STEP-02 | `AcquireSerializationPoint` | تغییر Lock/Request؛ Summary بدون تغییر | انتقال Lock در A2 و حفظ Summary |
+| PO-STEP-03 | `ReleaseSerializationPoint` | تغییر Lock/Request؛ Summary بدون تغییر | انتقال Release در A2 و حفظ Summary |
+| PO-STEP-04 | `InitialClaim` | افزودن یک Claim Event و به‌روزرسانی هر چهار Summary | Generation جدید، Token تازه، Sequence بعدی و Event آخر |
+| PO-STEP-05 | `Reclaim` | افزودن یک Claim Event و به‌روزرسانی هر چهار Summary | همان تطبیق Summary در InitialClaim |
+| PO-STEP-06 | `RejectClaim` | رد Request؛ Summary بدون تغییر | عدم ساخت Event و عدم تغییر Summary |
+| PO-STEP-07 | `CompetingReclaim` | افزودن یک Claim Event و به‌روزرسانی هر چهار Summary | تطبیق Reclaim با وجود Request در حالت Waiting |
+| PO-STEP-08 | `ApplyProtectedTransition` | افزودن Accepted History؛ Summary مربوط به Claim Event بدون تغییر | حفظ محاسبه Sequence برای Claim Event بعدی |
+| PO-STEP-09 | `RejectProtectedTransition` | رد Protected Request؛ Summary بدون تغییر | حفظ نگاشت رفتار Rejection و Mutation Count |
+| PO-STEP-10 | `AcquireSerializationBlocker` | تغییر External Blocker/Lock؛ Summary بدون تغییر | انتقال مختص Lock |
+| PO-STEP-11 | `ReleaseSerializationBlocker` | تغییر External Blocker/Lock؛ Summary بدون تغییر | انتقال مختص Lock |
+| PO-STEP-12 | `AdvancePersistenceTime` | تغییر ساعت Persistence؛ Summary بدون تغییر | حفظ Mapping در انتقال زمان |
+| PO-STEP-13 | `SetWorkerClockSkew` | تغییر ساعت Worker؛ Summary بدون تغییر | حفظ Mapping در انتقال Clock |
+| PO-STEP-14 | `AdvanceLifecycleVersion` | تغییر Lifecycle Version؛ Summary بدون تغییر | حفظ Mapping در انتقال Lifecycle |
 
-For each action family, the target theorem shape is:
+شکل قضیه هدف برای هر خانواده Action چنین است:
 
 ```tla
 A0Action_i
   => A2Abstract!Action_i
 ```
 
-where `A2Abstract` is the existing A2 instance under the mapping. The proof must explicitly account for the A0 and A2 variable tuples; it must not rely on matching operator names as evidence.
+که در آن `A2Abstract` همان Instance فعلی A2 تحت Mapping است. اثبات باید Tuple متغیرهای A0 و A2 را صریحاً لحاظ کند؛ یکسان بودن نام Operatorها شاهد اثبات نیست.
 
-For the three Claim Event-producing actions, prove each summary update:
+برای سه Action تولیدکننده Claim Event، هر چهار به‌روزرسانی Summary باید اثبات شوند:
 
 - `claimEventCount' = claimEventCount + 1`
 - `consumedClaimTokens' = consumedClaimTokens \cup {token}`
 - `claimEventSequences' = claimEventSequences \cup {NextEventSequence}`
 - `lastClaimEvent' = ClaimEventRecord(...)`
 
-For the other eleven actions, prove that the mapped summary is unchanged. `ApplyProtectedTransition` is a special non-claim action: it changes `acceptedHistory`, but leaves Claim Event state unchanged. Its effect on the next sequence is captured through the shared `acceptedHistory` cardinality.
+برای ۱۱ Action دیگر باید ثابت شود Summary نگاشت‌شده بدون تغییر باقی می‌ماند. `ApplyProtectedTransition` یک Action غیر Claim ویژه است: `acceptedHistory` را تغییر می‌دهد، ولی وضعیت Claim Event را تغییر نمی‌دهد. اثر آن بر Sequence بعدی از طریق Cardinality مشترک `acceptedHistory` ثبت می‌شود.
 
-## 4. Required proof obligations
+## ۴. تعهدات اثبات موردنیاز
 
-| ID | Obligation | Candidate statement / evidence | Status |
+| شناسه | تعهد | گزاره / شاهد پیشنهادی | وضعیت |
 |---|---|---|---|
-| PO-INIT-01 | Initial-state mapping | `A0.Init => A2Abstract!Init` under the mapping; empty A0 event set maps to A2 count 0, empty token/sequence sets and `NoClaimEvent` | Not proved |
-| PO-MAP-01 | Generation coverage | `{e[2] : e \in claimEvents} = 1..claimGeneration` | Proposed strengthening; not in source |
-| PO-MAP-02 | Generation injectivity | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | Proposed strengthening; not in source |
-| PO-MAP-03 | Mapping well-definedness | Derive empty-history/current-generation consistency from `MapInv` plus A0 `TypeOK`, and derive existence/uniqueness of the current-generation Event; discharge `A0ToA2MappingWellDefined` | TLC config checks it; inductive proof not established |
-| PO-MAP-04 | Empty-event identity | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | TLC invariant configured; deductive proof not established |
-| PO-HELPER-01 | Fresh-token equivalence | Prove A0 `UsedClaimTokens = A2.consumedClaimTokens` and therefore equality of `FreshTokenValues` under the mapping | Not proved |
-| PO-HELPER-02 | Lifecycle-sequence equivalence | Prove A0/A2 `LifecycleEventSequences` equality under the sequence-set mapping and shared `acceptedHistory` | Not proved |
-| PO-COUNT-00 | Mutation-count range | Prove `mutationCount \in 0..10` inductively from A0 `Init` and all `Next` actions under `Mutation = "none"` | Type component of A0 `TypeOK`; not separately proved |
-| PO-COUNT-01 | Accepted-event count bound | Prove `Cardinality(acceptedHistory) + Cardinality(claimEvents) <= mutationCount` inductively from A0 `Init` and all `Next` actions | Proposed strengthening; not proved |
-| PO-TYPE-01 | A0 type invariant | Prove A0 `TypeOK` inductively; discharge event-sequence tuple bounds using PO-COUNT-01 and the insertion guards | TLC checks configured; inductive proof not established |
-| PO-SEQ-01 | Sequence-expression equivalence | Under `claimEventCount = Cardinality(claimEvents)`, prove A0/A2 `NextEventSequence` equality | Not proved |
-| PO-NEXT-01 | Next disjunction coverage | Establish that all 14 A0 disjuncts are covered by the corresponding A2 action and no A0 disjunct is omitted | Source-level correspondence inspected; proof pending |
-| PO-STEP-01…14 | Action simulation | Prove the 14 action implications in §3 individually | Not proved |
-| PO-INV-01 | A2 summary invariants | Prove mapped A2 type, summary coherence, event well-formedness, initial-claim origin, token uniqueness, generation/count, sequence uniqueness/completeness, latest-token obligations | TLC checks configured; inductive proof not established |
-| PO-STUTTER-01 | Stuttering preservation | Show A0 stuttering maps to A2 stuttering under the state mapping | Not proved |
-| PO-SYM-01 | Symmetry soundness | Establish that worker permutation preserves A0 actions, A2 actions, invariants, and the mapping | Assumed by TLC symmetry configuration; independent proof/review pending |
-| PO-ASSUME-01 | Assumption boundary | Record and enforce the fixed constants and `Mutation="none"`; any broader claim requires a new proof configuration | Configuration recorded; broader modes excluded |
-| PO-ASSUME-02 | Mutation negative control | Show why the mapping is not claimed for `Mutation="heartbeat_generation"`; preserve this as a deliberate negative-control boundary | Mapping-specific config and runner check added; CI evidence pending |
+| PO-INIT-01 | نگاشت حالت اولیه | `A0.Init => A2Abstract!Init` تحت Mapping؛ مجموعه خالی Event در A0 به Count صفر، Setهای خالی و `NoClaimEvent` در A2 نگاشت شود | اثبات نشده |
+| PO-MAP-01 | بازه Generation | `{e[2] : e \in claimEvents} \subseteq 1..claimGeneration` | تقویت پیشنهادی؛ هنوز در Source نیست |
+| PO-MAP-02 | تزریقی بودن Generation | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | تقویت پیشنهادی؛ هنوز در Source نیست |
+| PO-MAP-03 | استنتاج Coverage Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` از PO-FINITE-01، PO-MAP-01، PO-MAP-02 و `ClaimEventCountMatchesGeneration` نتیجه شود | قضیه مشتق‌شده؛ هنوز اثبات نشده |
+| PO-MAP-04 | تعریف‌پذیری Mapping | با Coverage و Injectivity، وجود Witness مربوط به Generation جاری و یکتایی آن را اثبات و سازگاری History خالی با Generation جاری را نتیجه بگیریم؛ سپس `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات استنتاجی هنوز نداریم |
+| PO-MAP-05 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
+| PO-HELPER-01 | برابری Fresh Token | برابری A0 `UsedClaimTokens` با A2 `consumedClaimTokens` و در نتیجه برابری `FreshTokenValues` تحت Mapping اثبات شود | اثبات نشده |
+| PO-HELPER-02 | برابری Lifecycle Sequence | برابری `LifecycleEventSequences` در A0 و A2 تحت Mapping مربوط به Set توالی‌ها و `acceptedHistory` مشترک اثبات شود | اثبات نشده |
+| PO-COUNT-00 | کران شمارنده Mutation | اثبات استقرایی `mutationCount \in 0..10` از A0 `Init` و تمام Actionهای `Next` با `Mutation = "none"` | جزء Type مربوط به A0 `TypeOK`؛ اثبات مستقل هنوز نداریم |
+| PO-COUNT-01 | کران شمارنده رویدادهای پذیرفته‌شده | اثبات استقرایی `Cardinality(acceptedHistory) + Cardinality(claimEvents) <= mutationCount` از `Init` و تمام Actionهای `Next` در A0 | تقویت پیشنهادی؛ اثبات نشده |
+| PO-TYPE-01 | Invariant نوع‌درستی A0 | اثبات استقرایی `TypeOK` در A0؛ کران Tupleهای Sequence با PO-COUNT-01 و Guardهای درج اثبات شود | در TLC بررسی می‌شود؛ اثبات استقرایی هنوز نداریم |
+| PO-SEQ-01 | برابری عبارت Sequence | با فرض `claimEventCount = Cardinality(claimEvents)` برابری `NextEventSequence` در A0 و A2 اثبات شود | اثبات نشده |
+| PO-NEXT-01 | پوشش Disjunction مربوط به Next | هر ۱۴ شاخه A0 به Action متناظر A2 متصل باشد و هیچ شاخه‌ای حذف نشود | تطبیق سطح Source بررسی شده؛ اثبات در انتظار است |
+| PO-STEP-01…14 | شبیه‌سازی Action | ۱۴ Implication مربوط به Actionها، جداگانه و مطابق بخش ۳ اثبات شوند | اثبات نشده |
+| PO-INV-01 | Invariantهای A2 | Type، Summary Coherence، Well-formedness رویداد، منشأ Initial Claim، یکتایی Token، Generation/Count، یکتایی/کامل بودن Sequence و Latest Token در Mapping اثبات شوند | در TLC Config بررسی می‌شوند؛ اثبات Inductive هنوز نداریم |
+| PO-STUTTER-01 | حفظ Stuttering | Stuttering در A0 تحت State Mapping به Stuttering در A2 تبدیل شود | اثبات نشده |
+| PO-SYM-01 | صحت Symmetry | جایگشت Workerها باید Actionها، Invariantها و Mapping هر دو مدل را حفظ کند | در TLC Config فرض شده؛ اثبات/بازبینی مستقل در انتظار است |
+| PO-ASSUME-01 | مرز فرض‌ها | ثابت‌ها و `Mutation="none"` ثبت و اعمال شوند؛ هر ادعای گسترده‌تر نیازمند Config اثبات جدید است | پیکربندی ثبت شده؛ حالت‌های گسترده‌تر خارج از محدوده‌اند |
+| PO-ASSUME-02 | کنترل منفی Mutation | نشان دهیم چرا Mapping برای `Mutation="heartbeat_generation"` ادعا نمی‌شود و این مرز به‌عنوان Negative Control عمدی حفظ شود | Config و بررسی Runner اختصاصی Mapping اضافه شده‌اند؛ شواهد CI در انتظار اجراست |
 
-### Why PO-MAP-01 and PO-MAP-02 are explicit
+### چرا PO-MAP-01 و PO-MAP-02 صریح هستند؟
 
-The current wrapper uses `CHOOSE e \in claimEvents : e[2] = claimGeneration`. A total and unique choice must be justified in every reachable state. The current A0 invariants include `Cardinality(claimEvents) = claimGeneration` and per-event generation-step well-formedness, but the proof register must not silently assume these alone establish that every generation occurs exactly once.
+Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGeneration` استفاده می‌کند. تعریف‌پذیری و یکتایی این انتخاب باید در تمام Stateهای قابل‌دسترسی توجیه شود. مسیر اثبات عمداً به حقایق استقرایی محلی و یک قضیه مشتق‌شده درباره مجموعه‌های متناهی تقسیم شده است:
 
-The proposed pair of strengthening invariants gives a direct route:
+۱. بازه Generation: Generation هر Event ثبت‌شده مثبت و حداکثر برابر `claimGeneration` جاری باشد.
+۲. تزریقی بودن Generation: دو Claim Event متمایز Generation یکسان نداشته باشند.
+۳. برابری شمارش موجود: `Cardinality(claimEvents) = claimGeneration`.
+۴. دامنه متناهی Eventها: PO-FINITE-01 متناهی بودن `claimEvents` را از دامنه متناهی Record اثبات کند؛ مستقل از اثبات کامل `TypeOK`.
 
-1. Generation coverage: every generation from 1 through the current generation has an event.
-2. Generation injectivity: no two distinct events share a new-generation value.
+برای تصویر متناهی `Gens == {e[2] : e \in claimEvents}`، Injectivity می‌دهد `Cardinality(Gens) = Cardinality(claimEvents)`. Range می‌دهد `Gens \subseteq 1..claimGeneration`؛ Invariant شمارش و کران عدد طبیعی، برابری Cardinality دو مجموعه `Gens` و `1..claimGeneration` را فراهم می‌کنند. بنابراین زیرمجموعه برابر کل مجموعه است و Coverage به‌صورت قضیه مشتق‌شده به دست می‌آید. این نتیجه برای Generation مثبت Witness جاری را می‌سازد و Injectivity یکتایی آن را تضمین می‌کند. حالت Generation صفر و History خالی نیز از همان روابط Coverage و Count نتیجه می‌شود. قضیه مشتق‌شده، فرض استقرایی جدید نیست.
 
-Together they establish the existence and uniqueness required by the mapping. They are candidate lemmas, not yet accepted invariants; first check their inductiveness against all 14 actions and the declared configuration.
+Mutant عمدی `heartbeat_generation` مقدار `claimGeneration` را بدون افزودن رکورد به `claimEvents` افزایش می‌دهد؛ در نتیجه برابری شمارش را نقض می‌کند و باید خارج از Context قضیه Baseline یعنی `Mutation = "none"` باقی بماند. دو خاصیت Range و Injectivity باید برای تمام ۱۴ Action Baseline و به‌صورت Action-by-action اثبات شوند، نه اینکه از اجرای متناهی TLC استنتاج شوند.
+## ۵. تفکیک اثبات و تخصیص ابزار
 
-**Important mutation boundary discovered in source:** `ApplyProtectedTransition` conditionally increments `claimGeneration` for a heartbeat when `Mutation = "heartbeat_generation"`, but does not append to `claimEvents`. That deliberate mutation therefore breaks generation coverage and `A0ToA2MappingWellDefined`. The refinement baseline pins `Mutation = "none"`; the proof must remain explicitly scoped to that baseline. This is not a defect in the declared baseline; it is a reason not to generalize the mapping proof to every mutation mode. The existing `formal/G09M3MutantHeartbeatGeneration.cfg` and `run_g09_m3.sh` exercise this mutation against `HeartbeatDoesNotAdvanceGeneration`. This PR adds `formal/A0ToA2HeartbeatGenerationNegative.cfg` and a runner preflight that requires a counterexample to `A0ToA2MappingWellDefined` through `ApplyProtectedTransition` before the expensive baseline refinement run. The result is not validated until CI executes it.
+### مرحله A — Lemmaهای سطح State
 
-## 5. Proof decomposition and tool allocation
+۱. PO-MAP-01 و PO-MAP-02 را از A0 `Init` و هر Action، با Context صریح قضیه `Mutation = "none"`، اثبات کنیم.  
+۲. `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` را به‌عنوان Invariant استقرایی اثبات کنیم؛ هیچ‌یک از دو جزء یا `A0ToA2MappingWellDefined` را فرض نگیریم.  
+۳. PO-COUNT-00 یعنی `MutationCountRange` را به‌عنوان یک جزء مستقل استقرایی اثبات کنیم و برای آن به قضیه کامل A0 `TypeOK` استناد نکنیم.  
+۴. PO-COUNT-01 یعنی `AcceptedEventCountBound` را از A0 `Init` و تمام Actionهای A0 به‌صورت استقرایی اثبات کنیم؛ سه Action تولیدکننده Claim، `ApplyProtectedTransition` و رفتار `RejectProtectedTransition` در Baseline را جداگانه پوشش دهیم.  
+۵. PO-TYPE-01 یعنی A0 `TypeOK` را از `Init` و تمام Actionها اثبات کنیم؛ برای کران Sequence در Accepted History و Claim Event از PO-COUNT-00 و PO-COUNT-01 استفاده کنیم؛ سپس A2 `TypeOK` را تحت Mapping نتیجه بگیریم.  
+۶. PO-MAP-03 و PO-MAP-04 را از `MapInv` و A0 `TypeOK` اثبات‌شده، شامل حالت Generation صفر و History خالی، نتیجه بگیریم.  
+۷. PO-HELPER-01 و PO-HELPER-02 را با بازکردن تعریف‌های Mapping و Source اثبات کنیم.  
+۸. PO-SEQ-01 را با بازکردن تعریف `NextEventSequence` و استفاده از برابری تعداد Eventهای نگاشت‌شده اثبات کنیم.  
+۹. PO-INIT-01 را اثبات کنیم.
 
-### Stage A — state-level lemmas
+### مرحله B — شبیه‌سازی Action
 
-1. Prove PO-MAP-01 and PO-MAP-02 inductive from A0 `Init` and each A0 action, under the explicit theorem context `Mutation = "none"`.
-2. Establish `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` as an inductive invariant; do not assume either conjunct or `A0ToA2MappingWellDefined`.
-3. Prove PO-COUNT-00 (`MutationCountRange`) as a standalone inductive component, without citing the full A0 `TypeOK` theorem.
-4. Prove PO-COUNT-01 (`AcceptedEventCountBound`) inductively from A0 `Init` and every A0 action; account explicitly for the three claim-producing actions, `ApplyProtectedTransition`, and `RejectProtectedTransition` under the declared baseline.
-5. Prove PO-TYPE-01 (the full A0 `TypeOK`) from `Init` and every action, using PO-COUNT-00 and PO-COUNT-01 for event-sequence tuple bounds; then derive A2 `TypeOK` under the mapping.
-6. Derive PO-MAP-03 and PO-MAP-04 from `MapInv` plus proved A0 `TypeOK`, including the generation-zero/empty-history case.
-7. Prove PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
-8. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
-9. Prove PO-INIT-01.
+PO-STEP-01 تا PO-STEP-14 را اثبات کنیم. ابتدا سه Action تولیدکننده Claim Event را انجام دهیم؛ زیرا هر چهار متغیر Summary را درگیر می‌کنند. سپس ۱۱ Action حفظ‌کننده Summary را اثبات کنیم. `ApplyProtectedTransition` باید جداگانه بررسی شود، چون `acceptedHistory` را تغییر می‌دهد و در نتیجه Sequence رویداد بعدی را تحت تأثیر قرار می‌دهد.
 
-### Stage B — action simulation
+### مرحله C — Invariantها و Refinement رفتار
 
-Prove PO-STEP-01…14. Start with the three claim-producing actions because they exercise all four mapped summary variables. Then prove the eleven summary-preserving actions. Treat `ApplyProtectedTransition` separately because it changes `acceptedHistory` and therefore the next event sequence.
+PO-INV-01 و PO-STUTTER-01 را اثبات و سپس استدلال Refinement در سطح Behavior را تکمیل کنیم. درخت قضیه موردنظر:
 
-### Stage C — invariants and behavior refinement
+۱. `A0.Init => A2Abstract!Init` تحت Mapping.
+۲. `MapInv /\ A0.Next => A2Abstract!Next` تحت Mapping.
+۳. `MapInv` یک Invariant استقرایی باشد و با Stuttering حفظ شود.
+۴. برای Implication زمانی نهایی `A0.Spec => A2Abstract!Spec`، در صورتی که قضیه دقیقاً به Fragment زمانی گزاره‌ای پشتیبانی‌شده تقلیل یابد، از Backend به نام `PTL` استفاده شود.
 
-Prove PO-INV-01 and PO-STUTTER-01, then assemble the behavior-level refinement argument. The intended theorem tree is:
+هر نتیجه باید صریحاً به‌عنوان Invariant، Action Implication یا قضیه Temporal طبقه‌بندی شود. برای `A2LastClaimEvent`، تعهدات `CHOOSE` باید صریحاً بسته شوند: وجود Event مربوط به Generation جاری، یکتایی آن و اثبات ویژگی موردنیاز برای هر Event واجد شرط انتخاب. مقدار `Mutation = "none"` باید در Context رسمی قضیه (یا از قضیه فرض صریح) درج شود؛ مقداردهی در فایل TLC `.cfg` به‌تنهایی فرض استنتاجی TLAPS نیست. اگر Backend مربوط به PTL نتواند گام نهایی را بررسی کند، محدودیت باید صریحاً گزارش شود و Implication زمانی نهایی به‌عنوان استدلال ریاضی جداگانه و بازبینی‌شده باقی بماند؛ کل Proof نباید Mechanically Checked معرفی شود.
 
-1. `A0.Init => A2Abstract!Init` under the mapping.
-2. `MapInv /\ A0.Next => A2Abstract!Next` under the mapping.
-3. `MapInv` is inductive and is preserved by stuttering.
-4. Use the supported `PTL` backend for the final temporal implication `A0.Spec => A2Abstract!Spec`, if the exact theorem reduces to the propositional-temporal fragment supported by the pinned TLAPS release.
+### سیاست ابزارها
 
-The proof must explicitly state whether each result is an invariant, an action implication, or a temporal theorem. For `A2LastClaimEvent`, discharge the `CHOOSE` obligations explicitly: prove existence of a current-generation event, prove uniqueness, and prove the required property for every event satisfying the selection predicate. `Mutation = "none"` must appear in the theorem's formal context (or be derived from an explicit assumption theorem); a TLC `.cfg` value alone is not a deductive assumption. If the PTL backend cannot discharge the final step, report that limitation and keep the final temporal implication as a separately reviewed mathematical argument; do not mark the whole proof mechanically checked.
+- **TLAPS:** گزینه اصلی برای بررسی مکانیکی Lemmaهای Safety در سطح State و Action است. پیش از نوشتن Proof کامل، یک Compatibility Spike با نسخه Release پین‌شده اجرا می‌کنیم. آخرین نسخه پایدار شماره‌دار 1.5.0 است؛ پروژه Build پیش‌انتشار Rolling با نام 1.6.0-pre نیز منتشر می‌کند. Tag این نسخه متغیر است؛ بنابراین باید Commit حل‌شده و Digest فایل اجرایی پلتفرم Pin شوند. در بازبینی ۲۰۲۶-۱۲-۰۵، Tag به Commit برابر با 290e5f01c849f285b2ef9d6e119545dec750b76f اشاره می‌کرد و Digest فایل x86_64 Linux برابر با sha256:9483aa49a31973412c742c7a5db6797c6aede77fef1ddf30bdb8e7f6aba1b16a بود. این Build قابلیت --strict را دارد (ادغام‌شده در TLAPS PR #278): کد ۱۰ برای تعهد ناموفق، ۱۱ برای اثبات ناقص و ۱۲ برای Target صریح خالی. CI باید --strict را اجرا کند، تعداد مورد انتظار تعهدات را کنترل کند و Markerهای خطای ساختاریافته را بررسی کند؛ تا پیش از اجرای Fixtureهای سازگاری، کد خروجی به‌تنهایی کافی نیست. TLAPS استدلال Temporal عمومی انجام نمی‌دهد، اما Backend با نام `PTL` می‌تواند گام‌های مناسب Propositional-Temporal را پس از اثبات تعهدات State/Action بررسی کند. تجزیه هدف چنین است: Invariant بودن Mapping، نگاشت Initialization، شبیه‌سازی Next تحت آن Invariant، حفظ Stuttering و در نهایت Implication رفتاری با `PTL` در محدوده پشتیبانی‌شده.
+- **TLC:** برای کشف Counterexample متناهی و Regression در Configهای هدفمند حفظ می‌شود. اجرای کامل متناهی فقط شاهد محدود است.
+- **Apalache:** مستندات رسمی درباره پشتیبانی از Bounded `CHOOSE` با یکدیگر ناسازگارند. جدول Supported Features، عبارت `CHOOSE x \in S : p` را پشتیبانی‌نشده اعلام می‌کند و استفاده از `Some`، `ApaFoldSet` یا `ApaFoldSeqLeft` را پیشنهاد می‌دهد؛ اما صفحه جداگانه Logic معنای Bounded Choice را شرح می‌دهد و می‌گوید Apalache یک عضو واجد شرط را انتخاب می‌کند. صرفاً از توضیح معنایی نمی‌توان پشتیبانی اجرایی ابزار را نتیجه گرفت. تا زمانی که Fixture مستقل با نسخه Pin‌شده Apalache 0.63.0 خلاف آن را نشان نداده، عبارت `A2LastClaimEvent` را برای Apalache پشتیبانی‌نشده فرض می‌کنیم. هر Adaptation باید معنای Singleton Witness را حفظ کند و هم‌ارزی آن اثبات شود. محدودیت مستندشده در Propagation مربوط به `ASSUME`، پشتیبانی جزئی `INSTANCE ... WITH` و هزینه O(n²) مربوط به Encoding `Cardinality` نیز باید جداگانه آزمایش شوند.
 
-### Tool policy
+## ۶. اصلاح یکپارچگی شواهد
 
-- **TLAPS:** primary candidate for mechanically checked state/action safety lemmas. Pin a released version and run a compatibility spike before writing the full proof. The latest numbered stable release is 1.5.0; the official project also publishes the rolling 1.6.0-pre build. The 1.6.0-pre tag is mutable, so pin its resolved commit and platform asset digest. At the 2026-12-05 audit, the tag resolved to commit 290e5f01c849f285b2ef9d6e119545dec750b76f and the x86_64 Linux asset digest was sha256:9483aa49a31973412c742c7a5db6797c6aede77fef1ddf30bdb8e7f6aba1b16a. This build includes --strict (merged TLAPS PR #278): exit 10 for failed obligations, 11 for incomplete proofs, and 12 for empty explicit targets. CI must invoke --strict, check the expected obligation count, and inspect structured failure markers; exit status alone is insufficient until the compatibility fixtures pass. TLAPS does not perform general temporal reasoning, but its `PTL` backend can discharge suitable propositional-temporal assembly steps after the state/action obligations have been proved. The target decomposition is: inductive mapping invariant; initialization mapping; next-step simulation under that invariant; stuttering preservation; then a final behavior implication using `PTL` where supported.
-- **TLC:** retain for finite counterexample discovery and regression on scoped configurations. A complete finite run is bounded evidence only.
-- **Apalache:** the official documentation is internally inconsistent about bounded `CHOOSE`. The Supported Features table marks `CHOOSE x \in S : p` unsupported and recommends `Some`, `ApaFoldSet`, or `ApaFoldSeqLeft`; the separate Logic page describes bounded-choice semantics and says Apalache selects a satisfying element. Do not infer tool support from the semantics page alone. Conservatively treat the current `A2LastClaimEvent` expression as unsupported until a pinned Apalache 0.63.0 compatibility fixture demonstrates otherwise. If adapted, preserve the singleton-witness semantics and prove equivalence. Also test the documented `ASSUME` propagation limitation, `INSTANCE ... WITH` partial support, and O(n²) SMT encoding cost of `Cardinality`.
+Runner مربوط به Refinement قبلاً خروجی کوتیشن‌دار `java -version` را مستقیماً داخل JSON قرار می‌داد و ممکن بود `manifest.json` معتبر نباشد. اکنون Runner فایل‌های `manifest.json`، `negative-control-result.json` و `final-result.json` را با JSON Serializer استاندارد Python تولید می‌کند و هرکدام را با `python3 -m json.tool` اعتبارسنجی می‌کند. این تغییر مسیر Serialization را اصلاح می‌کند، اما Manifest اجرای Timeout قبلی را به‌صورت عطف‌به‌ماسبق معتبر نمی‌کند.
 
-## 6. Evidence-integrity correction
+## ۷. دروازه‌های پذیرش این کار
 
-The refinement runner previously interpolated the quoted output of `java -version` directly into JSON, which could make `manifest.json` invalid. The runner now emits `manifest.json`, `negative-control-result.json`, and `final-result.json` through Python's standard JSON serializer and validates each with `python3 -m json.tool`. This repairs the serialization path; it does not retroactively validate the manifest from the earlier timed-out run.
+این دفتر فقط زمانی به‌عنوان Artifact طراحی مهندسی پذیرفته می‌شود که:
 
-## 7. Acceptance gates for this work item
+- هر ۱۴ خانواده Action به Operatorهای Source متصل باشند؛
+- برای هر متغیر Mapping و هر Clause تغییر/عدم تغییر، تعهد مشخص تعیین شده باشد؛
+- Invariantهای تقویتی پیشنهادی از نظر Inductiveness بررسی شوند، نه اینکه صرفاً به TLC Config افزوده شوند؛
+- نسخه دقیق ابزارها و Syntax پشتیبانی‌شده پیش از ورود به CI تأیید شود؛
+- نسخه فارسی و انگلیسی از نظر معنا همگام بمانند.
 
-This register is accepted as an engineering design artifact only when:
+این دفتر Refinement را اثبات نمی‌کند، M3 را نمی‌بندد و مجوز A3، Merge یا Deployment صادر نمی‌کند. PR تا زمان وجود Artifactهای واقعی اثبات و بازبینی مستقل باید Draft باقی بماند.
 
-- all 14 action families are traceable to source operators;
-- every mapping variable and every changed/unchanged clause has an assigned obligation;
-- proposed strengthening invariants are tested for inductiveness, not merely added to a TLC config;
-- the exact tool versions and supported syntax are verified before CI integration;
-- FA and EN versions remain semantically synchronized.
+## ۸. مبنای پژوهشی
 
-This register does **not** establish refinement, close M3, authorize A3, merge, or deploy. The PR must remain Draft until actual proof artifacts and independent review exist.
-
-## 8. Research basis
-
-- [Abadi and Lamport, The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/): a refinement mapping maps implementation states and steps to the abstract specification; auxiliary variables may be needed under the paper's assumptions.
-- [TLAPS official documentation](https://proofs.tlapl.us/): TLAPS mechanically checks hierarchical TLA+ proofs; it does not perform general temporal reasoning.
-- [TLAPS tutorial — hierarchical proofs](https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/Hierarchical_proofs.html): shows the separation between inductive initialization/next-step obligations and the final `PTL` temporal step.
-- [TLAPS 1.4.5 release notes](https://github.com/tlaplus/tlapm/releases/tag/v1.4.5): the 1.4.5 release fixes a soundness bug; the 1.4.4 release must not be used.
-- [Apalache Getting Started](https://apalache-mc.org/docs/apalache/index.html): symbolic model checking versus explicit-state TLC and finite bounded executions.
-- [Apalache Supported Features](https://apalache-mc.org/docs/apalache/features.html): current syntax compatibility, including unsupported `CHOOSE` and limitations around `ASSUME` and module instances.
-- [Lamport and Merz, Auxiliary Variables in TLA+](https://lamport.org/pubs/auxiliary.pdf): history, prophecy, and stuttering variables, and behavior-preserving specification extensions.
-
-
-## 9. Latest execution evidence (2026-12-03)
-
-The refinement workflow was executed on PR head `1d3f439a48aabc6c4a8e814f99b1139070f10ded`:
-
-- Workflow run: [47198402811](https://github.com/tecpey/lottorito-platform/actions/runs/47198402811), attempt 1; job `144582917504`.
-- Toolchain: TLC 2.19 from the pinned TLA+ Tools 1.7.4 JAR; JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
-- Negative control: **EXPECTED_MAPPING_VIOLATION**. The runner observed the expected `A0ToA2MappingWellDefined` violation through `ApplyProtectedTransition`. Negative-control log SHA-256: `b651ac4bad2e18dd4841365b16eb633f56135ec72a29a4044be436e06827a400`.
-- Baseline: **TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS**; TLC exit status `124` after the configured 1,800-second budget. TLC log SHA-256: `fa129bb34c795340a25d1bd240d82859e09c4f94ee58d5ef8d34aa1aa5e98024`.
-- At the final progress report, TLC had generated 154,319,971 states, found 23,609,303 distinct states, and had 9,165,508 states queued at depth 20. The run used four workers and a 1 GiB heap.
-- Preserved artifact: [artifact 15773503280](https://github.com/tecpey/lottorito-platform/actions/runs/47198402811/artifacts/15773503280), SHA-256 `017152d86b58e898429793546d3539fd2ced5bd5666bb249434862e445e9bc21` (474,355,755 bytes).
-- Documentation Governance run [47198402836](https://github.com/tecpey/lottorito-platform/actions/runs/47198402836) succeeded on the same head.
-
-Interpretation: the negative control is validated for its declared mutation and finite configuration. The baseline refinement did **not** complete; the timeout is neither a counterexample nor a PASS. The state-space growth is now the immediate TLC scalability issue. Do not treat a longer timeout alone as a proof strategy. The next diagnostic should separate (a) A0 safety-invariant checking, (b) mapped A2 summary-invariant checking, and (c) the temporal `Refinement` property, recording completion and resource use for each. In parallel, proceed with the deductive proof path: first the inductive strengthening invariants and A0 `TypeOK`, then mapping definedness and per-action simulation. Keep the theorem context explicitly scoped to `Mutation = "none"`.
-
-This evidence supersedes earlier wording in this register that described the latest negative-control result as pending or the baseline run as still in progress. It does not establish refinement, unbounded correctness, M3 closure, or A3 authorization.
+- [Abadi و Lamport، The Existence of Refinement Mappings (LICS 1988)](https://www.microsoft.com/en-us/research/publication/the-existence-of-refinement-mappings/): Refinement Mapping، State و Stepهای پیاده‌سازی را به Spec انتزاعی متصل می‌کند؛ تحت فرض‌های مقاله ممکن است به متغیرهای کمکی نیاز باشد.
+- [مستندات رسمی TLAPS](https://proofs.tlapl.us/): بررسی مکانیکی اثبات‌های سلسله‌مراتبی TLA+؛ استدلال Temporal عمومی انجام نمی‌دهد.
+- [آموزش TLAPS — Hierarchical Proofs](https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/Hierarchical_proofs.html): تفکیک تعهدات Initialization و Next-step استقرایی از گام Temporal نهایی با Backend مربوط به `PTL`.
+- [یادداشت انتشار TLAPS 1.4.5](https://github.com/tlaplus/tlapm/releases/tag/v1.4.5): نسخه 1.4.5 یک Soundness Bug را اصلاح می‌کند؛ نسخه 1.4.4 نباید استفاده شود.
+- [راهنمای شروع Apalache](https://apalache-mc.org/docs/apalache/index.html): تفاوت Model Checking نمادین با TLC و محدودیت اجرای Bounded.
+- [فهرست قابلیت‌های Apalache](https://apalache-mc.org/docs/apalache/features.html): سازگاری Syntax فعلی، از جمله عدم پشتیبانی از `CHOOSE` و محدودیت‌های `ASSUME` و Module Instanceها.
+- [Lamport و Merz، Auxiliary Variables in TLA+](https://lamport.org/pubs/auxiliary.pdf): متغیرهای History، Prophecy و Stuttering و توسعه‌های حفظ‌کننده رفتار.
 
 
-## 10. Follow-up execution and audit findings (2026-12-05)
+## ۹. شواهد آخرین اجرا (۲۰۲۶-۱۲-۰۳)
 
-Refinement workflow run 47287111858 (job 144886349572) on PR head 2d4a6df9cf895f20d1c6a979fd8e4a2e0b7a1a70 also ended in timeout. Documentation Governance run 47287111852 succeeded.
+Workflow مربوط به Refinement روی HEAD زیر از PR اجرا شد:
 
-- Negative control: EXPECTED_MAPPING_VIOLATION; log SHA-256 6b359ef7ea6362b95839e7f74e1f0ca8fcaa737a46aa49294a95154cd4e63fca.
-- Baseline: TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS; TLC exit 124; log SHA-256 1933676022ff07fedaf32568bfc03ce4b6def80e530b4eaeff20d2bdbefcb60c.
-- At timeout: 140,697,076 generated states, 21,683,260 distinct states, 8,512,740 queued at depth 19. This is not a refinement PASS.
-- Artifact 15820200679 was 450,322,942 bytes (digest 43b4ad19566390a8c2150438af155081883b7fc8d1d2e3b491c4c3b4d2589d16), containing 1,142 files.
+`1d3f439a48aabc6c4a8e814f99b1139070f10ded`
 
-### Corrected proof dependency order
+- اجرای Workflow: [47198402811](https://github.com/tecpey/lottorito-platform/actions/runs/47198402811)، تلاش اول؛ Job برابر `144582917504`.
+- زنجیره ابزار: TLC 2.19 از JAR پین‌شده TLA+ Tools 1.7.4؛ مقدار SHA-256 فایل JAR برابر `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- کنترل منفی: **EXPECTED_MAPPING_VIOLATION**. Runner نقض مورد انتظار `A0ToA2MappingWellDefined` را از مسیر `ApplyProtectedTransition` مشاهده کرد. SHA-256 لاگ کنترل منفی: `b651ac4bad2e18dd4841365b16eb633f56135ec72a29a4044be436e06827a400`.
+- اجرای پایه: **TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS**؛ TLC پس از پایان بودجه زمانی تنظیم‌شده ۱۸۰۰ ثانیه، با کد خروجی `124` متوقف شد. SHA-256 لاگ TLC: `fa129bb34c795340a25d1bd240d82859e09c4f94ee58d5ef8d34aa1aa5e98024`.
+- در آخرین گزارش پیشرفت، TLC تعداد ۱۵۴٬۳۱۹٬۹۷۱ حالت تولید کرده بود؛ ۲۳٬۶۰۹٬۳۰۳ حالت متمایز یافته بود و ۹٬۱۶۵٬۵۰۸ حالت در عمق ۲۰ در صف باقی مانده بود. اجرا با چهار Worker و Heap یک GiB انجام شد.
+- Artifact حفظ‌شده: [شناسه 15773503280](https://github.com/tecpey/lottorito-platform/actions/runs/47198402811/artifacts/15773503280)، مقدار SHA-256 برابر `017152d86b58e898429793546d3539fd2ced5bd5666bb249434862e445e9bc21` (حجم ۴۷۴٬۳۵۵٬۷۵۵ بایت).
+- اجرای Documentation Governance با شناسه [47198402836](https://github.com/tecpey/lottorito-platform/actions/runs/47198402836) روی همان HEAD موفق شد.
 
-The proof register must explicitly include these independent obligations:
+تفسیر: کنترل منفی برای Mutation و پیکربندی متناهی اعلام‌شده اعتبارسنجی شده است. Refinement پایه **تکمیل نشده است**؛ Timeout نه Counterexample است و نه PASS. رشد فضای حالت اکنون مسئله فوری مقیاس‌پذیری TLC است. صرفاً افزایش Timeout نباید راهبرد اثبات تلقی شود. گام تشخیصی بعدی باید بررسی‌های زیر را از هم جدا کند: (الف) ناورداهای ایمنی A0، (ب) ناورداهای Summary در A2 نگاشت‌شده، و (ج) ویژگی زمانی `Refinement`. برای هرکدام باید تکمیل اجرا و مصرف منابع جداگانه ثبت شود. هم‌زمان مسیر اثبات استنتاجی ادامه یابد: ابتدا ناورداهای تقویتی استقرایی و `TypeOK` در A0، سپس تعریف‌پذیری Mapping و شبیه‌سازی تک‌تک Actionها. Context قضایا باید صریحاً به `Mutation = "none"` محدود باشد.
 
-- PO-FINITE-01: prove IsFiniteSet(claimEvents) and IsFiniteSet(acceptedHistory) from empty initialization and closure of finite sets under singleton insertion. This must not depend on Cardinality, full TypeOK, or the accepted-event count bound.
-- PO-SEQ-02: prove LifecycleEventSequenceUnique and LifecycleEventSequenceComplete as one combined inductive invariant. Do not attempt a sequential proof in which either is assumed to establish the other.
-- PO-FRESH-01: for each history-appending action, use old sequence completeness to show the new sequence N+1 is absent from 1..N; then prove the new record is not already in its history set. This is essential because S' = S union {record} does not imply Cardinality(S') = Cardinality(S)+1 unless record is fresh.
-- Keep PO-SEQ-01 for the separate A0/A2 NextEventSequence arithmetic equality; it is not the combined history invariant.
-
-Recommended dependency order: PO-FINITE-01; PO-COUNT-00; PO-SEQ-02 together with the explicit freshness reasoning in PO-FRESH-01; PO-COUNT-01; PO-TYPE-01; mapping definedness; helper equalities; initialization; 14 action simulations; stuttering and behavior refinement. The exact proof tree may refine this order, but it must remain acyclic and may not assume the invariant it is proving.
-
-### Symmetry finding
-
-The refinement property has the syntactic form A2Abstract!Spec, where Spec is Init / [][Next]_vars. TLC treats this as implied-initial and implied-action checking, not as a separate liveness property. Symmetry is valid for those checks only if the concrete specification and all mapped properties are symmetric after substitution. The mapping's CHOOSE is equivariant on baseline-reachable states if the selected current-generation event is proven unique. The heartbeat-generation mutant deliberately breaks that condition; its negative-control configuration must therefore run without WorkerPermutations. See Lamport, Specifying Systems, §14.3.4.
-
-### CI evidence hardening committed for follow-up validation
-
-The runner now records the checkout SHA, PR head SHA, PR base SHA, GitHub event/ref, and Git blob hashes for A0, A2, the wrapper, both configs, runner, and workflow. TLC metadata directories are moved outside the uploaded evidence directory so normal artifacts contain logs/configs/results rather than hundreds of megabytes of internal state. The workflow path filter now includes both A0 and A2 source modules. Worker symmetry has been removed from the heartbeat-generation negative-control config.
-
-These code changes are committed on the PR branch after run 18; their behavior is not yet validated by a subsequent CI run. No refinement proof, unbounded result, M3 closure, A3 authorization, merge, or deployment is established.
+این شواهد، عبارت‌های قبلی این دفتر را که کنترل منفی را در انتظار اجرا یا اجرای پایه را همچنان در حال انجام توصیف می‌کردند، به‌روزرسانی می‌کند. این شواهد Refinement، صحت نامحدود، بسته‌شدن M3 یا مجوز A3 را اثبات نمی‌کند.
 
 
-## 11. Run 20 diagnosis and next verification design (2026-12-05)
+## ۱۰. اجرای پیگیری و یافته‌های بازبینی (۲۰۲۶-۱۲-۰۵)
 
-Run 20 (`47560551501`) completed with a classified timeout, not a pass. The baseline log hash is `c6b83e5770482abad8f9e35a2b6b886a84a76ee6abc43b9cc3cd509d7fede343`; `final-result.json` reports TLC exit 124 and `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS`. The final progress line at 1,800 seconds reports 143,625,352 generated states, 22,090,417 distinct states, and 8,650,075 queued at depth 20. The negative control is confirmed (exit 12; log hash `673e61f81d7345fd597a3c9170035087e882a80f5383a37c5051bf1f2a22117e`); the actual emitted State Trace contains `ApplyProtectedTransition`. Artifact `15950437332` is 16,094 bytes.
+اجرای Refinement با شناسه 47287111858 و Job برابر 144886349572 روی HEAD برابر با 2d4a6df9cf895f20d1c6a979fd8e4a2e0b7a1a70 نیز با Timeout خاتمه یافت. اجرای Documentation Governance با شناسه 47287111852 موفق شد.
 
-### Findings and corrections
+- کنترل منفی: EXPECTED_MAPPING_VIOLATION؛ SHA-256 لاگ: 6b359ef7ea6362b95839e7f74e1f0ca8fcaa737a46aa49294a95154cd4e63fca.
+- Baseline: TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS؛ کد خروجی TLC برابر 124؛ SHA-256 لاگ: 1933676022ff07fedaf32568bfc03ce4b6def80e530b4eaeff20d2bdbefcb60c.
+- هنگام Timeout تعداد 140,697,076 حالت تولید شده، 21,683,260 حالت متمایز بوده و 8,512,740 حالت در عمق 19 در صف باقی مانده بود. این نتیجه Refinement PASS نیست.
+- Artifact با شناسه 15820200679 حجمی برابر با 450,322,942 بایت داشت (Digest برابر با 43b4ad19566390a8c2150438af155081883b7fc8d1d2e3b491c4c3b4d2589d16) و شامل 1,142 فایل بود.
 
-- The baseline's queue continued growing materially at timeout; simply increasing the timeout is not an evidence-led optimization. First collect action/operator coverage and profile the state-space contributors.
-- The runner's previous negative-control predicate searched the whole log for `ApplyProtectedTransition`. Although Run 20's actual trace does contain that action, the acceptance predicate was weaker than the evidence. The runner now parses only the text following TLC's counterexample-trace marker and checks a `State N: <ApplyProtectedTransition ...>` heading.
-- The runner now requests TLC coverage every five minutes and uses `-XX:+UseParallelGC`, matching the throughput recommendation printed by the JVM/TLC log. These are diagnostic/performance settings, not correctness assumptions.
-- Keep the TLC version fixed while measuring these changes. Run 20 reports `TLC2 Version 2.19 ... rev 5a47802`; changing the checker version at the same time would confound the performance comparison. The separate TLA+ Tools 1.8.0 prerelease can be benchmarked later in an isolated matrix after baseline profiling.
-- Clarify tool names: TLC is the model checker inside `tla2tools.jar`; TLAPS is a separate proof system. The TLAPS 1.6.0-pre pin and `--strict` policy apply only to a future TLAPS proof job, not to the TLC runner. No TLAPS proof has yet been executed.
-- Apalache documentation conflicts on bounded `CHOOSE`: the Supported Features table marks it unsupported, while the Logic page describes its semantics. Treat it as unsupported for this wrapper until an executable compatibility fixture on a pinned release resolves the discrepancy. The exact model also requires tests for `ASSUME`, `INSTANCE ... WITH`, and the O(n²) `Cardinality` encoding cost.
+### ترتیب اصلاح‌شده وابستگی تعهدات اثبات
 
-### Next gates
+دفتر اثبات باید این تعهدات مستقل را صریحاً اضافه کند:
 
-1. Review the new coverage output and identify high-cost/high-frequency actions and expressions.
-2. Run a separately pinned Apalache 0.63.0 compatibility spike on isolated bounded-CHOOSE, INSTANCE, ASSUME, and Cardinality fixtures; do not alter the TLC baseline yet.
-3. Build proof-oriented decomposition around PO-FINITE-01, PO-SEQ-02, PO-FRESH-01, count bounds, generation coverage/injectivity, and the 14 action simulations. TLC remains a finite counterexample finder; a finite PASS alone is not the unbounded theorem.
-4. Any state-space reduction (VIEW, state/action constraints, action pruning, worker reduction) must carry an explicit preservation argument for the property under test. Never add a constraint merely to force a green run.
+- PO-FINITE-01: اثبات IsFiniteSet(claimEvents) و IsFiniteSet(acceptedHistory) از Initialization خالی و بسته‌بودن مجموعه متناهی نسبت به افزودن یک عضو. این اثبات نباید به Cardinality، کل TypeOK یا کران شمارنده رویدادهای پذیرفته‌شده وابسته باشد.
+- PO-SEQ-02: اثبات LifecycleEventSequenceUnique و LifecycleEventSequenceComplete به‌صورت یک Invariant ترکیبی و استقرایی. نباید یکی را در اثبات ترتیبی، فرض لازم برای اثبات دیگری قرار داد.
+- PO-FRESH-01: برای هر Action افزاینده History، از کامل‌بودن توالی قبلی نتیجه بگیریم Sequence جدید N+1 در مجموعه 1..N وجود ندارد؛ سپس ثابت کنیم رکورد جدید قبلاً عضو مجموعه History نبوده است. این مرحله ضروری است، زیرا S' = S ∪ {record} به‌تنهایی افزایش Cardinality به‌اندازه یک را تضمین نمی‌کند.
+- PO-SEQ-01 برای برابری حسابی NextEventSequence در A0 و A2 حفظ شود؛ این شناسه نباید با Invariant ترکیبی History جایگزین شود.
 
-The runner instrumentation and documentation correction are committed for validation; they are not yet validated by a subsequent workflow run. M3 remains open; no unbounded proof, A3 authorization, merge, or deployment is established.
+ترتیب پیشنهادی وابستگی‌ها: PO-FINITE-01؛ PO-COUNT-00؛ PO-SEQ-02 همراه با استدلال صریح تازگی PO-FRESH-01؛ PO-COUNT-01؛ PO-TYPE-01؛ تعریف‌پذیری Mapping؛ برابری‌های کمکی؛ Initialization؛ شبیه‌سازی ۱۴ Action؛ Stuttering و Refinement رفتاری. درخت دقیق اثبات می‌تواند اصلاح شود، اما باید بدون دور وابستگی بماند و نباید Invariant مورد اثبات را از پیش فرض کند.
+
+### یافته مربوط به Symmetry
+
+Property مربوط به Refinement ساختار A2Abstract!Spec را دارد و Spec برابر Init / [][Next]_vars است. TLC این ساختار را به بررسی ImpliedInit و ImpliedAction تبدیل می‌کند، نه یک Property مستقل از نوع Liveness. استفاده از Symmetry در این بررسی‌ها فقط در صورتی معتبر است که Specification Concrete و تمام Propertyهای نگاشت‌شده پس از Substitution متقارن باشند. عملگر CHOOSE در Mapping، در Stateهای قابل‌دسترسی Baseline و به شرط اثبات یکتایی Event مربوط به Generation جاری، تحت جایگشت Workerها هم‌وردا خواهد بود. Mutant مربوط به heartbeat-generation عمداً این شرط را نقض می‌کند؛ بنابراین Config کنترل منفی باید بدون WorkerPermutations اجرا شود. مبنا: Lamport، کتاب Specifying Systems، بخش 14.3.4.
+
+### تغییرات ثبت شواهد CI
+
+Runner اکنون SHA مربوط به Checkout، Head و Base مربوط به PR، GitHub Event/Ref و Git Blob Hash مربوط به A0، A2، Wrapper، دو Config، Runner و Workflow را ثبت می‌کند. پوشه‌های Metadata مربوط به TLC از مسیر Artifact خارج شده‌اند تا Artifact معمولی فقط Log، Config و نتایج را نگهداری کند، نه صدها مگابایت State داخلی. فیلتر مسیر Workflow نیز دو ماژول Source مربوط به A0 و A2 را پوشش می‌دهد. Symmetry از Config کنترل منفی heartbeat-generation حذف شده است.
+
+این تغییرات کد پس از اجرای ۱۸ روی Branch مربوط به PR Commit شده‌اند؛ رفتار آن‌ها هنوز در CI بعدی اعتبارسنجی نشده است. هیچ اثبات Refinement، نتیجه نامحدود، بسته‌شدن M3، مجوز A3، Merge یا Deployment حاصل نشده است.
+
+
+## ۱۱. تشخیص اجرای ۲۰ و طراحی گام بعدی اعتبارسنجی (۲۰۲۶-۱۲-۰۵)
+
+اجرای ۲۰ با شناسه `47560551501` با Timeout طبقه‌بندی‌شده خاتمه یافت و PASS نیست. Hash لاگ Baseline برابر `c6b83e5770482abad8f9e35a2b6b886a84a76ee6abc43b9cc3cd509d7fede343` است؛ فایل `final-result.json` کد خروجی TLC برابر ۱۲۴ و وضعیت `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS` را ثبت می‌کند. آخرین خط Progress در ثانیه ۱۸۰۰، تعداد 143,625,352 حالت تولیدشده، 22,090,417 حالت متمایز و 8,650,075 حالت در صف در عمق ۲۰ را نشان می‌دهد. کنترل منفی تأیید شد (کد خروجی ۱۲؛ Hash لاگ `673e61f81d7345fd597a3c9170035087e882a80f5383a37c5051bf1f2a22117e`)؛ State Trace واقعی و چاپ‌شده توسط TLC شامل `ApplyProtectedTransition` است. حجم Artifact با شناسه `15950437332` برابر 16,094 بایت است.
+
+### یافته‌ها و اصلاحات
+
+- صف Baseline در زمان Timeout همچنان به‌طور قابل‌توجهی در حال رشد بود؛ افزایش ساده Timeout، بهینه‌سازی مبتنی بر شواهد نیست. ابتدا باید Coverage مربوط به Actionها و Operatorها و عوامل اصلی رشد فضای State جمع‌آوری شود.
+- شرط قبلی Runner برای کنترل منفی، نام `ApplyProtectedTransition` را در کل Log جست‌وجو می‌کرد. با اینکه Trace واقعی Run 20 این Action را دارد، Predicate پذیرش از خود شواهد ضعیف‌تر بود. Runner اکنون فقط متن پس از Marker مربوط به Counterexample را Parse می‌کند و وجود Heading به‌شکل `State N: <ApplyProtectedTransition ...>` را بررسی می‌کند.
+- Runner اکنون Coverage را هر پنج دقیقه درخواست می‌کند و از `-XX:+UseParallelGC` استفاده می‌کند؛ این کار با توصیه Throughput که JVM/TLC در Log چاپ کرده منطبق است. این موارد تنظیمات تشخیصی/کارایی هستند و فرض صحت مدل نیستند.
+- هنگام اندازه‌گیری این تغییرات، نسخه TLC ثابت نگه داشته می‌شود. Run 20 نسخه `TLC2 Version 2.19 ... rev 5a47802` را گزارش می‌کند؛ تغییر هم‌زمان Checker، مقایسه عملکرد را مخدوش می‌کند. نسخه پیش‌انتشار مستقل TLA+ Tools 1.8.0 بعداً و در Matrix جداگانه، پس از Profile اولیه Benchmark می‌شود.
+- نام ابزارها باید دقیق تفکیک شود: TLC Model Checker درون `tla2tools.jar` قرار دارد؛ TLAPS یک سیستم اثبات جداگانه است. Pin نسخه TLAPS 1.6.0-pre و سیاست `--strict` فقط به Job اثبات TLAPS در آینده مربوط است، نه Runner مربوط به TLC. هنوز هیچ Proof با TLAPS اجرا نشده است.
+- مستندات Apalache درباره Bounded `CHOOSE` تعارض دارند: جدول Supported Features آن را پشتیبانی‌نشده می‌داند، درحالی‌که صفحه Logic معنای آن را توضیح می‌دهد. تا زمان رفع تعارض با Fixture اجرایی روی نسخه Pin‌شده، این Operator را برای Wrapper فعلی پشتیبانی‌نشده تلقی می‌کنیم. همچنین باید `ASSUME`، `INSTANCE ... WITH` و هزینه O(n²) مربوط به Encoding `Cardinality` آزمایش شوند.
+
+### دروازه‌های بعدی
+
+۱. خروجی Coverage جدید را بررسی و Actionها و Expressionهای پرتکرار یا پرهزینه را شناسایی کنیم.
+۲. Compatibility Spike جداگانه و Pin‌شده با Apalache 0.63.0 روی Fixtureهای مستقل Bounded-CHOOSE، INSTANCE، ASSUME و Cardinality اجرا کنیم؛ Baseline TLC فعلاً تغییر نکند.
+۳. تجزیه Proof-oriented را حول PO-FINITE-01، PO-SEQ-02، PO-FRESH-01، کران شمارنده‌ها، پوشش/یکتایی Generation و ۱۴ شبیه‌سازی Action بسازیم. TLC همچنان ابزار کشف Counterexample متناهی است؛ PASS متناهی به‌تنهایی قضیه نامحدود نیست.
+۴. هر نوع کاهش فضای State (مانند VIEW، State/Action Constraint، حذف Action یا کاهش Worker) باید استدلال صریح حفظ Property مورد بررسی را همراه داشته باشد. صرفاً برای سبزکردن CI، Constraint اضافه نکنیم.
+
+Instrumentation مربوط به Runner و اصلاح مستندات برای اعتبارسنجی ثبت شده‌اند؛ هنوز اجرای Workflow بعدی آن‌ها را تأیید نکرده است. M3 باز می‌ماند؛ اثبات نامحدود، مجوز A3، Merge یا Deployment حاصل نشده است.
+
+
+## 12. Run 22 and checker-parity audit (2026-12-11)
+
+### Run 22 — TLC 2.19 baseline
+
+Workflow [48775287436](https://github.com/tecpey/lottorito-platform/actions/runs/48775287436), job `149949645836`, ran on PR head `9e467780258d019478fe03f30dd07e8a4707a1b3` (GitHub merge checkout `a3fd4be91074829826ed0c9dd2748307cd6a1ee3`). Tool identity: TLC 2.19, revision `5a47802`, TLA+ Tools 1.7.4 JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+
+- Negative control: **EXPECTED_MAPPING_VIOLATION**, TLC exit 12; the result records `A0ToA2MappingWellDefined` and `ApplyProtectedTransition`. Log SHA-256: `f9d6b999605c991babe0093610a3c57b7104ebd9c93c89b5372c49efd46c14b9`.
+- Baseline: **TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS**, TLC exit 124 after 1,800 seconds. Log SHA-256: `da2915bd83640752f127c56f573ed44276756b20ffdde9bfb18c21788d8b14b5`.
+- Final progress: 77,672,403 generated states, 12,163,032 distinct states, 4,929,852 queued at depth 19. The queue was still growing; no completed state-graph exploration or refinement PASS was obtained.
+- Artifact [16520610474](https://github.com/tecpey/lottorito-platform/actions/runs/48775287436/artifacts/16520610474), ZIP size 58,985 bytes, SHA-256 `337018181ce4b1904e9f749484aa3c2cf7001fd01cfa82a237432b3542496c73`. The extracted evidence includes the exact configs, A0/A2/wrapper sources, manifest, negative-control trace, and TLC log.
+- Documentation Governance run [48775287409](https://github.com/tecpey/lottorito-platform/actions/runs/48775287409) succeeded.
+
+Interpretation: this is another baseline timeout, not a counterexample and not a PASS. The negative-control evidence is valid for its declared mutant and finite model. Run 22's lower throughput and queue growth do not justify simply extending the time budget. The next performance study must isolate invariant checking from the temporal refinement property and use TLC coverage to identify expensive operators/actions; any partitioned run remains diagnostic and must not be misrepresented as the full refinement check.
+
+### TLX compatibility spike — supply-chain gate
+
+The first paired-parity attempt, [48779497520](https://github.com/tecpey/lottorito-platform/actions/runs/48779497520), failed before model execution. TLX v0.2.1 installed and verified successfully, but the TLC v1.8.0 release URL returned bytes that did not match the pinned TLX oracle SHA-256 `b490f45c1de08e4ff9753259a00338981b9cf464f01ca9e9cd5f19f33cf0bb92`. The official TLX v0.2.1 dependency pin explicitly warns that the v1.8.0 release asset was re-uploaded with another revision; the observed GitHub release asset digest is `f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a`. The workflow correctly failed closed; no model result or artifact exists for this attempt.
+
+A corrected isolated run, [48782248658](https://github.com/tecpey/lottorito-platform/actions/runs/48782248658), now retrieves the pinned JAR from the immutable TLX v0.2.1 source commit `1a3635dc4134187f7f41c325c29901d5074e0eb1` at `tests/deps/tla2tools.jar`, then verifies the pinned SHA-256 and manifest revision. At the time this register was updated, TLX installation and TLC oracle verification had succeeded and the paired single-worker model run was in progress. No parity result is claimed yet.
+
+The exact pinned TLC oracle is the one TLX v0.2.1 declares, not the mutable release asset currently served by the TLA+ v1.8.0 URL. A completed single-worker pair must compare verdict/property names, generated/distinct counts, depth, and semantic counterexample validity under the upstream compatibility contract. This is still finite checker parity, not an unbounded refinement proof or M3 closure.
