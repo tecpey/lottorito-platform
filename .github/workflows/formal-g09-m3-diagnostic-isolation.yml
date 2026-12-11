@@ -1,10 +1,29 @@
-name: G09 M3 Diagnostic Isolation (manual)
+name: G09 M3 Diagnostic Isolation (branch-scoped)
 
 on:
+  push:
+    branches:
+      - research/g09-m3-diagnostic-isolation
+    paths:
+      - ".github/workflows/formal-g09-m3-diagnostic-isolation.yml"
+      - "formal/G09M3DiagnosticMode.txt"
+      - "formal/A0ToA2RefinementPropertyOnly.cfg"
+      - "formal/G09M3A0InvariantsOnly.cfg"
+      - "formal/G09M3A2TypeOnly.cfg"
+      - "formal/G09M3A2SummaryOnly.cfg"
+      - "formal/G09M3A2LifecycleUniqueOnly.cfg"
+      - "formal/G09M3A2LifecycleCompleteOnly.cfg"
+      - "formal/A0ToA2MappingOnly.cfg"
+      - "formal/A0ToA2Refinement.cfg"
+      - "formal/A0ToA2HeartbeatGenerationNegative.cfg"
+      - "formal/A0ToA2Refinement.tla"
+      - "formal/G09M3WorkerLeaseGeneration.tla"
+      - "formal/A2WorkerLeaseGeneration.tla"
+      - "scripts/formal/run_g09_m3_diagnostic_isolation.sh"
   workflow_dispatch:
     inputs:
       diagnostic_mode:
-        description: "Run exactly one isolated TLC diagnostic"
+        description: "Run exactly one isolated TLC diagnostic (available after this workflow is on the default branch)"
         required: true
         type: choice
         default: property-only
@@ -19,7 +38,7 @@ on:
           - mapping
 
 concurrency:
-  group: g09-m3-diagnostic-isolation-${{ github.ref }}-${{ inputs.diagnostic_mode }}
+  group: g09-m3-diagnostic-isolation-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -27,7 +46,7 @@ permissions:
 
 jobs:
   diagnostic:
-    name: TLC diagnostic — ${{ inputs.diagnostic_mode }}
+    name: TLC diagnostic — selected mode
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -35,6 +54,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Select exactly one diagnostic mode
+        id: mode
+        env:
+          DISPATCH_MODE: ${{ inputs.diagnostic_mode || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mode="$DISPATCH_MODE"
+          if [[ -z "$mode" ]]; then
+            mode="$(tr -d '[:space:]' < formal/G09M3DiagnosticMode.txt)"
+          fi
+          case "$mode" in
+            full-refinement|property-only|a0-invariants|a2-type|a2-summary|a2-lifecycle-unique|a2-lifecycle-complete|mapping) ;;
+            *) echo "Invalid diagnostic mode: $mode" >&2; exit 2 ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Selected diagnostic mode: $mode"
       - name: Verify Java runtime
         run: java -version
       - name: Download and verify pinned TLA+ tools
@@ -49,19 +85,18 @@ jobs:
           echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
       - name: Run selected isolated diagnostic
         env:
-          DIAGNOSTIC_MODE: ${{ inputs.diagnostic_mode }}
           TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-diagnostic-isolation
           TLC_TIMEOUT_SECONDS: "900"
           TLC_NEGATIVE_TIMEOUT_SECONDS: "180"
           TLC_WORKERS: "4"
           TLC_HEAP: "1g"
           TLC_COVERAGE_MINUTES: "5"
-        run: bash scripts/formal/run_g09_m3_diagnostic_isolation.sh "$DIAGNOSTIC_MODE"
+        run: bash scripts/formal/run_g09_m3_diagnostic_isolation.sh "${{ steps.mode.outputs.mode }}"
       - name: Preserve diagnostic logs and evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: g09-m3-diagnostic-${{ inputs.diagnostic_mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: g09-m3-diagnostic-${{ steps.mode.outputs.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/g09-m3-diagnostic-isolation/
           if-no-files-found: warn
           retention-days: 30
