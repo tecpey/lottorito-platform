@@ -17,6 +17,7 @@ EXPECTED_JAR_SHA="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e
 EXPECTED_A0_BLOB_SHA="6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
 EXPECTED_A2_BLOB_SHA="20144f914f725c4e40bd40d7e353604f9fa5a38d"
 NEGATIVE_CONFIG="A0ToA2HeartbeatGenerationNegative.cfg"
+MODEL_MODULE="A0ToA2Refinement.tla"
 
 case "$MODE" in
   full-refinement)
@@ -51,15 +52,20 @@ case "$MODE" in
     CONFIG="A0ToA2MappingOnly.cfg"
     CHECK_KIND="A0-to-A2-mapping-invariants"
     ;;
+  mapping-obligations)
+    CONFIG="A0ToA2MappingObligationsOnly.cfg"
+    CHECK_KIND="A0-to-A2-finite-mapping-proof-obligations-without-symmetry"
+    MODEL_MODULE="A0ToA2MappingObligations.tla"
+    ;;
   *)
     echo "Unsupported diagnostic mode: $MODE" >&2
-    echo "Allowed: full-refinement, property-only, a0-invariants, a2-type, a2-summary, a2-lifecycle-unique, a2-lifecycle-complete, mapping" >&2
+    echo "Allowed: full-refinement, property-only, a0-invariants, a2-type, a2-summary, a2-lifecycle-unique, a2-lifecycle-complete, mapping, mapping-obligations" >&2
     exit 2
     ;;
 esac
 
 mkdir -p "$OUT_DIR" "$METADIR_ROOT"
-for file in A0ToA2Refinement.tla G09M3WorkerLeaseGeneration.tla A2WorkerLeaseGeneration.tla "$CONFIG" "$NEGATIVE_CONFIG"; do
+for file in A0ToA2Refinement.tla A0ToA2MappingObligations.tla G09M3WorkerLeaseGeneration.tla A2WorkerLeaseGeneration.tla "$CONFIG" "$NEGATIVE_CONFIG"; do
   cp "$FORMAL_DIR/$file" "$OUT_DIR/"
 done
 
@@ -75,6 +81,7 @@ actual_a0_blob_sha="$(git_blob_sha "$FORMAL_DIR/G09M3WorkerLeaseGeneration.tla")
 actual_a2_blob_sha="$(git_blob_sha "$FORMAL_DIR/A2WorkerLeaseGeneration.tla")"
 actual_wrapper_blob_sha="$(git_blob_sha "$FORMAL_DIR/A0ToA2Refinement.tla")"
 actual_config_blob_sha="$(git_blob_sha "$FORMAL_DIR/$CONFIG")"
+actual_model_module_blob_sha="$(git_blob_sha "$FORMAL_DIR/$MODEL_MODULE")"
 actual_negative_config_blob_sha="$(git_blob_sha "$FORMAL_DIR/$NEGATIVE_CONFIG")"
 actual_runner_blob_sha="$(git_blob_sha "$ROOT/scripts/formal/run_g09_m3_diagnostic_isolation.sh")"
 actual_workflow_blob_sha="$(git_blob_sha "$ROOT/.github/workflows/formal-g09-m3-diagnostic-isolation.yml")"
@@ -96,9 +103,9 @@ github_event="${GITHUB_EVENT_NAME:-unknown}"
 github_run_id="${GITHUB_RUN_ID:-unknown}"
 github_run_attempt="${GITHUB_RUN_ATTEMPT:-unknown}"
 
-python3 - "$OUT_DIR/manifest.json" "$MODE" "$CHECK_KIND" "$CONFIG" "$checkout_sha" "$github_ref" "$github_event" "$github_run_id" "$github_run_attempt" "$actual_a0_blob_sha" "$actual_a2_blob_sha" "$actual_wrapper_blob_sha" "$actual_config_blob_sha" "$actual_negative_config_blob_sha" "$actual_runner_blob_sha" "$actual_workflow_blob_sha" "$actual_jar_sha" "$java_version" "$cpu_model" "$cpu_count" "$mem_total_kb" "$os_name" "$runner_image" "$runner_name" "$TIMEOUT_SECONDS" "$NEGATIVE_TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$COVERAGE_MINUTES" <<'PY'
+python3 - "$OUT_DIR/manifest.json" "$MODE" "$CHECK_KIND" "$CONFIG" "$MODEL_MODULE" "$actual_model_module_blob_sha" "$checkout_sha" "$github_ref" "$github_event" "$github_run_id" "$github_run_attempt" "$actual_a0_blob_sha" "$actual_a2_blob_sha" "$actual_wrapper_blob_sha" "$actual_config_blob_sha" "$actual_negative_config_blob_sha" "$actual_runner_blob_sha" "$actual_workflow_blob_sha" "$actual_jar_sha" "$java_version" "$cpu_model" "$cpu_count" "$mem_total_kb" "$os_name" "$runner_image" "$runner_name" "$TIMEOUT_SECONDS" "$NEGATIVE_TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$COVERAGE_MINUTES" <<'PY'
 import json, sys
-(p, mode, check_kind, config, checkout, ref, event, run_id, attempt,
+(p, mode, check_kind, config, model_module, model_module_sha, checkout, ref, event, run_id, attempt,
  a0, a2, wrapper, config_sha, negative_config_sha, runner_sha, workflow_sha,
  jar_sha, java, cpu, cores, mem_kb, os_name, image, runner, timeout,
  negative_timeout, workers, heap, coverage) = sys.argv[1:]
@@ -107,6 +114,8 @@ data = {
   "mode": mode,
   "check_kind": check_kind,
   "config_file": config,
+  "model_module": model_module,
+  "model_module_git_blob_sha": model_module_sha,
   "checkout_sha": checkout,
   "github_ref": ref,
   "github_event_name": event,
@@ -208,7 +217,7 @@ set +e
     java -XX:+UseParallelGC "-Xmx${HEAP}" -cp "$JAR" tlc2.TLC \
       -coverage "$COVERAGE_MINUTES" -workers "$WORKERS" -seed 1 -fp 0 \
       -metadir "$METADIR_ROOT/diagnostic-metadir" \
-      -config "$CONFIG" A0ToA2Refinement.tla
+      -config "$CONFIG" "$MODEL_MODULE"
 ) > "$LOG" 2>&1
 tlc_status=$?
 set -e
