@@ -27,7 +27,7 @@
 |:---|:---|:---|:---|:---|
 | **Deep Teal** | `#00786C` | 0, 120, 108 | 5.38:1 on white (AA text); 4.91:1 on Mist (AA text) | 3.22:1 on Ink (non-text only) |
 | **Mint Glow** | `#2BB3A4` | 43, 179, 164 | 2.60:1 on white (decorative only) | 6.66:1 on Ink (AA text; below AAA) |
-| **Deep Ink** | `#161A29` | 22, 26, 41 | 16.24:1 on white (AAA text) | 15.80:1 on Mist (AAA text) |
+| **Deep Ink** | `#161A29` | 22, 26, 41 | 17.30:1 on white (AAA text) | 15.80:1 on Mist (AAA text) |
 | **Mist Surface** | `#F3F5F4` | 243, 245, 244 | — | 15.80:1 against Ink (AAA text) |
 
 Ratios use WCAG 2.2 relative luminance. AA normal text requires 4.5:1, AAA normal text 7:1, and meaningful non-text UI components/graphics 3:1. Re-evaluate each actual foreground/background pair; do not transfer a ratio across surfaces. Sources: https://www.w3.org/TR/WCAG22/ and https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.
