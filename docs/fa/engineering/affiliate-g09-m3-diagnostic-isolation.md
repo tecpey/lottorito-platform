@@ -42,7 +42,7 @@ Workflow روی `ubuntu-24.04` اجرا می‌شود و همان JAR نسخه T
 - نمونه‌برداری Coverage در بازه‌های پنج‌دقیقه‌ای؛
 - بودجه ۹۰۰ ثانیه برای تشخیص و ۱۸۰ ثانیه برای کنترل منفی؛
 - `Workers = {W0, W1}`، مقدار `LeaseDuration = 2` و `Mutation = "none"`؛
-- Worker Symmetry در پیکربندی‌های تشخیصی و غیرفعال بودن Symmetry در کنترل منفی heartbeat-generation.
+- ثبت دقیق دستور `SYMMETRY` از Config انتخاب‌شده در Manifest؛ در حالت `mapping-obligations`، Symmetry غیرفعال است و در کنترل منفی heartbeat-generation نیز Symmetry غیرفعال می‌ماند.
 
 Runner مقدار Checkout SHA، Hash مربوط به Git Blob مدل‌ها، Config، Runner و Workflow، مقدار SHA-256 فایل JAR، نسخه Java، Image اجرا، سیستم‌عامل، مدل CPU، تعداد CPU منطقی و حافظه کل را ثبت می‌کند. پیش از شروع تشخیص انتخاب‌شده، کنترل منفی باید همچنان نقض مورد انتظار `A0ToA2MappingWellDefined` را ایجاد کند و Action با نام `ApplyProtectedTransition` در Trace واقعی Counterexample چاپ‌شده توسط TLC حضور داشته باشد.
 
