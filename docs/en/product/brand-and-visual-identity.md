@@ -40,7 +40,7 @@ Contrast ratios below are calculated from the sRGB relative-luminance formula an
 | Deep Teal `#00786C` | Deep Ink `#161A29` | **3.22:1** | Non-text graphics only; not normal text |
 | Mint Glow `#2BB3A4` | Deep Ink `#161A29` | **6.66:1** | AA normal text; below AAA normal-text threshold |
 | Mint Glow `#2BB3A4` | White `#FFFFFF` | **2.60:1** | Decorative/logo use only; not meaningful UI graphics |
-| Deep Ink `#161A29` | White `#FFFFFF` | **16.24:1** | AAA normal text |
+| Deep Ink `#161A29` | White `#FFFFFF` | **17.30:1** | AAA normal text |
 | Deep Ink `#161A29` | Mist `#F3F5F4` | **15.80:1** | AAA normal text |
 
 **Usage rules**
