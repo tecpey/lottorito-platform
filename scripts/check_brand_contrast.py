@@ -45,8 +45,8 @@ if contrast("#00786C", "#161A29") < 3:
 for relative, tokens in {
     "docs/en/product/brand-and-visual-identity.md": ("5.38:1", "4.91:1", "3.22:1", "6.66:1", "2.60:1", "17.30:1", "15.80:1"),
     "assets/logo/README.md": ("5.38:1", "4.91:1", "3.22:1", "6.66:1", "2.60:1", "17.30:1", "15.80:1"),
-    "docs/fa/product/brand-and-visual-identity.md": ("۵٫۳۸:۱", "۴٫۹۱:۱", "۳٫۲۲:۱", "۶٫۶۶:۱", "۲٫۶۰:۱", "۱۶٫۲۴:۱", "۱۵٫۸۰:۱"),
-    "assets/logo/README.fa.md": ("۵٫۳۸:۱", "۴٫۹۱:۱", "۳٫۲۲:۱", "۶٫۶۶:۱", "۲٫۶۰:۱", "۱۶٫۲۴:۱", "۱۵٫۸۰:۱"),
+    "docs/fa/product/brand-and-visual-identity.md": ("۵٫۳۸:۱", "۴٫۹۱:۱", "۳٫۲۲:۱", "۶٫۶۶:۱", "۲٫۶۰:۱", "۱۷٫۳۰:۱", "۱۵٫۸۰:۱"),
+    "assets/logo/README.fa.md": ("۵٫۳۸:۱", "۴٫۹۱:۱", "۳٫۲۲:۱", "۶٫۶۶:۱", "۲٫۶۰:۱", "۱۷٫۳۰:۱", "۱۵٫۸۰:۱"),
 }.items():
     content = (ROOT / relative).read_text(encoding="utf-8")
     for token in tokens:
