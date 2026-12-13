@@ -14,6 +14,8 @@ on:
       - "formal/G09M3A2LifecycleUniqueOnly.cfg"
       - "formal/G09M3A2LifecycleCompleteOnly.cfg"
       - "formal/A0ToA2MappingOnly.cfg"
+      - "formal/A0ToA2MappingObligations.tla"
+      - "formal/A0ToA2MappingObligationsOnly.cfg"
       - "formal/A0ToA2Refinement.cfg"
       - "formal/A0ToA2HeartbeatGenerationNegative.cfg"
       - "formal/A0ToA2Refinement.tla"
@@ -36,6 +38,7 @@ on:
           - a2-lifecycle-unique
           - a2-lifecycle-complete
           - mapping
+          - mapping-obligations
 
 concurrency:
   group: g09-m3-diagnostic-isolation-${{ github.ref }}
@@ -66,7 +69,7 @@ jobs:
             mode="$(tr -d '[:space:]' < formal/G09M3DiagnosticMode.txt)"
           fi
           case "$mode" in
-            full-refinement|property-only|a0-invariants|a2-type|a2-summary|a2-lifecycle-unique|a2-lifecycle-complete|mapping) ;;
+            full-refinement|property-only|a0-invariants|a2-type|a2-summary|a2-lifecycle-unique|a2-lifecycle-complete|mapping|mapping-obligations) ;;
             *) echo "Invalid diagnostic mode: $mode" >&2; exit 2 ;;
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
