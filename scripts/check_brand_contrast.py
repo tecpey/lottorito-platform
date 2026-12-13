@@ -27,7 +27,7 @@ pairs = {
     ("#00786C", "#161A29"): 3.22,
     ("#2BB3A4", "#161A29"): 6.66,
     ("#2BB3A4", "#FFFFFF"): 2.60,
-    ("#161A29", "#FFFFFF"): 16.24,
+    ("#161A29", "#FFFFFF"): 17.30,
     ("#161A29", "#F3F5F4"): 15.80,
 }
 for (foreground, background), expected in pairs.items():
@@ -43,8 +43,8 @@ if contrast("#00786C", "#161A29") < 3:
     raise SystemExit("FAIL: Teal on Ink no longer meets the 3:1 non-text threshold.")
 
 for relative, tokens in {
-    "docs/en/product/brand-and-visual-identity.md": ("5.38:1", "4.91:1", "3.22:1", "6.66:1", "2.60:1", "16.24:1", "15.80:1"),
-    "assets/logo/README.md": ("5.38:1", "4.91:1", "3.22:1", "6.66:1", "2.60:1", "16.24:1", "15.80:1"),
+    "docs/en/product/brand-and-visual-identity.md": ("5.38:1", "4.91:1", "3.22:1", "6.66:1", "2.60:1", "17.30:1", "15.80:1"),
+    "assets/logo/README.md": ("5.38:1", "4.91:1", "3.22:1", "6.66:1", "2.60:1", "17.30:1", "15.80:1"),
     "docs/fa/product/brand-and-visual-identity.md": ("۵٫۳۸:۱", "۴٫۹۱:۱", "۳٫۲۲:۱", "۶٫۶۶:۱", "۲٫۶۰:۱", "۱۶٫۲۴:۱", "۱۵٫۸۰:۱"),
     "assets/logo/README.fa.md": ("۵٫۳۸:۱", "۴٫۹۱:۱", "۳٫۲۲:۱", "۶٫۶۶:۱", "۲٫۶۰:۱", "۱۶٫۲۴:۱", "۱۵٫۸۰:۱"),
 }.items():
