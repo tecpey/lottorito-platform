@@ -1,0 +1,52 @@
+name: Brand asset validation
+
+on:
+  pull_request:
+    paths:
+      - "README.md"
+      - "docs/en/README.md"
+      - "docs/fa/README.md"
+      - "docs/en/product/brand-and-visual-identity.md"
+      - "docs/fa/product/brand-and-visual-identity.md"
+      - "assets/logo/**"
+      - "scripts/check_brand_contrast.py"
+      - ".github/workflows/brand-asset-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "assets/logo/**"
+      - "scripts/check_brand_contrast.py"
+      - ".github/workflows/brand-asset-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brand-asset-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-brand-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Validate SVG XML
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          files = sorted(Path("assets/logo").glob("*.svg"))
+          if not files:
+              raise SystemExit("FAIL: no SVG brand assets found")
+          for path in files:
+              ET.parse(path)
+              print(f"PASS: {path}")
+          PY
+
+      - name: Validate WCAG palette calculations and bilingual documentation
+        run: python3 scripts/check_brand_contrast.py
