@@ -85,6 +85,8 @@ actual_model_module_blob_sha="$(git_blob_sha "$FORMAL_DIR/$MODEL_MODULE")"
 actual_negative_config_blob_sha="$(git_blob_sha "$FORMAL_DIR/$NEGATIVE_CONFIG")"
 actual_runner_blob_sha="$(git_blob_sha "$ROOT/scripts/formal/run_g09_m3_diagnostic_isolation.sh")"
 actual_workflow_blob_sha="$(git_blob_sha "$ROOT/.github/workflows/formal-g09-m3-diagnostic-isolation.yml")"
+selected_symmetry="$(awk '/^[[:space:]]*SYMMETRY[[:space:]]+/ { sub(/^[[:space:]]*/, ""); print; found=1 } END { if (!found) print "disabled" }' "$FORMAL_DIR/$CONFIG")"
+negative_control_symmetry="$(awk '/^[[:space:]]*SYMMETRY[[:space:]]+/ { sub(/^[[:space:]]*/, ""); print; found=1 } END { if (!found) print "disabled" }' "$FORMAL_DIR/$NEGATIVE_CONFIG")"
 
 [[ "$actual_jar_sha" == "$EXPECTED_JAR_SHA" ]] || { echo "TLA+ JAR SHA mismatch: $actual_jar_sha" >&2; exit 2; }
 [[ "$actual_a0_blob_sha" == "$EXPECTED_A0_BLOB_SHA" ]] || { echo "A0 source blob SHA mismatch: $actual_a0_blob_sha" >&2; exit 2; }
@@ -103,11 +105,11 @@ github_event="${GITHUB_EVENT_NAME:-unknown}"
 github_run_id="${GITHUB_RUN_ID:-unknown}"
 github_run_attempt="${GITHUB_RUN_ATTEMPT:-unknown}"
 
-python3 - "$OUT_DIR/manifest.json" "$MODE" "$CHECK_KIND" "$CONFIG" "$MODEL_MODULE" "$actual_model_module_blob_sha" "$checkout_sha" "$github_ref" "$github_event" "$github_run_id" "$github_run_attempt" "$actual_a0_blob_sha" "$actual_a2_blob_sha" "$actual_wrapper_blob_sha" "$actual_config_blob_sha" "$actual_negative_config_blob_sha" "$actual_runner_blob_sha" "$actual_workflow_blob_sha" "$actual_jar_sha" "$java_version" "$cpu_model" "$cpu_count" "$mem_total_kb" "$os_name" "$runner_image" "$runner_name" "$TIMEOUT_SECONDS" "$NEGATIVE_TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$COVERAGE_MINUTES" <<'PY'
+python3 - "$OUT_DIR/manifest.json" "$MODE" "$CHECK_KIND" "$CONFIG" "$MODEL_MODULE" "$actual_model_module_blob_sha" "$checkout_sha" "$github_ref" "$github_event" "$github_run_id" "$github_run_attempt" "$actual_a0_blob_sha" "$actual_a2_blob_sha" "$actual_wrapper_blob_sha" "$actual_config_blob_sha" "$actual_negative_config_blob_sha" "$actual_runner_blob_sha" "$actual_workflow_blob_sha" "$selected_symmetry" "$negative_control_symmetry" "$actual_jar_sha" "$java_version" "$cpu_model" "$cpu_count" "$mem_total_kb" "$os_name" "$runner_image" "$runner_name" "$TIMEOUT_SECONDS" "$NEGATIVE_TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$COVERAGE_MINUTES" <<'PY'
 import json, sys
 (p, mode, check_kind, config, model_module, model_module_sha, checkout, ref, event, run_id, attempt,
  a0, a2, wrapper, config_sha, negative_config_sha, runner_sha, workflow_sha,
- jar_sha, java, cpu, cores, mem_kb, os_name, image, runner, timeout,
+ symmetry_setting, negative_symmetry_setting, jar_sha, java, cpu, cores, mem_kb, os_name, image, runner, timeout,
  negative_timeout, workers, heap, coverage) = sys.argv[1:]
 data = {
   "experiment": "G09_M3_A0_TO_A2_DIAGNOSTIC_ISOLATION",
@@ -144,7 +146,8 @@ data = {
   "logical_cpu_count": cores,
   "memory_total_kb": mem_kb,
   "model_constants": {"Workers": ["W0", "W1"], "LeaseDuration": 2, "Mutation": "none", "MaxGeneration": 2, "MaxTime": 2},
-  "symmetry": "WorkerPermutations in diagnostic configs; disabled for negative control",
+  "symmetry": symmetry_setting,
+  "negative_control_symmetry": negative_symmetry_setting,
   "scope": "Finite bounded diagnostic only; not an unbounded proof, M3 acceptance, A3 authorization, or production assurance"
 }
 with open(p, "w", encoding="utf-8") as f:
