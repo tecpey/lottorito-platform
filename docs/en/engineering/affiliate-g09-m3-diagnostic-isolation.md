@@ -42,7 +42,7 @@ The workflow runs on `ubuntu-24.04` and pins the same TLA+ Tools 1.7.4 JAR by SH
 - five-minute TLC coverage sampling;
 - 900-second diagnostic budget and 180-second negative-control budget;
 - `Workers = {W0, W1}`, `LeaseDuration = 2`, `Mutation = "none"`;
-- worker symmetry in diagnostic configs; symmetry disabled for the heartbeat-generation negative control.
+- the selected configuration's exact `SYMMETRY` directive, recorded in the run manifest; `mapping-obligations` has symmetry disabled, and the heartbeat-generation negative control also has symmetry disabled.
 
 The runner records the checkout SHA, model/config/runner/workflow Git blob hashes, JAR SHA-256, Java version, runner image, OS, CPU model, logical CPU count, and total memory. The negative control must still produce the expected `A0ToA2MappingWellDefined` violation with `ApplyProtectedTransition` present in the parsed TLC counterexample trace before the selected diagnostic begins.
 
