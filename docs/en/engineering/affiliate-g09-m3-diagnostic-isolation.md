@@ -27,7 +27,8 @@ Every invocation runs exactly one mode. All modes use the same declared constant
 | `a2-summary` | `G09M3A2SummaryOnly.cfg` | A2 summary coherence, event well-formedness, initial-claim origin, token uniqueness, count/generation equality, and latest-token invariants |
 | `a2-lifecycle-unique` | `G09M3A2LifecycleUniqueOnly.cfg` | `A2LifecycleEventSequenceUnique` only |
 | `a2-lifecycle-complete` | `G09M3A2LifecycleCompleteOnly.cfg` | `A2LifecycleEventSequenceComplete` only |
-| `mapping` | `A0ToA2MappingOnly.cfg` | Mapping well-definedness and no-event identity only |
+| `mapping` | `A0ToA2MappingOnly.cfg` | Mapping well-definedness and no-event identity only; legacy partial diagnostic |
+| `mapping-obligations` | `A0ToA2MappingObligationsOnly.cfg` with top-level module `A0ToA2MappingObligations.tla` | Finite event-domain membership, generation range, injectivity, count/generation equality, finite-set coverage implication, CHOOSE witness/uniqueness, empty-event identity, A0 TypeOK, and mapped A2 TypeOK; no symmetry reduction |
 
 The existing full-refinement configuration is read-only in this experiment. The new configs use `SPECIFICATION Spec` and the same finite model constants as the current baseline. The negative control remains separate and has no symmetry reduction.
 
@@ -47,7 +48,7 @@ The runner records the checkout SHA, model/config/runner/workflow Git blob hashe
 
 ## 4. Execution protocol
 
-1. In this isolated branch, set the single mode in `formal/G09M3DiagnosticMode.txt` to one allowed value and commit that change. The branch-scoped `push` trigger runs exactly that mode. The selector starts at `property-only`.
+1. In this isolated branch, set the single mode in `formal/G09M3DiagnosticMode.txt` to one allowed value and commit that change. The branch-scoped `push` trigger runs exactly that mode. The current selector is `mapping-obligations`.
 2. Do not launch multiple modes concurrently: contention would invalidate runtime comparisons. The `workflow_dispatch` input is retained for future use after the workflow is present on the default branch; it is not relied on for this isolated branch.
 3. Preserve the complete artifact for each run. Do not compare runs with different source/config/tool hashes or materially different runner fingerprints.
 4. For initial attribution, run each mode once to identify whether it completes, times out, or produces a counterexample. A counterexample is a finding to inspect, not automatically a defect in the abstract model.
@@ -63,7 +64,7 @@ The runner records the checkout SHA, model/config/runner/workflow Git blob hashe
 - `NEGATIVE_CONTROL_NOT_CONFIRMED`: the diagnostic is not started; the experiment is invalid until the negative control is repaired or explained.
 - `INVALID_OR_INCOMPLETE`: tool/setup/result classification failed; do not interpret as a model result.
 
-A successful isolated check does not establish the conjunction of checks omitted from that configuration. In particular, a property-only pass does not prove the separately omitted invariants, and an invariant-only pass does not prove the temporal refinement property. Because the mapping uses a bounded `CHOOSE` expression for the latest Claim Event, a property-only result must not be treated as a valid abstraction result unless the separate mapping diagnostic also completes without error.
+A successful isolated check does not establish the conjunction of checks omitted from that configuration. In particular, a property-only pass does not prove the separately omitted invariants, and an invariant-only pass does not prove the temporal refinement property. Because the mapping uses a bounded `CHOOSE` expression for the latest Claim Event, a property-only result must not be treated as a valid abstraction result unless the separate mapping diagnostics also complete without error. The new `mapping-obligations` mode intentionally omits `SYMMETRY WorkerPermutations` and checks the finite-set derivation implication as a state invariant over the declared finite TLC model. This is diagnostic evidence, not a deductive proof of the set-theoretic lemma for arbitrary finite sets or unbounded constants. Its `POFiniteClaimEventDomain` predicate makes the finite event-record domain explicit; the independent mathematical argument remains required.
 
 ## 6. Evidence and acceptance boundary
 
