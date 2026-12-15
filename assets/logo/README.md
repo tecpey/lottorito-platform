@@ -40,5 +40,9 @@ Ratios use WCAG 2.2 relative luminance. AA normal text requires 4.5:1, AAA norma
 - **Typography Rhythm:** The 45° diagonal cut on the mark's lower and upper limbs mirrors the crossbar terminations of the custom lowercase `t` letterforms.
 - **White-Label Constraint:** Tenant themes and logos may be configured only through approved, versioned assets and controlled preview and publication. Branding does not alter tenant or legal identity, eligibility, or authorization; arbitrary CSS, HTML, and scripts are not permitted. Preserve Lottorito ownership and technical traceability, with visible attribution where contractually required.
 
+## Static SVG Safety
+
+CI accepts only the four expected SVG assets and an explicit allowlist of passive SVG elements/attributes. It rejects scripts, event handlers, DTD/entities, embedded/foreign content, external URLs, duplicate IDs, and broken local references. This is not a full browser or application security audit.
+
 ## Bilingual Companion
 - مستندات راهنمای فارسی این دارایی‌ها در پوشه متناظر دوزبانه پروژه طبق استاندارد `AGENTS.md` معتبر است.
