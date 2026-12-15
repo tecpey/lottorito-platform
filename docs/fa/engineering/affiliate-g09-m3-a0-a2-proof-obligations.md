@@ -91,11 +91,11 @@ MapInv ==
     /\ ClaimEventCountMatchesGeneration
 ```
 
-به‌جای فرض گرفتن برابری کامل Coverage به‌عنوان یک Invariant پایه، تقویت ساده‌تر و محلی‌تر `ClaimEventGenerationRange` را اثبات می‌کنیم. `ClaimEventGenerationRange`، `ClaimEventGenerationInjective` و Invariant موجود `ClaimEventCountMatchesGeneration` باید جداگانه اثبات شوند. PO-FINITE-01 متناهی بودن `claimEvents` را از دامنه Cartesian Product متناهی آن فراهم می‌کند، بدون وابستگی به قضیه کامل `TypeOK` یا کران شمارنده. Range می‌دهد `Gens \subseteq 1..claimGeneration`؛ Injectivity می‌دهد `Cardinality(Gens) = Cardinality(claimEvents)`؛ Invariant شمارش موجود می‌دهد `Cardinality(claimEvents) = claimGeneration`؛ و `claimGeneration \in 0..MaxGeneration` می‌دهد `Cardinality(1..claimGeneration) = claimGeneration`. چون هر دو مجموعه متناهی‌اند، زیرمجموعه بودن همراه با برابری Cardinality، `ClaimEventGenerationCoverage` را نتیجه می‌دهد. Coverage مشتق‌شده، وجود Witness برای Generation جاری را تضمین می‌کند و Injectivity یکتایی آن را. حالت خالی نیز نتیجه می‌شود: اگر `claimGeneration = 0` باشد، Coverage تصویر Generation را خالی می‌کند و در نتیجه `claimEvents = {}`؛ برعکس، خالی بودن Eventها همراه با Invariant شمارش، Generation صفر را نتیجه می‌دهد. این نتایج باید از تعهدات ذکرشده اثبات شوند و نباید فرض گرفته شوند. پیش از اتکا به `CHOOSE`، وجود و یکتایی را صریحاً اثبات می‌کنیم. `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` نیز تعهدات بازکردن تعریف و بازنویسی تحت Mapping هستند، نه فرض مستقل یا Invariant استقرایی خودکار.
+مسیر ترجیحی اکنون **استقرای مستقیم روی `ClaimEventGenerationCoverage`** است؛ نه استنتاج آن از برابری Cardinality. دامنهٔ این قضیه باید صریحاً به مدل پایه با `Mutation = "none"` محدود شود. در Init، تصویر نسل‌های Event خالی و بازه `1..0` نیز خالی است. در هر یک از سه Action تولیدکننده Claim، `claimGeneration` از `g` به `g+1` افزایش می‌یابد و `ClaimEventRecord` جدیدی با مؤلفه دوم `g+1` به `claimEvents` افزوده می‌شود؛ با فرض Coverage قبلی، تصویر قبلی دقیقاً `1..g` است و بنابراین تصویر جدید دقیقاً `1..(g+1)` خواهد بود. در سایر Actionهای Baseline، هم `claimGeneration` و هم `claimEvents` بدون تغییر می‌مانند. این استدلال باید برای هر ۱۴ خانواده Action به‌صورت صریح باز شود. Mutant عمدی `heartbeat_generation` استثنای مهم است: `ApplyProtectedTransition` در آن پیکربندی نسل را بدون درج Event افزایش می‌دهد؛ بنابراین خارج از Context قضیه Baseline باقی می‌ماند و باید Negative Control آن همچنان Mapping را نقض کند. پس از Coverage، `ClaimEventGenerationRange` به‌عنوان نتیجهٔ مستقیم Coverage اثبات می‌شود. سپس Injectivity با استفاده از این واقعیت اثبات می‌شود که نسل رکورد تازه `g+1` در تصویر قبلی `1..g` وجود ندارد. همین تازگی، عدم عضویت رکورد جدید در `claimEvents` قبلی را می‌دهد و اثبات استقرایی `Cardinality(claimEvents) = claimGeneration` را ممکن می‌کند. Coverage وجود شاهد نسل جاری و Injectivity یکتایی آن را تضمین می‌کنند. برای نسل صفر، Coverage تصویر را خالی می‌کند و در نتیجه `claimEvents = {}`؛ این حالت باید جداگانه در اثبات هویت Sentinel بسته شود. هیچ‌یک از Coverage، Injectivity یا Count نباید به‌عنوان فرض وارد شود. `PO-FINITE-01` برای تعهدات متناهی‌بودن و Cardinality دیگر استفاده می‌شود، نه به‌عنوان پیش‌نیاز استقرای مستقیم Coverage. `PO-HELPER-01`، `PO-HELPER-02` و `PO-SEQ-01` همچنان تعهدات مستقل بازکردن تعریف و بازنویسی تحت Mapping هستند.
 
 ## ۳. بازبینی Source انجام‌شده برای این دفتر
 
-مقایسه سطح Source تأیید می‌کند که عملگرهای `Next` در A0 و A2 شامل ۱۴ خانواده Action یکسان هستند. مقایسه خط‌به‌خط بدنه Actionها فقط تفاوت‌های موردانتظار در Summary رویداد را نشان داد: سه Action تولیدکننده Claim، درج Event در A0 را با چهار Assignment مربوط به Summary در A2 جایگزین می‌کنند؛ سایر Actionها این Summaryها را از طریق Tupleهای `UNCHANGED` حفظ می‌کنند. `ApplyProtectedTransition`، `acceptedHistory` مشترک را تغییر می‌دهد، اما Claim Event جدیدی اضافه نمی‌کند. این صرفاً بازبینی ساختاری است و اثبات منطقی Implicationهای زیر محسوب نمی‌شود.
+مقایسه سطح Source تأیید می‌کند که عملگرهای `Next` در A0 و A2 شامل ۱۴ خانواده Action یکسان هستند. مقایسه خط‌به‌خط بدنه Actionها فقط تفاوت‌های موردانتظار در Summary رویداد را نشان داد. در Baseline با `Mutation = "none"`، `ApplyProtectedTransition`، `acceptedHistory` مشترک را تغییر می‌دهد، اما `claimGeneration` و `claimEvents` را حفظ می‌کند. در Mutant عمدی `heartbeat_generation` همین Action نسل را بدون درج Event افزایش می‌دهد؛ این تفاوت باید در Negative Control حفظ شود. این صرفاً بازبینی ساختاری است و اثبات منطقی Implicationهای زیر محسوب نمی‌شود.
 
 ۱۴ خانواده Action عبارت‌اند از:
 
@@ -139,10 +139,10 @@ A0Action_i
 | شناسه | تعهد | گزاره / شاهد پیشنهادی | وضعیت |
 |---|---|---|---|
 | PO-INIT-01 | نگاشت حالت اولیه | `A0.Init => A2Abstract!Init` تحت Mapping؛ مجموعه خالی Event در A0 به Count صفر، Setهای خالی و `NoClaimEvent` در A2 نگاشت شود | اثبات نشده |
-| PO-MAP-01 | بازه Generation | `{e[2] : e \in claimEvents} \subseteq 1..claimGeneration` | تقویت پیشنهادی؛ هنوز در Source نیست |
-| PO-MAP-02 | تزریقی بودن Generation | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | تقویت پیشنهادی؛ هنوز در Source نیست |
-| PO-MAP-03 | برابری تعداد Event و Generation | Invariant موجود `Cardinality(claimEvents) = claimGeneration` به‌صورت Inductive اثبات شود؛ Range، تازگی رکورد را هنگام درج Claim Event فراهم می‌کند | Invariant موجود در TLC؛ اثبات استنتاجی هنوز نداریم |
-| PO-MAP-04 | استنتاج Coverage Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` از PO-FINITE-01، PO-MAP-01، PO-MAP-02، PO-MAP-03 و کران Type مربوط به Generation نتیجه شود | قضیه مشتق‌شده؛ هنوز اثبات نشده |
+| PO-MAP-01 | بازه Generation | از Coverage نتیجه می‌شود: `{e[2] : e \in claimEvents} \subseteq 1..claimGeneration` | قضیهٔ مشتق‌شده؛ هنوز اثبات نشده |
+| PO-MAP-02 | تزریقی بودن Generation | با استفاده از Coverage و تازگی Generation در هر درج Event اثبات شود | تعهد استقرایی؛ هنوز اثبات نشده |
+| PO-MAP-03 | برابری تعداد Event و Generation | با استفاده از Coverage و اثبات عدم عضویت رکورد تازه در مجموعه قبلی، به‌صورت Inductive اثبات شود | Invariant موجود در TLC؛ اثبات استنتاجی هنوز نداریم |
+| PO-MAP-04 | Coverage Generation | `{e[2] : e \in claimEvents} = 1..claimGeneration` مستقیماً از Init و تمام Actionهای Baseline با فرض `Mutation = "none"` استقرا شود | تقویت استقرایی ترجیحی؛ هنوز اثبات نشده |
 | PO-MAP-05 | تعریف‌پذیری Mapping | با Coverage و Injectivity، وجود Witness مربوط به Generation جاری و یکتایی آن را اثبات و سازگاری History خالی با Generation جاری را نتیجه بگیریم؛ سپس `A0ToA2MappingWellDefined` را اثبات کنیم | در TLC Config بررسی می‌شود؛ اثبات استنتاجی هنوز نداریم |
 | PO-MAP-06 | هویت No Event | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | در TLC Config قرار دارد؛ اثبات استنتاجی هنوز نداریم |
 | PO-HELPER-01 | برابری Fresh Token | برابری A0 `UsedClaimTokens` با A2 `consumedClaimTokens` و در نتیجه برابری `FreshTokenValues` تحت Mapping اثبات شود | اثبات نشده |
@@ -168,25 +168,25 @@ Wrapper فعلی از عبارت `CHOOSE e \in claimEvents : e[2] = claimGenerat
 ۳. برابری شمارش موجود: `Cardinality(claimEvents) = claimGeneration`.
 ۴. دامنه متناهی Eventها: PO-FINITE-01 متناهی بودن `claimEvents` را از دامنه متناهی Record اثبات کند؛ مستقل از اثبات کامل `TypeOK`.
 
-برای تصویر متناهی `Gens == {e[2] : e \in claimEvents}`، Injectivity می‌دهد `Cardinality(Gens) = Cardinality(claimEvents)`. Range می‌دهد `Gens \subseteq 1..claimGeneration`؛ Invariant شمارش و کران عدد طبیعی، برابری Cardinality دو مجموعه `Gens` و `1..claimGeneration` را فراهم می‌کنند. بنابراین زیرمجموعه برابر کل مجموعه است و Coverage به‌صورت قضیه مشتق‌شده به دست می‌آید. این نتیجه برای Generation مثبت Witness جاری را می‌سازد و Injectivity یکتایی آن را تضمین می‌کند. حالت Generation صفر و History خالی نیز از همان روابط Coverage و Count نتیجه می‌شود. قضیه مشتق‌شده، فرض استقرایی جدید نیست.
+Coverage را مستقیماً با استقرا اثبات می‌کنیم. در هر سه Action تولیدکننده Claim، رکورد تازه مؤلفه نسل `g+1` دارد و تصویر قبلی طبق فرض استقرا `1..g` است؛ در نتیجه تصویر جدید `1..(g+1)` می‌شود. در سایر Actionهای Baseline، نسل و مجموعه Eventها ثابت‌اند. این قضیه فقط تحت فرض صریح `Mutation = "none"` معتبر است؛ چون Mutant عمدی `heartbeat_generation` در `ApplyProtectedTransition` نسل را بدون درج Event افزایش می‌دهد و باید بیرون از قضیه مثبت باقی بماند. سپس Range از Coverage نتیجه می‌شود؛ Injectivity از تفاوت نسل تازه با تمام نسل‌های قبلی؛ و Count equality از اثبات تازگی و افزایش یک‌واحدی Cardinality در هر درج. این‌ها قضایای جداگانه‌اند و نباید به‌عنوان فرض استفاده شوند.
 
 Mutant عمدی `heartbeat_generation` مقدار `claimGeneration` را بدون افزودن رکورد به `claimEvents` افزایش می‌دهد؛ در نتیجه برابری شمارش را نقض می‌کند و باید خارج از Context قضیه Baseline یعنی `Mutation = "none"` باقی بماند. دو خاصیت Range و Injectivity باید برای تمام ۱۴ Action Baseline و به‌صورت Action-by-action اثبات شوند، نه اینکه از اجرای متناهی TLC استنتاج شوند.
 ## ۵. تفکیک اثبات و تخصیص ابزار
 
 ### مرحله A — Lemmaهای سطح State
-
-۱. PO-FINITE-01 را از دامنه‌های متناهی Record و مستقل از TypeOK کامل A0 و کران‌های Cardinality اثبات کنیم.
-۲. PO-MAP-01 یعنی بازه Generation را از A0 `Init` و هر ۱۴ Action A0، با فرض صریح `Mutation = "none"`، به‌صورت Inductive اثبات کنیم.
-۳. PO-MAP-02 یعنی Injectivity مربوط به Generation را اثبات کنیم؛ در هر Action درج Event، از PO-MAP-01 استفاده کنیم تا Generation جدید را بزرگ‌تر از Generation تمام Eventهای قبلی نشان دهیم.
-۴. PO-MAP-03 یعنی `Cardinality(claimEvents) = claimGeneration` را به‌صورت Inductive اثبات کنیم. در حالت درج، باید از تازگی حاصل از PO-MAP-01 استفاده شود؛ افزایش Cardinality بر اثر Union را بدون اثبات عدم عضویت رکورد جدید فرض نکنیم.
-۵. `MapInv == ClaimEventGenerationRange /\ ClaimEventGenerationInjective /\ ClaimEventCountMatchesGeneration` را برقرار کنیم؛ هیچ‌یک از اجزا یا `A0ToA2MappingWellDefined` را از پیش فرض نگیریم.
-۶. PO-COUNT-00 یعنی `MutationCountRange` را به‌عنوان جزء مستقل Inductive اثبات کنیم و به TypeOK کامل A0 ارجاع ندهیم.
-۷. PO-COUNT-01 یعنی `AcceptedEventCountBound` را از A0 `Init` و همه Actionها اثبات کنیم؛ سه Action تولیدکننده Claim، `ApplyProtectedTransition` و `RejectProtectedTransition` را در Baseline صریحاً لحاظ کنیم.
-۸. کران Type مربوط به Generation و PO-TYPE-01 یعنی TypeOK کامل A0 را از `Init` و همه Actionها اثبات کنیم؛ برای کران Sequence در Tupleهای Event از PO-COUNT-00 و PO-COUNT-01 استفاده کنیم؛ سپس TypeOK در A2 را تحت Mapping نتیجه بگیریم.
-۹. PO-MAP-04 یعنی Coverage مربوط به Generation را از PO-FINITE-01 و PO-MAP-01 تا PO-MAP-03 به‌همراه کران Type مربوط به Generation، با استدلال Cardinality متناهی نتیجه بگیریم؛ سپس PO-MAP-05 یعنی تعریف‌پذیری Mapping را از Coverage و Injectivity، از جمله حالت Generation صفر و History خالی، اثبات کنیم.
-۱۰. PO-MAP-06 یعنی هویت No Event و PO-HELPER-01 و PO-HELPER-02 را با بازکردن Mapping و Definitionهای Source اثبات کنیم.
-۱۱. PO-SEQ-01 را با بازکردن `NextEventSequence` و استفاده از برابری Count رویدادهای نگاشت‌شده اثبات کنیم.
-۱۲. PO-INIT-01 را اثبات کنیم.
+۱. PO-FINITE-01 را از دامنه‌های متناهی Record و مستقل از TypeOK کامل A0 اثبات کنیم.
+۲. PO-MAP-04 یعنی `ClaimEventGenerationCoverage` را مستقیماً از Init و تمام ۱۴ Action Baseline استقرا کنیم. Context قضیه باید صریحاً `Mutation = "none"` باشد. در سه Action Claim، از مؤلفه دوم `ClaimEventRecord` یعنی `claimGeneration + 1` استفاده کنیم؛ در سایر Actionها حفظ `claimGeneration` و `claimEvents` را بررسی کنیم.
+۳. PO-MAP-01 یعنی Range را به‌عنوان نتیجه Coverage اثبات کنیم.
+۴. PO-MAP-02 یعنی Injectivity را با استفاده از Coverage و تازگی نسل `g+1` در هر درج Event اثبات کنیم.
+۵. PO-MAP-03 یعنی `Cardinality(claimEvents) = claimGeneration` را با استفاده از Coverage و اثبات صریح عدم عضویت رکورد جدید در مجموعه قبلی، به‌صورت Inductive اثبات کنیم.
+۶. `MapInv == ClaimEventGenerationRange /\ ClaimEventGenerationInjective /\ ClaimEventCountMatchesGeneration` را برقرار کنیم؛ هیچ‌یک از اجزا یا `A0ToA2MappingWellDefined` را از پیش فرض نگیریم.
+۷. PO-COUNT-00 یعنی `MutationCountRange` را به‌عنوان جزء مستقل Inductive اثبات کنیم و به TypeOK کامل A0 ارجاع ندهیم.
+۸. PO-COUNT-01 یعنی `AcceptedEventCountBound` را از A0 `Init` و همه Actionها اثبات کنیم؛ سه Action تولیدکننده Claim، `ApplyProtectedTransition` و `RejectProtectedTransition` را در Baseline صریحاً لحاظ کنیم.
+۹. کران Type مربوط به Generation و PO-TYPE-01 یعنی TypeOK کامل A0 را از `Init` و همه Actionها اثبات کنیم؛ برای کران Sequence در Tupleهای Event از PO-COUNT-00 و PO-COUNT-01 استفاده کنیم؛ سپس TypeOK در A2 را تحت Mapping نتیجه بگیریم.
+۱۰. PO-MAP-05 یعنی تعریف‌پذیری Mapping را از Coverage و Injectivity اثبات کنیم؛ وجود و یکتایی Witness نسل جاری و حالت Generation صفر/History خالی را صریحاً ببندیم.
+۱۱. PO-MAP-06 یعنی هویت No Event و PO-HELPER-01 و PO-HELPER-02 را با بازکردن Mapping و Definitionهای Source اثبات کنیم.
+۱۲. PO-SEQ-01 را با بازکردن `NextEventSequence` و استفاده از برابری Count رویدادهای نگاشت‌شده اثبات کنیم.
+۱۳. PO-INIT-01 را اثبات کنیم.
 ### مرحله B — شبیه‌سازی Action
 
 PO-STEP-01 تا PO-STEP-14 را اثبات کنیم. ابتدا سه Action تولیدکننده Claim Event را انجام دهیم؛ زیرا هر چهار متغیر Summary را درگیر می‌کنند. سپس ۱۱ Action حفظ‌کننده Summary را اثبات کنیم. `ApplyProtectedTransition` باید جداگانه بررسی شود، چون `acceptedHistory` را تغییر می‌دهد و در نتیجه Sequence رویداد بعدی را تحت تأثیر قرار می‌دهد.
