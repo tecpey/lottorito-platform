@@ -61,5 +61,11 @@ The following are proposed product UX and white-label constraints for LOT-010; t
    - English documentation and interfaces render LTR with the mark preceding the wordmark on the left.
    - Persian documentation and interfaces render RTL (`dir="rtl"`). The mark does not flip horizontally (preserving directional geometry), but component placement aligns with natural Persian reading order.
 
-## 5. Bilingual Document Synchronization
+## 5. Static SVG Asset Safety
+
+The brand SVG set is treated as static, trusted presentation data—not as an executable document. CI enforces a fail-closed allowlist of SVG elements and attributes, rejects DTD/entity declarations, scripts, event handlers, embedded/foreign content, external references, duplicate IDs, and unresolved local fragment references. The validator uses Python's standard-library XML parser and checks the four expected asset files.
+
+This is a repository-level input-safety control. It does not replace browser rendering review, supply-chain review of the source assets, or a full application Content Security Policy.
+
+## 6. Bilingual Document Synchronization
 - Persian counterpart: [`docs/fa/product/brand-and-visual-identity.md`](../../fa/product/brand-and-visual-identity.md)
