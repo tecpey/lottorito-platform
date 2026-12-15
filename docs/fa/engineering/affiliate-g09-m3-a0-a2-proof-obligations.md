@@ -329,3 +329,54 @@ Workflow با شناسه [48775287436](https://github.com/tecpey/lottorito-platf
 اجرای اصلاح‌شده و مستقل [48782248658](https://github.com/tecpey/lottorito-platform/actions/runs/48782248658)، JAR دقیق پین‌شده را از Commit تغییرناپذیر Source مربوط به TLX v0.2.1 با شناسه `1a3635dc4134187f7f41c325c29901d5074e0eb1` و مسیر `tests/deps/tla2tools.jar` دریافت می‌کند و سپس SHA-256 و Revision در Manifest را بررسی می‌کند. هنگام به‌روزرسانی این دفتر، نصب TLX و بررسی Oracle مربوط به TLC موفق شده و اجرای مدل تطبیقی تک‌Worker در جریان بود. هنوز نتیجه Parity اعلام نمی‌شود.
 
 Oracle دقیق TLC همان نسخه‌ای است که TLX v0.2.1 اعلام کرده است، نه Asset متغیر و مجدداً بارگذاری‌شده‌ای که URL انتشار TLA+ v1.8.0 اکنون ارائه می‌دهد. اجرای تک‌Worker کامل باید Verdict و نام Propertyها، تعداد Generated/Distinct، عمق و اعتبار معنایی Counterexample را طبق قرارداد سازگاری رسمی مقایسه کند. این همچنان تطبیق متناهی Checkerهاست، نه اثبات Refinement نامحدود یا بسته‌شدن M3.
+
+
+## ۱۱. یافته‌های پروفایل اجرا و برنامه تشخیصی بازنگری‌شده (۲۰۲۶-۱۲-۱۵)
+
+### اجرای جدید روی Head مربوط به PR
+
+اجرای فعلی روی Head مربوط به PR، شماره [48783274739](https://github.com/tecpey/lottorito-platform/actions/runs/48783274739) و Commit برابر با `a6b8209fb4e7883a8f4470cd1410bc14c5bb6b42` است. SHA مربوط به Checkout/Merge در Workflow برابر `b47a58046197a2c67effbb05141bfb678e2fc75d` بوده است.
+
+- تأیید SHA-256 فایل JAR ثابت‌شده TLC موفق بود: `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- Negative Control: نتیجه `EXPECTED_MAPPING_VIOLATION`؛ SHA-256 لاگ `6358e383984e3728080164b2f475967dcb80b04bf55e6f092158c328b3598661`.
+- Baseline: نتیجه `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS`؛ کد خروج TLC برابر `124` پس از ۱۸۰۰ ثانیه؛ SHA-256 لاگ `d624647ef340c5c79a465ebb2243000531145638f6f7d06d3b11f29919e3588d`.
+- Artifact: [16522953831](https://github.com/tecpey/lottorito-platform/actions/runs/48783274739/artifacts/16522953831)، با SHA-256 برابر `bdc6725d8bdfad3f82115e79f79da59041fdc670c1affe7dcf2b73601fae9aa9`.
+
+### شواهد Coverage و تفسیر آن‌ها
+
+این اجرا از Instrumentation پنج‌دقیقه‌ای Coverage در TLC استفاده کرده است. شمار ارزیابی نهایی برخی عبارت‌ها به این صورت است:
+
+| محل عبارت | تعداد ارزیابی |
+|---|---:|
+| A0ToA2Refinement.tla، خط ۳۰ (جایگزینی `requestState` در نگاشت Instance) | 465,961,097 |
+| A0ToA2Refinement.tla، خط ۱۱ (Predicate برابر `e[2] = claimGeneration` داخل `CHOOSE`) | 455,526,361 |
+| A0ToA2Refinement.tla، خط ۵۱ (عبارت نگاشت `A2LastClaimEvent`) | 286,009,271 |
+| A2WorkerLeaseGeneration.tla، خطوط ۶۷۹ تا ۶۸۳ (`ClaimTokenIsLatest`) | 15,865,510 |
+
+این اعداد، تعداد دفعات ارزیابی‌اند؛ نه زمان CPU و نه مقادیر Cost مربوط به شمارش/پیمایش مجموعه‌ها. مستندات Coverage در TLC میان تعداد فراخوانی و هزینه Enumeration تمایز می‌گذارد. این اعداد، باز‌ارزیابی مکرر Mapping را به یک فرضیه بهینه‌سازی قابل‌اندازه‌گیری تبدیل می‌کنند؛ اما اثبات نمی‌کنند که `CHOOSE` به‌تنهایی عامل غالب زمان اجراست. آزمایش بعدی باید سهم علّی آن را بدون تغییر مدل‌های Canonical جدا کند.
+
+منابع: [معنای Coverage در TLC](https://docs.tlapl.us/using%3Acoverage)، [مستندات Profiling در TLC](https://tla.msr-inria.inria.fr/tlatoolbox/ci/doc/model/profiling.html).
+
+### آزمایش مستقل Normalization
+
+شاخه مستقل `research/g09-m3-noop-skew-normalization` با Commit برابر `0f5a02d2bf0c9a62b08a1e1447b0d63c7914c5e2`، اجرای [48783692093](https://github.com/tecpey/lottorito-platform/actions/runs/48783692093) را با Negative Control مورد انتظار به پایان رساند؛ اما Baseline آن نیز پس از ۱۸۰۰ ثانیه Timeout شد (کد خروج TLC برابر `124`؛ SHA-256 لاگ `7aadfeb99e9f6f6893d430444fee309767d9a74fb691ca556e8b22063d77b4ff`). این آزمایش نه بهبود کارایی اثبات‌شده‌ای ارائه می‌دهد و نه اثبات Refinement محسوب می‌شود. آن را بدون ممیزی و تصمیم مستقل به PR #94 منتقل نکنید.
+
+### پروتکل بازنگری‌شده برای گام بعد
+
+۱. **فعلاً اجرای سراسری TLC تکرار نشود.** Timeout فعلی و پروفایل ارزیابی‌ها، تشخیص هدفمند را توجیه می‌کنند، نه افزایش Timeout.
+
+۲. **پیکربندی‌های تشخیصی با Sourceهای Canonical و بدون تغییر A0/A2 اجرا شوند.** این سه حالت با هم مقایسه شوند: (الف) فقط Invariantهای A0، (ب) فقط Invariantهای نگاشت‌شده A2، و (ج) فقط Property مربوط به `Refinement`. ثابت‌های مدل، Worker Symmetry، Seed، Toolchain، Heap و تعداد Workerهای Checker باید ثابت بمانند. تعداد Stateها، Queue/Depth، زمان اجرا و شمار ارزیابی عبارت‌ها ثبت شود. این اجراها فقط برای تشخیص هزینه‌اند و هیچ‌کدام به‌تنهایی Refinement را اثبات نمی‌کنند.
+
+۳. **یک آزمایش محدود برای هزینه اثبات Generation Coverage انجام شود.** مسیر Induction مستقیم هنوز فرضیه است، نه نتیجه اثبات‌شده: سه Action تولیدکننده Claim هم‌زمان Generation را افزایش می‌دهند و Event متناظر را درج می‌کنند؛ سایر Actionهای Baseline هر دو را حفظ می‌کنند. پیش از انتخاب این روش به‌عنوان مسیر اصلی، Predicate مربوط به Coverage باید از `Init` و تمام ۱۴ Action در یک Proof سلسله‌مراتبی کوچک اثبات شود. تا موفقیت این آزمایش، استنتاج مبتنی بر Cardinality متناهی به‌عنوان مسیر جایگزین و Cross-check حفظ شود.
+
+۴. **از TLAPS برای اثبات Inductive Safety و تعهدات Action استفاده شود؛ TLC برای کشف Counterexampleهای متناهی باقی بماند.** آموزش رسمی Proofهای سلسله‌مراتبی TLAPS، جداسازی Initialization، حفظ Inductive در Next، حفظ Stuttering و گام نهایی PTL در صورت پشتیبانی را نشان می‌دهد. صفحه رسمی فعلی TLAPS هنوز نسخه ۱.۴.۵ را نمایش می‌دهد، در حالی که صفحه رسمی Releaseهای GitHub اکنون نسخه Rolling و قابل‌تغییر ۱.۶.۰-pre را با Commit برابر `3d9a552eaa963ed13473bdbe2313bc5dfdb31833` منتشر کرده است. Asset فعلی Linux x86_64 دارای SHA-256 برابر `3a9ab65b423faaa59bdd21190db76f6861df8f220a8201e80707804634a83785` است. Build قبلی ثبت‌شده با Commit `290e5f...` همچنان یک Pin قدیمی اما قابل‌بازتولید است؛ نباید بی‌سروصدا جایگزین شود. مقایسه دو نسخه فقط با Fixtureهای مثبت، منفی، ناقص و هدف خالی، و با Pin دقیق Asset و Source Revision انجام شود. خود Tag مربوط به Rolling Release ثابت نیست.
+
+۵. **Apalache فعلاً ابزار بعدی فوری نیست و باید Candidate سازگاری آینده بماند.** صفحه فعلی Supported Features، استفاده از `CHOOSE` محدودشده را پشتیبانی‌نشده اعلام می‌کند و هشدار می‌دهد که `Cardinality` ممکن است قیود SMT از مرتبه O(n²) ایجاد کند. Wrapper فعلی هم از `CHOOSE` و هم از Cardinality برای فیلدهای Mapping استفاده می‌کند.
+
+۶. **TLX فقط پس از اثبات تطابق دقیق Tool Identity و Parity به‌عنوان Cross-check مستقل استفاده شود.** Benchmark عمومی آن Median Speedup برابر 9.27× را برای یک مجموعه مشخص شامل ۱۸۴ پیکربندی گزارش می‌کند؛ این عدد پیش‌بینی عملکرد مدل Lottorito نیست و جایگزین اثبات صحت نمی‌شود.
+
+منابع: [Proofهای سلسله‌مراتبی TLAPS](https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/Hierarchical_proofs.html)، [Releaseهای رسمی TLAPS](https://github.com/tlaplus/tlapm/releases)، [قابلیت‌های پشتیبانی‌شده Apalache](https://apalache-mc.org/docs/apalache/features.html)، [روش Benchmark و نتایج TLX](https://github.com/tlaplus-x/tlx).
+
+### تصمیم نهایی این مرحله
+
+M3 باز می‌ماند. هیچ Refinement PASS، اثبات نامحدود، مجوز A3، Merge یا Deploy ادعا نمی‌شود. در این تحلیل هیچ ماژول Canonical در TLA+، پیکربندی مدل موجود یا فرض اثباتی تغییر داده نشده است.
