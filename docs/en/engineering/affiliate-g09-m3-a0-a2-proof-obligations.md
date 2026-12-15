@@ -328,3 +328,49 @@ The first paired-parity attempt, [48779497520](https://github.com/tecpey/lottori
 A corrected isolated run, [48782248658](https://github.com/tecpey/lottorito-platform/actions/runs/48782248658), now retrieves the pinned JAR from the immutable TLX v0.2.1 source commit `1a3635dc4134187f7f41c325c29901d5074e0eb1` at `tests/deps/tla2tools.jar`, then verifies the pinned SHA-256 and manifest revision. At the time this register was updated, TLX installation and TLC oracle verification had succeeded and the paired single-worker model run was in progress. No parity result is claimed yet.
 
 The exact pinned TLC oracle is the one TLX v0.2.1 declares, not the mutable release asset currently served by the TLA+ v1.8.0 URL. A completed single-worker pair must compare verdict/property names, generated/distinct counts, depth, and semantic counterexample validity under the upstream compatibility contract. This is still finite checker parity, not an unbounded refinement proof or M3 closure.
+
+
+## 11. Execution-profile findings and revised diagnostic plan (2026-12-15)
+
+### Latest PR-head execution
+
+The current PR-head run is [48783274739](https://github.com/tecpey/lottorito-platform/actions/runs/48783274739), on PR head `a6b8209fb4e7883a8f4470cd1410bc14c5bb6b42` (workflow checkout/merge SHA `b47a58046197a2c67effbb05141bfb678e2fc75d`).
+
+- Pinned TLC JAR SHA-256 verification succeeded: `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- Negative control: `EXPECTED_MAPPING_VIOLATION`; log SHA-256 `6358e383984e3728080164b2f475967dcb80b04bf55e6f092158c328b3598661`.
+- Baseline: `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS`; TLC exit `124` at 1,800 seconds; log SHA-256 `d624647ef340c5c79a465ebb2243000531145638f6f7d06d3b11f29919e3588d`.
+- Artifact: [16522953831](https://github.com/tecpey/lottorito-platform/actions/runs/48783274739/artifacts/16522953831), SHA-256 `bdc6725d8bdfad3f82115e79f79da59041fdc670c1affe7dcf2b73601fae9aa9`.
+
+### Coverage evidence and interpretation
+
+The run used the existing five-minute TLC coverage instrumentation. Its final expression-evaluation counts include:
+
+| Expression location | Evaluations |
+|---|---:|
+| A0ToA2Refinement.tla, line 30 (`requestState` substitution in the instance mapping) | 465,961,097 |
+| A0ToA2Refinement.tla, line 11 (`e[2] = claimGeneration` predicate inside `CHOOSE`) | 455,526,361 |
+| A0ToA2Refinement.tla, line 51 (`A2LastClaimEvent` mapping expression) | 286,009,271 |
+| A2WorkerLeaseGeneration.tla, lines 679–683 (`ClaimTokenIsLatest`) | 15,865,510 |
+
+These values are evaluation counts, not elapsed CPU time and not the profiler's enumeration-cost values. TLC's coverage documentation distinguishes invocation counts from enumeration costs. The counts make repeated mapping evaluation a concrete optimization hypothesis; they do not prove that `CHOOSE` alone dominates wall time. The next experiment must isolate its causal contribution without changing the canonical models.
+
+References: [TLC coverage semantics](https://docs.tlapl.us/using%3Acoverage), [TLC profiling documentation](https://tla.msr-inria.inria.fr/tlatoolbox/ci/doc/model/profiling.html).
+
+### Independent normalization experiment
+
+The isolated branch `research/g09-m3-noop-skew-normalization`, commit `0f5a02d2bf0c9a62b08a1e1447b0d63c7914c5e2`, completed run [48783692093](https://github.com/tecpey/lottorito-platform/actions/runs/48783692093) with the expected negative control, but its baseline also timed out at 1,800 seconds (TLC exit `124`; log SHA-256 `7aadfeb99e9f6f6893d430444fee309767d9a74fb691ca556e8b22063d77b4ff`). It supplies no demonstrated performance improvement and no refinement proof. Do not merge this experiment into PR #94.
+
+### Revised next-step protocol
+
+1. **No further global TLC rerun yet.** The current timeout and evaluation profile justify targeted diagnosis, not a longer timeout.
+2. **Use diagnostic configurations against unchanged canonical A0/A2 sources.** Compare: (a) A0 invariants only, (b) mapped A2 invariants only, and (c) the `Refinement` property in isolation. Keep constants, worker symmetry, seed, toolchain, heap and worker count fixed; capture state counts, queue/depth, wall time and expression counts. These runs diagnose cost; none independently proves refinement.
+3. **Run a bounded proof-cost spike for generation coverage.** The direct-induction route is a hypothesis, not an established result: the three claim-producing actions advance generation and insert the corresponding event together, while the other baseline actions preserve both. Prove the coverage predicate from `Init` and all 14 actions in a small hierarchical proof before choosing it as the primary route. Retain the finite-cardinality derivation as a fallback/cross-check until the spike succeeds.
+4. **Use TLAPS for inductive safety and action obligations; retain TLC for finite counterexample discovery.** TLAPS's official hierarchical-proof tutorial demonstrates the separation of initialization, inductive next-step preservation, stuttering preservation, and a final PTL step where supported. The current official TLAPS web page still displays 1.4.5, while the official GitHub releases page now publishes a mutable 1.6.0 rolling pre-release from commit `3d9a552eaa963ed13473bdbe2313bc5dfdb31833`. Its x86_64 Linux asset currently has SHA-256 `3a9ab65b423faaa59bdd21190db76f6861df8f220a8201e80707804634a83785`. The previously recorded `290e5f...` build remains a reproducible older pin; do not silently replace it. Compare both only through positive, negative, incomplete and empty-target compatibility fixtures, with the exact asset digest and source revision pinned. The rolling tag itself is mutable.
+5. **Treat Apalache as a later compatibility candidate, not the immediate checker.** Its current Supported Features page marks bounded `CHOOSE` unsupported and warns that `Cardinality` may produce O(n²) SMT constraints. The present wrapper uses both `CHOOSE` and cardinality-derived mapping fields.
+6. **Treat TLX as an independent cross-check only after exact tool identity and parity are established.** Its public benchmark reports a 9.27× median speedup on a particular 184-configuration cohort; that is not a prediction for this model and does not replace a correctness proof.
+
+References: [TLAPS hierarchical proofs](https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/Hierarchical_proofs.html), [official TLAPS releases](https://github.com/tlaplus/tlapm/releases), [Apalache supported features](https://apalache-mc.org/docs/apalache/features.html), [TLX benchmark methodology and results](https://github.com/tlaplus-x/tlx).
+
+### Disposition
+
+M3 remains open. No refinement PASS, unbounded proof, A3 authorization, merge, or deployment is claimed. No canonical TLA+ module, existing model configuration, or proof assumption was changed by this analysis.
