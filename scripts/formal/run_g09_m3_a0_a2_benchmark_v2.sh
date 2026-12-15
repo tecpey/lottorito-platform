@@ -137,29 +137,49 @@ fi
 
 set +e
 python3 - "$OUT_DIR/run.log" "$OUT_DIR/resources.txt" "$TIMEOUT_SECONDS" "$JAR" "$FORMAL_DIR" "$CONFIG" "$MODE" "$WORKERS" "$HEAP" "$RUNNER_TEMP/tlc-metadir-$CASE-$MODE-$REPEAT" "$COVERAGE_MINUTES" <<'PY'
-import os, subprocess, sys, time
+import os, resource, signal, subprocess, sys, time
 (log_path, resource_path, timeout, jar, formal_dir, config, mode,
  workers, heap, metadir, coverage) = sys.argv[1:]
-cmd = ["/usr/bin/time", "-f",
-       "elapsed_seconds=%e\nuser_seconds=%U\nsystem_seconds=%S\nmax_rss_kb=%M\nexit_status=%x",
-       "-o", resource_path,
-       "timeout", "--signal=INT", "--kill-after=30s", f"{timeout}s",
-       "java", "-XX:+UseParallelGC", f"-Xmx{heap}", "-cp", jar, "tlc2.TLC",
+cmd = ["java", "-XX:+UseParallelGC", f"-Xmx{heap}", "-cp", jar, "tlc2.TLC",
        "-workers", workers, "-seed", "1", "-fp", "0",
        "-metadir", metadir, "-config", config]
 if mode == "profile":
     cmd += ["-coverage", coverage]
 cmd += ["A0ToA2Refinement.tla"]
 start = time.monotonic_ns()
+timed_out = False
 with open(log_path, "w", encoding="utf-8") as log:
-    p = subprocess.Popen(cmd, cwd=formal_dir, stdout=log, stderr=subprocess.STDOUT)
-    rc = p.wait()
+    p = subprocess.Popen(cmd, cwd=formal_dir, stdout=log, stderr=subprocess.STDOUT,
+                         start_new_session=True)
+    try:
+        process_rc = p.wait(timeout=float(timeout))
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        try:
+            os.killpg(p.pid, signal.SIGINT)
+        except ProcessLookupError:
+            pass
+        try:
+            process_rc = p.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process_rc = p.wait()
 elapsed_ns = time.monotonic_ns() - start
-with open(resource_path, "a", encoding="utf-8") as f:
-    f.write(f"wall_seconds_monotonic={elapsed_ns / 1_000_000_000:.6f}\n")
-sys.exit(rc)
-PY
-tlc_status=$?
+usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+wrapper_rc = 124 if timed_out else process_rc
+with open(resource_path, "w", encoding="utf-8") as f:
+    f.write(f"wall_seconds_monotonic={elapsed_ns / 1_000_000_000:.6f}\\n")
+    f.write(f"user_cpu_seconds={usage.ru_utime:.6f}\\n")
+    f.write(f"system_cpu_seconds={usage.ru_stime:.6f}\\n")
+    f.write(f"max_rss_kb={usage.ru_maxrss}\\n")
+    f.write(f"timeout_triggered={str(timed_out).lower()}\\n")
+    f.write(f"process_exit_status={process_rc}\\n")
+    f.write(f"wrapper_exit_status={wrapper_rc}\\n")
+sys.exit(wrapper_rc if wrapper_rc >= 0 else 1)
+PYtlc_status=$?
 set -e
 
 python3 - "$OUT_DIR/result.json" "$OUT_DIR/manifest.json" "$OUT_DIR/run.log" "$OUT_DIR/resources.txt" "$tlc_status" "$MODE" "$CASE" "$REPEAT" <<'PY'
@@ -189,7 +209,7 @@ if int(rc) == 0 and complete:
   status = "COMPLETE_NO_VIOLATION_DIAGNOSTIC_ONLY"
 elif violation:
   status = "COUNTEREXAMPLE_OR_VIOLATION"
-elif int(rc) in (124, 130, 137):
+elif int(rc) in (124, 130, 137) or metric("timeout_triggered", lambda x: x == "true"):
   status = "TIME_BUDGET_EXHAUSTED_INCOMPLETE"
 else:
   status = "TOOL_OR_CONFIGURATION_ERROR"
@@ -204,9 +224,10 @@ result = {
   "status": status,
   "tlc_exit_status": int(rc),
   "wall_seconds_monotonic": metric("wall_seconds_monotonic"),
-  "elapsed_seconds_gnu_time": metric("elapsed_seconds"),
-  "user_cpu_seconds": metric("user_seconds"),
-  "system_cpu_seconds": metric("system_seconds"),
+  "user_cpu_seconds": metric("user_cpu_seconds"),
+  "system_cpu_seconds": metric("system_cpu_seconds"),
+  "process_exit_status": metric("process_exit_status", int),
+  "timeout_triggered": metric("timeout_triggered", lambda x: x == "true"),
   "max_rss_kb": metric("max_rss_kb", int),
   "last_progress": last,
   "log_sha256": hashlib.sha256(pathlib.Path(log_path).read_bytes()).hexdigest(),
