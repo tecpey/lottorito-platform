@@ -1,6 +1,18 @@
 name: G09 M3 A0 A2 Benchmark V2
 
 on:
+  push:
+    branches:
+      - 'research/g09-m3-refinement-cost-isolation'
+    paths:
+      - 'formal/A0ToA2A0InvariantsDiagnostic.cfg'
+      - 'formal/A0ToA2A2InvariantsDiagnostic.cfg'
+      - 'formal/A0ToA2RefinementOnlyDiagnostic.cfg'
+      - 'scripts/formal/run_g09_m3_a0_a2_benchmark_v2.sh'
+      - '.github/workflows/formal-g09-m3-a0-a2-benchmark-v2.yml'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A0ToA2Refinement.tla'
   pull_request:
     paths:
       - 'formal/A0ToA2A0InvariantsDiagnostic.cfg'
@@ -35,12 +47,18 @@ jobs:
           - { case: a0, repeat: 1 }
           - { case: a0, repeat: 2 }
           - { case: a0, repeat: 3 }
+          - { case: a0, repeat: 4 }
+          - { case: a0, repeat: 5 }
           - { case: a2, repeat: 1 }
           - { case: a2, repeat: 2 }
           - { case: a2, repeat: 3 }
+          - { case: a2, repeat: 4 }
+          - { case: a2, repeat: 5 }
           - { case: refinement, repeat: 1 }
           - { case: refinement, repeat: 2 }
           - { case: refinement, repeat: 3 }
+          - { case: refinement, repeat: 4 }
+          - { case: refinement, repeat: 5 }
     steps:
       - name: Check out exact commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
