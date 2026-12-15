@@ -184,7 +184,7 @@ import hashlib, json, pathlib, re, sys
 log = pathlib.Path(log_path).read_text(encoding="utf-8", errors="replace")
 resources = pathlib.Path(resource_path).read_text(encoding="utf-8", errors="replace") if pathlib.Path(resource_path).exists() else ""
 def metric(name, cast=float):
-    m = re.search(rf"^{re.escape(name)}=([0-9.]+)$", resources, re.M)
+    m = re.search(rf"^{re.escape(name)}=([^\\r\\n]+)$", resources, re.M)
     return cast(m.group(1)) if m else None
 progress = re.findall(
   r"Progress\((\d+)\).*?:\s*([\d,]+) states generated,\s*([\d,]+) distinct states found,\s*([\d,]+) states left on queue",
