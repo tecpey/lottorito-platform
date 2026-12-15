@@ -52,7 +52,13 @@ checkout_sha="$(git rev-parse HEAD)"
 started_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 python3 - "$OUT_DIR/manifest.json" "$CASE" "$REPEAT" "$MODE" "$CONFIG" "$config_blob" "$config_sha" "$checkout_sha" "$a0_blob" "$a2_blob" "$wrapper_blob" "$runner_blob" "$workflow_blob" "$jar_sha" "$java_version" "$os_release" "$cpu_model" "$logical_cpus" "$memory_bytes" "$TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$COVERAGE_MINUTES" "$started_utc" <<'PY'
-import json, os, sys
+import json, os, platform, sys
+try:
+  with open(os.environ.get('GITHUB_EVENT_PATH', ''), encoding='utf-8') as event_file:
+    event_payload = json.load(event_file)
+except (OSError, ValueError):
+  event_payload = {}
+pull_request = event_payload.get('pull_request') or {}
 (path, case, repeat, mode, config, config_blob, config_sha, checkout,
  a0, a2, wrapper, runner, workflow, jar, java, os_release, cpu, cpus,
  memory, timeout, workers, heap, coverage, started) = sys.argv[1:]
@@ -76,7 +82,13 @@ data = {
     "runner_os": os.getenv("RUNNER_OS"),
     "runner_arch": os.getenv("RUNNER_ARCH"),
     "image_os": os.getenv("ImageOS"),
-    "image_version": os.getenv("ImageVersion")
+    "image_version": os.getenv("ImageVersion"),
+    "kernel_platform": platform.platform(),
+    "event_before_sha": event_payload.get("before"),
+    "event_after_sha": event_payload.get("after"),
+    "pull_request_number": pull_request.get("number"),
+    "pull_request_head_sha": (pull_request.get("head") or {}).get("sha"),
+    "pull_request_base_sha": (pull_request.get("base") or {}).get("sha")
   },
   "source": {
     "a0_git_blob_sha": a0,
@@ -187,6 +199,8 @@ result = {
   "case": case,
   "repeat": int(repeat),
   "mode": mode,
+  "finished_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+  "measurement_method": "Python time.monotonic_ns plus GNU time CPU and max-RSS metrics",
   "status": status,
   "tlc_exit_status": int(rc),
   "wall_seconds_monotonic": metric("wall_seconds_monotonic"),
