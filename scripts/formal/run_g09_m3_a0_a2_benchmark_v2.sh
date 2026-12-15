@@ -130,11 +130,6 @@ with open(path, "w", encoding="utf-8") as f:
   f.write("\n")
 PY
 
-tlc_args=(-workers "$WORKERS" -seed 1 -fp 0 -metadir "$RUNNER_TEMP/tlc-metadir-$CASE-$MODE-$REPEAT" -config "$CONFIG")
-if [[ "$MODE" == "profile" ]]; then
-  tlc_args+=(-coverage "$COVERAGE_MINUTES")
-fi
-
 set +e
 python3 - "$OUT_DIR/run.log" "$OUT_DIR/resources.txt" "$TIMEOUT_SECONDS" "$JAR" "$FORMAL_DIR" "$CONFIG" "$MODE" "$WORKERS" "$HEAP" "$RUNNER_TEMP/tlc-metadir-$CASE-$MODE-$REPEAT" "$COVERAGE_MINUTES" <<'PY'
 import os, resource, signal, subprocess, sys, time
@@ -171,15 +166,16 @@ elapsed_ns = time.monotonic_ns() - start
 usage = resource.getrusage(resource.RUSAGE_CHILDREN)
 wrapper_rc = 124 if timed_out else process_rc
 with open(resource_path, "w", encoding="utf-8") as f:
-    f.write(f"wall_seconds_monotonic={elapsed_ns / 1_000_000_000:.6f}\\n")
-    f.write(f"user_cpu_seconds={usage.ru_utime:.6f}\\n")
-    f.write(f"system_cpu_seconds={usage.ru_stime:.6f}\\n")
-    f.write(f"max_rss_kb={usage.ru_maxrss}\\n")
-    f.write(f"timeout_triggered={str(timed_out).lower()}\\n")
-    f.write(f"process_exit_status={process_rc}\\n")
-    f.write(f"wrapper_exit_status={wrapper_rc}\\n")
+    f.write(f"wall_seconds_monotonic={elapsed_ns / 1_000_000_000:.6f}\n")
+    f.write(f"user_cpu_seconds={usage.ru_utime:.6f}\n")
+    f.write(f"system_cpu_seconds={usage.ru_stime:.6f}\n")
+    f.write(f"max_rss_kb={usage.ru_maxrss}\n")
+    f.write(f"timeout_triggered={str(timed_out).lower()}\n")
+    f.write(f"process_exit_status={process_rc}\n")
+    f.write(f"wrapper_exit_status={wrapper_rc}\n")
 sys.exit(wrapper_rc if wrapper_rc >= 0 else 1)
-PYtlc_status=$?
+PY
+tlc_status=$?
 set -e
 
 python3 - "$OUT_DIR/result.json" "$OUT_DIR/manifest.json" "$OUT_DIR/run.log" "$OUT_DIR/resources.txt" "$tlc_status" "$MODE" "$CASE" "$REPEAT" <<'PY'
@@ -220,7 +216,7 @@ result = {
   "repeat": int(repeat),
   "mode": mode,
   "finished_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
-  "measurement_method": "Python time.monotonic_ns plus GNU time CPU and max-RSS metrics",
+  "measurement_method": "Python time.monotonic_ns plus resource.getrusage(RUSAGE_CHILDREN) CPU and max-RSS metrics",
   "status": status,
   "tlc_exit_status": int(rc),
   "wall_seconds_monotonic": metric("wall_seconds_monotonic"),
