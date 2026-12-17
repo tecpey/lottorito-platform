@@ -9,6 +9,8 @@ on:
       - 'formal/A0ToA2A2InvariantsDiagnostic.cfg'
       - 'formal/A0ToA2RefinementOnlyDiagnostic.cfg'
       - 'scripts/formal/run_g09_m3_a0_a2_benchmark_v2.sh'
+      - 'scripts/formal/tlc_progress.py'
+      - 'scripts/formal/test_tlc_progress.py'
       - '.github/workflows/formal-g09-m3-a0-a2-benchmark-v2.yml'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/A2WorkerLeaseGeneration.tla'
@@ -19,6 +21,8 @@ on:
       - 'formal/A0ToA2A2InvariantsDiagnostic.cfg'
       - 'formal/A0ToA2RefinementOnlyDiagnostic.cfg'
       - 'scripts/formal/run_g09_m3_a0_a2_benchmark_v2.sh'
+      - 'scripts/formal/tlc_progress.py'
+      - 'scripts/formal/test_tlc_progress.py'
       - '.github/workflows/formal-g09-m3-a0-a2-benchmark-v2.yml'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/A2WorkerLeaseGeneration.tla'
@@ -35,7 +39,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-harness:
+    name: Validate benchmark harness
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test TLC progress parser
+        run: python3 -m unittest discover -s scripts/formal -p 'test_tlc_progress.py'
+
   unprofiled-benchmark:
+    needs: validate-harness
     name: "Unprofiled ${{ matrix.case }} / repeat ${{ matrix.repeat }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -98,6 +114,7 @@ jobs:
           retention-days: 90
 
   profiled-diagnostics:
+    needs: validate-harness
     name: "Profile only ${{ matrix.case }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 8
