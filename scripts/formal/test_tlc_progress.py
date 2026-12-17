@@ -17,6 +17,8 @@ class ParseLastProgressTests(unittest.TestCase):
                 "generated_states": 116543,
                 "distinct_states": 29048,
                 "queued_states": 18388,
+                "generated_rate_per_minute": 116543,
+                "distinct_rate_per_minute": 29048,
             },
         )
 
@@ -32,6 +34,8 @@ class ParseLastProgressTests(unittest.TestCase):
                 "generated_states": 1234,
                 "distinct_states": 567,
                 "queued_states": 89,
+                "generated_rate_per_minute": None,
+                "distinct_rate_per_minute": None,
             },
         )
 
@@ -45,6 +49,8 @@ class ParseLastProgressTests(unittest.TestCase):
         result = parse_last_progress(log)
         self.assertEqual(result["depth"], 2)
         self.assertEqual(result["generated_states"], 20)
+        self.assertEqual(result["generated_rate_per_minute"], 10)
+        self.assertEqual(result["distinct_rate_per_minute"], 7)
 
     def test_returns_none_when_no_progress_exists(self):
         self.assertIsNone(parse_last_progress("TLC parsing started; no progress yet"))
