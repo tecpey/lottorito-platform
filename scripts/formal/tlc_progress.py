@@ -3,10 +3,10 @@
 import re
 
 _PROGRESS_LINE = re.compile(
-    r"Progress\\((?P<depth>\\d+)\\).*?:\\s*"
-    r"(?P<generated>[\\d,]+)\\s+states generated(?:\\s+\\([^)]*\\))?,\\s*"
-    r"(?P<distinct>[\\d,]+)\\s+distinct states found(?:\\s+\\([^)]*\\))?,\\s*"
-    r"(?P<queued>[\\d,]+)\\s+states left on queue",
+    r"Progress\((?P<depth>\d+)\).*?:\s*"
+    r"(?P<generated>[\d,]+)\s+states generated(?:\s+\([^)]*\))?,\s*"
+    r"(?P<distinct>[\d,]+)\s+distinct states found(?:\s+\([^)]*\))?,\s*"
+    r"(?P<queued>[\d,]+)\s+states left on queue",
     re.MULTILINE,
 )
 
