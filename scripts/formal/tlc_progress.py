@@ -3,12 +3,12 @@
 import re
 
 _PROGRESS_LINE = re.compile(
-    r"Progress\\((?P<depth>\\d+)\\).*?:\\s*"
-    r"(?P<generated>[\\d,]+)\\s+states generated"
-    r"(?:\\s+\\((?P<generated_rate>[\\d,]+)\\s+s/min\\))?,\\s*"
-    r"(?P<distinct>[\\d,]+)\\s+distinct states found"
-    r"(?:\\s+\\((?P<distinct_rate>[\\d,]+)\\s+ds/min\\))?,\\s*"
-    r"(?P<queued>[\\d,]+)\\s+states left on queue",
+    r"Progress\((?P<depth>\d+)\).*?:\s*"
+    r"(?P<generated>[\d,]+)\s+states generated"
+    r"(?:\s+\((?P<generated_rate>[\d,]+)\s+s/min\))?,\s*"
+    r"(?P<distinct>[\d,]+)\s+distinct states found"
+    r"(?:\s+\((?P<distinct_rate>[\d,]+)\s+ds/min\))?,\s*"
+    r"(?P<queued>[\d,]+)\s+states left on queue",
     re.MULTILINE,
 )
 
