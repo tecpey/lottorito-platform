@@ -186,19 +186,10 @@ resources = pathlib.Path(resource_path).read_text(encoding="utf-8", errors="repl
 def metric(name, cast=float):
     m = re.search(rf"^{re.escape(name)}=([^\r\n]+)$", resources, re.M)
     return cast(m.group(1)) if m else None
-progress = re.findall(
-  r"Progress\((\d+)\).*?:\s*([\d,]+) states generated,\s*([\d,]+) distinct states found,\s*([\d,]+) states left on queue",
-  log
-)
-last = None
-if progress:
-  depth, generated, distinct, queued = progress[-1]
-  last = {
-    "depth": int(depth),
-    "generated_states": int(generated.replace(",", "")),
-    "distinct_states": int(distinct.replace(",", "")),
-    "queued_states": int(queued.replace(",", ""))
-  }
+sys.path.insert(0, str(pathlib.Path.cwd() / "scripts" / "formal"))
+from tlc_progress import parse_last_progress
+
+last = parse_last_progress(log)
 complete = "Model checking completed. No error has been found." in log
 violation = bool(re.search(r"Invariant .* is violated|Temporal properties were violated|Error: The invariant", log))
 if int(rc) == 0 and complete:
