@@ -92,8 +92,8 @@ The first proof attempt correctly failed because the baseline assumption was dec
 
 A second companion module, `formal/G09M3ProtectedActionFactorizationProof.tla`, defines projected relations that contain only the 29 visible state variables. For both protected actions, TLAPS proves the exact decomposition:
 
-- `ApplyProtectedTransition(w) = ApplyProtectedTransitionProjected(w) /\\ UNCHANGED <<workerClock, requestPreLockValid>>`
-- `RejectProtectedTransition(w) = RejectProtectedTransitionProjected(w) /\\ UNCHANGED <<workerClock, requestPreLockValid>>`
+- `ApplyProtectedTransition(w) = ApplyProtectedTransitionProjected(w) /\ UNCHANGED <<workerClock, requestPreLockValid>>`
+- `RejectProtectedTransition(w) = RejectProtectedTransitionProjected(w) /\ UNCHANGED <<workerClock, requestPreLockValid>>`
 
 The projected action bodies were independently compared with the source action bodies after normalizing the single Guard substitution and removing the `UNCHANGED` tuple; the remaining visible cores were text-identical, and neither projected body referenced either hidden variable. The machine proof then checks the exact action equality, rather than relying on that textual check alone.
 
@@ -112,7 +112,6 @@ The accepted results establish the conditional state-level HeartbeatGuard and Pr
 - StartRequest hidden-extension totality and projected relation;
 - SetWorkerClockSkew projected stuttering and TypeOK preservation;
 - factorization of the remaining ten A0 action families;
-- SetWorkerClockSkew TypeOK preservation;
 - all-action projection congruence;
 - A0-to-A2 refinement;
 - safety of a real TLC VIEW;
