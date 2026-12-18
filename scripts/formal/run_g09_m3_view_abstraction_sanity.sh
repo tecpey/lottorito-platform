@@ -45,7 +45,7 @@ run_case() {
   local name="$1" config="$2" expectation="$3"
   local log="$OUT_DIR/$name.log" rc=0
   set +e
-  java -XX:+UseParallelGC -Xmx1g -cp "$JAR" tlc2.TLC -workers 1 -seed 1 -fp 0 -config "$config" "$MODULE" >"$log" 2>&1
+  (cd "$FORMAL_DIR" && java -XX:+UseParallelGC -Xmx1g -cp "$JAR" tlc2.TLC -workers 1 -seed 1 -fp 0 -config "$config" "$MODULE") >"$log" 2>&1
   rc=$?
   set -e
   case "$expectation" in
