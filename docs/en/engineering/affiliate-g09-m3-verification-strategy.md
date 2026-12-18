@@ -30,7 +30,7 @@ In A0 and A2, `Init` sets `workerClock` to zero; `SetWorkerClockSkew` is in `Nex
 
 ## 4. Recommended semantic spike: projection, not deletion
 
-Do not encode hiding with temporal existential quantification (`\\EE`) in a TLC-checked property. Lamport's *Specifying Systems*, Chapter 14, explicitly states that TLC cannot check temporal existential quantification directly; the standard TLC route is to use a refinement mapping and check the mapped specification. Do not edit canonical `Next`, force hidden variables into constants, or call a TLC `VIEW` equivalent to temporal hiding.
+Do not encode hiding with temporal existential quantification (`\EE`) in a TLC-checked property. Lamport's *Specifying Systems*, Chapter 14, explicitly states that TLC cannot check temporal existential quantification directly; the standard TLC route is to use a refinement mapping and check the mapped specification. Do not edit canonical `Next`, force hidden variables into constants, or call a TLC `VIEW` equivalent to temporal hiding.
 
 A separate, narrowly scoped experiment may use TLC `VIEW` as a quotient for **state-invariant safety checks only**. A `VIEW` merges states with equal view, so it is sound for a chosen invariant set only after proving projection congruence: for any reachable states with the same visible projection, each action has matching enabledness and produces the same set of successor projections. The initial proof obligation is per action, not merely a comparison of state counts. Start with no symmetry and no temporal `PROPERTY` in the quotient model. Keep `TypeOK` in a separate full-state run because it constrains both hidden variables; exclude only invariants that actually mention hidden variables from the projected run. The A0-to-A2 mapping currently maps `workerClock` and `requestPreLockValid` by identity, so the full-state `Refinement` check must remain unprojected.
 
@@ -109,7 +109,7 @@ PR #94/#96/#97 remain Draft. Do not merge/deploy as M3 acceptance, change canoni
 ### PR #97 clock-skew screening — classified
 - Run `50224299893`, artifact `17195540345`: all three ablated TLC cases failed semantic analysis at the malformed temporal subset formula before state exploration; all three canonical cases timed out at 180 seconds. This is not a speedup comparison and not a model counterexample.
 - The ablation syntax was corrected on the PR #97 branch. No successful rerun on the corrected head is yet verified. The separate M3 baseline/negative-control run `50224298896` was cancelled, so it supplies no negative-control result.
-- Research correction: TLC cannot model-check specifications written using temporal existential `\\EE`; TLC `VIEW` is suitable only for carefully justified safety-state quotient checks, not temporal refinement checks. Full-state refinement remains mandatory.
+- Research correction: TLC cannot model-check specifications written using temporal existential `\EE`; TLC `VIEW` is suitable only for carefully justified safety-state quotient checks, not temporal refinement checks. Full-state refinement remains mandatory.
 
 ## 7. PR #96 Benchmark V2 — heterogeneous-runner limitation
 
