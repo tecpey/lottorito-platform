@@ -158,6 +158,8 @@ jobs:
           grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
           grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
           grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
 
 
 
@@ -180,6 +182,8 @@ jobs:
             printf 'SET_CLOCK_SKEW_OBLIGATIONS=2\n'
             printf 'SET_CLOCK_SKEW_SMT_PROVED=2\n'
             printf 'REMAINING_TEN_ACTIONS_PROOF=PASS\n'
+            printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
+            printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
             printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
             printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
