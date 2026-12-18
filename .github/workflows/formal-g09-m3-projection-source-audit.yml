@@ -50,6 +50,43 @@ jobs:
             --output "$RUNNER_TEMP/g09-m3-projection-audit/report.json"
           cp "$RUNNER_TEMP/python-version.txt" "$RUNNER_TEMP/g09-m3-projection-audit/"
           git rev-parse HEAD > "$RUNNER_TEMP/g09-m3-projection-audit/checkout-sha.txt"
+      - name: Verify pinned SANY parser toolchain
+        run: |
+          set -euo pipefail
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+
+      - name: Export pinned SANY semantic parse trees
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/g09-m3-projection-audit/sany"
+          mkdir -p "$out"
+          for module in \
+            G09M3WorkerLeaseGeneration \
+            A2WorkerLeaseGeneration \
+            A0ToA2Refinement; do
+            java -cp "$TLA2TOOLS_JAR" tla2sany.xml.XMLExporter \
+              -I formal "formal/$module.tla" > "$out/$module.xml"
+            test -s "$out/$module.xml"
+            grep -q '<modules' "$out/$module.xml"
+          done
+          {
+            git rev-parse HEAD
+            sha256sum formal/G09M3WorkerLeaseGeneration.tla \
+              formal/A2WorkerLeaseGeneration.tla \
+              formal/A0ToA2Refinement.tla \
+              "$out/G09M3WorkerLeaseGeneration.xml" \
+              "$out/A2WorkerLeaseGeneration.xml" \
+              "$out/A0ToA2Refinement.xml"
+          } > "$out/sha256-manifest.txt"
+          cp "$RUNNER_TEMP/java-version.txt" "$out/"
+          printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n' > "$out/toolchain-pin.txt"
+
       - name: Preserve audit evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
