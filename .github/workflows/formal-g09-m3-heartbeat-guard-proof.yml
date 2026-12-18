@@ -7,6 +7,7 @@ on:
     paths:
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/G09M3HeartbeatGuardSpecializationProof.tla'
+      - 'formal/G09M3ProtectedActionFactorizationProof.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - '.github/workflows/formal-g09-m3-heartbeat-guard-proof.yml'
   workflow_dispatch:
@@ -131,6 +132,7 @@ jobs:
             ${{ runner.temp }}/tlapm-config.txt
             ${{ runner.temp }}/tlaps-negative-control.log
             ${{ runner.temp }}/tlaps-positive-proof.log
+            ${{ runner.temp }}/tlaps-action-proof.log
             ${{ runner.temp }}/tlaps-proof-manifest.txt
             ${{ runner.temp }}/tlapm-lib/tlc-module-jar-entry.txt
           if-no-files-found: warn
