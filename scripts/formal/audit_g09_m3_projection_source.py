@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Conservative G09 M3 lexical dependency inventory; not a TLA+ proof checker."""
 from __future__ import annotations
-import argparse, hashlib, json, re, sys
+import argparse, hashlib, json, re, sys, subprocess
 from pathlib import Path
 
 HIDDEN=("workerClock","requestPreLockValid")
@@ -137,6 +137,12 @@ def analyze(a):
     return {
       "experiment":"G09_M3_PROJECTION_SOURCE_AUDIT_V1",
       "classification":"STATIC_INVENTORY_ONLY_NOT_CONGRUENCE_PROOF",
+      "checkout_sha":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+      "implementation_blobs":{
+        "audit_script":blob(Path(__file__).read_bytes()),
+        "unit_tests":blob(Path(__file__).with_name("test_audit_g09_m3_projection_source.py").read_bytes()),
+        "workflow":blob(Path(".github/workflows/formal-g09-m3-projection-source-audit.yml").read_bytes()),
+      },
       "source_blobs":hashes,"configs":cfg,"next_action_inventory":next_actions,
       "action_dependency_inventory":action_report,
       "selected_invariant_dependency_inventory":invariant_report,
