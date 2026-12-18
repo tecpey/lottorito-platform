@@ -17,6 +17,6 @@ ClockSkewPinned ==
     workerClock = [w \in Workers |-> 0]
 
 ClockSkewAblationTransitionSubset ==
-    [] (ClockSkewAblatedNext => Next)
+    [][ClockSkewAblatedNext]_vars => [][Next]_vars
 
 =============================================================================
