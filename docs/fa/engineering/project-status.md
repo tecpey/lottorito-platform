@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۱۸ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۲۰ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
 
 ## وضعیت تأییدشده مخزن
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
@@ -338,3 +338,10 @@
 - این پیشنهاد ادعای قضیه مکانیکی‌شده ندارد. TLAPS فقط برای لم‌های محلی State/Action پشتیبانی‌شده به‌کار می‌رود؛ بررسی زوج-State صرفاً شاهد مکمل/جست‌وجوی Counterexample است؛ Apalache نیز فقط آزمایش اختیاری، مجزا و Pinشده است و حالت Bounded و Inductive باید جداگانه گزارش شوند.
 - TypeOK کامل، A2TypeOK، Refinement از A0 به A2 و Negative Controlهای `worker_clock` و `prelock_time` بدون تغییر باقی می‌مانند. هیچ Config واقعی VIEW یا تغییر مدل Canonical مجاز نشده است.
 - Documentation Governance روی Head دقیق شاخه/PR جدید و بازبینی معنایی دوزبانه در انتظار است. Run قبلی TLC Baseline/Negative Control به شماره `50353493330` در آخرین بررسی زنده Job همچنان در حال اجرا بود؛ هیچ نتیجه تکمیل‌شده‌ای ادعا نمی‌شود.
+
+## ادامه بررسی Projection Congruence در G09 M3 — ۲۰۲۶-۱۲-۱۸ (شواهد زنده شاخه)
+- PR شماره ۱۰۴ همچنان Draft/Open و ادغام‌نشده است. این PR معماری اثبات فاکتوری‌بندی رابطه انتقال را به فارسی و انگلیسی اضافه کرده و Workflow ممیزی Source موجود را تقویت می‌کند. Head دقیق از Metadata زنده PR قابل‌بررسی است؛ هیچ Merge یا اختیار Production ایجاد نشده است.
+- رابطه Projection دقیق‌تر شده و TypeOK را هم برای مبدأ و هم مقصد الزام می‌کند: \`D(v,h) /\\ A_i(v,h,v',h',p) /\\ D(v',h')\`. تعهد Hidden Extension اکنون وجود مقصد خوش‌نوع را نیز لازم می‌داند. حفظ TypeOK همچنان تعهد مستقل Full-state است و در استدلال Projection پیش‌فرض گرفته نمی‌شود.
+- شواهد Parse از SANY: تلاش نخست XMLExporter در Run شماره ۱۱ هنگام اعتبارسنجی XML Schema شکست خورد، چون DTD خارجی قابل‌پردازش نبود؛ این خطا به‌معنای خطای Parse ماژول TLA+ نبود. Workflow به حالت آفلاین مستندشده XMLExporter با گزینه \`-o\` اصلاح شد (اعتبارسنجی Schema در این حالت انجام نمی‌شود) و Well-formedness خروجی XML جداگانه با Python ElementTree بررسی شد.
+- سپس Workflow پین‌شده SANY XML Export و Source Audit در Run شماره ۱۳ (\`50359117774\`) با موفقیت کامل شد؛ تمام Jobها موفق بودند و Artifact شماره \`17253064969\` با SHA-256 فایل ZIP برابر \`e0f9ee99b0612e264af7d2360d42970877fed98113f62c56ce5a17bedd3923e3\` تولید شد. این فقط شاهد Parse/Export و Inventory واژگانی است؛ نه Closure وابستگی معنایی AST و نه Proof مربوط به Congruence.
+- Documentation Governance پس از همگام‌سازی فهرست‌ها، دفتر تصمیم‌ها و وضعیت دوزبانه دوباره اجرا می‌شود. TypeOK کامل، A2TypeOK، Refinement از A0 به A2 و Negative Controlهای ساعت در Full-state بدون تغییر مانده‌اند. هیچ Config واقعی VIEW مجاز نشده است.
