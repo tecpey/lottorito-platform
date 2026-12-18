@@ -166,8 +166,11 @@ jobs:
             G09M3ProjectionCongruenceAssemblyProof.tla \
             > "$RUNNER_TEMP/tlaps-projection-assembly-proof.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
-          grep -Eq 'All [0-9]+ obligations proved' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
-          printf 'GLOBAL_NEXT_FACTORIZATION_AND_TYPEOK_SPLIT=PASS\n'
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log")" -eq 2
+          test "$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log")" -eq 14
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
+          grep -q '@!!count:16' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
+          grep -q 'All 16 obligations proved' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
 
           grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
           grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
@@ -196,6 +199,9 @@ jobs:
             printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
             printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
             printf 'PROJECTION_ASSEMBLY_PROOF=PASS\n'
+            printf 'PROJECTION_ASSEMBLY_OBLIGATIONS=16\n'
+            printf 'PROJECTION_ASSEMBLY_SMT_PROVED=2\n'
+            printf 'PROJECTION_ASSEMBLY_TRIVIAL=14\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla G09M3RemainingActionFactorizationProof.tla G09M3ProjectionCongruenceAssemblyProof.tla
