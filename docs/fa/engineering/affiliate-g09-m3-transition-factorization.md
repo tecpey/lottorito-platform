@@ -1,6 +1,6 @@
 # تعهدهای اثبات فاکتوربندی رابطه انتقال در G09 M3
 
-**شناسه سند:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **نسخه:** ۰.۱.۲ | **وضعیت:** پیشنهاد پژوهشی؛ هنوز اثبات نیست
+**شناسه سند:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **نسخه:** ۰.۱.۳ | **وضعیت:** پیشنهاد پژوهشی؛ هنوز اثبات نیست
 
 ## ۱. هدف و حدود اختیار
 
@@ -195,3 +195,17 @@ Run شماره ۲۷ (50360178357) با موفقیت کامل شد. Artifact شم
 - از میان ۱۷ Invariant منتخب A0، فقط TypeOK هر دو متغیر پنهان را می‌خواند. ۱۶ Invariant منتخب دیگر هیچ Read یا Write روی State پنهان ندارند.
 
 این نتیجه از تطبیق واژگانی نام‌ها قوی‌تر است؛ زیرا ارجاع‌ها به UIDهای معنایی SANY حل شده و Closure توابع کمکی به‌صورت معنایی پیمایش می‌شود. بااین‌حال، این هنوز Inventory است، نه Proof: کامل‌بودن Hidden Extension، هم‌ارزی Enabledness، تطبیق مجموعه Successorها، حفظ TypeOK یا Soundness مربوط به VIEW را اثبات نمی‌کند. تخصص Mutation = "none" برای شاخه‌های شرطی HeartbeatGuard همچنان تعهد اثباتی مستقل است. اعتبارسنجی XML Schema در حالت آفلاین مستندشده Exporter انجام نمی‌شود؛ Well-formedness خروجی XML جداگانه بررسی می‌شود.
+
+## ۱۱. کاندیدهای فاکتوری‌بندی خانواده‌های Action (بازبینی Source؛ هنوز اثبات نشده)
+
+Inventory حاصل از SANY، کار اثبات را به سه الگوی استثنایی و ده امتداد ساده از نوع Stuttering محدود می‌کند. موارد زیر تجزیه پیشنهادی مبتنی بر Source هستند، نه قضیه پذیرفته‌شده.
+
+۱. **StartRequest (A01؛ خطوط ۱۳۵ تا ۱۶۴ در A0).** تنها Write مربوط به State پنهان، requestPreLockValid' است. سمت راست آن مقایسه Boolean برابر persistenceTime + workerClock[w] < leaseExpiry است؛ خود workerClock با UNCHANGED ثابت می‌ماند. Guardها و Updateهای قابل‌مشاهده فیلدهای Request به هیچ‌یک از دو متغیر پنهان وابسته نیستند. TypeOK دامنه Integer برای persistenceTime و leaseExpiry، تابعی از Workers به بازه ۱- تا ۱+ برای workerClock و دامنه Boolean برای requestPreLockValid تعیین می‌کند (خطوط ۵۵۴ تا ۵۷۰). امتداد سازنده پیشنهادی: workerClock را حفظ کنیم و requestPreLockValid' را برابر نتیجه همان مقایسه قرار دهیم. تعهد باقی‌مانده، اثبات دقیق استقلال Guard/Update قابل‌مشاهده و TypeOK مقصد است.
+
+۲. **Protected Transitions (A08–A09؛ خطوط ۴۰۱ تا ۴۱۶، ۴۵۱ تا ۴۵۶ و ۴۶۷ تا ۵۲۶ در A0).** تنها Readهای Source از State پنهان از طریق HeartbeatGuard رخ می‌دهند. تحت Baseline پین‌شده با Mutation = "none"، هر سه شرط مربوط به prelock_time، worker_clock و expired_heartbeat نادرست‌اند؛ بنابراین IF تو‌در‌تو به LeaseGuard(persistenceTime) می‌رسد و شاخه‌های دیگر غیرفعال می‌شوند. هر دو Action، workerClock و requestPreLockValid را با UNCHANGED حفظ می‌کنند. امتداد پیشنهادی: h' = h. بااین‌حال باید ساده‌سازی شرطی تحت Config دقیق و وابستگی قابل‌مشاهده‌بودن سایر Guardها/Updateها اثبات شود.
+
+۳. **SetWorkerClockSkew (A13؛ خطوط ۳۶۹ تا ۳۷۶ در A0).** تنها متغیر به‌روزشده، workerClock پنهان است؛ requestPreLockValid و تمام ۲۹ متغیر قابل‌مشاهده UNCHANGED هستند. برای w در Workers و skew در بازه ۱- تا ۱+، Update از نوع EXCEPT دامنه تابعی TypeOK را حفظ می‌کند. Projection پیشنهادی: گام Stuttering که با TLA stuttering قابل‌تطبیق است.
+
+۴. **ده خانواده Action دیگر.** Inventory معنایی SANY هیچ Read پنهان یا Write با Prime را خارج از UNCHANGED گزارش نمی‌کند؛ هر دو متغیر پنهان ثابت می‌مانند. امتداد پیشنهادی: h' = h. بااین‌حال Guardها، دامنه پارامترها و Updateهای قابل‌مشاهده هر Action همچنان باید در بررسی فاکتوری‌بندی تأیید شوند.
+
+پیاده‌سازی Proof بعدی باید ساده‌سازی محلی HeartbeatGuard و دو لم Hidden Extension برای StartRequest و SetWorkerClockSkew را صوری کند. هنوز نباید Config واقعی VIEW برای پروتکل ایجاد شود.
