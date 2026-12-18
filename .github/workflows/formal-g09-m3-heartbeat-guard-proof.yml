@@ -131,10 +131,10 @@ jobs:
             G09M3StartRequestFactorizationProof.tla \
             > "$RUNNER_TEMP/tlaps-start-request-proof.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-start-request-proof.log"
-          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-start-request-proof.log")" -eq 2
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-start-request-proof.log")" -eq 3
           grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-start-request-proof.log"
-          grep -q '@!!count:2' "$RUNNER_TEMP/tlaps-start-request-proof.log"
-          grep -q 'All 2 obligations proved' "$RUNNER_TEMP/tlaps-start-request-proof.log"
+          grep -q '@!!count:3' "$RUNNER_TEMP/tlaps-start-request-proof.log"
+          grep -q 'All 3 obligations proved' "$RUNNER_TEMP/tlaps-start-request-proof.log"
 
           # SetWorkerClockSkew: visible stutter plus hidden function update and TypeOK preservation.
           "$tlapm" --strict --toolbox 0 0 \
@@ -161,8 +161,8 @@ jobs:
             printf 'ACTION_FACTOR_SMT_PROVED=2\n'
             printf 'ACTION_FACTOR_TRIVIAL=2\n'
             printf 'START_REQUEST_PROOF=PASS\n'
-            printf 'START_REQUEST_OBLIGATIONS=2\n'
-            printf 'START_REQUEST_SMT_PROVED=2\n'
+            printf 'START_REQUEST_OBLIGATIONS=3\n'
+            printf 'START_REQUEST_SMT_PROVED=3\n'
             printf 'SET_CLOCK_SKEW_PROOF=PASS\n'
             printf 'SET_CLOCK_SKEW_OBLIGATIONS=2\n'
             printf 'SET_CLOCK_SKEW_SMT_PROVED=2\n'
