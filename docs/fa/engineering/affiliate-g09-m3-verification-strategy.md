@@ -1,7 +1,7 @@
 # راهبرد پژوهش Verification و سنجش عملکرد G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001  
-**نسخه:** ۰.۱.۲  
+**نسخه:** ۰.۱.۳  
 **وضعیت:** راهبرد پژوهشی پیشنهادی؛ فاقد اثر تصویب معیار پذیرش
 
 ## ۱. تصمیم
@@ -30,11 +30,13 @@
 
 ## ۴. آزمایش معنایی پیشنهادی: Projection، نه حذف
 
-یک Spike کوچک بسازید که فقط `workerClock` و `requestPreLockValid` را از رفتار Observable در حالت `Mutation=none` پنهان کند؛ با Temporal Existential Quantification در TLA+ یعنی `\EE` یا Stuttering Refinement که توجیه رسمی دارد. `Next` اصلی را ویرایش نکنید، متغیرها را به Constant تبدیل نکنید و بدون اثبات Congruence آن‌ها را از TLC `VIEW` حذف نکنید.
+پنهان‌سازی را با Temporal Existential Quantification یعنی `\\EE` در Property بررسی‌شونده توسط TLC کد نکنید. کتاب *Specifying Systems* اثر Lamport، فصل ۱۴، صریحاً می‌گوید TLC نمی‌تواند Temporal Existential Quantification را مستقیماً بررسی کند؛ مسیر استاندارد TLC استفاده از Refinement Mapping و بررسی Specification نگاشت‌شده است. `Next` اصلی را ویرایش نکنید، متغیرهای پنهان را به Constant تبدیل نکنید و TLC `VIEW` را معادل Temporal Hiding معرفی نکنید.
 
-تعهدات لازم: تناظر Stateهای اولیه روی متغیرهای Visible؛ Stuttering بودن گام‌های Clock Skew نسبت به Tuple قابل‌مشاهده؛ شبیه‌سازی دوطرفه تمام گام‌های Observable؛ اثبات اینکه در `Mutation=none` متغیرهای پنهان بر Guard/Update متغیرهای Observable اثر ندارند؛ غیرفعال‌بودن Projection در حالت‌های `prelock_time` و `worker_clock`. هدف، Mutual Refinement رفتارهای Project شده با اجازه Stuttering است. زیرمجموعه سخت‌گیرانه PR #97 کافی نیست.
+یک آزمایش مستقل و محدود می‌تواند از TLC `VIEW` به‌عنوان Quotient صرفاً برای **بررسی Safety مبتنی بر State Invariant** استفاده کند. `VIEW` Stateهایی را که View یکسان دارند ادغام می‌کند؛ بنابراین فقط پس از اثبات Projection Congruence برای مجموعه Invariantهای موردنظر معتبر است: هر دو State قابل‌دسترسی با Projection یکسان باید برای هر Action، Enabledness متناظر داشته باشند و مجموعه یکسانی از Successor Projectionها تولید کنند. تعهد اولیه باید برای هر Action بررسی شود، نه صرفاً با مقایسه تعداد Stateها. در مدل Quotient اولیه، Symmetry و Temporal `PROPERTY` را غیرفعال نگه دارید. `TypeOK` را در اجرای جداگانه Full-state بررسی کنید، چون هر دو متغیر پنهان را محدود می‌کند؛ فقط Invariantهایی را از اجرای Projected حذف کنید که واقعاً به متغیر پنهان وابسته‌اند. Mapping فعلی A0-to-A2، هر دو متغیر `workerClock` و `requestPreLockValid` را با Identity نگاشت می‌کند؛ بنابراین بررسی Full-state مربوط به `Refinement` باید بدون Projection باقی بماند.
 
-پیش از اعمال Temporal Hiding به مدل کامل، پشتیبانی Parser/Tool را در یک مدل بسیار کوچک روی Toolchain پین‌شده آزمایش کنید. TLC برای جست‌وجوی Counterexample متناهی، TLAPS برای تعهدات Inductive مربوط به Safety و بازبینی مستقل برای استدلال Temporal Hiding استفاده شود. هیچ ابزاری را فراتر از قابلیت واقعی‌اش به‌عنوان اثبات‌کننده معرفی نکنید.
+ممیزی Source فقط سه خانواده Action مرتبط را نشان می‌دهد: `StartRequest` مقدار `workerClock` را می‌خواند، اما مقدار مشتق‌شده `requestPreLockValid` را فقط در State پنهان می‌نویسد؛ `SetWorkerClockSkew` فقط `workerClock` را تغییر می‌دهد؛ `HeartbeatGuard` هرکدام از این دو مقدار را فقط در Mutation Modeهای `prelock_time` یا `worker_clock` می‌خواند. در `Mutation=none`، Guard به بررسی عادی Lease بر مبنای Persistence Time تقلیل می‌یابد. Actionهای دیگر هیچ‌یک از این دو مقدار پنهان را نمی‌خوانند. این استدلال Congruence امیدوارکننده است، اما باید در یک Transition Matrix صریح ۱۴-Action ثبت و روی Git Blob SHA دقیق Source کنترل شود. Projection در هر دو Negative Control Mutation Mode غیرفعال بماند.
+
+از TLC برای جست‌وجوی Counterexample متناهی و بررسی State Invariant استفاده کنید؛ از TLAPS برای تعهدات Inductive و Step Simulation غیرزمانی که پشتیبانی می‌کند بهره بگیرید؛ Temporal Refinement کامل را جدا و Full-state نگه دارید. Benchmark مبتنی بر VIEW به‌تنهایی اثبات هم‌ارزی معنایی نیست.
 
 ## ۵. پروتکل Benchmark
 
