@@ -1,6 +1,6 @@
 # Lottorito Decision Register
 
-**Document ID:** LOT-ADR-REG-001 | **Version:** 2.5.12 | **Status:** Maintained register; entries retain their individual authority state
+**Document ID:** LOT-ADR-REG-001 | **Version:** 2.5.13 | **Status:** Maintained register; entries retain their individual authority state
 
 ## How to read this register
 This register prevents agents from turning discussion, examples or proposals into product rules. A record is not approved merely because it is listed here. The state and authority column govern. Evidence must be linked for every change.
@@ -162,3 +162,5 @@ Prioritize jurisdiction/operating model and initial Lottery product boundary; pr
 | LDR-093 | Remove stale documentation reference to deleted M1 helper flag | Bilingual model/document alignment | Persian and English M1 variable lists now match the TLA+ module; `retryCommittedWhileOriginalInflight` is no longer documented as a model variable. The state-based invariant remains documented. | Documentation-only correction; TLC results and proof scope are unchanged. |
 
 | LDR-094 | Clarify M1 review assurance level | Distinguish adversarial self-review from independent assurance | The A23 wording was corrected from “independent review” to “adversarial second-pass review”; no separate human independent reviewer was available and this remains a limitation. | Documentation clarification; no additional assurance level is claimed. |
+
+| LDR-095 | G09 M3 Clock-Skew Transition Ablation Screening | Proposed diagnostic experiment — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001 | Adds a source-preserving wrapper that restricts canonical `Next` with `UNCHANGED workerClock`, plus paired A0/A2/refinement screening configurations. It compares one canonical/ablated sample per family under `Mutation="none"`, same-runner sequential execution, pinned TLC and fixed per-run timeout. | Research only; the ablated behavior is a strict subset, not an equivalence or runtime-safety proof. No benchmark-of-record, M3 closure, canonical model edit, negative-control reduction, merge or deployment authorization. Follow-up requires warm-up exclusion and at least three completed paired samples per family. |
