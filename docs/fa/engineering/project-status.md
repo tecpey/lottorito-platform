@@ -332,3 +332,9 @@
 
 
 - Action مدیریتی OperatorQuarantine که خارج از History ثبت می‌شد دیگر در M3 وجود ندارد. Park آغازشده توسط Worker همچنان Guard و ثبت می‌شود؛ Quarantine مدیریتی به مدل مرتبط با Operator/Recovery موکول شده است. TLC باید روی Head حاصل دوباره اجرا شود.
+
+## ادامه بررسی Projection Congruence در G09 M3 — ۲۰۲۶-۱۲-۱۸
+- پیشنهاد پژوهشی دوزبانه جدید با شناسه LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 نسخه ۰.۱.۰، معماری اثبات فاکتوری‌بندی رابطه انتقال را برای Blob دقیق A0 با SHA برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` تعریف می‌کند. این روش Guard قابل‌مشاهده، دامنه پارامتر، Update قابل‌مشاهده و امتداد State پنهان را برای هر ۱۴ خانواده Action جدا می‌کند.
+- این پیشنهاد ادعای قضیه مکانیکی‌شده ندارد. TLAPS فقط برای لم‌های محلی State/Action پشتیبانی‌شده به‌کار می‌رود؛ بررسی زوج-State صرفاً شاهد مکمل/جست‌وجوی Counterexample است؛ Apalache نیز فقط آزمایش اختیاری، مجزا و Pinشده است و حالت Bounded و Inductive باید جداگانه گزارش شوند.
+- TypeOK کامل، A2TypeOK، Refinement از A0 به A2 و Negative Controlهای `worker_clock` و `prelock_time` بدون تغییر باقی می‌مانند. هیچ Config واقعی VIEW یا تغییر مدل Canonical مجاز نشده است.
+- Documentation Governance روی Head دقیق شاخه/PR جدید و بازبینی معنایی دوزبانه در انتظار است. Run قبلی TLC Baseline/Negative Control به شماره `50353493330` در آخرین بررسی زنده Job همچنان در حال اجرا بود؛ هیچ نتیجه تکمیل‌شده‌ای ادعا نمی‌شود.
