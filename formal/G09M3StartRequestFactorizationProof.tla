@@ -61,6 +61,6 @@ THEOREM StartRequestHiddenExtensionTypeOK ==
       =>
       (workerClock' \in [Workers -> ((-1)..1)]
        /\ requestPreLockValid' \in BOOLEAN)
-BY DEF TypeOK, BOOLEAN
+BY DEF TypeOK
 
 =============================================================================
