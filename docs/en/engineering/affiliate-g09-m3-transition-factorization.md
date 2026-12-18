@@ -1,6 +1,6 @@
 # G09 M3 Transition-Relation Factorization Proof Obligations
 
-**Document ID:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **Version:** 0.1.0 | **Status:** Research proposal; not a proof
+**Document ID:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **Version:** 0.1.1 | **Status:** Research proposal; not a proof
 
 ## 1. Purpose and authority
 
@@ -172,6 +172,6 @@ Acceptance requires:
 - unchanged full-state TypeOK, A2TypeOK, refinement and clock negative controls;
 - bilingual semantic review and exact-head CI evidence.
 
-**Current classification:** `PROOF_ARCHITECTURE_PROPOSED_NOT_MECHANICALLY_PROVED`.
+**Current classification:** `PROOF_ARCHITECTURE_PROPOSED_NOT_MECHANICALLY_PROVED`. The companion source-audit workflow now runs the pinned SANY XML exporter with its documented offline `-o` mode (XML Schema validation is skipped) and separately checks XML well-formedness with Python ElementTree. This is parser evidence only; it is not AST dependency proof or a Schema-validation PASS.
 
 No real G09 M3 VIEW configuration, canonical model edit, invariant reduction, merge, runtime, financial operation or production action is authorized by this document.
