@@ -3,20 +3,24 @@ name: G09 M3 Worker Lease Generation
 on:
   pull_request:
     paths:
-      - 'formal/G09M3*'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/G09M3*.cfg'
       - 'scripts/formal/run_g09_m3.sh'
       - '.github/workflows/formal-g09-m3.yml'
   push:
     branches: [main]
     paths:
-      - 'formal/G09M3*'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/G09M3*.cfg'
       - 'scripts/formal/run_g09_m3.sh'
       - '.github/workflows/formal-g09-m3.yml'
   workflow_dispatch:
 
 # Keep an active full-state TLC run alive across PR head updates. GitHub evaluates
 # pull_request.paths against the PR's changed-file set, so doc-only commits can
-# still retrigger this workflow while formal files remain in the PR diff.
+# still retrigger this workflow while matching canonical paths remain in the PR diff.
+# Companion proof modules are covered by the dedicated TLAPS workflow; only the
+# canonical A0 model, TLC configs, runner, or this workflow should trigger full TLC.
 concurrency:
   group: g09-m3-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
