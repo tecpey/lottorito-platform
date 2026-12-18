@@ -14,6 +14,9 @@ on:
       - '.github/workflows/formal-g09-m3.yml'
   workflow_dispatch:
 
+# Keep an active full-state TLC run alive across PR head updates. GitHub evaluates
+# pull_request.paths against the PR's changed-file set, so doc-only commits can
+# still retrigger this workflow while formal files remain in the PR diff.
 concurrency:
   group: g09-m3-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
