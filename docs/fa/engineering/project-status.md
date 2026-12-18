@@ -343,4 +343,10 @@
 ### غربالگری Clock Skew در PR #97 — طبقه‌بندی‌شده
 - Run شماره `50224299893`، Artifact شماره `17195540345`: هر سه Case مربوط به Ablated به‌دلیل فرمول زمانی نادرست، پیش از State Exploration در Semantic Analysis متوقف شدند؛ هر سه Case مربوط به Canonical نیز در ۱۸۰ ثانیه Timeout شدند. این نه مقایسه Speedup است و نه Counterexample مدل.
 - Syntax مربوط به Ablation در شاخه PR #97 اصلاح شده است. هنوز اجرای موفقی روی Head اصلاح‌شده تأیید نشده است. اجرای جداگانه Baseline/Negative Control اصلی M3 با شناسه `50224298896` لغو شد و هیچ نتیجه‌ای برای Negative Controlها ارائه نمی‌کند.
-- اصلاح پژوهشی: TLC قادر به Model-check کردن Specificationهای دارای Temporal Existential `\\EE` نیست؛ TLC `VIEW` فقط برای بررسی Safety روی Quotient حالت‌ها، با توجیه دقیق، مناسب است و نباید برای Refinement زمانی استفاده شود. Refinement کامل باید روی State کامل باقی بماند.
+- اصلاح پژوهشی: TLC قادر به Model-check کردن Specificationهای دارای Temporal Existential `\EE` نیست؛ TLC `VIEW` فقط برای بررسی Safety روی Quotient حالت‌ها، با توجیه دقیق، مناسب است و نباید برای Refinement زمانی استفاده شود. Refinement کامل باید روی State کامل باقی بماند.
+
+
+### PR #99 — آزمایش ایمنی Projection VIEW در G09 M3
+- یک شاخه پژوهشی مستقل، Configهای جفت‌شده Full-state و TLC `VIEW` برای Invariantهای A0/A2 اضافه می‌کند. View فقط `workerClock` و `requestPreLockValid` را حذف می‌کند؛ TypeOK به‌دلیل اشاره به این متغیرهای پنهان از Configهای VIEW کنار گذاشته شده است. مقایسه اولیه Symmetry را غیرفعال می‌کند و Invariant خوش‌تعریف‌بودن Mapping از A0 به A2 را نگه می‌دارد.
+- این آزمایش فقط Safety است و Temporal `Refinement` را بررسی نمی‌کند؛ Config اصلی Refinement با State کامل مرجع باقی می‌ماند. Congruence مربوط به View و Induction مربوط به TypeOK متغیرهای پنهان، تعهدات اثباتی باز هستند.
+- PR شماره ۹۹ در وضعیت Draft است. تا بررسی Artifact Immutable هیچ پذیرش مدل، بسته‌شدن M3 یا ادعای عملکردی وجود ندارد.

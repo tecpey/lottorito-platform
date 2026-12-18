@@ -167,3 +167,6 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 ## G09 M3 verification research
 - [G09 M3 Verification and Performance Research Strategy](engineering/affiliate-g09-m3-verification-strategy.md) — LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001.
+
+## G09 M3 — projection VIEW safety diagnostic
+- [G09 M3 Projection VIEW Safety Diagnostic](engineering/affiliate-g09-m3-projection-view.md) — LOT-AFFILIATE-G09-M3-PROJECTION-VIEW-001; paired full-state/VIEW safety screening. No temporal Refinement under VIEW; diagnostic only.
