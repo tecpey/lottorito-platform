@@ -14,10 +14,10 @@ class Tests(unittest.TestCase):
         self.assertIn("Real",audit.definitions(src))
         self.assertNotIn("fake",audit.definitions(src))
     def test_unchanged_tuple_is_not_dependency(self):
-        d=audit.definitions("Action == /\\\\ UNCHANGED <<workerClock, requestPreLockValid>>")
+        d=audit.definitions("Action == /\\ UNCHANGED <<workerClock, requestPreLockValid>>")
         self.assertEqual(audit.hidden_refs(["Action"],d),{})
     def test_transitive_helper_dependencies_are_reported(self):
-        d=audit.definitions("Guard == requestPreLockValid\nWrapper == Guard /\\\\ workerClock < 1\nAction == Wrapper\n")
+        d=audit.definitions("Guard == requestPreLockValid\nWrapper == Guard /\\ workerClock < 1\nAction == Wrapper\n")
         chain=audit.closure("Action",d)
         refs=audit.hidden_refs(chain,d)
         self.assertEqual(chain,["Action","Guard","Wrapper"])
