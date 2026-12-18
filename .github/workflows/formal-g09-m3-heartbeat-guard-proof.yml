@@ -11,6 +11,7 @@ on:
       - 'formal/G09M3StartRequestFactorizationProof.tla'
       - 'formal/G09M3SetWorkerClockSkewFactorizationProof.tla'
       - 'formal/G09M3RemainingActionFactorizationProof.tla'
+      - 'formal/G09M3ProjectionCongruenceAssemblyProof.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - '.github/workflows/formal-g09-m3-heartbeat-guard-proof.yml'
   workflow_dispatch:
@@ -158,6 +159,16 @@ jobs:
           grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
           grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
           grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+
+          # Global Next decomposition and TypeOK = visible/hidden domain split.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3ProjectionCongruenceAssemblyProof.tla \
+            > "$RUNNER_TEMP/tlaps-projection-assembly-proof.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
+          grep -Eq 'All [0-9]+ obligations proved' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
+          printf 'GLOBAL_NEXT_FACTORIZATION_AND_TYPEOK_SPLIT=PASS\n'
+
           grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
           grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
 
@@ -184,9 +195,10 @@ jobs:
             printf 'REMAINING_TEN_ACTIONS_PROOF=PASS\n'
             printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
             printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
+            printf 'PROJECTION_ASSEMBLY_PROOF=PASS\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
-            sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla G09M3RemainingActionFactorizationProof.tla
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla G09M3RemainingActionFactorizationProof.tla G09M3ProjectionCongruenceAssemblyProof.tla
           } > "$RUNNER_TEMP/tlaps-proof-manifest.txt"
 
       - name: Preserve proof logs and toolchain manifest
@@ -204,6 +216,7 @@ jobs:
             ${{ runner.temp }}/tlaps-start-request-proof.log
             ${{ runner.temp }}/tlaps-clock-skew-proof.log
             ${{ runner.temp }}/tlaps-remaining-actions-proof.log
+            ${{ runner.temp }}/tlaps-projection-assembly-proof.log
             ${{ runner.temp }}/tlaps-proof-manifest.txt
             ${{ runner.temp }}/tlapm-lib/tlc-module-jar-entry.txt
           if-no-files-found: warn
