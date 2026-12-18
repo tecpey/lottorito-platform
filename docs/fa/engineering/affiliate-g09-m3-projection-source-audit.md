@@ -1,7 +1,7 @@
 # ممیزی Source برای Projection در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001  
-**نسخه:** ۰.۱.۰  
+**نسخه:** ۰.۱.۱  
 **وضعیت:** کنترل پژوهشی پیشنهادی؛ صرفاً Inventory ایستا
 
 ## ۱. هدف
@@ -103,3 +103,26 @@
 - شواهد CI روی Head دقیق و آزمایش Performance کنترل‌شده، فقط پس از پذیرش معنایی.
 
 PRهای #94، #96، #97 و #100 همچنان Draft پژوهشی هستند. این سند هیچ اختیار Merge، Runtime، مالی یا Production ایجاد نمی‌کند.
+
+
+## ۹. نتیجه CI روی Head دقیق
+
+- اجرای Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/50355081142
+- PR head: `ba891efada3196b3711d5d1b1cf15d8b3e4a6c80`
+- Checkout merge SHA: `f8d6a940ef4e50763b7d13b471242938065344bb`
+- شناسه Artifact: `17253365379`؛ SHA-256 فایل ZIP: `7aa92d8d3ffe0423f56057ae362b1382bb6d68ec094ba34da2b347894b87363e`
+- Python: نسخه 3.12.3؛ Unit Testهای Parser: پنج مورد موفق؛ Job ممیزی Source: موفق؛ Documentation Governance: موفق.
+- Blobهای پیاده‌سازی: اسکریپت ممیزی `a37e475d2d31175c6bd681844f66d2f70283567c`؛ تست‌ها `fc33833c6c1caac09fa7364cde7d3563594bfe92`؛ Workflow `137f97f4db76c51eb6cc4f52d6b1ce562a59ec66`.
+- وضعیت Report: `STATIC_INVENTORY_COMPLETE_REQUIRES_FORMAL_PROOF`؛ بدون Failure.
+
+### ۹.۱. Inventory وابستگی‌های مشاهده‌شده
+
+گزارش دقیق موارد زیر را شناسایی کرد:
+- `StartRequest`: متغیر `workerClock` را می‌خواند و `requestPreLockValid'` را می‌نویسد.
+- `ApplyProtectedTransition` و `RejectProtectedTransition`: هر دو از طریق Helperها به `HeartbeatGuard` می‌رسند؛ هر دو متغیر پنهان به‌صورت نحوی در شاخه‌های Conditional مربوط به Mutation حضور دارند.
+- `SetWorkerClockSkew`: متغیر `workerClock'` را می‌نویسد.
+- Closure مربوط به Action/Helper ده Action دیگر، پس از حذف Tupleهای `UNCHANGED`، هیچ ارجاع واژگانی به دو متغیر پنهان ندارد.
+- از میان Invariantهای منتخب A0/A2، فقط `TypeOK` و `A2TypeOK` وابستگی واژگانی به متغیرهای پنهان دارند.
+- نگاشت A0-to-A2 هر دو متغیر پنهان را به‌صورت Identity حفظ می‌کند و هر سه Config تشخیصی مقدار `Mutation = "none"` را Pin کرده‌اند.
+
+این نتیجه Inventory Source را تأیید و محدوده Proof دستی را کوچک‌تر می‌کند. اما **غیرفعال‌بودن معنایی دو شاخه Conditional در Guard را اثبات نمی‌کند** و Proof مربوط به Enabledness یا Congruence در Successorهای قابل‌مشاهده نیست. این تعهدها همچنان باز هستند.
