@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: g09-m3-projection-source-audit-\${{ github.event.pull_request.number || github.ref }}-\${{ github.sha }}
+  group: g09-m3-projection-source-audit-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -54,7 +54,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: g09-m3-projection-source-audit-\${{ github.run_id }}-\${{ github.run_attempt }}
-          path: \${{ runner.temp }}/g09-m3-projection-audit/
+          name: g09-m3-projection-source-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-projection-audit/
           if-no-files-found: warn
           retention-days: 90
