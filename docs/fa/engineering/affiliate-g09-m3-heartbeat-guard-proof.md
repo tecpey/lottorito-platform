@@ -1,7 +1,7 @@
 # اثبات تخصصی‌سازی HeartbeatGuard در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**نسخه:** ۰.۱.۴  
+**نسخه:** ۰.۱.۵  
 **وضعیت:** دو تخصصی‌سازی محلی Guard روی Head دقیق اثبات مکانیکی شدند؛ Proof سطح Action باز است
 
 ## ۱. هدف و مرز Source
@@ -103,7 +103,7 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 
 ## ۷. تعهد اثباتی بعدی
 
-از این دو لم Guard به‌عنوان مقدمات محلی در اثبات مستقل فاکتوری‌بندی ApplyProtectedTransition و RejectProtectedTransition استفاده می‌شود. Logها و Artifact اجرای دقیق با Run شماره 50364420970 بررسی شدند و رفتار هر دو قضیه مثبت و Negative Control حالت Strict مطابق انتظار بود. Hash فایل‌های Source و Proof در Artifact با مقادیر ثبت‌شده در بالا تطبیق دارند. گام بعدی اثبات تخصصی‌سازی ProtectedTransitionGuard به فرم قابل‌مشاهده و سپس استفاده از Inventory پین‌شده Read/Write پنهان برای استنتاج فاکتوری‌بندی سطح Action است.
+از این دو لم Guard به‌عنوان مقدمات محلی در اثبات مستقل فاکتوری‌بندی ApplyProtectedTransition و RejectProtectedTransition استفاده می‌شود. Logها و Artifact اجرای دقیق با Run شماره 50364938363 بررسی شدند و رفتار هر دو قضیه مثبت و Negative Control حالت Strict مطابق انتظار بود. Hash فایل‌های Source و Proof در Artifact با مقادیر ثبت‌شده در بالا تطبیق دارند. گام بعدی اثبات تخصصی‌سازی ProtectedTransitionGuard به فرم قابل‌مشاهده و سپس استفاده از Inventory پین‌شده Read/Write پنهان برای استنتاج فاکتوری‌بندی سطح Action است.
 
 ## منابع
 

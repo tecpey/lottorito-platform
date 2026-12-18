@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.27 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.28 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -359,8 +359,8 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - A separate draft research PR is based on the PR #104 research branch. No merge or canonical model change is authorized.
 
 ## G09 M3 guard specialization proofs — 2026-12-18
-- PR #106 exact proof-run head `92a75300a4c26164571525a77a954ae318b2ac08`; TLAPS workflow Run `50364420970` succeeded. Documentation Governance Run `50364421554` also succeeded on the same head.
-- Proof artifact `17256159676`, ZIP SHA-256 `c525947ddebbc9a60aede3c621db98ecc035a644e5787e3e742084961c6300f8`. Checkout manifest confirms expected and actual SHA equality. TLAPS build `342a744` closed all 3 obligations (2 SMT-proved, 1 trivial); strict negative control rejected 1/1 deliberately false obligation with exit code 10.
+- PR #106 exact branch-head proof commit `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1`; push-triggered TLAPS workflow Run `50364938363` succeeded. Documentation Governance Run `50364950764` also succeeded on the same head.
+- Proof artifact `17257650681`, ZIP SHA-256 `06f2487b79c7fdb0112a93ae9c749d980222f3088ad1ad70768b1cf7ce8bdc2e`. Checkout manifest confirms expected and actual SHA equality. TLAPS build `342a744` closed all 3 obligations (2 SMT-proved, 1 trivial); strict negative control rejected 1/1 deliberately false obligation with exit code 10.
 - Proved lemmas: (1) HeartbeatGuard equals HeartbeatGuardVisible; (2) ProtectedTransitionGuard equals ProtectedTransitionGuardVisible, both for every worker/state valuation under Mutation=none. A0 blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` was not changed.
-- The full M3 TLC baseline/negative-control workflow Run `50364421079` remains in progress at the time of this update. No result or PASS is claimed for that workflow.
+- The full M3 TLC baseline/negative-control workflow Run `50364950333` remains in progress at the time of this update. No result or PASS is claimed for that workflow.
 - PR #106 remains Draft/open and unmerged. No protocol VIEW, canonical model change, merge to main, deployment or production authorization is implied.

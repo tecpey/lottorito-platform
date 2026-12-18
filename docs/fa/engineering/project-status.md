@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۲۷ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۲۸ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
 
 ## وضعیت تأییدشده مخزن
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
@@ -359,8 +359,8 @@
 - PR جدید به‌صورت Draft و روی شاخه پژوهشی جداگانه، بر مبنای شاخه PR شماره ۱۰۴ ساخته می‌شود؛ Merge و تغییر مدل Canonical مجاز نشده‌اند.
 
 ## اثبات تخصصی‌سازی Guardها در G09 M3 — ۲۰۲۶-۱۲-۱۸
-- Head دقیق اجرای Proof در PR شماره ۱۰۶ برابر `92a75300a4c26164571525a77a954ae318b2ac08` است؛ Workflow مربوط به TLAPS با Run شماره `50364420970` موفق شد. Documentation Governance نیز در Run شماره `50364421554` روی همین Head موفق شد.
-- Artifact اثبات شماره `17256159676` با SHA-256 فایل ZIP برابر `c525947ddebbc9a60aede3c621db98ecc035a644e5787e3e742084961c6300f8`. Manifest تطبیق SHA مورد انتظار و واقعی Checkout را تأیید می‌کند. Build مربوط به TLAPS با شناسه `342a744` هر ۳ Obligation را بست (۲ مورد اثبات‌شده توسط SMT و یک مورد trivial)؛ Negative Control حالت Strict نیز ۱ از ۱ Obligation عمداً نادرست را با Exit Code برابر ۱۰ رد کرد.
+- Commit دقیق اجرای Proof در شاخه PR شماره ۱۰۶ برابر `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1` است؛ Workflow مربوط به TLAPS با Trigger از Push و Run شماره `50364938363` موفق شد. Documentation Governance نیز در Run شماره `50364950764` روی همین Head موفق شد.
+- Artifact اثبات شماره `17257650681` با SHA-256 فایل ZIP برابر `06f2487b79c7fdb0112a93ae9c749d980222f3088ad1ad70768b1cf7ce8bdc2e`. Manifest تطبیق SHA مورد انتظار و واقعی Checkout را تأیید می‌کند. Build مربوط به TLAPS با شناسه `342a744` هر ۳ Obligation را بست (۲ مورد اثبات‌شده توسط SMT و یک مورد trivial)؛ Negative Control حالت Strict نیز ۱ از ۱ Obligation عمداً نادرست را با Exit Code برابر ۱۰ رد کرد.
 - لم‌های اثبات‌شده: (۱) تساوی HeartbeatGuard و HeartbeatGuardVisible؛ (۲) تساوی ProtectedTransitionGuard و ProtectedTransitionGuardVisible؛ هر دو برای تمام Workerها و مقداردهی‌های State تحت Mutation=none. Blob منبع A0 با SHA برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` تغییر نکرده است.
-- Workflow کامل TLC Baseline و Negative Controlهای M3 با Run شماره `50364421079` در زمان این به‌روزرسانی همچنان در حال اجراست. برای آن نتیجه یا PASS ادعا نمی‌شود.
+- Workflow کامل TLC Baseline و Negative Controlهای M3 با Run شماره `50364950333` در زمان این به‌روزرسانی همچنان در حال اجراست. برای آن نتیجه یا PASS ادعا نمی‌شود.
 - PR شماره ۱۰۶ همچنان Draft/Open و ادغام‌نشده است. هیچ VIEW پروتکل، تغییر مدل Canonical، Merge به main، Deployment یا مجوز Production ایجاد نشده است.

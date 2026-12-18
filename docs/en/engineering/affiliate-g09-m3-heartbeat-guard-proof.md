@@ -1,7 +1,7 @@
 # G09 M3 HeartbeatGuard specialization proof
 
 **Document ID:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**Version:** 0.1.4  
+**Version:** 0.1.5  
 **Status:** Two local guard specializations mechanically proved on exact PR head; action-level proof remains open
 
 ## 1. Purpose and source boundary
@@ -76,11 +76,11 @@ The official Linux installation page describes the 1.6.0 rolling archive as relo
 
 The exact-head PR workflow passed on 2026-12-18:
 
-- PR: #106; exact proof-run head SHA `92a75300a4c26164571525a77a954ae318b2ac08`.
-- Workflow Run `50364420970`: success; job `TLAPS local proof and strict-gate negative control` completed successfully.
-- Artifact `17256159676`; ZIP SHA-256 `c525947ddebbc9a60aede3c621db98ecc035a644e5787e3e742084961c6300f8`.
-- Checkout identity: expected SHA equals actual SHA `92a75300a4c26164571525a77a954ae318b2ac08`.
-- Documentation Governance Run `50364421554`: success on the same head.
+- PR: #106; exact proof-run head SHA `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1`.
+- Workflow Run `50364938363` (push-triggered, exact branch commit): success; job `TLAPS local proof and strict-gate negative control` completed successfully.
+- Artifact `17257650681`; ZIP SHA-256 `06f2487b79c7fdb0112a93ae9c749d980222f3088ad1ad70768b1cf7ce8bdc2e`.
+- Checkout identity: expected SHA equals actual SHA `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1`.
+- Documentation Governance Run `50364950764`: success on the same head.
 - Positive theorems: 3 generated obligations total; 2 were `proved` by SMT and 1 was `trivial`; TLAPS reports `All 3 obligations proved`.
 - Strict negative control: exactly 1 generated obligation failed as expected; strict exit code `10`.
 - TLAPS build `342a744`; pinned release archive SHA-256 `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
@@ -103,7 +103,7 @@ No canonical model, baseline TLC configuration, TypeOK invariant, A2TypeOK invar
 
 ## 7. Next proof obligation
 
-Use these guard lemmas as premises in the separate action-factorization proofs for ApplyProtectedTransition and RejectProtectedTransition. The exact-head logs and artifact for Run 50364420970 have been reviewed; both positive theorems and the strict-mode negative control behaved as required. The source and proof module hashes in the artifact match the recorded values above. The next step is to prove the visible-only specialization of ProtectedTransitionGuard and then use the source-pinned hidden read/write inventory to derive action-level factorization.
+Use these guard lemmas as premises in the separate action-factorization proofs for ApplyProtectedTransition and RejectProtectedTransition. The exact-head logs and artifact for Run 50364938363 have been reviewed; both positive theorems and the strict-mode negative control behaved as required. The source and proof module hashes in the artifact match the recorded values above. The next step is to prove the visible-only specialization of ProtectedTransitionGuard and then use the source-pinned hidden read/write inventory to derive action-level factorization.
 
 ## References
 
