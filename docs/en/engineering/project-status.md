@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.32 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.33 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -354,7 +354,7 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 
 ## G09 M3 HeartbeatGuard proof — initial gate history (superseded)
 - The first draft of the companion proof workflow used an incorrect one-obligation expectation. Exact TLAPS evidence later showed three generated obligations (two SMT-proved and one trivial); the dedicated gate and bilingual proof document were corrected. The initial expectation is historical and is not the current acceptance rule.
-- The accepted local proof evidence is recorded in the following section and in LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001. This remains a local guard result, not action-level factorization or global projection congruence.
+- The accepted local proof evidence is recorded in the following section and in LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001. This section records only the local guard result; subsequent sections record the separately proved action factorizations. Global projection congruence remains open.
 
 ## G09 M3 guard specialization proofs — 2026-12-18
 - PR #106 exact branch-head proof commit `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1`; push-triggered TLAPS workflow Run `50364938363` succeeded. Documentation Governance Run `50364950764` also succeeded on the same head.
@@ -366,5 +366,13 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 ## M3 TLC cancellation root-cause correction — 2026-12-18
 - Root cause: `.github/workflows/formal-g09-m3.yml` used one concurrency group per PR and `cancel-in-progress: true`. Each new PR head therefore cancelled the preceding TLC run. Because `pull_request.paths` evaluates the changed-file set of the PR, later documentation-only commits still matched the formal-file path filter while the PR retained formal changes.
 - Correction: commit `9db148f2380efb6a215f59e3d4701e6e156bfba8` changes the group policy to `cancel-in-progress: false`; this preserves the active run while allowing the newest pending run to wait.
-- Live evidence after the correction: earlier Run `50365684250` remained `in_progress` after the correction commit, while Run `50366368965` for the corrected head entered `pending`. This is evidence that the active run was no longer cancelled by the new head; neither run is a PASS at this point.
+- Live evidence after the correction: the older full-state TLC Run `50365684250` (head `7810ae28eaee7eaba2f4cabc9a858af3b2c5d3ef`) remained `in_progress` across multiple later PR heads. Superseded *pending* runs were replaced/cancelled as newer pending runs arrived; that is the expected GitHub concurrency behavior with `cancel-in-progress: false` and is distinct from cancelling the active run. The latest PR head's TLC run is pending; no full-state TLC PASS is claimed.
 - The TLC run remains a full-state baseline/negative-control gate. No VIEW config or reduced invariant set is introduced.
+
+## G09 M3 hidden-state action proofs — 2026-12-18
+- Exact-head TLAPS Run `50367313297` on commit `7613cca98528d6cbaf5c3ee90b5af09c5e7d158e` passed the pinned action factorization gate: Apply/Reject produced exactly 4 obligations (2 SMT-proved, 2 trivial); guard specialization retained 3 obligations (2 SMT-proved, 1 trivial). Artifact `17258341841`, ZIP SHA-256 `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
+- Exact-head TLAPS Run `50369208466` on commit `0cde148d8806338dd54a49083f8ce48657d899e1` passed the expanded gate. `StartRequest` factorization, hidden-extension typing and full `TypeOK` preservation closed 3/3 SMT obligations. `SetWorkerClockSkew` factorization to visible stutter and full `TypeOK` preservation closed 2/2 SMT obligations. Artifact `17259360822`, ZIP SHA-256 `4f67d071a2f6c0749f466aec6b58daefa7c1cf13280fe08c8543e07a3d1726fc`.
+- `StartRequest` hidden extension is state-dependent by design: `workerClock` is preserved, while `requestPreLockValid'` is computed from `persistenceTime + workerClock[w] < leaseExpiry`. The visible projected relation is independent of both hidden pre-state variables; requiring the hidden update itself to be independent would be an incorrect obligation.
+- `SetWorkerClockSkew` changes only hidden `workerClock`; its visible projection is stuttering and the full `TypeOK` theorem confirms the updated function range/domain and Boolean request flag remain well-typed.
+- The current strict TLAPS workflow pins exact obligation counts for guard (3), Apply/Reject (4), StartRequest (3), and SetWorkerClockSkew (2), and validates the negative control's exit 10 plus `reason:false`. The A0 source blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` remains unchanged.
+- Remaining: factor the ten other action families; prove full `TypeOK` preservation for Apply/Reject; assemble all-action projection congruence with source and target TypeOK; preserve full-state A2TypeOK and A0-to-A2 refinement; no protocol VIEW or production authorization.
