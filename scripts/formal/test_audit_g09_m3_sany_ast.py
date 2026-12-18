@@ -20,6 +20,7 @@ class SanyAstAuditTests(unittest.TestCase):
         self.xml = ET.fromstring(
             "<modules><RootModule>G09M3WorkerLeaseGeneration</RootModule><context>"
             + entry("99", "BuiltInKind", "UNCHANGED")
+            + entry("98", "BuiltInKind", "'")
             + entry("1", "UserDefinedOpKind", "Action",
                     "<body><OpApplNode><operator><UserDefinedOpKindRef><UID>2</UID></UserDefinedOpKindRef></operator>"
                     "<operands><OpDeclNodeRef><UID>10</UID></OpDeclNodeRef></operands></OpApplNode></body>")
@@ -49,9 +50,11 @@ class SanyAstAuditTests(unittest.TestCase):
     def test_unchanged_tuple_is_not_a_hidden_read_dependency(self):
         result = AUDIT.dependency_closure(
             "UnchangedOnly", "G09M3WorkerLeaseGeneration",
-            self.symbols, self.operators, self.unchanged
+            self.symbols, self.operators, self.unchanged, self.prime
         )
-        self.assertEqual(result["hidden_dependencies_outside_unchanged"], [])
+        self.assertEqual(result["hidden_state_reads"], [])
+        self.assertEqual(result["hidden_state_writes"], [])
+        self.assertEqual(result["hidden_unchanged_constraints"], ["workerClock"])
 
     def test_let_in_fails_closed(self):
         symbols = self.symbols.copy()
