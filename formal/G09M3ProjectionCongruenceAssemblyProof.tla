@@ -145,31 +145,87 @@ BY NextFactorization,
    DEF TypeOK, HiddenTypeOK, FactorizedNext, HiddenStutter,
        StartRequestHiddenExtension, SetWorkerClockSkewHiddenExtension
 
+
+HiddenStutterAt(clockNext, preLockNext) ==
+    /\ clockNext = workerClock
+    /\ preLockNext = requestPreLockValid
+
+StartRequestHiddenExtensionAt(w, clockNext, preLockNext) ==
+    /\ clockNext = workerClock
+    /\ preLockNext = (persistenceTime + workerClock[w] < leaseExpiry)
+
+SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext) ==
+    /\ clockNext = [workerClock EXCEPT ![w] = skew]
+    /\ preLockNext = requestPreLockValid
+
+FactorizedNextAt(clockNext, preLockNext) ==
+    \/ \E w \in Workers : \E op \in Ops \ {"none"} :
+         (StartRequestProjected(w, op) /\ StartRequestHiddenExtensionAt(w, clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (AcquireSerializationPointProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (ReleaseSerializationPointProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (InitialClaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (ReclaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (RejectClaimProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (CompetingReclaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (ApplyProtectedTransitionProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (RejectProtectedTransitionProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AcquireSerializationBlockerProjected /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (ReleaseSerializationBlockerProjected /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AdvancePersistenceTimeProjected /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E skew \in (-1)..1 :
+         (SetWorkerClockSkewProjected(w, skew)
+          /\ SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext))
+    \/ (AdvanceLifecycleVersionProjected /\ HiddenStutterAt(clockNext, preLockNext))
+
+ProjectedNextFromFull ==
+    \E clockNext \in [Workers -> ((-1)..1)] :
+      \E preLockNext \in BOOLEAN :
+        FactorizedNextAt(clockNext, preLockNext)
+
 THEOREM HiddenStutterExtensionTotal ==
     HiddenTypeOK =>
       \E clockNext \in [Workers -> ((-1)..1)] :
         \E preLockNext \in BOOLEAN :
-          (clockNext = workerClock
-           /\ preLockNext = requestPreLockValid)
-BY DEF HiddenTypeOK
+          HiddenStutterAt(clockNext, preLockNext)
+BY DEF HiddenTypeOK, HiddenStutterAt
 
 THEOREM StartRequestHiddenExtensionTotal ==
     \A w \in Workers :
       TypeOK =>
         \E clockNext \in [Workers -> ((-1)..1)] :
           \E preLockNext \in BOOLEAN :
-            (clockNext = workerClock
-             /\ preLockNext =
-                  (persistenceTime + workerClock[w] < leaseExpiry))
-BY DEF TypeOK
+            StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
+BY DEF TypeOK, StartRequestHiddenExtensionAt
 
 THEOREM SetWorkerClockSkewHiddenExtensionTotal ==
     \A w \in Workers : \A skew \in (-1)..1 :
       TypeOK =>
         \E clockNext \in [Workers -> ((-1)..1)] :
           \E preLockNext \in BOOLEAN :
-            (clockNext = [workerClock EXCEPT ![w] = skew]
-             /\ preLockNext = requestPreLockValid)
-BY DEF TypeOK
+            SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext)
+BY DEF TypeOK, SetWorkerClockSkewHiddenExtensionAt
+
+THEOREM ProjectedNextCharacterization ==
+    ProjectedNextFromFull = ProjectedNext
+BY HiddenStutterExtensionTotal,
+   StartRequestHiddenExtensionTotal,
+   SetWorkerClockSkewHiddenExtensionTotal
+   DEF ProjectedNextFromFull, FactorizedNextAt, ProjectedNext,
+       HiddenStutterAt, StartRequestHiddenExtensionAt,
+       SetWorkerClockSkewHiddenExtensionAt
+
+THEOREM ProjectedStepCharacterization ==
+    TypeOK /\ VisibleTypeOK' /\ ProjectedNextFromFull
+    =
+    VisibleTypeOK /\ HiddenTypeOK /\ VisibleTypeOK' /\ ProjectedNext
+BY TypeOKDecomposition, ProjectedNextCharacterization
 
 =============================================================================
