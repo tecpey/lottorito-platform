@@ -9,6 +9,7 @@ on:
       - 'formal/G09M3HeartbeatGuardSpecializationProof.tla'
       - 'formal/G09M3ProtectedActionFactorizationProof.tla'
       - 'formal/G09M3StartRequestFactorizationProof.tla'
+      - 'formal/G09M3SetWorkerClockSkewFactorizationProof.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - '.github/workflows/formal-g09-m3-heartbeat-guard-proof.yml'
   workflow_dispatch:
@@ -135,6 +136,16 @@ jobs:
           grep -q '@!!count:2' "$RUNNER_TEMP/tlaps-start-request-proof.log"
           grep -q 'All 2 obligations proved' "$RUNNER_TEMP/tlaps-start-request-proof.log"
 
+          # SetWorkerClockSkew: visible stutter plus hidden function update and TypeOK preservation.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3SetWorkerClockSkewFactorizationProof.tla \
+            > "$RUNNER_TEMP/tlaps-clock-skew-proof.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
+          grep -Eq 'All [0-9]+ obligations proved' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
+          printf 'SET_WORKER_CLOCK_SKEW_PROJECTION_AND_TYPEOK=PASS\n'
+
+
 
           {
             printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n'
@@ -150,9 +161,10 @@ jobs:
             printf 'START_REQUEST_PROOF=PASS\n'
             printf 'START_REQUEST_OBLIGATIONS=2\n'
             printf 'START_REQUEST_SMT_PROVED=2\n'
+            printf 'SET_CLOCK_SKEW_PROOF=PASS\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
-            sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla
           } > "$RUNNER_TEMP/tlaps-proof-manifest.txt"
 
       - name: Preserve proof logs and toolchain manifest
@@ -168,6 +180,7 @@ jobs:
             ${{ runner.temp }}/tlaps-positive-proof.log
             ${{ runner.temp }}/tlaps-action-proof.log
             ${{ runner.temp }}/tlaps-start-request-proof.log
+            ${{ runner.temp }}/tlaps-clock-skew-proof.log
             ${{ runner.temp }}/tlaps-proof-manifest.txt
             ${{ runner.temp }}/tlapm-lib/tlc-module-jar-entry.txt
           if-no-files-found: warn
