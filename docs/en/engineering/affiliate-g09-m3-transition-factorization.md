@@ -30,7 +30,7 @@ For a fixed hidden pre-state h, define:
 ~~~text
 R_i^h(v, v') ==
   EXISTS h', p :
-    D(v, h) /\ A_i(v, h, v', h', p)
+    D(v, h) /\ A_i(v, h, v', h', p) /\ D(v', h')
 ~~~
 
 The required congruence statement is:
@@ -54,7 +54,7 @@ with:
 - G_i independent of h;
 - the parameter domain P_i independent of h;
 - U_i independent of h and h';
-- hidden-extension totality: for every well-typed h and every permitted v, p, v' satisfying G_i /\ U_i, at least one well-typed h' satisfies K_i.
+- hidden-extension totality: for every well-typed source (v,h) and every permitted p,v' satisfying G_i /\ U_i, at least one h' exists such that both K_i and D(v',h') hold.
 
 This yields a projected relation depending only on v and v', and therefore equal enabledness and equal projected successor sets for states sharing v.
 
