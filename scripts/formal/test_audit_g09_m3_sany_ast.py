@@ -56,6 +56,19 @@ class SanyAstAuditTests(unittest.TestCase):
         self.assertEqual(result["hidden_state_writes"], [])
         self.assertEqual(result["hidden_unchanged_constraints"], ["workerClock"])
 
+    def test_primed_variable_is_reported_as_write(self):
+        symbols = self.symbols.copy()
+        node = symbols[self.operators["Action"]]["node"]
+        node.find("body").append(
+            ET.fromstring("<OpApplNode><operator><BuiltInKindRef><UID>98</UID></BuiltInKindRef></operator>"
+                          "<operands><OpDeclNodeRef><UID>11</UID></OpDeclNodeRef></operands></OpApplNode>")
+        )
+        result = AUDIT.dependency_closure(
+            "Action", "G09M3WorkerLeaseGeneration",
+            symbols, self.operators, self.unchanged, self.prime
+        )
+        self.assertIn("requestPreLockValid", result["hidden_state_writes"])
+
     def test_let_in_fails_closed(self):
         symbols = self.symbols.copy()
         node = symbols[self.operators["Action"]]["node"]
@@ -64,7 +77,7 @@ class SanyAstAuditTests(unittest.TestCase):
         with self.assertRaises(AUDIT.AuditError):
             AUDIT.dependency_closure(
                 "Action", "G09M3WorkerLeaseGeneration",
-                symbols, self.operators, self.unchanged
+                symbols, self.operators, self.unchanged, self.prime
             )
 
     def test_missing_symbol_uid_fails_closed(self):
