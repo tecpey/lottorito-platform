@@ -33,15 +33,17 @@ class SanyAstAuditTests(unittest.TestCase):
             + "</context></modules>"
         )
         self.symbols = AUDIT.load_symbols(self.xml)
-        self.unchanged = AUDIT.find_unchanged_uid(self.symbols)
+        self.unchanged = AUDIT.find_builtin_uid(self.symbols, "UNCHANGED")
+        self.prime = AUDIT.find_builtin_uid(self.symbols, "'")
         self.operators = AUDIT.operator_index(self.symbols, "G09M3WorkerLeaseGeneration")
 
     def test_transitive_resolved_helper_dependency(self):
         result = AUDIT.dependency_closure(
             "Action", "G09M3WorkerLeaseGeneration",
-            self.symbols, self.operators, self.unchanged
+            self.symbols, self.operators, self.unchanged, self.prime
         )
-        self.assertEqual(result["hidden_dependencies_outside_unchanged"], ["workerClock"])
+        self.assertEqual(result["hidden_state_reads"], ["workerClock"])
+        self.assertEqual(result["hidden_state_writes"], [])
         self.assertEqual({x["name"] for x in result["helper_closure"]}, {"Action", "Helper"})
 
     def test_unchanged_tuple_is_not_a_hidden_read_dependency(self):
