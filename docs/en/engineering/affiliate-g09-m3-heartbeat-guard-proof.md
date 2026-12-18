@@ -1,7 +1,7 @@
 # G09 M3 HeartbeatGuard specialization proof
 
 **Document ID:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**Version:** 0.1.8  
+**Version:** 0.1.9  
 **Status:** Two local guard specializations and two protected-action factorizations mechanically proved; global projection congruence remains open
 
 ## 1. Purpose and source boundary
@@ -104,7 +104,10 @@ Exact proof evidence:
 - Four action-proof obligations closed: two SMT-proved and two trivial. The guard module in the same run retained its three-obligation result (two SMT-proved, one trivial).
 - The negative control returned strict exit `10` and included `reason:false`.
 
-The current CI gate has since been tightened to require the exact action-proof distribution (4 total: 2 proved, 2 trivial), as well as the exact strict negative-control exit and false witness. That exact-count gate is being rerun on the latest head; the earlier successful run is evidence for the proof result, not for the later count-pinning edit.
+The exact-count CI gate then passed on the updated head:
+- Commit `7613cca98528d6cbaf5c3ee90b5af09c5e7d158e`; TLAPS Run `50367313297` succeeded with expected and actual checkout SHA equal.
+- Artifact `17258341841`; ZIP SHA-256 `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
+- The gate enforced exactly 4 action obligations (2 SMT-proved, 2 trivial), exactly 3 guard obligations (2 SMT-proved, 1 trivial), and the strict negative control's exact exit `10`, one obligation, and `reason:false` witness. The artifact manifest records all counts and the three source/proof SHA-256 values.
 
 ## 7. Proof scope and limitations
 
