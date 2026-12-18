@@ -1,7 +1,7 @@
 # G09 M3 Verification and Performance Research Strategy
 
 **Document ID:** LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001  
-**Version:** 0.1.2  
+**Version:** 0.1.3  
 **Status:** Proposed research strategy; not an acceptance decision
 
 ## 1. Decision
@@ -30,9 +30,13 @@ In A0 and A2, `Init` sets `workerClock` to zero; `SetWorkerClockSkew` is in `Nex
 
 ## 4. Recommended semantic spike: projection, not deletion
 
-Test hiding only `workerClock` and `requestPreLockValid` from the observable behavior under `Mutation=none`, using TLA+ temporal existential quantification (`\EE`) or an explicitly justified stuttering-refinement construction. Do not edit canonical `Next`, force constants, or collapse states through a TLC `VIEW` without a congruence proof.
+Do not encode hiding with temporal existential quantification (`\\EE`) in a TLC-checked property. Lamport's *Specifying Systems*, Chapter 14, explicitly states that TLC cannot check temporal existential quantification directly; the standard TLC route is to use a refinement mapping and check the mapped specification. Do not edit canonical `Next`, force hidden variables into constants, or call a TLC `VIEW` equivalent to temporal hiding.
 
-Required obligations: initial correspondence on visible variables; clock-skew steps stutter on the visible tuple; every full-model visible step is simulated by the restricted model; reverse simulation; neither hidden variable influences visible guards/updates in this mode; projection is disabled in `prelock_time` and `worker_clock` modes. The target is mutual refinement of projected behavior sets, allowing stuttering. First test parser/tool support in a tiny isolated model on the pinned toolchain. Use TLC for finite counterexample search, TLAPS for inductive safety obligations, and separate review for temporal hiding; never overstate tool coverage.
+A separate, narrowly scoped experiment may use TLC `VIEW` as a quotient for **state-invariant safety checks only**. A `VIEW` merges states with equal view, so it is sound for a chosen invariant set only after proving projection congruence: for any reachable states with the same visible projection, each action has matching enabledness and produces the same set of successor projections. The initial proof obligation is per action, not merely a comparison of state counts. Start with no symmetry and no temporal `PROPERTY` in the quotient model. Keep `TypeOK` in a separate full-state run because it constrains both hidden variables; exclude only invariants that actually mention hidden variables from the projected run. The A0-to-A2 mapping currently maps `workerClock` and `requestPreLockValid` by identity, so the full-state `Refinement` check must remain unprojected.
+
+Source audit identifies only three relevant action families: `StartRequest` reads `workerClock` but writes its derived `requestPreLockValid` value only into hidden state; `SetWorkerClockSkew` changes only `workerClock`; `HeartbeatGuard` reads either hidden value only in `prelock_time` or `worker_clock` mutation modes. Under `Mutation=none`, its guard reduces to the normal persistence-time lease check. The other actions do not read either hidden value. This is a promising congruence argument, but it must be made explicit in a 14-action transition matrix and checked against exact source blob SHAs. Keep the projection disabled in both negative-control mutation modes.
+
+Use TLC for finite counterexample search and state-invariant checking; use TLAPS for the non-temporal inductive and step-simulation obligations it supports; keep full-state temporal refinement separate. Do not claim that a VIEW benchmark alone proves semantic equivalence.
 
 ## 5. Benchmark protocol
 
