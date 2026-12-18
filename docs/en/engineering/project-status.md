@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.18 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.19 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -332,3 +332,9 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 
 
 - M3 no longer includes the unrecorded administrative OperatorQuarantine action. Worker Park remains guarded and recorded; administrative quarantine is deferred to its operator/recovery model. TLC must re-run on the resulting exact head.
+
+## G09 M3 projection-congruence continuation — 2026-12-18
+- A new bilingual research proposal, LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 v0.1.0, defines a transition-relation factorization proof architecture for the exact A0 source blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`. It separates visible guards, parameter domains, visible updates and hidden-state extensions for all 14 action families.
+- The proposal does not claim a mechanically checked theorem. TLAPS is restricted to supported local state/action lemmas; paired-state checking is corroboration/counterexample search; Apalache is only an optional isolated pinned experiment with bounded-vs-inductive modes reported separately.
+- Full-state TypeOK, A2TypeOK, A0-to-A2 refinement and `worker_clock` / `prelock_time` negative controls remain unchanged. No protocol VIEW configuration or canonical model edit is authorized.
+- Exact-head documentation governance and semantic bilingual review are pending for the new branch/PR. The prior M3 TLC baseline/negative-control run `50353493330` was still in progress at the last live job inspection; no completion result is claimed here.
