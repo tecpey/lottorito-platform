@@ -30,7 +30,7 @@
 
 ## ۴. آزمایش معنایی پیشنهادی: Projection، نه حذف
 
-پنهان‌سازی را با Temporal Existential Quantification یعنی `\\EE` در Property بررسی‌شونده توسط TLC کد نکنید. کتاب *Specifying Systems* اثر Lamport، فصل ۱۴، صریحاً می‌گوید TLC نمی‌تواند Temporal Existential Quantification را مستقیماً بررسی کند؛ مسیر استاندارد TLC استفاده از Refinement Mapping و بررسی Specification نگاشت‌شده است. `Next` اصلی را ویرایش نکنید، متغیرهای پنهان را به Constant تبدیل نکنید و TLC `VIEW` را معادل Temporal Hiding معرفی نکنید.
+پنهان‌سازی را با Temporal Existential Quantification یعنی `\EE` در Property بررسی‌شونده توسط TLC کد نکنید. کتاب *Specifying Systems* اثر Lamport، فصل ۱۴، صریحاً می‌گوید TLC نمی‌تواند Temporal Existential Quantification را مستقیماً بررسی کند؛ مسیر استاندارد TLC استفاده از Refinement Mapping و بررسی Specification نگاشت‌شده است. `Next` اصلی را ویرایش نکنید، متغیرهای پنهان را به Constant تبدیل نکنید و TLC `VIEW` را معادل Temporal Hiding معرفی نکنید.
 
 یک آزمایش مستقل و محدود می‌تواند از TLC `VIEW` به‌عنوان Quotient صرفاً برای **بررسی Safety مبتنی بر State Invariant** استفاده کند. `VIEW` Stateهایی را که View یکسان دارند ادغام می‌کند؛ بنابراین فقط پس از اثبات Projection Congruence برای مجموعه Invariantهای موردنظر معتبر است: هر دو State قابل‌دسترسی با Projection یکسان باید برای هر Action، Enabledness متناظر داشته باشند و مجموعه یکسانی از Successor Projectionها تولید کنند. تعهد اولیه باید برای هر Action بررسی شود، نه صرفاً با مقایسه تعداد Stateها. در مدل Quotient اولیه، Symmetry و Temporal `PROPERTY` را غیرفعال نگه دارید. `TypeOK` را در اجرای جداگانه Full-state بررسی کنید، چون هر دو متغیر پنهان را محدود می‌کند؛ فقط Invariantهایی را از اجرای Projected حذف کنید که واقعاً به متغیر پنهان وابسته‌اند. Mapping فعلی A0-to-A2، هر دو متغیر `workerClock` و `requestPreLockValid` را با Identity نگاشت می‌کند؛ بنابراین بررسی Full-state مربوط به `Refinement` باید بدون Projection باقی بماند.
 
@@ -109,7 +109,7 @@ PRهای #94/#96/#97 همچنان Draft هستند. آن‌ها را به‌عن
 ### غربالگری Clock Skew در PR #97 — طبقه‌بندی‌شده
 - Run شماره `50224299893`، Artifact شماره `17195540345`: هر سه Case مربوط به Ablated به‌دلیل فرمول زمانی نادرست، پیش از State Exploration در Semantic Analysis متوقف شدند؛ هر سه Case مربوط به Canonical نیز در ۱۸۰ ثانیه Timeout شدند. این نه مقایسه Speedup است و نه Counterexample مدل.
 - Syntax مربوط به Ablation در شاخه PR #97 اصلاح شده است. هنوز اجرای موفقی روی Head اصلاح‌شده تأیید نشده است. اجرای جداگانه Baseline/Negative Control اصلی M3 با شناسه `50224298896` لغو شد و هیچ نتیجه‌ای برای Negative Controlها ارائه نمی‌کند.
-- اصلاح پژوهشی: TLC قادر به Model-check کردن Specificationهای دارای Temporal Existential `\\EE` نیست؛ TLC `VIEW` فقط برای بررسی Safety روی Quotient حالت‌ها، با توجیه دقیق، مناسب است و نباید برای Refinement زمانی استفاده شود. Refinement کامل باید روی State کامل باقی بماند.
+- اصلاح پژوهشی: TLC قادر به Model-check کردن Specificationهای دارای Temporal Existential `\EE` نیست؛ TLC `VIEW` فقط برای بررسی Safety روی Quotient حالت‌ها، با توجیه دقیق، مناسب است و نباید برای Refinement زمانی استفاده شود. Refinement کامل باید روی State کامل باقی بماند.
 
 ## ۷. محدودیت Runnerهای ناهمگون در Benchmark V2 از PR #96
 
