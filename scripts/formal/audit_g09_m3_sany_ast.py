@@ -27,8 +27,8 @@ ACTIONS = (
     "SetWorkerClockSkew",
     "AdvanceLifecycleVersion",
 )
-EXPECTED_HIDDEN = {
-    "StartRequest": {"workerClock", "requestPreLockValid"},
+EXPECTED_READS = {
+    "StartRequest": {"workerClock"},
     "AcquireSerializationPoint": set(),
     "ReleaseSerializationPoint": set(),
     "InitialClaim": set(),
@@ -43,6 +43,27 @@ EXPECTED_HIDDEN = {
     "SetWorkerClockSkew": {"workerClock"},
     "AdvanceLifecycleVersion": set(),
 }
+EXPECTED_WRITES = {
+    "StartRequest": {"requestPreLockValid"},
+    "AcquireSerializationPoint": set(),
+    "ReleaseSerializationPoint": set(),
+    "InitialClaim": set(),
+    "Reclaim": set(),
+    "RejectClaim": set(),
+    "CompetingReclaim": set(),
+    "ApplyProtectedTransition": set(),
+    "RejectProtectedTransition": set(),
+    "AcquireSerializationBlocker": set(),
+    "ReleaseSerializationBlocker": set(),
+    "AdvancePersistenceTime": set(),
+    "SetWorkerClockSkew": {"workerClock"},
+    "AdvanceLifecycleVersion": set(),
+}
+EXPECTED_UNCHANGED = {
+    name: {"workerClock", "requestPreLockValid"} for name in ACTIONS
+}
+EXPECTED_UNCHANGED["StartRequest"] = {"workerClock"}
+EXPECTED_UNCHANGED["SetWorkerClockSkew"] = {"requestPreLockValid"}
 
 
 class AuditError(Exception):
@@ -248,15 +269,19 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
             actions[action] = dependency_closure(
                 action, module_name, symbols, operators, unchanged_uid, prime_uid
             )
-            observed = (
-                set(actions[action]["hidden_state_reads"])
-                | set(actions[action]["hidden_state_writes"])
-            )
-            if observed != EXPECTED_HIDDEN[action]:
-                failures.append(
-                    f"{action}: hidden state symbol mismatch; expected "
-                    f"{sorted(EXPECTED_HIDDEN[action])}, got {sorted(observed)}"
-                )
+            observed_reads = set(actions[action]["hidden_state_reads"])
+            observed_writes = set(actions[action]["hidden_state_writes"])
+            observed_unchanged = set(actions[action]["hidden_unchanged_constraints"])
+            for label, observed, expected in (
+                ("reads", observed_reads, EXPECTED_READS[action]),
+                ("writes", observed_writes, EXPECTED_WRITES[action]),
+                ("UNCHANGED", observed_unchanged, EXPECTED_UNCHANGED[action]),
+            ):
+                if observed != expected:
+                    failures.append(
+                        f"{action}: hidden {label} mismatch; expected "
+                        f"{sorted(expected)}, got {sorted(observed)}"
+                    )
         except AuditError as exc:
             failures.append(str(exc))
 
@@ -270,10 +295,14 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
             invariant_report[invariant] = result
             observed = set(result["hidden_state_reads"]) | set(result["hidden_state_writes"])
             expected = HIDDEN if invariant == "TypeOK" else set()
-            if observed != expected:
+            writes = set(result["hidden_state_writes"])
+            unchanged = set(result["hidden_unchanged_constraints"])
+            if observed != expected or writes or unchanged:
                 failures.append(
-                    f"invariant {invariant}: hidden dependency mismatch; expected "
-                    f"{sorted(expected)}, got {sorted(observed)}"
+                    f"invariant {invariant}: hidden state reference mismatch; expected "
+                    f"reads={sorted(expected)}, writes=[], UNCHANGED=[], got "
+                    f"reads={sorted(observed)}, writes={sorted(writes)}, "
+                    f"UNCHANGED={sorted(unchanged)}"
                 )
         except AuditError as exc:
             failures.append(str(exc))
@@ -293,8 +322,12 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
         "prime_builtin_uid": prime_uid,
         "action_dependency_inventory": actions,
         "selected_invariant_dependency_inventory": invariant_report,
-        "expected_hidden_dependencies": {
-            name: sorted(values) for name, values in EXPECTED_HIDDEN.items()
+        "expected_hidden_state_roles": {
+            name: {
+                "reads": sorted(EXPECTED_READS[name]),
+                "writes": sorted(EXPECTED_WRITES[name]),
+                "unchanged": sorted(EXPECTED_UNCHANGED[name]),
+            } for name in ACTIONS
         },
         "failures": failures,
         "status": "SANY_SEMANTIC_INVENTORY_COMPLETE_REQUIRES_FORMAL_PROOF" if not failures
