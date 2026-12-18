@@ -1,8 +1,8 @@
 # G09 M3 HeartbeatGuard specialization proof
 
 **Document ID:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**Version:** 0.1.7  
-**Status:** Two local guard specializations mechanically proved on exact PR head; action-level proof remains open
+**Version:** 0.1.8  
+**Status:** Two local guard specializations and two protected-action factorizations mechanically proved; global projection congruence remains open
 
 ## 1. Purpose and source boundary
 
@@ -88,11 +88,30 @@ The exact-head PR workflow passed on 2026-12-18:
 
 The first proof attempt correctly failed because the baseline assumption was declared at module scope rather than inside the theorem's ASSUME/PROVE context. Moving the assumption into the theorem made it explicit in the proof obligation. A subsequent run exposed a missing job-level checkout-SHA environment binding; the workflow was corrected, then rerun with exact checkout identity verified. A further CI attempt initially expected two total obligations; the proof manager correctly emitted three (two SMT-proved obligations and one trivial dependency obligation). The gate was corrected to assert that exact status distribution. None of these failed workflow attempts were counted as passes.
 
-## 6. Proof scope and limitations
+## 6. Protected-action factorization evidence
 
-The accepted result establishes the conditional state-level HeartbeatGuard equality and its propagation through ProtectedTransitionGuard. It does not establish:
-- full ApplyProtectedTransition or RejectProtectedTransition factorization;
-- hidden-extension totality for StartRequest;
+A second companion module, `formal/G09M3ProtectedActionFactorizationProof.tla`, defines projected relations that contain only the 29 visible state variables. For both protected actions, TLAPS proves the exact decomposition:
+
+- `ApplyProtectedTransition(w) = ApplyProtectedTransitionProjected(w) /\\ UNCHANGED <<workerClock, requestPreLockValid>>`
+- `RejectProtectedTransition(w) = RejectProtectedTransitionProjected(w) /\\ UNCHANGED <<workerClock, requestPreLockValid>>`
+
+The projected action bodies were independently compared with the source action bodies after normalizing the single Guard substitution and removing the `UNCHANGED` tuple; the remaining visible cores were text-identical, and neither projected body referenced either hidden variable. The machine proof then checks the exact action equality, rather than relying on that textual check alone.
+
+Exact proof evidence:
+- Commit `499d9efcee6fd4be73eed297d6bb07f3218001bc`; TLAPS Run `50367054270` succeeded with exact checkout identity.
+- Artifact `17257962424`; ZIP SHA-256 `e1a9da9187807608552debe0cf2209292d81fb33aa465d546aaffa14d40acf68`.
+- Action module SHA-256 `e9bbd370798afef56b748967e0e2597b4f5be22cb24dfc1d530446686c5084cb`.
+- Four action-proof obligations closed: two SMT-proved and two trivial. The guard module in the same run retained its three-obligation result (two SMT-proved, one trivial).
+- The negative control returned strict exit `10` and included `reason:false`.
+
+The current CI gate has since been tightened to require the exact action-proof distribution (4 total: 2 proved, 2 trivial), as well as the exact strict negative-control exit and false witness. That exact-count gate is being rerun on the latest head; the earlier successful run is evidence for the proof result, not for the later count-pinning edit.
+
+## 7. Proof scope and limitations
+
+The accepted results establish the conditional state-level HeartbeatGuard and ProtectedTransitionGuard equalities, plus exact visible-relation/hidden-stutter factorizations for ApplyProtectedTransition and RejectProtectedTransition under Mutation=none. They do not establish:
+- StartRequest hidden-extension totality and projected relation;
+- SetWorkerClockSkew projected stuttering and TypeOK preservation;
+- factorization of the remaining ten A0 action families;
 - SetWorkerClockSkew TypeOK preservation;
 - all-action projection congruence;
 - A0-to-A2 refinement;
@@ -101,9 +120,9 @@ The accepted result establishes the conditional state-level HeartbeatGuard equal
 
 No canonical model, baseline TLC configuration, TypeOK invariant, A2TypeOK invariant, refinement relation, or clock-skew negative control is changed.
 
-## 7. Next proof obligation
+## 8. Next proof obligations
 
-Use these guard lemmas as premises in the separate action-factorization proofs for ApplyProtectedTransition and RejectProtectedTransition. The exact-head logs and artifact for Run 50364938363 have been reviewed; both positive theorems and the strict-mode negative control behaved as required. The source and proof module hashes in the artifact match the recorded values above. The next step is action-level factorization: prove the visible source/successor updates for ApplyProtectedTransition and RejectProtectedTransition, use the two guard lemmas as premises, and discharge hidden-state extension/UNCHANGED obligations against the exact SANY-resolved dependency inventory. The already-proved ProtectedTransitionGuard specialization must not be re-listed as an open obligation. The action proof must distinguish the visible projected relation from the full action's explicit hidden stutter (`workerClock' = workerClock` and `requestPreLockValid' = requestPreLockValid`); the hidden extension is a witness obligation, not a license to silently retain hidden variables in the projected relation.
+The next highest-risk action is `StartRequest`: its source dependency inventory identifies a hidden `workerClock` read and a hidden `requestPreLockValid'` write. Under the pinned `Mutation=none` baseline, prove that the hidden update is independent of the prior hidden state, construct an explicit well-typed hidden successor, and prove the projected action relation is independent of both hidden pre-state values. Then prove `SetWorkerClockSkew` projects to visible stuttering and preserves the full-state TypeOK domain. Only after these are discharged should the ten remaining h'=h action families be closed and the all-action congruence argument assembled. Keep TypeOK/A2TypeOK and A0-to-A2 refinement checks full-state.
 
 ## References
 
