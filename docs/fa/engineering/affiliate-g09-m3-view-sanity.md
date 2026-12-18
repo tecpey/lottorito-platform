@@ -1,7 +1,7 @@
 # G09 M3 — دروازه صحت‌سنجی انتزاع VIEW در TLC
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-VIEW-SANITY-001  
-**نسخه:** ۰.۱.۰  
+**نسخه:** ۰.۱.۱  
 **وضعیت:** کنترل پژوهشی پیشنهادی؛ فقط مدل ساختگی؛ هیچ Projection روی مدل M3 تصویب نشده است
 
 ## ۱. هدف
@@ -48,6 +48,29 @@
 
 ماتریس Source به تفکیک Action در سند Verification Strategy، ابزار بازبینی است، نه Proof مکانیکی. موفقیت آزمایش ساختگی، تعهدهای اختصاصی پروتکل را برآورده نمی‌کند.
 
+### ۴.۱. ماتریس بازبینی ۱۴-Action با Source Pinning
+
+هویت Git Blob مربوط به Sourceهای Canonical: A0 برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`؛ A2 برابر `20144f914f725c4e40bd40d7e353604f9fa5a38d`؛ Wrapper مربوط به A0-to-A2 برابر `ea14db8316a07203a81059d927f971c939fd4c22`.
+
+| خانواده Action | تعامل با متغیر پنهان در Mutation = none | استدلال Projection موردنیاز |
+|---|---|---|
+| StartRequest | فقط برای محاسبه requestPreLockValid' پنهان، workerClock را می‌خواند؛ فیلدهای قابل‌مشاهده Request و Guard به آن وابسته نیستند. | Stateهای ورودی با View یکسان باید Enabledness و Update قابل‌مشاهده یکسان داشته باشند. |
+| AcquireSerializationPoint | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| ReleaseSerializationPoint | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| InitialClaim | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| Reclaim | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| RejectClaim | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| CompetingReclaim | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| ApplyProtectedTransition | از HeartbeatGuard استفاده می‌کند؛ در Mutation = none شاخه‌های Worker Clock/Pre-lock انتخاب نمی‌شوند. | Guard و مجموعه Successor قابل‌مشاهده یکسان. |
+| RejectProtectedTransition | از HeartbeatGuard استفاده می‌کند؛ در Mutation = none شاخه‌های Worker Clock/Pre-lock انتخاب نمی‌شوند. | Guard و مجموعه Successor قابل‌مشاهده یکسان. |
+| AcquireSerializationBlocker | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| ReleaseSerializationBlocker | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| AdvancePersistenceTime | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+| SetWorkerClockSkew | فقط workerClock پنهان را تغییر می‌دهد. | در Projection قابل‌مشاهده یک Stuttering Step است. |
+| AdvanceLifecycleVersion | خارج از UNCHANGED هیچ Read/Write پنهانی ندارد. | Enabledness و Successor قابل‌مشاهده یکسان. |
+
+ممیزی Source همچنین تأیید می‌کند که A0 TypeOK و A2TypeOK نگاشت‌شده هر دو متغیر پنهان را ارجاع می‌دهند؛ سایر State Invariantهای فهرست‌شده A0/A2 چنین ارجاعی ندارند. این مشاهده باید پیش از اجرای VIEW پروتکل، با Audit خودکار روی SHA دقیق Source دوباره کنترل شود. این ماتریس برنامه Proof و سابقه بازبینی است، نه قضیه‌ای که به‌صورت مکانیکی اثبات شده باشد.
+
 ## ۵. کنترل ابزار و شواهد
 
 - SHA-256 فایل TLC روی 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88 پین شده است.
@@ -71,3 +94,10 @@
 ## ۸. وضعیت فعلی
 
 این یک دروازه پیشنهادی و صرفاً ساختگی است. این سند هیچ Config واقعی VIEW برای G09 M3 ایجاد نمی‌کند. گام بعدی مخصوص پروتکل، صورت‌بندی و بازبینی مستقل Projection Congruence بر مبنای Git Blob SHA دقیق Sourceهای A0/A2 است؛ سپس باید TypeOK به‌صورت Full-state و Invariantهای قابل‌مشاهده به‌صورت Matched و جداگانه اجرا شوند.
+
+## ۹. نتیجه اجرای ساختگی VIEW در Run شماره 50353094286 (Immutable)
+
+- Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/50353094286؛ شناسه Artifact برابر 17250164268؛ SHA-256 فایل ZIP برابر `baa1f1d0e227d28df28fa7977d746e75a2740f20a787d038c4de8917eaa1a7bf`. Head مربوط به PR: `1f153f841e1246e6a26726816f9bc8937b3cd51e`؛ Checkout Merge SHA برابر `97cf18cc5c04e38562d8554ea15810a993075007`. SHA-256 فایل TLC همچنان روی `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88` پین بود.
+- هر چهار خروجی مورد انتظار مشاهده شدند: Full-state دارای Congruence با ۵ State تولیدشده/۴ متمایز کامل شد؛ VIEW دارای Congruence با ۴ تولیدشده/۲ متمایز کامل شد؛ Full-state فاقد Congruence نقض مورد انتظار `VisibleBounded` را پیدا کرد (Exit 12)؛ VIEW فاقد Congruence بدون کشف نقض کامل شد (۲ تولیدشده/۱ متمایز).
+- Harness به‌درستی نشان می‌دهد VIEW فاقد Congruence می‌تواند نقض Invariant قابل‌دستیابی را پنهان کند. این خروجی مورد انتظار Negative Control است، نه PASS برای Mutant.
+- این Run فقط رفتار VIEW در TLC 2.19 پین‌شده و Harness چهارحالته را اعتبارسنجی می‌کند. Projection پیشنهادی G09 M3 را Congruent یا Safe اثبات نمی‌کند. هیچ Config واقعی VIEW روی پروتکل اجرا نشد.
