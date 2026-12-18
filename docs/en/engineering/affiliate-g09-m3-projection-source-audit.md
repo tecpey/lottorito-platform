@@ -1,7 +1,7 @@
 # G09 M3 Projection Source Audit
 
 **Document ID:** LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Status:** Proposed research control; static inventory only
 
 ## 1. Purpose
@@ -103,3 +103,26 @@ Do not add a G09 M3 VIEW config until all of the following are complete:
 - Exact-head CI evidence and a controlled performance experiment only after semantic acceptance.
 
 PRs #94, #96, #97 and #100 remain research drafts. No merge, runtime, financial or production authority is granted by this document.
+
+
+## 9. Exact-head CI result
+
+- Workflow run: https://github.com/tecpey/lottorito-platform/actions/runs/50355081142
+- PR head: `ba891efada3196b3711d5d1b1cf15d8b3e4a6c80`
+- Checkout merge SHA: `f8d6a940ef4e50763b7d13b471242938065344bb`
+- Artifact ID: `17253365379`; ZIP SHA-256: `7aa92d8d3ffe0423f56057ae362b1382bb6d68ec094ba34da2b347894b87363e`
+- Python: 3.12.3; parser unit tests: 5 passed; source audit job: success; Documentation Governance: success.
+- Implementation blobs: audit script `a37e475d2d31175c6bd681844f66d2f70283567c`; tests `fc33833c6c1caac09fa7364cde7d3563594bfe92`; workflow `137f97f4db76c51eb6cc4f52d6b1ce562a59ec66`.
+- Report status: `STATIC_INVENTORY_COMPLETE_REQUIRES_FORMAL_PROOF`; failures: none.
+
+### 9.1. Observed dependency inventory
+
+The exact report identifies:
+- `StartRequest`: reads `workerClock` and writes `requestPreLockValid'`.
+- `ApplyProtectedTransition` and `RejectProtectedTransition`: both reach `HeartbeatGuard`, where both hidden variables occur syntactically in the conditional mutation branches.
+- `SetWorkerClockSkew`: writes `workerClock'`.
+- The other ten action/helper closures contain no lexical reference to either hidden variable after `UNCHANGED` tuples are excluded.
+- Among selected A0/A2 invariants, only `TypeOK` and `A2TypeOK` lexically depend on the hidden variables.
+- The A0-to-A2 mapping preserves both hidden variables by identity, and all three diagnostic configs pin `Mutation = "none"`.
+
+This confirms the source inventory and narrows the manual proof surface. It does **not** prove that the two conditional guard branches are semantically disabled, nor does it prove enabledness or visible-successor congruence. Those obligations remain open.
