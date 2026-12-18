@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.31 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.32 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -352,15 +352,19 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - Artifact 17253893436, ZIP SHA-256 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564. The semantic report found exactly the expected role split for all 14 A0 actions and hidden references only in TypeOK among the 17 selected A0 invariants.
 - This is a SANY-resolved dependency inventory, not a proof of action factorization or projection congruence. Hidden-extension totality, enabledness equivalence, successor-set matching, TypeOK preservation and VIEW soundness remain unproved. No canonical model or TLC configuration was changed.
 
-## G09 M3 HeartbeatGuard local proof — 2026-12-18
-- A companion module formal/G09M3HeartbeatGuardSpecializationProof.tla was authored against the exact A0 source and states equality between HeartbeatGuard and HeartbeatGuardVisible under Mutation=none. The canonical source is unchanged.
-- The dedicated formal-g09-m3-heartbeat-guard-proof.yml workflow pins TLAPS rolling 1.6.0-pre by archive SHA-256 and includes a negative control for strict-mode behavior. It also requires exactly one obligation for both the positive proof and the negative control.
-- Until the exact-head workflow succeeds, the status is a mechanical-proof candidate. Even after success, the lemma covers only the local guard; full protected-transition factorization and global congruence remain open.
-- A separate draft research PR is based on the PR #104 research branch. No merge or canonical model change is authorized.
+## G09 M3 HeartbeatGuard proof — initial gate history (superseded)
+- The first draft of the companion proof workflow used an incorrect one-obligation expectation. Exact TLAPS evidence later showed three generated obligations (two SMT-proved and one trivial); the dedicated gate and bilingual proof document were corrected. The initial expectation is historical and is not the current acceptance rule.
+- The accepted local proof evidence is recorded in the following section and in LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001. This remains a local guard result, not action-level factorization or global projection congruence.
 
 ## G09 M3 guard specialization proofs — 2026-12-18
 - PR #106 exact branch-head proof commit `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1`; push-triggered TLAPS workflow Run `50364938363` succeeded. Documentation Governance Run `50364950764` also succeeded on the same head.
 - Proof artifact `17257650681`, ZIP SHA-256 `06f2487b79c7fdb0112a93ae9c749d980222f3088ad1ad70768b1cf7ce8bdc2e`. Checkout manifest confirms expected and actual SHA equality. TLAPS build `342a744` closed all 3 obligations (2 SMT-proved, 1 trivial); strict negative control rejected 1/1 deliberately false obligation with exit code 10.
 - Proved lemmas: (1) HeartbeatGuard equals HeartbeatGuardVisible; (2) ProtectedTransitionGuard equals ProtectedTransitionGuardVisible, both for every worker/state valuation under Mutation=none. A0 blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` was not changed.
-- The full M3 TLC baseline/negative-control workflow Run `50365560531` remains in progress at the time of this update. No result or PASS is claimed for that workflow.
+- The full M3 TLC baseline/negative-control workflow Run `50365684250` remains in progress at the time of this update. No result or PASS is claimed for that workflow.
 - PR #106 remains Draft/open and unmerged. No protocol VIEW, canonical model change, merge to main, deployment or production authorization is implied.
+
+## M3 TLC cancellation root-cause correction — 2026-12-18
+- Root cause: `.github/workflows/formal-g09-m3.yml` used one concurrency group per PR and `cancel-in-progress: true`. Each new PR head therefore cancelled the preceding TLC run. Because `pull_request.paths` evaluates the changed-file set of the PR, later documentation-only commits still matched the formal-file path filter while the PR retained formal changes.
+- Correction: commit `9db148f2380efb6a215f59e3d4701e6e156bfba8` changes the group policy to `cancel-in-progress: false`; this preserves the active run while allowing the newest pending run to wait.
+- Live evidence after the correction: earlier Run `50365684250` remained `in_progress` after the correction commit, while Run `50366368965` for the corrected head entered `pending`. This is evidence that the active run was no longer cancelled by the new head; neither run is a PASS at this point.
+- The TLC run remains a full-state baseline/negative-control gate. No VIEW config or reduced invariant set is introduced.
