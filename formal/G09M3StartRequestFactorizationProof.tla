@@ -54,12 +54,12 @@ BY DEF StartRequest, StartRequestProjected
 THEOREM StartRequestHiddenExtensionTypeOK ==
     \A w \in Workers :
       TypeOK =>
-        (UNCHANGED workerClock
-         /\ requestPreLockValid' =
-              (persistenceTime + workerClock[w] < leaseExpiry))
-        =>
-        (workerClock' \in [Workers -> ((-1)..1)]
-         /\ requestPreLockValid' \in BOOLEAN)
+        ((UNCHANGED workerClock
+          /\ requestPreLockValid' =
+               (persistenceTime + workerClock[w] < leaseExpiry))
+         =>
+         (workerClock' \in [Workers -> ((-1)..1)]
+          /\ requestPreLockValid' \in BOOLEAN))
 BY DEF TypeOK
 
 =============================================================================
