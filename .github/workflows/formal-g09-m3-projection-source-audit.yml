@@ -63,6 +63,7 @@ jobs:
           echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
           echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
 
+      # -o intentionally skips XML Schema validation; ElementTree separately checks well-formedness below.
       - name: Export pinned SANY semantic parse trees
         run: |
           set -euo pipefail
