@@ -1,8 +1,8 @@
 # G09 M3 HeartbeatGuard specialization proof
 
 **Document ID:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**Version:** 0.1.9  
-**Status:** Two local guard specializations and two protected-action factorizations mechanically proved; global projection congruence remains open
+**Version:** 0.1.10  
+**Status:** Guard, four action-family factorizations and three full-state TypeOK-preservation results mechanically proved; global projection congruence remains open
 
 ## 1. Purpose and source boundary
 
@@ -109,12 +109,31 @@ The exact-count CI gate then passed on the updated head:
 - Artifact `17258341841`; ZIP SHA-256 `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
 - The gate enforced exactly 4 action obligations (2 SMT-proved, 2 trivial), exactly 3 guard obligations (2 SMT-proved, 1 trivial), and the strict negative control's exact exit `10`, one obligation, and `reason:false` witness. The artifact manifest records all counts and the three source/proof SHA-256 values.
 
+## 7. StartRequest and SetWorkerClockSkew proofs
+
+The next two hidden-state action families are now mechanically closed.
+
+**StartRequest**
+- Factorization: `StartRequest(w,op) = StartRequestProjected(w,op) /\\ UNCHANGED workerClock /\\ requestPreLockValid' = (persistenceTime + workerClock[w] < leaseExpiry)`.
+- Crucial distinction: the hidden extension is state-dependent on the current `workerClock`; the visible projected relation is independent of both hidden pre-state variables. The extension is not required to be independent of hidden state.
+- A separate theorem proves the hidden extension's TypeOK components, and a third theorem proves full `TypeOK` preservation for `StartRequest` across the declared `Mutation` domain.
+- Exact-head Run `50369208466` on commit `0cde148d8806338dd54a49083f8ce48657d899e1`: 3/3 obligations SMT-proved.
+- Module SHA-256 `8188f82d0b4523f240bff94cde75daa1a86cdffb47f705f5be2b7a52386f1de1`.
+
+**SetWorkerClockSkew**
+- Factorization: `SetWorkerClockSkew(w,skew) = SetWorkerClockSkewProjected(w,skew) /\\ workerClock' = [workerClock EXCEPT ![w] = skew] /\\ UNCHANGED requestPreLockValid`.
+- `SetWorkerClockSkewProjected` is exactly a stuttering action over the 29 visible variables.
+- A separate theorem proves full `TypeOK` preservation, including the updated workerClock function's domain/range and the unchanged Boolean requestPreLockValid.
+- The same exact-head Run `50369208466`: 2/2 obligations SMT-proved.
+- Module SHA-256 `d6da89b1f1582085e564b9fbd5e14b4413b063a470fefd4e7c24acc8f13f7a4e`.
+
+Shared artifact: `17259360822`; ZIP SHA-256 `4f67d071a2f6c0749f466aec6b58daefa7c1cf13280fe08c8543e07a3d1726fc`. Its manifest verifies exact checkout identity and the guard, Apply/Reject, StartRequest and SetWorkerClockSkew module hashes. The strict negative control remains pinned to exit `10`, one obligation and `reason:false`.
+
 ## 7. Proof scope and limitations
 
-The accepted results establish the conditional state-level HeartbeatGuard and ProtectedTransitionGuard equalities, plus exact visible-relation/hidden-stutter factorizations for ApplyProtectedTransition and RejectProtectedTransition under Mutation=none. They do not establish:
-- StartRequest hidden-extension totality and projected relation;
-- SetWorkerClockSkew projected stuttering and TypeOK preservation;
+The accepted results establish the conditional state-level HeartbeatGuard and ProtectedTransitionGuard equalities, exact visible-relation/hidden-extension factorizations for ApplyProtectedTransition, RejectProtectedTransition and StartRequest, and visible stuttering plus full TypeOK preservation for SetWorkerClockSkew. They do not establish:
 - factorization of the remaining ten A0 action families;
+- full TypeOK preservation for ApplyProtectedTransition and RejectProtectedTransition;
 - all-action projection congruence;
 - A0-to-A2 refinement;
 - safety of a real TLC VIEW;
@@ -124,7 +143,7 @@ No canonical model, baseline TLC configuration, TypeOK invariant, A2TypeOK invar
 
 ## 8. Next proof obligations
 
-The next highest-risk action is `StartRequest`: its source dependency inventory identifies a hidden `workerClock` read and a hidden `requestPreLockValid'` write. The hidden extension is expected to depend on `workerClock`; do not incorrectly demand that the hidden update be independent of hidden pre-state. Instead, prove that the *visible projected relation* is independent of both hidden pre-state values, and factor the hidden successor explicitly as `workerClock' = workerClock` plus `requestPreLockValid' = (persistenceTime + workerClock[w] < leaseExpiry)`. Prove that this witness is total for every well-typed hidden pre-state and preserves the hidden TypeOK components (`workerClock` function domain/range and Boolean `requestPreLockValid'`). This factorization should hold for all `Mutation` values because the hidden update expression is not mutation-gated. Then prove `SetWorkerClockSkew` projects to visible stuttering and preserves the full-state TypeOK domain. Only after these are discharged should the ten remaining h'=h action families be closed and the all-action congruence argument assembled. Keep TypeOK/A2TypeOK and A0-to-A2 refinement checks full-state.
+The next work is to close the ten remaining h'=h action families with source-pinned projected relations and exact hidden-stutter factorizations. In parallel, prove full TypeOK preservation for ApplyProtectedTransition and RejectProtectedTransition; their action factorization is already established, but that is not itself a TypeOK theorem. Then assemble the per-action congruence argument with source and target TypeOK predicates, retain TypeOK/A2TypeOK and A0-to-A2 refinement as full-state checks, and only then consider a real protocol VIEW.
 
 ## References
 
