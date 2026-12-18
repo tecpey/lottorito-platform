@@ -111,12 +111,22 @@ def analyze(a):
     for label,d in (("A0",a0),("A2",a2)):
         key=label+"_CONFIG"
         for selected in cfg[key]["invariants"]:
-            op="TypeOK" if selected=="A2TypeOK" else selected
-            if op not in d and label=="A2" and op.startswith("A2"): op=op[2:]
-            if op not in d:
-                failures.append(f"{label} invariant cannot be resolved: {selected}"); continue
-            chain=closure(op,d); refs=hidden_refs(chain,d)
-            invariant_report[f"{label}.{selected}"]={"source_operator":op,"helper_closure":chain,"hidden_dependencies":refs}
+            if label=="A0":
+                op=selected
+                owner=d
+            elif selected=="A2TypeOK":
+                op="TypeOK"
+                owner=a2
+            elif selected=="A2NoClaimEventMatches":
+                op=selected
+                owner=mapping
+            else:
+                op=selected[2:] if selected.startswith("A2") else selected
+                owner=a2
+            if op not in owner:
+                failures.append(f"{label} invariant cannot be resolved: {selected} (candidate {op})"); continue
+            chain=closure(op,owner); refs=hidden_refs(chain,owner)
+            invariant_report[f"{label}.{selected}"]={"source_operator":op,"module":"A0ToA2Refinement" if owner is mapping else label,"helper_closure":chain,"hidden_dependencies":refs}
             if selected not in ("TypeOK","A2TypeOK") and refs:
                 failures.append(f"{label} non-TypeOK invariant {selected} mentions hidden state: {refs}")
     maptext=mask_source(source["MAPPING"])
