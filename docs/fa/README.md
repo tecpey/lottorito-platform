@@ -1,6 +1,6 @@
 # مستندات فارسی Lottorito
 
-**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۱ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۲ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
 
@@ -161,5 +161,6 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 - [G09-A23-M3 — مدل Lease و نسل Claim در Worker](engineering/affiliate-g09-a23-m3-worker-lease-model.md) — LOT-AFFILIATE-G09-A23-M3؛ مدل TLA+ مستقل از Candidate برای Claim/Reclaim، انقضای Lease، Fencing پس از Lock، Clock Skew Worker، Guardهای State/Token/Lifecycle و شکست با صفر Mutation. یازده Negative Control تألیف شده‌اند؛ اعتبارسنجی TLC در انتظار است. معنای Reclaim در PROCESSING در ADR-001 همچنان تصمیم باز مالک/بازبین است.
 
-## پژوهش حذف Clock Skew در G09 M3
-- [آزمایش حذف Action مربوط به Clock Skew در G09 M3](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001؛ محدودسازی تشخیصی بدون تغییر Source اصلی و غربالگری جفت‌شده A0/A2/Refinement. صرفاً پژوهش؛ بدون تصویب M3 یا مجوز Runtime.
+## پژوهش Clock Skew و انتزاع State در G09 M3
+- [آزمایش حذف Action مربوط به Clock Skew در G09 M3](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001؛ محدودسازی تشخیصی بدون تغییر Source اصلی. تمام اجراهای غربالگری/Benchmark ناقص یا کنترل‌نشده‌اند؛ هیچ نتیجه Performance نداریم.
+- [دروازه صحت‌سنجی انتزاع VIEW در TLC برای G09 M3](engineering/affiliate-g09-m3-view-sanity.md) — LOT-AFFILIATE-G09-M3-VIEW-SANITY-001؛ کنترل چهارحالته صرفاً ساختگی که رفتار VIEW دارای Congruence و False Negative عمدی در نبود Congruence را نشان می‌دهد. هیچ Projection واقعی روی M3 فعال نشده است.
