@@ -1,7 +1,7 @@
 # G09 M3 — TLC VIEW Abstraction Sanity Gate
 
 **Document ID:** LOT-AFFILIATE-G09-M3-VIEW-SANITY-001  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Status:** Proposed research control; synthetic-only; no M3 model projection approved
 
 ## 1. Purpose
@@ -101,3 +101,11 @@ Proposed synthetic-only gate. No actual G09 M3 VIEW configuration is introduced.
 - All four expected outcomes were observed: congruent full-state completed with 5 generated / 4 distinct states; congruent VIEW completed with 4 generated / 2 distinct states; non-congruent full-state found the expected `VisibleBounded` violation (exit 12); non-congruent VIEW completed without detecting it (2 generated / 1 distinct state).
 - The harness correctly demonstrates that a non-congruent VIEW can suppress a reachable invariant violation. This is the intended negative-control outcome, not a verification PASS for the mutant.
 - The run validates only the pinned TLC 2.19 VIEW behavior and the four-case harness. It does not prove the proposed G09 M3 projection is congruent or safe. No protocol VIEW configuration was run.
+
+
+## 10. Exact-head rerun after bilingual documentation update
+
+- Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/50353343501; artifact ID 17252975075; ZIP SHA-256 22c88a22325f92f7c85808aeea01050abb4e0fa744f9e274c11bb28c762eebc7.
+- PR head: 945739a91acc8da95ab652f72985df3a495c5300; checkout merge SHA: 40e5c047299c19f7bed0c5600ed359825e4ab81d.
+- All four expected outcomes were reproduced: congruent full-state and VIEW completed; non-congruent full-state found the invariant violation (exit 12); non-congruent VIEW missed it as designed. The summary status is EXPECTED_OUTCOMES_OBSERVED.
+- This confirms the harness remained stable after the bilingual documentation and decision-register update. It still provides no protocol-specific congruence proof and does not authorize VIEW on G09 M3.
