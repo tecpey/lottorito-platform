@@ -1,8 +1,8 @@
 # اثبات تخصصی‌سازی HeartbeatGuard در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**نسخه:** ۰.۱.۹  
-**وضعیت:** دو تخصصی‌سازی محلی Guard و دو فاکتوری‌بندی Action محافظت‌شده به‌صورت مکانیکی اثبات شدند؛ Projection Congruence کلی همچنان باز است
+**نسخه:** ۰.۱.۱۰  
+**وضعیت:** Guard، فاکتوری‌بندی چهار خانواده Action و سه نتیجه حفظ TypeOK کامل به‌صورت مکانیکی اثبات شدند؛ Projection Congruence کلی همچنان باز است
 
 ## ۱. هدف و مرز Source
 
@@ -109,6 +109,26 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 - Artifact شماره `17258341841`؛ SHA-256 فایل ZIP برابر `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
 - دروازه دقیقاً ۴ Obligation سطح Action (۲ SMT-proved و ۲ trivial)، دقیقاً ۳ Obligation سطح Guard (۲ SMT-proved و ۱ trivial) و Negative Control با Exit Code دقیق ۱۰، یک Obligation و شاهد `reason:false` را مطالبه و تأیید کرد. Manifest فایل Artifact هر سه مقدار SHA-256 مربوط به Source/Proof را ثبت کرده است.
 
+## ۷. اثبات‌های StartRequest و SetWorkerClockSkew
+
+دو خانواده مهم دیگر از Actionهای دارای State پنهان نیز اکنون به‌صورت مکانیکی بسته شده‌اند.
+
+**StartRequest**
+- فاکتوری‌بندی: `StartRequest(w,op) = StartRequestProjected(w,op) /\\ UNCHANGED workerClock /\\ requestPreLockValid' = (persistenceTime + workerClock[w] < leaseExpiry)`.
+- تمایز حیاتی: امتداد پنهان به مقدار فعلی `workerClock` وابسته است؛ رابطه Projected قابل‌مشاهده از هر دو متغیر پنهان مبدأ مستقل است. لازم نیست Update پنهان از State پنهان مستقل باشد.
+- یک قضیه جداگانه مؤلفه‌های پنهان TypeOK را اثبات می‌کند و قضیه سوم، حفظ کامل `TypeOK` توسط `StartRequest` را در تمام دامنه تعریف‌شده `Mutation` اثبات می‌کند.
+- Run دقیق شماره `50369208466` روی Commit برابر `0cde148d8806338dd54a49083f8ce48657d899e1`: هر ۳ Obligation با SMT اثبات شدند.
+- SHA-256 ماژول برابر `8188f82d0b4523f240bff94cde75daa1a86cdffb47f705f5be2b7a52386f1de1`.
+
+**SetWorkerClockSkew**
+- فاکتوری‌بندی: `SetWorkerClockSkew(w,skew) = SetWorkerClockSkewProjected(w,skew) /\\ workerClock' = [workerClock EXCEPT ![w] = skew] /\\ UNCHANGED requestPreLockValid`.
+- `SetWorkerClockSkewProjected` دقیقاً یک Action از نوع Stuttering روی ۲۹ متغیر قابل‌مشاهده است.
+- قضیه جداگانه حفظ کامل `TypeOK` را اثبات می‌کند؛ از جمله دامنه/برد تابع به‌روزشده workerClock و Boolean باقی‌ماندن requestPreLockValid که بدون تغییر می‌ماند.
+- همان Run دقیق شماره `50369208466`: هر ۲ Obligation با SMT اثبات شدند.
+- SHA-256 ماژول برابر `d6da89b1f1582085e564b9fbd5e14b4413b063a470fefd4e7c24acc8f13f7a4e`.
+
+Artifact مشترک: `17259360822`؛ SHA-256 فایل ZIP برابر `4f67d071a2f6c0749f466aec6b58daefa7c1cf13280fe08c8543e07a3d1726fc`. Manifest هویت Checkout دقیق و Hash ماژول‌های Guard، Apply/Reject، StartRequest و SetWorkerClockSkew را تأیید می‌کند. Negative Control حالت Strict همچنان به Exit Code برابر `10`، یک Obligation و نشانه `reason:false` مقید است.
+
 ## ۷. دامنه Proof و محدودیت‌ها
 
 نتایج پذیرفته‌شده، تساوی شرطی HeartbeatGuard و ProtectedTransitionGuard در سطح State و نیز فاکتوری‌بندی دقیق رابطه قابل‌مشاهده/امتداد پنهان برای ApplyProtectedTransition و RejectProtectedTransition را تحت Mutation=none اثبات می‌کنند؛ اما موارد زیر را ثابت نمی‌کنند:
@@ -124,7 +144,7 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 
 ## ۸. تعهدهای اثباتی بعدی
 
-پرریسک‌ترین Action بعدی `StartRequest` است: Inventory وابستگی Source یک Read پنهان از `workerClock` و یک Write پنهان در `requestPreLockValid'` را نشان می‌دهد. امتداد پنهان به‌درستی به `workerClock` وابسته است؛ نباید به‌اشتباه استقلال Update پنهان از State پنهان مبدأ را مطالبه کنیم. در عوض باید ثابت شود *رابطه Projected قابل‌مشاهده* از هر دو مقدار پنهان مبدأ مستقل است و Successor پنهان به‌صورت صریح با `workerClock' = workerClock` و `requestPreLockValid' = (persistenceTime + workerClock[w] < leaseExpiry)` فاکتور می‌شود. باید نشان دهیم این شاهد برای هر State پنهان خوش‌نوع Total است و مؤلفه‌های پنهان TypeOK را حفظ می‌کند (دامنه/برد تابع `workerClock` و Boolean بودن `requestPreLockValid'`). این فاکتوری‌بندی باید برای تمام مقادیر `Mutation` برقرار باشد، چون Update پنهان به Mutation مشروط نشده است. سپس باید اثبات شود `SetWorkerClockSkew` در Projection به Stuttering قابل‌مشاهده تبدیل می‌شود و دامنه TypeOK کامل را حفظ می‌کند. فقط پس از بستن این دو مورد، ده خانواده Action باقی‌مانده با امتداد h'=h بسته و استدلال Congruence برای همه Actionها ترکیب شود. کنترل‌های TypeOK/A2TypeOK و Refinement از A0 به A2 باید Full-state باقی بمانند.
+گام بعدی بستن ده خانواده Action باقی‌مانده با رابطه‌های Projected پین‌شده به Source و فاکتوری‌بندی دقیق امتداد پنهان h'=h است. هم‌زمان باید حفظ کامل TypeOK برای ApplyProtectedTransition و RejectProtectedTransition اثبات شود؛ فاکتوری‌بندی Action آن‌ها قبلاً اثبات شده، اما این نتیجه به‌تنهایی قضیه حفظ TypeOK نیست. سپس استدلال Congruence همه Actionها با قیود TypeOK مبدأ و مقصد ترکیب شود؛ TypeOK/A2TypeOK و Refinement از A0 به A2 باید Full-state باقی بمانند و فقط پس از آن می‌توان VIEW واقعی پروتکل را بررسی کرد.
 
 ## منابع
 
