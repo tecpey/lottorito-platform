@@ -1,7 +1,7 @@
 # آزمایش حذف Action مربوط به Clock Skew در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001  
-**نسخه:** ۰.۱.۱  
+**نسخه:** ۰.۱.۲  
 **وضعیت:** آزمایش تشخیصی پیشنهادی؛ Draft؛ بدون تغییر معیار پذیرش M3
 
 ## ۱. هدف و مرز تصمیم
@@ -29,12 +29,7 @@ ClockSkewAblatedSpec ==
 
 به‌جای کپی‌کردن Disjunction چهارده‌گانه Actionها، از `Next` اصلی استفاده می‌کنیم. شرط اضافه، رابطه را فقط به Transitionهایی محدود می‌کند که `workerClock` را بدون تغییر نگه می‌دارند. این روش از تکرار تعریف Actionها جلوگیری می‌کند و خطر فاصله‌گرفتن نسخه تشخیصی از Source اصلی را کاهش می‌دهد.
 
-Wrapper دو تعریف دیگر نیز دارد:
-
-- `ClockSkewPinned`: نگاشت اولیه ساعت Workerها در تمام رفتارهای مدل محدودشده صفر باقی می‌ماند.
-- `ClockSkewAblationTransitionSubset`: هر Transition غیر-Stuttering در مدل محدودشده، رابطه Transition مدل Canonical را نیز ارضا می‌کند.
-
-استدلال شمول مستقیماً از تعریف به دست می‌آید: `ClockSkewAblatedNext == Next /\ UNCHANGED workerClock`؛ پس `ClockSkewAblatedNext => Next`. این رابطه یک‌طرفه است. مدل Ablated عمداً رفتارهای Canonical را که ساعت Worker را تغییر می‌دهند حذف می‌کند؛ بنابراین با مدل کامل معادل رفتاری نیست.
+Wrapper تعریف `ClockSkewPinned` را نیز دارد؛ یک State Invariant که بیان می‌کند نگاشت ساعت Workerها در تمام رفتارها صفر باقی می‌ماند. این Invariant در هر Config مربوط به Ablated توسط TLC بررسی می‌شود. فرمول Action-level با نام `ClockSkewAblationTransitionSubset == ClockSkewAblatedNext => Next` نتیجه مستقیم Propositional از تعریف است و به‌عنوان استدلال ریاضی مستند می‌شود؛ آن را به‌عنوان Temporal `PROPERTY` به TLC نمی‌دهیم. TLC 2.19 فرمول‌های زمانی عمومی حاوی Action را نمی‌پذیرد، مگر در شکل‌های پشتیبانی‌شده `<>[]A` یا `[]<>A`. رفتار Ablated محدودسازی یک‌طرفه است، نه هم‌ارزی: رفتارهای Canonical که ساعت Worker را تغییر می‌دهند عمداً حذف می‌شوند.
 
 ## ۳. ممیزی دامنه تغییر Source
 
@@ -106,7 +101,7 @@ Ablation می‌تواند نشان دهد یک خانواده Transition چه �
 
 ## ۸. وضعیت فعلی
 
-در حال حاضر فقط طراحی تشخیصی پیشنهادی وجود دارد. هیچ اجرای TLC یا نتیجه عملکردی با این سند ادعا نمی‌شود. Sourceهای Canonical A0/A2، Mapping از A0 به A2 و Configهای Negative Control بدون تغییر باقی می‌مانند. PR در وضعیت Draft است و نباید به‌عنوان تغییر پذیرفته‌شده M3 Merge شود.
+آزمایش تشخیصی هنوز کامل نشده است. دو اجرای غربالگری، خطاهای Formula/Configuration را در Caseهای Ablated آشکار کردند؛ تمام Caseهای Canonical نیز Timeout شدند. هیچ نتیجه معتبر جفت‌شده عملکردی یا اثبات Refinement نداریم. Sourceهای Canonical A0/A2، Mapping از A0 به A2 و Configهای اصلی Negative Control بدون تغییر باقی مانده‌اند. PR در وضعیت Draft است و تغییر پذیرفته‌شده M3 محسوب نمی‌شود.
 
 ## ۹. نتیجه غربالگری Immutable در Run شماره 50224299893
 
@@ -116,4 +111,14 @@ Ablation می‌تواند نشان دهد یک خانواده Transition چه �
 - Caseهای Canonical به بودجه ۱۸۰ ثانیه رسیدند و ناقص ماندند: A0 برابر 36,893,592 تولیدشده / 5,784,559 متمایز / عمق ۱۸؛ A2 برابر 30,133,011 / 4,747,652 / عمق ۱۷؛ Refinement برابر 9,629,260 / 1,582,066 / عمق ۱۵. این اعداد Snapshot آخرین پیشرفت‌اند، نه تعداد نهایی Stateها.
 - از این Run هیچ مقایسه معتبر Canonical/Ablated، ادعای Speedup، کاهش State Space، هم‌ارزی یا نتیجه اثباتی قابل استخراج نیست.
 - اجرای جداگانه Baseline/Negative Control اصلی M3 با شناسه `50224298896` لغو شد؛ از آن هیچ نتیجه‌ای درباره Negative Controlها ادعا نمی‌شود.
-- اصلاح انجام‌شده: تعهد شمول Transition اکنون به‌صورت Implication زمانی بین Relationهای Next-State محصورشده نوشته شده است: `[][ClockSkewAblatedNext]_vars => [][Next]_vars` و به‌عنوان Property در هر سه Config مربوط به Ablated اضافه شده است. Manifest اجرای بعدی نیز Hash فایل Runner، Hash Workflow و زمان شروع آزمایش را ثبت می‌کند. Artifact اولیه Immutable باقی می‌ماند و نتیجه آن به‌صورت گذشته‌نگر تغییر طبقه‌بندی نمی‌شود.
+- اصلاح نخست: فرمول Temporal نادرست به Implication در سطح Action یعنی `ClockSkewAblatedNext => Next` تغییر کرد. اجرای بعدی نشان داد این Action Formula نباید به‌عنوان Temporal Property عمومی به TLC داده شود. Manifest Runner، Hashهای Runner Script و Workflow و زمان شروع آزمایش را ثبت می‌کند. Artifact اولیه Immutable باقی می‌ماند.
+
+## ۱۰. نتیجه غربالگری دوم و Immutable در Run شماره 50236349433
+
+- شناسه Artifact برابر `17199244569`؛ SHA-256 فایل ZIP برابر `3ac1f2866037428fb87920237b7ed75e593898d81deda877ae5584ebb09a7dcc`.
+- Checkout برابر `fe3afbd04f9104624569b485e66c6911d394d61f`؛ Head مربوط به PR برابر `234927e44684346bcbc4354d0ed6f698c19ad4d7`؛ Base مربوط به PR برابر `1be9cc142d5da97ac3f94fbb2387050693ed8be5`؛ SHA-256 فایل TLC برابر `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- هر سه Case مربوط به Ablated با Exit Status برابر ۲۵۵ و در زمان ۰٫۶۶ تا ۰٫۷۲ ثانیه، پیش از State Exploration متوقف شدند. پیام TLC: `Temporal formulas containing actions must be of forms <>[]A or []<>A.` سازه نامعتبر، Implication زمانی عمومی برای اثبات شمول Transition بود. این محدودیت شکل Property در TLC است، نه Counterexample پروتکل.
+- هر سه Case مربوط به Canonical به بودجه ۱۸۰ ثانیه رسیدند و ناقص ماندند: A0 برابر 35,384,064 تولیدشده / 5,537,311 متمایز / Queue برابر 2,238,504 / عمق ۱۷؛ A2 برابر 29,720,701 تولیدشده / 4,693,218 متمایز / Queue برابر 1,937,598 / عمق ۱۷؛ Refinement برابر 9,298,927 تولیدشده / 1,527,219 متمایز / Queue برابر 668,850 / عمق ۱۵. این اعداد Snapshot آخرین پیشرفت هستند، نه تعداد نهایی.
+- Manifest Runner، Checkout و PR SHAها، Hash و Git Blob هر شش Config، Wrapper، Runner Script و Workflow، Hash فایل TLC، نسخه Java، OS/Kernel، CPU، Memory، تعداد Worker، Seed، Symmetry و Timeout را ثبت می‌کند.
+- اصلاح طراحی برای اجرای بعدی: Implication عمومی حاوی Action را به‌عنوان Temporal `PROPERTY` به TLC ندهیم. رابطه شمول از حذف یکی از اجزای Conjunction در تعریف `ClockSkewAblatedNext == Next /\ UNCHANGED workerClock` مستقیماً نتیجه می‌شود؛ آن را به‌عنوان استدلال اثباتی مستند نگه می‌داریم. `ClockSkewPinned` را به‌عنوان State Invariant در هر سه مدل Ablated اضافه می‌کنیم. Symmetry را از هر دو Config تشخیصی Refinement حذف می‌کنیم، زیرا TLC صریحاً هشدار می‌دهد Symmetry هنگام بررسی Temporal ممکن است نقض‌ها را از دست بدهد. Symmetry در دو خانواده صرفاً Invariant حفظ می‌شود.
+- این Run هیچ مقایسه معتبر Canonical/Ablated، ادعای Speedup، کاهش State Space، هم‌ارزی یا نتیجه تکمیل‌شده Refinement ارائه نمی‌کند.
