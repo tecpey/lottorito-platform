@@ -76,42 +76,61 @@ def load_symbols(root: ET.Element) -> dict[str, dict]:
     return symbols
 
 
-def find_unchanged_uid(symbols: dict[str, dict]) -> str:
+def find_builtin_uid(symbols: dict[str, dict], name: str) -> str:
     matches = [
         uid for uid, symbol in symbols.items()
-        if symbol["kind"] == "BuiltInKind" and symbol["name"] == "UNCHANGED"
+        if symbol["kind"] == "BuiltInKind" and symbol["name"] == name
     ]
     if len(matches) != 1:
-        raise AuditError(f"expected exactly one SANY UNCHANGED symbol, found {len(matches)}")
+        raise AuditError(f"expected exactly one SANY builtin {name!r}, found {len(matches)}")
     return matches[0]
 
 
-def semantic_refs(node: ET.Element, unchanged_uid: str) -> tuple[set[str], set[str], bool]:
-    """Return user-op refs, declaration refs, and whether unsupported LET-IN occurs."""
+def semantic_refs(
+    node: ET.Element, unchanged_uid: str, prime_uid: str, primed: bool = False
+) -> tuple[set[str], set[str], set[str], set[str], bool]:
+    """Return operator refs, unprimed reads, primed writes, UNCHANGED refs, and LET-IN flag."""
+    op_refs: set[str] = set()
+    reads: set[str] = set()
+    writes: set[str] = set()
+    unchanged_refs: set[str] = set()
+    has_letin = node.tag == "LetInNode"
+
     if node.tag == "OpApplNode":
         builtin = node.find("./operator/BuiltInKindRef/UID")
         if builtin is not None and builtin.text == unchanged_uid:
-            return set(), set(), False
+            for ref in node.iter("OpDeclNodeRef"):
+                uid = ref.findtext("UID")
+                if not uid:
+                    raise AuditError("SANY OpDeclNodeRef under UNCHANGED is missing UID")
+                unchanged_refs.add(uid)
+            return op_refs, reads, writes, unchanged_refs, has_letin
+        if builtin is not None and builtin.text == prime_uid:
+            for child in node:
+                child_primed = primed or child.tag == "operands"
+                a, b, d, e, f = semantic_refs(
+                    child, unchanged_uid, prime_uid, child_primed
+                )
+                op_refs.update(a); reads.update(b); writes.update(d)
+                unchanged_refs.update(e); has_letin = has_letin or f
+            return op_refs, reads, writes, unchanged_refs, has_letin
 
-    op_refs: set[str] = set()
-    decl_refs: set[str] = set()
-    has_letin = node.tag == "LetInNode"
-
-    if node.tag in ("UserDefinedOpKindRef", "OpDeclNodeRef"):
+    if node.tag == "UserDefinedOpKindRef":
         uid = node.findtext("UID")
         if not uid:
-            raise AuditError(f"SANY {node.tag} is missing UID")
-        if node.tag == "UserDefinedOpKindRef":
-            op_refs.add(uid)
-        else:
-            decl_refs.add(uid)
+            raise AuditError("SANY UserDefinedOpKindRef is missing UID")
+        op_refs.add(uid)
+    elif node.tag == "OpDeclNodeRef":
+        uid = node.findtext("UID")
+        if not uid:
+            raise AuditError("SANY OpDeclNodeRef is missing UID")
+        (writes if primed else reads).add(uid)
 
     for child in node:
-        child_ops, child_decls, child_letin = semantic_refs(child, unchanged_uid)
-        op_refs.update(child_ops)
-        decl_refs.update(child_decls)
-        has_letin = has_letin or child_letin
-    return op_refs, decl_refs, has_letin
+        a, b, d, e, f = semantic_refs(child, unchanged_uid, prime_uid, primed)
+        op_refs.update(a); reads.update(b); writes.update(d)
+        unchanged_refs.update(e); has_letin = has_letin or f
+    return op_refs, reads, writes, unchanged_refs, has_letin
 
 
 def operator_index(symbols: dict[str, dict], module_name: str) -> dict[str, str]:
@@ -130,7 +149,7 @@ def operator_index(symbols: dict[str, dict], module_name: str) -> dict[str, str]
 
 def dependency_closure(
     name: str, module_name: str, symbols: dict[str, dict],
-    operators: dict[str, str], unchanged_uid: str,
+    operators: dict[str, str], unchanged_uid: str, prime_uid: str,
 ) -> dict:
     if name not in operators:
         raise AuditError(f"operator not found in SANY module {module_name}: {name}")
@@ -138,7 +157,9 @@ def dependency_closure(
     todo = [operators[name]]
     seen: set[str] = set()
     closure: list[dict] = []
-    hidden_refs: set[str] = set()
+    hidden_reads: set[str] = set()
+    hidden_writes: set[str] = set()
+    hidden_unchanged: set[str] = set()
     unresolved: set[str] = set()
     has_letin: set[str] = set()
 
@@ -159,16 +180,23 @@ def dependency_closure(
         if body is None:
             raise AuditError(f"operator has no SANY body: {symbol['name']}")
 
-        op_refs, decl_refs, contains_letin = semantic_refs(body, unchanged_uid)
+        op_refs, read_refs, write_refs, unchanged_refs, contains_letin = semantic_refs(
+            body, unchanged_uid, prime_uid
+        )
         if contains_letin:
             has_letin.add(symbol["name"])
 
-        for decl_uid in decl_refs:
-            decl = symbols.get(decl_uid)
-            if decl is None:
-                unresolved.add(decl_uid)
-            elif decl["kind"] == "OpDeclNode" and decl["name"] in HIDDEN:
-                hidden_refs.add(decl["name"])
+        for ref_set, target_set in (
+            (read_refs, hidden_reads),
+            (write_refs, hidden_writes),
+            (unchanged_refs, hidden_unchanged),
+        ):
+            for decl_uid in ref_set:
+                decl = symbols.get(decl_uid)
+                if decl is None:
+                    unresolved.add(decl_uid)
+                elif decl["kind"] == "OpDeclNode" and decl["name"] in HIDDEN:
+                    target_set.add(decl["name"])
 
         for op_uid in op_refs:
             target = symbols.get(op_uid)
@@ -186,7 +214,9 @@ def dependency_closure(
     closure.sort(key=lambda item: (item["line"] or "", item["name"] or ""))
     return {
         "helper_closure": closure,
-        "hidden_dependencies_outside_unchanged": sorted(hidden_refs),
+        "hidden_state_reads": sorted(hidden_reads),
+        "hidden_state_writes": sorted(hidden_writes),
+        "hidden_unchanged_constraints": sorted(hidden_unchanged),
     }
 
 
@@ -207,7 +237,8 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
         raise AuditError(f"unexpected SANY root module: {module_name!r}")
 
     symbols = load_symbols(root)
-    unchanged_uid = find_unchanged_uid(symbols)
+    unchanged_uid = find_builtin_uid(symbols, "UNCHANGED")
+    prime_uid = find_builtin_uid(symbols, "'")
     operators = operator_index(symbols, module_name)
 
     actions: dict[str, dict] = {}
@@ -215,12 +246,15 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
     for action in ACTIONS:
         try:
             actions[action] = dependency_closure(
-                action, module_name, symbols, operators, unchanged_uid
+                action, module_name, symbols, operators, unchanged_uid, prime_uid
             )
-            observed = set(actions[action]["hidden_dependencies_outside_unchanged"])
+            observed = (
+                set(actions[action]["hidden_state_reads"])
+                | set(actions[action]["hidden_state_writes"])
+            )
             if observed != EXPECTED_HIDDEN[action]:
                 failures.append(
-                    f"{action}: hidden dependency mismatch; expected "
+                    f"{action}: hidden state symbol mismatch; expected "
                     f"{sorted(EXPECTED_HIDDEN[action])}, got {sorted(observed)}"
                 )
         except AuditError as exc:
@@ -231,10 +265,10 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
     for invariant in invariants:
         try:
             result = dependency_closure(
-                invariant, module_name, symbols, operators, unchanged_uid
+                invariant, module_name, symbols, operators, unchanged_uid, prime_uid
             )
             invariant_report[invariant] = result
-            observed = set(result["hidden_dependencies_outside_unchanged"])
+            observed = set(result["hidden_state_reads"]) | set(result["hidden_state_writes"])
             expected = HIDDEN if invariant == "TypeOK" else set()
             if observed != expected:
                 failures.append(
@@ -256,6 +290,7 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
         "a0_source_blob": source_blob,
         "sany_root_module": module_name,
         "unchanged_builtin_uid": unchanged_uid,
+        "prime_builtin_uid": prime_uid,
         "action_dependency_inventory": actions,
         "selected_invariant_dependency_inventory": invariant_report,
         "expected_hidden_dependencies": {
@@ -266,7 +301,9 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
                   else "SANY_SEMANTIC_INVENTORY_FAILURE",
         "limitations": [
             "This is a semantic dependency inventory over SANY-resolved symbol UIDs, not a proof of projection congruence.",
-            "References nested under the SANY UNCHANGED operator are excluded from hidden-state read dependencies.",
+            "SANY-resolved unprimed reads, primed writes, and UNCHANGED constraints are reported separately.",
+            "References nested under the SANY UNCHANGED operator are recorded as unchanged constraints, not reads.",
+            "The inventory is conservative and does not prove that a primed hidden write admits a well-typed extension."
             "LET-IN closures fail closed and require explicit local-definition handling.",
             "The report does not prove enabledness equivalence, successor matching, hidden-extension totality, TypeOK preservation, or VIEW soundness.",
             "The lexical inventory and SANY parse/export must both remain bound to the exact pinned A0 source blob.",
