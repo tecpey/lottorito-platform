@@ -1,0 +1,136 @@
+name: G09 M3 Heartbeat Guard Specialization Proof
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-heartbeat-guard-proof'
+    paths:
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/G09M3HeartbeatGuardSpecializationProof.tla'
+      - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
+      - '.github/workflows/formal-g09-m3-heartbeat-guard-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-heartbeat-guard-proof-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  heartbeat-guard-proof:
+    name: TLAPS local proof and strict-gate negative control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Check out exact PR head or pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout identity
+        shell: bash
+        env:
+          EXPECTED_CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" | tee "$RUNNER_TEMP/checkout-identity.txt"
+
+      - name: Download and verify pinned TLA+ Tools modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/tlapm-lib"
+          entry="$(jar tf "$jar" | grep -E '(^|/)TLC\.tla$' | head -n 1)"
+          test -n "$entry"
+          unzip -p "$jar" "$entry" > "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          test -s "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          printf '%s\n' "$entry" > "$RUNNER_TEMP/tlapm-lib/tlc-module-jar-entry.txt"
+
+      - name: Download and verify pinned TLAPS rolling build
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz \
+            --output "$archive"
+          echo "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7  $archive" | sha256sum --check -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          test -x "$RUNNER_TEMP/tlapm/bin/tlapm"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --config | tee "$RUNNER_TEMP/tlapm-config.txt"
+
+      - name: Prove HeartbeatGuard specialization and test strict failure gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          tlapm="$RUNNER_TEMP/tlapm/bin/tlapm"
+          cd formal
+
+          # Negative control: strict mode must return non-zero and emit a failed obligation.
+          set +e
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            ci/TLAPSStrictExitCodeNegativeControl.tla \
+            > "$RUNNER_TEMP/tlaps-negative-control.log" 2>&1
+          negative_rc=$?
+          set -e
+          if [ "$negative_rc" -eq 0 ]; then
+            cat "$RUNNER_TEMP/tlaps-negative-control.log"
+            echo "TLAPS strict-mode negative control unexpectedly succeeded."
+            exit 1
+          fi
+          grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!count:1' "$RUNNER_TEMP/tlaps-negative-control.log"
+
+          # Positive theorems: two SMT obligations and one trivial obligation must close.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3HeartbeatGuardSpecializationProof.tla \
+            > "$RUNNER_TEMP/tlaps-positive-proof.log" 2>&1
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-positive-proof.log")" -eq 2
+          test "$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-positive-proof.log")" -eq 1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-positive-proof.log"
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-positive-proof.log"
+          grep -q '@!!count:3' "$RUNNER_TEMP/tlaps-positive-proof.log"
+          printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, one failed obligation)\n' "$negative_rc"
+          printf 'GUARD_SPECIALIZATION_PROOFS=PASS (two SMT-proved, one trivial obligation)\n'
+
+          {
+            printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n'
+            printf 'TLAPS_RELEASE=1.6.0-pre\n'
+            printf 'TLAPS_ARCHIVE_SHA256=69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7\n'
+            printf 'TLAPS_STRICT_NEGATIVE_CONTROL_EXIT=%s\n' "$negative_rc"
+            printf 'POSITIVE_PROOF_OBLIGATIONS=3\n'
+            printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
+            printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla
+          } > "$RUNNER_TEMP/tlaps-proof-manifest.txt"
+
+      - name: Preserve proof logs and toolchain manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-heartbeat-guard-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/checkout-identity.txt
+            ${{ runner.temp }}/tlapm-version.txt
+            ${{ runner.temp }}/tlapm-config.txt
+            ${{ runner.temp }}/tlaps-negative-control.log
+            ${{ runner.temp }}/tlaps-positive-proof.log
+            ${{ runner.temp }}/tlaps-proof-manifest.txt
+            ${{ runner.temp }}/tlapm-lib/tlc-module-jar-entry.txt
+          if-no-files-found: warn
+          retention-days: 90

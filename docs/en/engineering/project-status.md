@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.22 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.27 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -351,3 +351,16 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - Run 27 (50360178357) succeeded on the source-audit workflow: unit tests, pinned lexical inventory, JAR SHA verification, SANY XML export, semantic dependency analysis, and artifact preservation all completed successfully.
 - Artifact 17253893436, ZIP SHA-256 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564. The semantic report found exactly the expected role split for all 14 A0 actions and hidden references only in TypeOK among the 17 selected A0 invariants.
 - This is a SANY-resolved dependency inventory, not a proof of action factorization or projection congruence. Hidden-extension totality, enabledness equivalence, successor-set matching, TypeOK preservation and VIEW soundness remain unproved. No canonical model or TLC configuration was changed.
+
+## G09 M3 HeartbeatGuard local proof — 2026-12-18
+- A companion module formal/G09M3HeartbeatGuardSpecializationProof.tla was authored against the exact A0 source and states equality between HeartbeatGuard and HeartbeatGuardVisible under Mutation=none. The canonical source is unchanged.
+- The dedicated formal-g09-m3-heartbeat-guard-proof.yml workflow pins TLAPS rolling 1.6.0-pre by archive SHA-256 and includes a negative control for strict-mode behavior. It also requires exactly one obligation for both the positive proof and the negative control.
+- Until the exact-head workflow succeeds, the status is a mechanical-proof candidate. Even after success, the lemma covers only the local guard; full protected-transition factorization and global congruence remain open.
+- A separate draft research PR is based on the PR #104 research branch. No merge or canonical model change is authorized.
+
+## G09 M3 guard specialization proofs — 2026-12-18
+- PR #106 exact proof-run head `92a75300a4c26164571525a77a954ae318b2ac08`; TLAPS workflow Run `50364420970` succeeded. Documentation Governance Run `50364421554` also succeeded on the same head.
+- Proof artifact `17256159676`, ZIP SHA-256 `c525947ddebbc9a60aede3c621db98ecc035a644e5787e3e742084961c6300f8`. Checkout manifest confirms expected and actual SHA equality. TLAPS build `342a744` closed all 3 obligations (2 SMT-proved, 1 trivial); strict negative control rejected 1/1 deliberately false obligation with exit code 10.
+- Proved lemmas: (1) HeartbeatGuard equals HeartbeatGuardVisible; (2) ProtectedTransitionGuard equals ProtectedTransitionGuardVisible, both for every worker/state valuation under Mutation=none. A0 blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` was not changed.
+- The full M3 TLC baseline/negative-control workflow Run `50364421079` remains in progress at the time of this update. No result or PASS is claimed for that workflow.
+- PR #106 remains Draft/open and unmerged. No protocol VIEW, canonical model change, merge to main, deployment or production authorization is implied.

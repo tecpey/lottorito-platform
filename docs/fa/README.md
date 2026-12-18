@@ -1,6 +1,6 @@
 # مستندات فارسی Lottorito
 
-**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۹ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۱۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
 
@@ -170,3 +170,4 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 ## فاکتوری‌بندی رابطه انتقال در G09 M3 افیلیت
 
 - [تعهدهای اثبات فاکتوری‌بندی رابطه انتقال در G09 M3](engineering/affiliate-g09-m3-transition-factorization.md) — LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001؛ معماری پیشنهادی فاکتوری‌بندی ۱۴ خانواده Action و اثبات امتداد پنهان؛ هنوز اثبات مکانیکی نشده و مجوز VIEW پروتکل نیست.
+- [اثبات تخصصی‌سازی HeartbeatGuard در G09 M3](engineering/affiliate-g09-m3-heartbeat-guard-proof.md) — LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001؛ قضیه محلی برای Mutation=none با ماژول TLAPS همراه؛ اجرای مکانیکی روی Head دقیق در انتظار CI و خارج از دامنه آن، اثبات Congruence کلی است.

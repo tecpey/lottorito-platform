@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۲۲ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۲۷ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
 
 ## وضعیت تأییدشده مخزن
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
@@ -351,3 +351,16 @@
 - Run شماره ۲۷ (50360178357) در Workflow ممیزی Source موفق شد: تست‌های واحد، Inventory واژگانی پین‌شده، کنترل SHA فایل JAR، خروجی XML از SANY، تحلیل وابستگی معنایی و نگهداری Artifact همگی کامل شدند.
 - Artifact شماره 17253893436 با SHA-256 فایل ZIP برابر 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564 تولید شد. گزارش معنایی، تفکیک نقش مورد انتظار را برای هر ۱۴ Action در A0 و ارجاع به State پنهان فقط در TypeOK از میان ۱۷ Invariant منتخب A0 نشان داد.
 - این نتیجه Inventory وابستگی با UIDهای حل‌شده SANY است، نه Proof فاکتوربندی Action یا Projection Congruence. کامل‌بودن Hidden Extension، هم‌ارزی Enabledness، تطبیق مجموعه Successorها، حفظ TypeOK و Soundness مربوط به VIEW هنوز اثبات نشده‌اند. هیچ مدل Canonical یا Config مربوط به TLC تغییر نکرده است.
+
+## اثبات محلی HeartbeatGuard — ۲۰۲۶-۱۲-۱۸
+- ماژول همراه formal/G09M3HeartbeatGuardSpecializationProof.tla روی Source دقیق A0 ساخته شد و تحت فرض Mutation=none تساوی HeartbeatGuard با HeartbeatGuardVisible را بیان می‌کند؛ Source Canonical تغییر نکرده است.
+- Workflow مستقل formal-g09-m3-heartbeat-guard-proof.yml، TLAPS Rolling 1.6.0-pre را با SHA-256 آرشیو پین می‌کند و Negative Control برای اثبات رفتار حالت strict دارد. همچنین تعداد دقیق یک Obligation را برای Proof مثبت و Negative Control مطالبه می‌کند.
+- تا پیش از موفقیت Workflow روی Head دقیق، وضعیت «کاندید Proof مکانیکی» است. این لم حتی پس از موفقیت نیز فقط Guard محلی را پوشش می‌دهد؛ فاکتوری‌بندی کامل Protected Transitionها و Congruence کلی باز می‌مانند.
+- PR جدید به‌صورت Draft و روی شاخه پژوهشی جداگانه، بر مبنای شاخه PR شماره ۱۰۴ ساخته می‌شود؛ Merge و تغییر مدل Canonical مجاز نشده‌اند.
+
+## اثبات تخصصی‌سازی Guardها در G09 M3 — ۲۰۲۶-۱۲-۱۸
+- Head دقیق اجرای Proof در PR شماره ۱۰۶ برابر `92a75300a4c26164571525a77a954ae318b2ac08` است؛ Workflow مربوط به TLAPS با Run شماره `50364420970` موفق شد. Documentation Governance نیز در Run شماره `50364421554` روی همین Head موفق شد.
+- Artifact اثبات شماره `17256159676` با SHA-256 فایل ZIP برابر `c525947ddebbc9a60aede3c621db98ecc035a644e5787e3e742084961c6300f8`. Manifest تطبیق SHA مورد انتظار و واقعی Checkout را تأیید می‌کند. Build مربوط به TLAPS با شناسه `342a744` هر ۳ Obligation را بست (۲ مورد اثبات‌شده توسط SMT و یک مورد trivial)؛ Negative Control حالت Strict نیز ۱ از ۱ Obligation عمداً نادرست را با Exit Code برابر ۱۰ رد کرد.
+- لم‌های اثبات‌شده: (۱) تساوی HeartbeatGuard و HeartbeatGuardVisible؛ (۲) تساوی ProtectedTransitionGuard و ProtectedTransitionGuardVisible؛ هر دو برای تمام Workerها و مقداردهی‌های State تحت Mutation=none. Blob منبع A0 با SHA برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` تغییر نکرده است.
+- Workflow کامل TLC Baseline و Negative Controlهای M3 با Run شماره `50364421079` در زمان این به‌روزرسانی همچنان در حال اجراست. برای آن نتیجه یا PASS ادعا نمی‌شود.
+- PR شماره ۱۰۶ همچنان Draft/Open و ادغام‌نشده است. هیچ VIEW پروتکل، تغییر مدل Canonical، Merge به main، Deployment یا مجوز Production ایجاد نشده است.
