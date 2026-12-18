@@ -1,7 +1,7 @@
 # G09 M3 Clock-Skew Transition Ablation
 
 **Document ID:** LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Status:** Proposed diagnostic experiment; Draft; not an M3 acceptance change
 
 ## 1. Purpose and decision boundary
@@ -107,3 +107,13 @@ No canonical model edit, M3 closure, merge or deployment follows automatically f
 ## 8. Current status
 
 Proposed diagnostic design only. No TLC execution or performance conclusion is claimed by this document. The canonical A0/A2 sources, A0-to-A2 mapping and negative-control configurations are unchanged. The PR is Draft and must not be merged as an M3 acceptance change.
+
+## 9. Run 50224299893 — immutable screening result
+
+- Artifact ID: `17195540345`; ZIP SHA-256: `75d8b9f5945088bade1b5f3e097741b92ef0de5a624b1354734557ba9192fb01`.
+- Checkout: `7ddfc1a207bb24dd3df6d1d65390de1b876fd96d`; PR head: `89a2dd4e8154456201f9acc8550d463a804936de`; pinned TLC JAR SHA-256: `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- All three ablated cases failed during TLC semantic analysis, before state exploration, with `[] followed by action not of form [A]_v` at line 20 of `G09M3ClockSkewAblation.tla`. Exit status 150; elapsed times 0.57–0.62 seconds. These are tool/configuration errors, not counterexamples.
+- Canonical cases reached the 180-second budget and remained incomplete: A0 36,893,592 generated / 5,784,559 distinct / depth 18; A2 30,133,011 / 4,747,652 / depth 17; refinement 9,629,260 / 1,582,066 / depth 15. These are last-progress snapshots, not completed state totals.
+- No valid canonical/ablated comparison, speedup, state-space reduction, equivalence, or proof conclusion can be drawn from this run.
+- The separate M3 baseline/negative-control run `50224298896` was cancelled; its artifact was not used to claim a negative-control result.
+- Corrective change: the transition-subset obligation is now expressed as a temporal implication between bracketed next-state relations, `[][ClockSkewAblatedNext]_vars => [][Next]_vars`, and is explicitly listed as a property in each ablated configuration. The runner manifest now records runner-script and workflow Git blob hashes and experiment start time. The original artifact remains immutable and is not retroactively reclassified.
