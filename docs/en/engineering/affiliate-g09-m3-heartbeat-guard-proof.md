@@ -114,14 +114,14 @@ The exact-count CI gate then passed on the updated head:
 The next two hidden-state action families are now mechanically closed.
 
 **StartRequest**
-- Factorization: `StartRequest(w,op) = StartRequestProjected(w,op) /\\ UNCHANGED workerClock /\\ requestPreLockValid' = (persistenceTime + workerClock[w] < leaseExpiry)`.
+- Factorization: `StartRequest(w,op) = StartRequestProjected(w,op) /\ UNCHANGED workerClock /\ requestPreLockValid' = (persistenceTime + workerClock[w] < leaseExpiry)`.
 - Crucial distinction: the hidden extension is state-dependent on the current `workerClock`; the visible projected relation is independent of both hidden pre-state variables. The extension is not required to be independent of hidden state.
 - A separate theorem proves the hidden extension's TypeOK components, and a third theorem proves full `TypeOK` preservation for `StartRequest` across the declared `Mutation` domain.
 - Exact-head Run `50369208466` on commit `0cde148d8806338dd54a49083f8ce48657d899e1`: 3/3 obligations SMT-proved.
 - Module SHA-256 `8188f82d0b4523f240bff94cde75daa1a86cdffb47f705f5be2b7a52386f1de1`.
 
 **SetWorkerClockSkew**
-- Factorization: `SetWorkerClockSkew(w,skew) = SetWorkerClockSkewProjected(w,skew) /\\ workerClock' = [workerClock EXCEPT ![w] = skew] /\\ UNCHANGED requestPreLockValid`.
+- Factorization: `SetWorkerClockSkew(w,skew) = SetWorkerClockSkewProjected(w,skew) /\ workerClock' = [workerClock EXCEPT ![w] = skew] /\ UNCHANGED requestPreLockValid`.
 - `SetWorkerClockSkewProjected` is exactly a stuttering action over the 29 visible variables.
 - A separate theorem proves full `TypeOK` preservation, including the updated workerClock function's domain/range and the unchanged Boolean requestPreLockValid.
 - The same exact-head Run `50369208466`: 2/2 obligations SMT-proved.
