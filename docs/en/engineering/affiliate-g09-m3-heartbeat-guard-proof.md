@@ -1,12 +1,12 @@
 # G09 M3 HeartbeatGuard specialization proof
 
 **Document ID:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**Version:** 0.1.5  
+**Version:** 0.1.6  
 **Status:** Two local guard specializations mechanically proved on exact PR head; action-level proof remains open
 
 ## 1. Purpose and source boundary
 
-This companion module isolates one small proof obligation from G09 M3: under the pinned baseline constant Mutation = "none", the HeartbeatGuard operator is equal to a visible-only guard expression. It extends the exact A0 module and does not modify the canonical model.
+This companion module isolates two local state-level proof obligations from G09 M3: under the pinned baseline constant Mutation = "none", HeartbeatGuard and ProtectedTransitionGuard are each equal to their visible-only specializations. It extends the exact A0 module and does not modify the canonical model.
 
 Source module: formal/G09M3WorkerLeaseGeneration.tla  
 A0 source blob: 6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a  
@@ -65,8 +65,8 @@ The dedicated workflow uses:
 - TLA+ Tools v1.7.4 / TLC 2.19 JAR, SHA-256 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88, solely to extract the matching TLC.tla standard module.
 - TLAPS rolling build 1.6.0-pre, Linux x86-64 archive SHA-256 69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7.
 - tlapm --strict --toolbox 0 0 so unproved obligations fail the job.
-- A deliberately false theorem as a negative control: CI requires the strict invocation to exit non-zero and report one failed obligation.
-- The positive proof must exit zero, report exactly one generated obligation, include a proved status, and contain no failed status.
+- A deliberately false theorem as a negative control: CI requires TLAPS strict mode to return the pinned exit code `10`, report exactly one generated obligation with a false result, and include a failed status.
+- The positive proof must exit zero and report exactly three generated obligations: two `proved` by SMT and one `trivial`; no obligation may be failed.
 
 The strict flag is important. The TLAPS issue tracker documents that ordinary invocations of older and rolling builds could return exit code zero despite failed proof obligations; the rolling build's --strict mode addresses this automation hazard. The negative control checks that the gate itself behaves as intended.
 
@@ -82,9 +82,9 @@ The exact-head PR workflow passed on 2026-12-18:
 - Checkout identity: expected SHA equals actual SHA `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1`.
 - Documentation Governance Run `50364950764`: success on the same head.
 - Positive theorems: 3 generated obligations total; 2 were `proved` by SMT and 1 was `trivial`; TLAPS reports `All 3 obligations proved`.
-- Strict negative control: exactly 1 generated obligation failed as expected; strict exit code `10`.
+- Strict negative control: exactly 1 generated obligation failed as expected; strict exit code `10`, with an explicit `reason:false` marker (not merely a timeout).
 - TLAPS build `342a744`; pinned release archive SHA-256 `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
-- A0 source blob remains `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`; source file SHA-256 `590d754b68aae5584127a280cd85810e7675614457d7a7ce734abaa1b97b1535`; proof module SHA-256 `38a74f731ec091b79f9115f876f065da1f6ae1de97120e177b8ad138ce39d8d9`.
+- A0 source blob remains `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`; source file SHA-256 `590d754b68aae5584127a280cd85810e7675614457d7a7ce734abaa1b97b1535`; proof module SHA-256 `d6b762057cdb5de54e36b612c81952a75fdfbe125b5aa60da15d9da4d2a12b92`.
 
 The first proof attempt correctly failed because the baseline assumption was declared at module scope rather than inside the theorem's ASSUME/PROVE context. Moving the assumption into the theorem made it explicit in the proof obligation. A subsequent run exposed a missing job-level checkout-SHA environment binding; the workflow was corrected, then rerun with exact checkout identity verified. A further CI attempt initially expected two total obligations; the proof manager correctly emitted three (two SMT-proved obligations and one trivial dependency obligation). The gate was corrected to assert that exact status distribution. None of these failed workflow attempts were counted as passes.
 
@@ -103,7 +103,7 @@ No canonical model, baseline TLC configuration, TypeOK invariant, A2TypeOK invar
 
 ## 7. Next proof obligation
 
-Use these guard lemmas as premises in the separate action-factorization proofs for ApplyProtectedTransition and RejectProtectedTransition. The exact-head logs and artifact for Run 50364938363 have been reviewed; both positive theorems and the strict-mode negative control behaved as required. The source and proof module hashes in the artifact match the recorded values above. The next step is to prove the visible-only specialization of ProtectedTransitionGuard and then use the source-pinned hidden read/write inventory to derive action-level factorization.
+Use these guard lemmas as premises in the separate action-factorization proofs for ApplyProtectedTransition and RejectProtectedTransition. The exact-head logs and artifact for Run 50364938363 have been reviewed; both positive theorems and the strict-mode negative control behaved as required. The source and proof module hashes in the artifact match the recorded values above. The next step is action-level factorization: prove the visible source/successor updates for ApplyProtectedTransition and RejectProtectedTransition, use the two guard lemmas as premises, and discharge hidden-state extension/UNCHANGED obligations against the exact SANY-resolved dependency inventory. The already-proved ProtectedTransitionGuard specialization must not be re-listed as an open obligation.
 
 ## References
 
