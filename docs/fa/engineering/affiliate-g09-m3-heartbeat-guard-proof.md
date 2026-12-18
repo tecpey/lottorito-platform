@@ -114,14 +114,14 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 دو خانواده مهم دیگر از Actionهای دارای State پنهان نیز اکنون به‌صورت مکانیکی بسته شده‌اند.
 
 **StartRequest**
-- فاکتوری‌بندی: `StartRequest(w,op) = StartRequestProjected(w,op) /\\ UNCHANGED workerClock /\\ requestPreLockValid' = (persistenceTime + workerClock[w] < leaseExpiry)`.
+- فاکتوری‌بندی: `StartRequest(w,op) = StartRequestProjected(w,op) /\ UNCHANGED workerClock /\ requestPreLockValid' = (persistenceTime + workerClock[w] < leaseExpiry)`.
 - تمایز حیاتی: امتداد پنهان به مقدار فعلی `workerClock` وابسته است؛ رابطه Projected قابل‌مشاهده از هر دو متغیر پنهان مبدأ مستقل است. لازم نیست Update پنهان از State پنهان مستقل باشد.
 - یک قضیه جداگانه مؤلفه‌های پنهان TypeOK را اثبات می‌کند و قضیه سوم، حفظ کامل `TypeOK` توسط `StartRequest` را در تمام دامنه تعریف‌شده `Mutation` اثبات می‌کند.
 - Run دقیق شماره `50369208466` روی Commit برابر `0cde148d8806338dd54a49083f8ce48657d899e1`: هر ۳ Obligation با SMT اثبات شدند.
 - SHA-256 ماژول برابر `8188f82d0b4523f240bff94cde75daa1a86cdffb47f705f5be2b7a52386f1de1`.
 
 **SetWorkerClockSkew**
-- فاکتوری‌بندی: `SetWorkerClockSkew(w,skew) = SetWorkerClockSkewProjected(w,skew) /\\ workerClock' = [workerClock EXCEPT ![w] = skew] /\\ UNCHANGED requestPreLockValid`.
+- فاکتوری‌بندی: `SetWorkerClockSkew(w,skew) = SetWorkerClockSkewProjected(w,skew) /\ workerClock' = [workerClock EXCEPT ![w] = skew] /\ UNCHANGED requestPreLockValid`.
 - `SetWorkerClockSkewProjected` دقیقاً یک Action از نوع Stuttering روی ۲۹ متغیر قابل‌مشاهده است.
 - قضیه جداگانه حفظ کامل `TypeOK` را اثبات می‌کند؛ از جمله دامنه/برد تابع به‌روزشده workerClock و Boolean باقی‌ماندن requestPreLockValid که بدون تغییر می‌ماند.
 - همان Run دقیق شماره `50369208466`: هر ۲ Obligation با SMT اثبات شدند.
