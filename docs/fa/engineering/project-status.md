@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۳۲ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۳۳ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
 
 ## وضعیت تأییدشده مخزن
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
@@ -354,7 +354,7 @@
 
 ## سابقه اولیه دروازه Proof مربوط به HeartbeatGuard (منسوخ‌شده)
 - پیش‌نویس نخست Workflow همراه Proof، تعداد Obligationها را به‌اشتباه یک مورد فرض می‌کرد. شواهد دقیق TLAPS بعداً سه Obligation را نشان داد (دو مورد اثبات‌شده توسط SMT و یک مورد trivial)؛ دروازه اختصاصی و مستند دوزبانه اصلاح شدند. انتظار اولیه فقط سابقه تاریخی است و معیار پذیرش فعلی نیست.
-- شواهد پذیرفته‌شده Proof محلی در بخش بعد و سند LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001 ثبت شده‌اند. این نتیجه محلی Guard است، نه فاکتوری‌بندی Action یا Projection Congruence کلی.
+- شواهد پذیرفته‌شده Proof محلی در بخش بعد و سند LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001 ثبت شده‌اند. این بخش فقط نتیجه محلی Guard را ثبت می‌کند؛ بخش‌های بعدی فاکتوری‌بندی Actionها را که جداگانه اثبات شده‌اند ثبت می‌کنند. Projection Congruence کلی همچنان باز است.
 
 ## اثبات تخصصی‌سازی Guardها در G09 M3 — ۲۰۲۶-۱۲-۱۸
 - Commit دقیق اجرای Proof در شاخه PR شماره ۱۰۶ برابر `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1` است؛ Workflow مربوط به TLAPS با Trigger از Push و Run شماره `50364938363` موفق شد. Documentation Governance نیز در Run شماره `50364950764` روی همین Head موفق شد.
@@ -366,5 +366,13 @@
 ## اصلاح ریشه‌ای لغو اجرای TLC در M3 — ۲۰۲۶-۱۲-۱۸
 - علت ریشه‌ای: فایل `.github/workflows/formal-g09-m3.yml` برای هر PR یک Concurrency Group مشترک و `cancel-in-progress: true` داشت. بنابراین هر Head جدید PR اجرای TLC قبلی را لغو می‌کرد. از آنجا که `pull_request.paths` مجموعه فایل‌های تغییرکرده کل PR را ارزیابی می‌کند، Commitهای بعدی که فقط مستندات را تغییر می‌دادند نیز تا زمانی که PR فایل‌های Formal را در Diff داشت، با فیلتر مسیر Formal منطبق می‌شدند.
 - اصلاح: Commit برابر `9db148f2380efb6a215f59e3d4701e6e156bfba8` سیاست را به `cancel-in-progress: false` تغییر داد؛ در نتیجه اجرای فعال حفظ می‌شود و جدیدترین اجرای Pending در صف انتظار قرار می‌گیرد.
-- شاهد زنده پس از اصلاح: Run قبلی `50365684250` پس از Commit اصلاحی همچنان `in_progress` باقی ماند، درحالی‌که Run شماره `50366368965` برای Head اصلاح‌شده وارد وضعیت `pending` شد. این شاهد نشان می‌دهد اجرای فعال با Head جدید لغو نشده است؛ هیچ‌یک از این دو Run در این مرحله PASS نیستند.
+- شاهد زنده پس از اصلاح: Run قدیمی Full-state TLC با شماره `50365684250` (Head برابر `7810ae28eaee7eaba2f4cabc9a858af3b2c5d3ef`) در چندین Head بعدی PR همچنان `in_progress` باقی ماند. Runهای Pending منسوخ‌شده با رسیدن Pending جدید جایگزین/لغو شدند؛ این رفتار مورد انتظار GitHub با `cancel-in-progress: false` است و با لغو اجرای فعال تفاوت دارد. اجرای TLC مربوط به آخرین Head PR در صف Pending است؛ هیچ PASS برای TLC کامل ادعا نمی‌شود.
 - اجرای TLC همچنان دروازه Full-state برای Baseline و Negative Controlهاست. هیچ VIEW یا مجموعه Invariant کاهش‌یافته‌ای معرفی نشده است.
+
+## اثبات‌های Actionهای دارای State پنهان در G09 M3 — ۲۰۲۶-۱۲-۱۸
+- Run دقیق TLAPS شماره `50367313297` روی Commit برابر `7613cca98528d6cbaf5c3ee90b5af09c5e7d158e` دروازه Pinشده فاکتوری‌بندی Action را با موفقیت گذراند: Apply/Reject دقیقاً ۴ Obligation (۲ SMT-proved و ۲ trivial) تولید کردند؛ تخصصی‌سازی Guard نیز ۳ Obligation (۲ SMT-proved و ۱ trivial) را حفظ کرد. Artifact شماره `17258341841` با SHA-256 فایل ZIP برابر `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
+- Run دقیق TLAPS شماره `50369208466` روی Commit برابر `0cde148d8806338dd54a49083f8ce48657d899e1` دروازه گسترش‌یافته را با موفقیت گذراند. فاکتوری‌بندی StartRequest، نوع‌مندی Hidden Extension و حفظ کامل `TypeOK` هر ۳ از ۳ Obligation را با SMT بستند. فاکتوری‌بندی SetWorkerClockSkew به Stutter قابل‌مشاهده و حفظ کامل `TypeOK` هر ۲ از ۲ Obligation را با SMT بستند. Artifact شماره `17259360822` با SHA-256 فایل ZIP برابر `4f67d071a2f6c0749f466aec6b58daefa7c1cf13280fe08c8543e07a3d1726fc`.
+- Hidden Extension مربوط به `StartRequest` به‌درستی به State وابسته است: `workerClock` بدون تغییر می‌ماند و `requestPreLockValid'` از عبارت `persistenceTime + workerClock[w] < leaseExpiry` محاسبه می‌شود. رابطه Projected قابل‌مشاهده از هر دو متغیر پنهان مبدأ مستقل است؛ مطالبه استقلال خود Update پنهان، Obligation نادرستی بود.
+- `SetWorkerClockSkew` فقط `workerClock` پنهان را تغییر می‌دهد؛ Projection آن Stuttering است و قضیه کامل `TypeOK` تأیید می‌کند دامنه/برد تابع به‌روزشده و Boolean بودن Flag درخواست حفظ می‌شود.
+- Workflow سخت‌گیرانه TLAPS اکنون تعداد دقیق Obligationها را برای Guard (۳)، Apply/Reject (۴)، StartRequest (۳) و SetWorkerClockSkew (۲) Pin می‌کند و Negative Control را با Exit Code برابر ۱۰ و نشانه `reason:false` کنترل می‌کند. Blob منبع A0 با SHA برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` بدون تغییر باقی مانده است.
+- موارد باز: فاکتوری‌بندی ده خانواده Action دیگر؛ اثبات حفظ کامل `TypeOK` برای Apply/Reject؛ ترکیب Projection Congruence همه Actionها با TypeOK مبدأ و مقصد؛ حفظ Full-state برای A2TypeOK و Refinement از A0 به A2؛ هیچ VIEW پروتکل یا مجوز Production صادر نشده است.
