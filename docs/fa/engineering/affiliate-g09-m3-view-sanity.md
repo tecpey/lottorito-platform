@@ -1,7 +1,7 @@
 # G09 M3 — دروازه صحت‌سنجی انتزاع VIEW در TLC
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-VIEW-SANITY-001  
-**نسخه:** ۰.۱.۱  
+**نسخه:** ۰.۱.۲  
 **وضعیت:** کنترل پژوهشی پیشنهادی؛ فقط مدل ساختگی؛ هیچ Projection روی مدل M3 تصویب نشده است
 
 ## ۱. هدف
@@ -101,3 +101,11 @@
 - هر چهار خروجی مورد انتظار مشاهده شدند: Full-state دارای Congruence با ۵ State تولیدشده/۴ متمایز کامل شد؛ VIEW دارای Congruence با ۴ تولیدشده/۲ متمایز کامل شد؛ Full-state فاقد Congruence نقض مورد انتظار `VisibleBounded` را پیدا کرد (Exit 12)؛ VIEW فاقد Congruence بدون کشف نقض کامل شد (۲ تولیدشده/۱ متمایز).
 - Harness به‌درستی نشان می‌دهد VIEW فاقد Congruence می‌تواند نقض Invariant قابل‌دستیابی را پنهان کند. این خروجی مورد انتظار Negative Control است، نه PASS برای Mutant.
 - این Run فقط رفتار VIEW در TLC 2.19 پین‌شده و Harness چهارحالته را اعتبارسنجی می‌کند. Projection پیشنهادی G09 M3 را Congruent یا Safe اثبات نمی‌کند. هیچ Config واقعی VIEW روی پروتکل اجرا نشد.
+
+
+## ۱۰. بازاجرای دقیق پس از به‌روزرسانی اسناد دو‌زبانه
+
+- Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/50353343501؛ شناسه Artifact برابر 17252975075؛ SHA-256 فایل ZIP برابر 22c88a22325f92f7c85808aeea01050abb4e0fa744f9e274c11bb28c762eebc7.
+- Head مربوط به PR برابر 945739a91acc8da95ab652f72985df3a495c5300؛ Checkout Merge SHA برابر 40e5c047299c19f7bed0c5600ed359825e4ab81d.
+- هر چهار خروجی مورد انتظار دوباره بازتولید شدند: Full-state و VIEW دارای Congruence کامل شدند؛ Full-state فاقد Congruence نقض Invariant را پیدا کرد (Exit 12)؛ VIEW فاقد Congruence طبق انتظار آن را از دست داد. وضعیت Summary برابر EXPECTED_OUTCOMES_OBSERVED است.
+- این اجرا پایداری Harness را پس از به‌روزرسانی اسناد دو‌زبانه و Decision Register تأیید می‌کند. همچنان هیچ Proof اختصاصی Congruence برای پروتکل ارائه نمی‌کند و مجوز استفاده از VIEW در G09 M3 نیست.
