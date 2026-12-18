@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.11 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.12 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -171,4 +171,4 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 ## Affiliate G09 M3 transition-relation factorization
 
 - [G09 M3 transition-relation factorization proof obligations](engineering/affiliate-g09-m3-transition-factorization.md) — LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001; proposed action-by-action factorization and hidden-extension proof architecture; not mechanically proved and does not authorize protocol VIEW.
-- [G09 M3 HeartbeatGuard specialization proof](engineering/affiliate-g09-m3-heartbeat-guard-proof.md) — LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001; a local TLAPS companion theorem for Mutation=none; exact-head mechanical CI passed on Run 50364938363 (two local guard lemmas; no global congruence claim) and this does not prove global congruence.
+- [G09 M3 HeartbeatGuard specialization proof](engineering/affiliate-g09-m3-heartbeat-guard-proof.md) — LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001; local guard equalities and exact visible/hidden-stutter factorization for Apply/Reject; TLAPS evidence: Runs 50364938363 and 50367054270; global congruence remains open and this does not prove global congruence.
