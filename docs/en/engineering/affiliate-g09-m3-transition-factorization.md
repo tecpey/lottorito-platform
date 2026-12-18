@@ -27,28 +27,28 @@ Represent a state as s = (v, h), where v = pi(s) is the 29-variable visible proj
 
 For a fixed hidden pre-state h, define:
 
-\`\`\`text
+~~~text
 R_i^h(v, v') ==
   EXISTS h', p :
     D(v, h) /\ A_i(v, h, v', h', p)
-\`\`\`
+~~~
 
 The required congruence statement is:
 
-\`\`\`text
+~~~text
 FOR ALL v, h1, h2, v' :
   D(v, h1) /\ D(v, h2)
     => (R_i^h1(v, v') <=> R_i^h2(v, v'))
-\`\`\`
+~~~
 
 The hidden pre-state remains fixed in each relation; only the next hidden state and action parameters are existentially quantified. This is stronger and more precise than merely observing that source text does not mention a hidden variable.
 
 A sufficient factorization obligation for each action is:
 
-\`\`\`text
+~~~text
 A_i(v, h, v', h', p)
   <=> G_i(v, p) /\ U_i(v, v', p) /\ K_i(v, h, h', p)
-\`\`\`
+~~~
 
 with:
 - G_i independent of h;
