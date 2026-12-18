@@ -154,8 +154,10 @@ jobs:
             G09M3RemainingActionFactorizationProof.tla \
             > "$RUNNER_TEMP/tlaps-remaining-actions-proof.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
-          grep -Eq 'All [0-9]+ obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
-          printf 'REMAINING_TEN_ACTION_FACTORIZATION=PASS\n'
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log")" -eq 10
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
 
 
 
@@ -178,6 +180,8 @@ jobs:
             printf 'SET_CLOCK_SKEW_OBLIGATIONS=2\n'
             printf 'SET_CLOCK_SKEW_SMT_PROVED=2\n'
             printf 'REMAINING_TEN_ACTIONS_PROOF=PASS\n'
+            printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
+            printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla G09M3RemainingActionFactorizationProof.tla
