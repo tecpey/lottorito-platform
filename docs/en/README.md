@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.4 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.5 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -166,3 +166,4 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 - [G09 M3 Clock-Skew Transition Ablation](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001; source-preserving diagnostic restriction. All screening/benchmark runs remain incomplete or uncontrolled; no performance conclusion.
 - [G09 M3 TLC VIEW Abstraction Sanity Gate](engineering/affiliate-g09-m3-view-sanity.md) — LOT-AFFILIATE-G09-M3-VIEW-SANITY-001; synthetic-only four-case control demonstrates congruent VIEW behavior and a deliberate false-negative when congruence is absent. No actual M3 projection is enabled.
 - [G09 M3 Projection Source Audit](engineering/affiliate-g09-m3-projection-source-audit.md) — LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001; source-pinned lexical inventory of all 14 A0 action families, hidden-state references, selected invariants and mapping identity. Static inventory only; no congruence proof or protocol VIEW.
+- [G09 M3 Projection Congruence Action-by-Action Dossier](engineering/affiliate-g09-m3-projection-congruence.md) — LOT-AFFILIATE-G09-M3-PROJECTION-CONGRUENCE-001; candidate proof sketch for the 29-variable visible projection across all 14 A0 action families. Not machine-proved; no protocol VIEW authorization.
