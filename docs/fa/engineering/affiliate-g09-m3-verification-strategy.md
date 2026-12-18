@@ -36,6 +36,27 @@
 
 ممیزی Source فقط سه خانواده Action مرتبط را نشان می‌دهد: `StartRequest` مقدار `workerClock` را می‌خواند، اما مقدار مشتق‌شده `requestPreLockValid` را فقط در State پنهان می‌نویسد؛ `SetWorkerClockSkew` فقط `workerClock` را تغییر می‌دهد؛ `HeartbeatGuard` هرکدام از این دو مقدار را فقط در Mutation Modeهای `prelock_time` یا `worker_clock` می‌خواند. در `Mutation=none`، Guard به بررسی عادی Lease بر مبنای Persistence Time تقلیل می‌یابد. Actionهای دیگر هیچ‌یک از این دو مقدار پنهان را نمی‌خوانند. این استدلال Congruence امیدوارکننده است، اما باید در یک Transition Matrix صریح ۱۴-Action ثبت و روی Git Blob SHA دقیق Source کنترل شود. Projection در هر دو Negative Control Mutation Mode غیرفعال بماند.
 
+### ۴.۱. ماتریس ۱۴-Action مبتنی بر Source Pinning
+
+| Action در مدل Canonical | تعامل با متغیر پنهان در `Mutation=none` | تعهد لازم برای گام Projected |
+|---|---|---|
+| `StartRequest` | فقط برای محاسبه `requestPreLockValid'` پنهان، `workerClock` را می‌خواند؛ Guard و Updateهای قابل‌مشاهده به این مقدار وابسته نیستند. | Guard قابل‌مشاهده و Successor قابل‌مشاهده یکسان؛ Write پنهان Abstract می‌شود. |
+| `AcquireSerializationPoint` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `ReleaseSerializationPoint` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `InitialClaim` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `Reclaim` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `RejectClaim` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `CompetingReclaim` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `ApplyProtectedTransition` | به `HeartbeatGuard` می‌رسد؛ در `Mutation=none` شاخه‌های وابسته به مقادیر پنهان غیرفعال‌اند. | Guard و Successor قابل‌مشاهده یکسان. |
+| `RejectProtectedTransition` | به `HeartbeatGuard` می‌رسد؛ در `Mutation=none` شاخه‌های وابسته به مقادیر پنهان غیرفعال‌اند. | Guard و Successor قابل‌مشاهده یکسان. |
+| `AcquireSerializationBlocker` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `ReleaseSerializationBlocker` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `AdvancePersistenceTime` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `SetWorkerClockSkew` | فقط `workerClock` پنهان را تغییر می‌دهد. | در Projection قابل‌مشاهده، Stuttering است. |
+| `AdvanceLifecycleVersion` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+
+پیش از استفاده از این ماتریس به‌عنوان Artifact اثباتی، آن را با Git Blob SHA دقیق Sourceهای A0/A2 تطبیق دهید. برای هر ردیف، هم حفظ Enabledness و هم برابری Projection مربوط به Successor را اثبات کنید؛ «Invariant قابل‌مشاهده در VIEW پاس شد» جایگزین تعهد Congruence نیست. دامنه این ماتریس فقط `Mutation=none` است.
+
 از TLC برای جست‌وجوی Counterexample متناهی و بررسی State Invariant استفاده کنید؛ از TLAPS برای تعهدات Inductive و Step Simulation غیرزمانی که پشتیبانی می‌کند بهره بگیرید؛ Temporal Refinement کامل را جدا و Full-state نگه دارید. Benchmark مبتنی بر VIEW به‌تنهایی اثبات هم‌ارزی معنایی نیست.
 
 ## ۵. پروتکل Benchmark
