@@ -11,6 +11,8 @@ on:
       - 'formal/A0ToA2RefinementOnlyDiagnostic.cfg'
       - 'scripts/formal/audit_g09_m3_projection_source.py'
       - 'scripts/formal/test_audit_g09_m3_projection_source.py'
+      - 'scripts/formal/audit_g09_m3_sany_ast.py'
+      - 'scripts/formal/test_audit_g09_m3_sany_ast.py'
       - 'docs/en/engineering/affiliate-g09-m3-transition-factorization.md'
       - 'docs/fa/engineering/affiliate-g09-m3-transition-factorization.md'
       - '.github/workflows/formal-g09-m3-projection-source-audit.yml'
@@ -37,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 --version | tee "$RUNNER_TEMP/python-version.txt"
-          python3 -m unittest scripts/formal/test_audit_g09_m3_projection_source.py
+          python3 -m unittest scripts/formal/test_audit_g09_m3_projection_source.py scripts/formal/test_audit_g09_m3_sany_ast.py
       - name: Run source-pinned dependency inventory
         run: |
           set -euo pipefail
@@ -89,6 +91,14 @@ jobs:
           } > "$out/sha256-manifest.txt"
           cp "$RUNNER_TEMP/java-version.txt" "$out/"
           printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\nSANY_XML_SCHEMA_VALIDATION=SKIPPED_BY_XMLExporter_-o\nXML_WELL_FORMEDNESS=CHECKED_WITH_PYTHON_ELEMENTTREE\n' > "$out/toolchain-pin.txt"
+
+      - name: Analyze SANY-resolved dependency closure
+        run: |
+          set -euo pipefail
+          python3 scripts/formal/audit_g09_m3_sany_ast.py \
+            --a0-xml "$RUNNER_TEMP/g09-m3-projection-audit/sany/G09M3WorkerLeaseGeneration.xml" \
+            --source-report "$RUNNER_TEMP/g09-m3-projection-audit/report.json" \
+            --output "$RUNNER_TEMP/g09-m3-projection-audit/sany/semantic-dependency-report.json"
 
       - name: Preserve audit evidence
         if: always()
