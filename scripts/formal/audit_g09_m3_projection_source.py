@@ -45,7 +45,7 @@ def definitions(source):
     for i,m in enumerate(matches):
         name=m.group(1); end=matches[i+1].start() if i+1<len(matches) else len(masked)
         if name in result: raise ValueError(f"duplicate definition: {name}")
-        result[name]={"line":masked.count("\n",0,m.start())+1,"body":masked[m.end():end]}
+        result[name]={"line":masked.count("\n",0,m.start())+1,"body":(m.group(2) or "") + masked[m.end():end]}
     return result
 
 def clean(body): return UNCHANGED.sub(" ",body)
