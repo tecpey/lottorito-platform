@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.1 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.2 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -162,5 +162,6 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 - [G09-A23-M3 — Worker Lease and Claim Generation Model](engineering/affiliate-g09-a23-m3-worker-lease-model.md) — LOT-AFFILIATE-G09-A23-M3; candidate-neutral TLA+ model for claim/reclaim, lease expiry, post-lock fencing, worker-clock skew, state/token/lifecycle guards and zero-mutation failure. Eleven negative controls are authored; TLC validation is pending. ADR-001's PROCESSING reclaim semantics remain an explicit owner/reviewer decision.
 
-## G09 M3 — clock-skew ablation research
-- [G09 M3 Clock-Skew Transition Ablation](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001; source-preserving diagnostic restriction and paired A0/A2/refinement screening. Research only; not M3 acceptance or runtime authorization.
+## G09 M3 — clock-skew and state-abstraction research
+- [G09 M3 Clock-Skew Transition Ablation](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001; source-preserving diagnostic restriction. All screening/benchmark runs remain incomplete or uncontrolled; no performance conclusion.
+- [G09 M3 TLC VIEW Abstraction Sanity Gate](engineering/affiliate-g09-m3-view-sanity.md) — LOT-AFFILIATE-G09-M3-VIEW-SANITY-001; synthetic-only four-case control demonstrates congruent VIEW behavior and a deliberate false-negative when congruence is absent. No actual M3 projection is enabled.
