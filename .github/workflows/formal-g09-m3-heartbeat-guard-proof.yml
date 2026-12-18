@@ -86,12 +86,13 @@ jobs:
             > "$RUNNER_TEMP/tlaps-negative-control.log" 2>&1
           negative_rc=$?
           set -e
-          if [ "$negative_rc" -eq 0 ]; then
+          if [ "$negative_rc" -ne 10 ]; then
             cat "$RUNNER_TEMP/tlaps-negative-control.log"
-            echo "TLAPS strict-mode negative control unexpectedly succeeded."
+            echo "TLAPS strict-mode negative control returned unexpected exit code: $negative_rc (expected 10)."
             exit 1
           fi
           grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!reason:false' "$RUNNER_TEMP/tlaps-negative-control.log"
           grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-negative-control.log"
           grep -q '@!!count:1' "$RUNNER_TEMP/tlaps-negative-control.log"
 
