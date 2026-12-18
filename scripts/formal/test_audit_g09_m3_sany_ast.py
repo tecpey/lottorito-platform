@@ -1,5 +1,4 @@
 import importlib.util
-import tempfile
 import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -47,7 +46,7 @@ class SanyAstAuditTests(unittest.TestCase):
         self.assertEqual(result["hidden_state_writes"], [])
         self.assertEqual({x["name"] for x in result["helper_closure"]}, {"Action", "Helper"})
 
-    def test_unchanged_tuple_is_not_a_hidden_read_dependency(self):
+    def test_unchanged_tuple_is_reported_separately(self):
         result = AUDIT.dependency_closure(
             "UnchangedOnly", "G09M3WorkerLeaseGeneration",
             self.symbols, self.operators, self.unchanged, self.prime
@@ -72,8 +71,7 @@ class SanyAstAuditTests(unittest.TestCase):
     def test_let_in_fails_closed(self):
         symbols = self.symbols.copy()
         node = symbols[self.operators["Action"]]["node"]
-        body = node.find("body")
-        body.append(ET.fromstring("<LetInNode />"))
+        node.find("body").append(ET.fromstring("<LetInNode />"))
         with self.assertRaises(AUDIT.AuditError):
             AUDIT.dependency_closure(
                 "Action", "G09M3WorkerLeaseGeneration",
@@ -89,7 +87,7 @@ class SanyAstAuditTests(unittest.TestCase):
         with self.assertRaises(AUDIT.AuditError):
             AUDIT.dependency_closure(
                 "Action", "G09M3WorkerLeaseGeneration",
-                symbols, self.operators, self.unchanged
+                symbols, self.operators, self.unchanged, self.prime
             )
 
 
