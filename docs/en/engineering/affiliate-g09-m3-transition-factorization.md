@@ -23,44 +23,42 @@ A paired-state harness remains useful as an independent counterexample search an
 
 ## 3. Mathematical statement
 
-Let a state be (s=(v,h)), where (v=pi(s)) is the 29-variable visible projection and (h) is the pair of hidden variables. Let (D(v,h)) denote the exact well-typed state domain induced by A0 `TypeOK`. Let (A_i(v,h,v',h',p)) denote one A0 action family with explicit action parameters (p).
+Represent a state as s = (v, h), where v = pi(s) is the 29-variable visible projection and h is the pair of hidden variables. Let D(v,h) be the well-typed state predicate induced by A0 TypeOK. Let A_i(v,h,v',h',p) denote one A0 action family with explicit action parameters p.
 
-Define the projected successor relation for action family (i):
+For a fixed hidden pre-state h, define:
 
-[
-R_i(v,v') equiv
-exists h,h',p:
-D(v,h) land A_i(v,h,v',h',p)
-]
+\`\`\`text
+R_i^h(v, v') ==
+  EXISTS h', p :
+    D(v, h) /\ A_i(v, h, v', h', p)
+\`\`\`
 
-The target is not merely that the source text appears not to mention hidden variables. The required theorem is:
+The required congruence statement is:
 
-[
-orall v,h_1,h_2,v':
-D(v,h_1)land D(v,h_2)
-Rightarrow
-ig(R_i^{h_1}(v,v') Leftrightarrow R_i^{h_2}(v,v')ig)
-]
+\`\`\`text
+FOR ALL v, h1, h2, v' :
+  D(v, h1) /\ D(v, h2)
+    => (R_i^h1(v, v') <=> R_i^h2(v, v'))
+\`\`\`
 
-where (R_i^{h}(v,v')) keeps the pre-state hidden component fixed at (h) and existentially quantifies the next hidden component and action parameters.
+The hidden pre-state remains fixed in each relation; only the next hidden state and action parameters are existentially quantified. This is stronger and more precise than merely observing that source text does not mention a hidden variable.
 
 A sufficient factorization obligation for each action is:
 
-[
-A_i(v,h,v',h',p)
-equiv
-G_i(v,p)land U_i(v,v',p)land K_i(v,h,h',p)
-]
+\`\`\`text
+A_i(v, h, v', h', p)
+  <=> G_i(v, p) /\ U_i(v, v', p) /\ K_i(v, h, h', p)
+\`\`\`
 
 with:
-- (G_i) independent of (h);
-- the parameter domain (P_i) independent of (h);
-- (U_i) independent of (h,h');
-- hidden extension totality: for every well-typed (h), every permitted (v,p,v') satisfying (G_iland U_i) has at least one well-typed (h') satisfying (K_i).
+- G_i independent of h;
+- the parameter domain P_i independent of h;
+- U_i independent of h and h';
+- hidden-extension totality: for every well-typed h and every permitted v, p, v' satisfying G_i /\ U_i, at least one well-typed h' satisfies K_i.
 
-This yields a projected relation depending only on (v,v'), and therefore equal enabledness and equal projected successor sets for states sharing (v).
+This yields a projected relation depending only on v and v', and therefore equal enabledness and equal projected successor sets for states sharing v.
 
-The theorem must be scoped carefully: fixed constants, exact A0 source, the declared TypeOK domain, and the specific configuration `Mutation = "none"`. It does not establish congruence for other Mutation configurations.
+The theorem must be scoped carefully: fixed constants, exact A0 source, the declared TypeOK domain, and the specific configuration Mutation = "none". It does not establish congruence for other Mutation configurations.
 
 ## 4. Source-grounded observations and obligations
 
