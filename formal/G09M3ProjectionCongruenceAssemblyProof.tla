@@ -133,4 +133,16 @@ BY StartRequestFactorization,
    DEF Next, FactorizedNext, HiddenStutter,
        StartRequestHiddenExtension, SetWorkerClockSkewHiddenExtension
 
+THEOREM NextPreservesHiddenTypeOK ==
+    ASSUME Mutation = "none",
+           TypeOK,
+           Next
+    PROVE HiddenTypeOK'
+BY NextFactorization,
+   StartRequestHiddenExtensionTypeOK,
+   SetWorkerClockSkewPreservesTypeOK,
+   SetWorkerClockSkewFactorization
+   DEF TypeOK, HiddenTypeOK, FactorizedNext, HiddenStutter,
+       StartRequestHiddenExtension, SetWorkerClockSkewHiddenExtension
+
 =============================================================================
