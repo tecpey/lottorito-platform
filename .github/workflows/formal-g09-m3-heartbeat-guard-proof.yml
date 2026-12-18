@@ -116,9 +116,12 @@ jobs:
             G09M3ProtectedActionFactorizationProof.tla \
             > "$RUNNER_TEMP/tlaps-action-proof.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-action-proof.log"
-          grep -Eq 'All [0-9]+ obligations proved' "$RUNNER_TEMP/tlaps-action-proof.log"
-          printf 'PROTECTED_ACTION_FACTORIZATION=PASS (Apply and Reject actions)\n'
-
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-action-proof.log")" -eq 2
+          test "$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-action-proof.log")" -eq 2
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-action-proof.log"
+          grep -q '@!!count:4' "$RUNNER_TEMP/tlaps-action-proof.log"
+          grep -q 'All 4 obligations proved' "$RUNNER_TEMP/tlaps-action-proof.log"
+          printf 'PROTECTED_ACTION_FACTORIZATION=PASS (two SMT-proved, two trivial obligations)\n'
 
           {
             printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n'
@@ -128,6 +131,9 @@ jobs:
             printf 'TLAPS_STRICT_NEGATIVE_CONTROL_EXPECTED_EXIT=10\n'
             printf 'POSITIVE_PROOF_OBLIGATIONS=3\n'
             printf 'ACTION_FACTOR_PROOF=PASS\n'
+            printf 'ACTION_FACTOR_OBLIGATIONS=4\n'
+            printf 'ACTION_FACTOR_SMT_PROVED=2\n'
+            printf 'ACTION_FACTOR_TRIVIAL=2\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla
