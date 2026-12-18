@@ -22,6 +22,8 @@ a0_blob="$(git_blob "$FORMAL_DIR/G09M3WorkerLeaseGeneration.tla")"
 a2_blob="$(git_blob "$FORMAL_DIR/A2WorkerLeaseGeneration.tla")"
 wrapper_blob="$(git_blob "$FORMAL_DIR/A0ToA2Refinement.tla")"
 ablation_blob="$(git_blob "$FORMAL_DIR/G09M3ClockSkewAblation.tla")"
+runner_blob="$(git_blob "scripts/formal/run_g09_m3_clock_skew_ablation.sh")"
+workflow_blob="$(git_blob ".github/workflows/formal-g09-m3-clock-skew-ablation.yml")"
 
 [[ "$jar_sha" == "$EXPECTED_JAR_SHA" ]] || { echo "Pinned TLC JAR hash mismatch" >&2; exit 2; }
 [[ "$a0_blob" == "$EXPECTED_A0_BLOB_SHA" ]] || { echo "Canonical A0 source changed" >&2; exit 2; }
@@ -48,9 +50,9 @@ memory_bytes="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
 checkout_sha="$(git rev-parse HEAD)"
 started_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-python3 - "$OUT_DIR/manifest.json" "$checkout_sha" "$a0_blob" "$a2_blob" "$wrapper_blob" "$ablation_blob" "$jar_sha" "$java_version" "$os_release" "$cpu_model" "$logical_cpus" "$memory_bytes" "$TIMEOUT_SECONDS" "$WORKERS" "$HEAP" <<'PY'
+python3 - "$OUT_DIR/manifest.json" "$checkout_sha" "$a0_blob" "$a2_blob" "$wrapper_blob" "$ablation_blob" "$jar_sha" "$java_version" "$os_release" "$cpu_model" "$logical_cpus" "$memory_bytes" "$TIMEOUT_SECONDS" "$WORKERS" "$HEAP" "$runner_blob" "$workflow_blob" "$started_utc" <<'PY'
 import hashlib, json, os, pathlib, platform, subprocess, sys
-(path, checkout, a0, a2, wrapper, ablation, jar, java, os_release, cpu, cpus, memory, timeout, workers, heap) = sys.argv[1:]
+(path, checkout, a0, a2, wrapper, ablation, jar, java, os_release, cpu, cpus, memory, timeout, workers, heap, runner, workflow, started) = sys.argv[1:]
 root = pathlib.Path.cwd()
 configs = [
  "A0ToA2A0InvariantsDiagnostic.cfg", "G09M3ClockSkewAblatedA0.cfg",
@@ -69,7 +71,7 @@ pr = event.get("pull_request") or {}
 data = {
  "experiment": "G09_M3_CLOCK_SKEW_ABLATION_SCREENING_V1",
  "classification": "DIAGNOSTIC_ONLY_NOT_PROOF_OR_ACCEPTANCE",
- "checkout_sha": checkout,
+ "checkout_sha": checkout, "started_utc": started,
  "github": {
   "repository": os.getenv("GITHUB_REPOSITORY"), "run_id": os.getenv("GITHUB_RUN_ID"),
   "run_attempt": os.getenv("GITHUB_RUN_ATTEMPT"), "event_name": os.getenv("GITHUB_EVENT_NAME"),
@@ -82,6 +84,7 @@ data = {
  },
  "source": {"a0_git_blob_sha": a0, "a2_git_blob_sha": a2,
   "refinement_wrapper_git_blob_sha": wrapper, "ablation_wrapper_git_blob_sha": ablation,
+   "runner_script_git_blob_sha": runner, "workflow_git_blob_sha": workflow,
   "tla_tools_jar_sha256": jar,
   "configs": {p: digest("formal/"+p) for p in configs}},
  "environment": {"java_version": java, "os_release": os_release, "cpu_model": cpu,
