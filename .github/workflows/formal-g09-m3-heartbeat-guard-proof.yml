@@ -1,4 +1,4 @@
-name: G09 M3 Heartbeat Guard Specialization Proof
+name: G09 M3 Hidden-State Action Factorization Proofs
 
 on:
   push:
@@ -19,12 +19,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: g09-m3-heartbeat-guard-proof-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  group: g09-m3-hidden-state-action-proofs-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   heartbeat-guard-proof:
-    name: TLAPS local proof and strict-gate negative control
+    name: TLAPS action factorization and strict-gate negative control
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -75,7 +75,7 @@ jobs:
           "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
           "$RUNNER_TEMP/tlapm/bin/tlapm" --config | tee "$RUNNER_TEMP/tlapm-config.txt"
 
-      - name: Prove HeartbeatGuard specialization and test strict failure gate
+      - name: Prove G09 M3 guard and hidden-state action factorization obligations
         shell: bash
         run: |
           set -euo pipefail
@@ -184,8 +184,6 @@ jobs:
             printf 'REMAINING_TEN_ACTIONS_PROOF=PASS\n'
             printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
             printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
-            printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
-            printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla G09M3RemainingActionFactorizationProof.tla
@@ -195,7 +193,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: g09-m3-heartbeat-guard-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          name: g09-m3-hidden-state-action-proofs-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/checkout-identity.txt
             ${{ runner.temp }}/tlapm-version.txt
