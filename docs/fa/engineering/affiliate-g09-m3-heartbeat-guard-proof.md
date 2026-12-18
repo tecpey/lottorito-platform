@@ -92,8 +92,8 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 
 ماژول همراه دوم، `formal/G09M3ProtectedActionFactorizationProof.tla`، رابطه‌های Projected را تعریف می‌کند که فقط شامل ۲۹ متغیر قابل‌مشاهده هستند. TLAPS برای هر دو Action محافظت‌شده تجزیه دقیق زیر را اثبات می‌کند:
 
-- `ApplyProtectedTransition(w) = ApplyProtectedTransitionProjected(w) /\\ UNCHANGED <<workerClock, requestPreLockValid>>`
-- `RejectProtectedTransition(w) = RejectProtectedTransitionProjected(w) /\\ UNCHANGED <<workerClock, requestPreLockValid>>`
+- `ApplyProtectedTransition(w) = ApplyProtectedTransitionProjected(w) /\ UNCHANGED <<workerClock, requestPreLockValid>>`
+- `RejectProtectedTransition(w) = RejectProtectedTransitionProjected(w) /\ UNCHANGED <<workerClock, requestPreLockValid>>`
 
 بدنه Projected هر Action به‌صورت مستقل با بدنه Source مقایسه شد؛ پس از یکسان‌سازی جایگزینی Guard و حذف Tuple مربوط به `UNCHANGED`، هسته قابل‌مشاهده از نظر متنی یکسان بود و هیچ‌یک از دو بدنه Projected به متغیر پنهان ارجاع نداشت. سپس Proof مکانیکی، برابری دقیق Actionها را بررسی کرد؛ بنابراین نتیجه صرفاً متکی به مقایسه متنی نیست.
 
@@ -123,3 +123,9 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 
 پرریسک‌ترین Action بعدی `StartRequest` است: Inventory وابستگی Source، یک Read پنهان از `workerClock` و یک Write پنهان در `requestPreLockValid'` را نشان می‌دهد. تحت Baseline پین‌شده `Mutation=none` باید ثابت شود Update پنهان به State پنهان قبلی وابسته نیست، یک Successor پنهان خوش‌نوع به‌صورت صریح ساخته می‌شود و رابطه Projected از هر دو مقدار پنهان مبدأ مستقل است. سپس باید اثبات شود `SetWorkerClockSkew` در Projection به Stuttering قابل‌مشاهده تبدیل می‌شود و دامنه TypeOK کامل را حفظ می‌کند. فقط پس از بستن این دو مورد، ده خانواده Action باقی‌مانده با امتداد h'=h بسته و استدلال Congruence برای همه Actionها ترکیب شود. کنترل‌های TypeOK/A2TypeOK و Refinement از A0 به A2 باید Full-state باقی بمانند.
 
+## منابع
+
+- https://proofs.tlapl.us/
+- https://proofs.tlapl.us/doc/web/content/Documentation/Unsupported_features.html
+- https://proofs.tlapl.us/doc/web/content/Download/Binaries/Linux.html
+- https://github.com/tlaplus/tlapm/issues/287
