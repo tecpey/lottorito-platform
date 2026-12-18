@@ -145,4 +145,12 @@ BY NextFactorization,
    DEF TypeOK, HiddenTypeOK, FactorizedNext, HiddenStutter,
        StartRequestHiddenExtension, SetWorkerClockSkewHiddenExtension
 
+THEOREM HiddenStutterExtensionTotal ==
+    HiddenTypeOK =>
+      \E workerClock' \in [Workers -> ((-1)..1)] :
+        \E requestPreLockValid' \in BOOLEAN :
+          (workerClock' = workerClock
+           /\ requestPreLockValid' = requestPreLockValid)
+BY DEF HiddenTypeOK
+
 =============================================================================
