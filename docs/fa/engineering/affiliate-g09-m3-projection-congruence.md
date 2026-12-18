@@ -1,7 +1,7 @@
 # پرونده اثبات Congruence در Projection برای G09 M3 — بررسی Action به Action
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-PROJECTION-CONGRUENCE-001  
-**نسخه:** ۰.۱.۰  
+**نسخه:** ۰.۱.۱  
 **وضعیت:** استدلال ریاضی کاندید؛ هنوز به‌صورت مکانیکی اثبات نشده؛ بدون مجوز VIEW روی پروتکل  
 **شواهد والد:** PR شماره ۱۰۱، Head ممیزی Source برابر `b28cb69e74164b4df0d3d4866b62f7571eee00ed`
 
@@ -178,3 +178,13 @@ VIEW در TLC یک سازوکار Quotienting است: TLC به‌جای State ک
 **طبقه‌بندی فعلی:** `CANDIDATE_ACTION_CONGRUENCE_ARGUMENT_NOT_MACHINE_PROVED`.
 
 هنوز Directive/Config واقعی VIEW برای G09 M3 اضافه نشود. متغیرهای پنهان از `TypeOK` حذف نشوند، Mapping بین A0 و A2 تغییر نکند، Actionهای Canonical دست‌کاری نشوند و هیچ‌یک از Negative Controlهای مرتبط با Clock تضعیف نشوند. این سند هیچ اختیار Merge، Runtime، مالی یا Production ایجاد نمی‌کند.
+
+
+## ۱۰. منابع
+
+۱. Leslie Lamport، کتاب *Specifying Systems: The TLA+ Language and Tools for Hardware and Software Engineers*، بخش ۱۴.۳.۳ با عنوان «Views and Fingerprints»؛ به‌ویژه توضیح ادغام Stateها بر اساس View، حذف برخی Stateهای قابل‌دستیابی از Exploration و محدودیت بررسی Temporal Propertyها: https://wcl.cs.rpi.edu/pilots/library/papers/fp/specifying_systems_lamport.pdf#page=243  
+۲. منبع آموزشی TLA+ By Example، بخش «View Abstraction»: https://learning.tlapl.us/blocking-queue/view/  
+۳. وب‌سایت رسمی TLA+ Proof System و قابلیت‌ها/محدودیت‌های آن: https://proofs.tlapl.us/  
+۴. مستند رسمی TLAPS، بخش «Unsupported Features»: https://proofs.tlapl.us/doc/web/content/Documentation/Unsupported_features.html  
+۵. مستند TLAPS Toolbox، بخش «Running TLAPS» و تولید Proof Obligationها: https://tla.msr-inria.inria.fr/tlatoolbox/doc/prover/runningTlaps.html  
+۶. کتاب Christel Baier و Joost-Pieter Katoen، *Principles of Model Checking*، بخش ۷.۱.۱ با عنوان «Bisimulation Quotient»؛ مبنای ریاضی تعریف تطبیق دوطرفه Successorها در استدلال Quotient: https://is.ifmo.ru/books/_principles_of_model_checking.pdf#page=475
