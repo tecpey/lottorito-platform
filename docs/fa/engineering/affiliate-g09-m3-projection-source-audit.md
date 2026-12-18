@@ -1,7 +1,7 @@
 # ممیزی Source برای Projection در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001  
-**نسخه:** ۰.۱.۱  
+**نسخه:** ۰.۱.۲  
 **وضعیت:** کنترل پژوهشی پیشنهادی؛ صرفاً Inventory ایستا
 
 ## ۱. هدف
@@ -126,3 +126,14 @@ PRهای #94، #96، #97 و #100 همچنان Draft پژوهشی هستند. ا�
 - نگاشت A0-to-A2 هر دو متغیر پنهان را به‌صورت Identity حفظ می‌کند و هر سه Config تشخیصی مقدار `Mutation = "none"` را Pin کرده‌اند.
 
 این نتیجه Inventory Source را تأیید و محدوده Proof دستی را کوچک‌تر می‌کند. اما **غیرفعال‌بودن معنایی دو شاخه Conditional در Guard را اثبات نمی‌کند** و Proof مربوط به Enabledness یا Congruence در Successorهای قابل‌مشاهده نیست. این تعهدها همچنان باز هستند.
+
+## ۱۰. بازاجرای دقیق پس از به‌روزرسانی مستندات شواهد
+
+- اجرای Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/50355261167
+- PR head: `e245a10995a2070d85d402f681d2f62ed2fd5355`
+- Checkout merge SHA: `d7578591d8dd9c0eb80018a0d102e9a4d44bf013`
+- شناسه Artifact: `17251708537`؛ SHA-256 فایل ZIP: `b76e8a304da6bda1c1b8d5a1e166f44c266b9308aac6b829b4e48a252bc5ec15`
+- بازاجرا همان Inventory چهارده‌گانه Action، طبقه‌بندی ارجاعات State پنهان، طبقه‌بندی Invariantهای منتخب، Blobهای دقیق Pinشده و صفر Audit Failure را دوباره ثبت کرد. Blob اسکریپت، تست‌ها و Workflow نیز با هویت‌های ثبت‌شده در بالا تطبیق داشتند.
+- Documentation Governance نیز روی همین PR head موفق شد (Run شماره `50355261211`).
+
+این بازاجرا تکرارپذیری پس از به‌روزرسانی اسناد دو‌زبانه شواهد را تأیید می‌کند؛ اما سطح نتیجه را از Inventory واژگانی ایستا بالاتر نمی‌برد.
