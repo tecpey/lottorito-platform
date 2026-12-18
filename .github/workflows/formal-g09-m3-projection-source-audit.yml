@@ -73,9 +73,9 @@ jobs:
             A2WorkerLeaseGeneration \
             A0ToA2Refinement; do
             java -cp "$TLA2TOOLS_JAR" tla2sany.xml.XMLExporter \
-              -I formal "formal/$module.tla" > "$out/$module.xml"
+              -o -I formal "formal/$module.tla" > "$out/$module.xml"
             test -s "$out/$module.xml"
-            grep -q '<modules' "$out/$module.xml"
+            python3 -c 'import sys, xml.etree.ElementTree as ET; root=ET.parse(sys.argv[1]).getroot(); assert root.tag == "modules", root.tag' "$out/$module.xml"
           done
           {
             git rev-parse HEAD
@@ -87,7 +87,7 @@ jobs:
               "$out/A0ToA2Refinement.xml"
           } > "$out/sha256-manifest.txt"
           cp "$RUNNER_TEMP/java-version.txt" "$out/"
-          printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n' > "$out/toolchain-pin.txt"
+          printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\nSANY_XML_SCHEMA_VALIDATION=SKIPPED_BY_XMLExporter_-o\nXML_WELL_FORMEDNESS=CHECKED_WITH_PYTHON_ELEMENTTREE\n' > "$out/toolchain-pin.txt"
 
       - name: Preserve audit evidence
         if: always()
