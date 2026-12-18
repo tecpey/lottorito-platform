@@ -101,7 +101,7 @@ Ablation می‌تواند نشان دهد یک خانواده Transition چه �
 
 ## ۸. وضعیت فعلی
 
-آزمایش تشخیصی هنوز کامل نشده است. دو اجرای غربالگری، خطاهای Formula/Configuration را در Caseهای Ablated آشکار کردند؛ تمام Caseهای Canonical نیز Timeout شدند. هیچ نتیجه معتبر جفت‌شده عملکردی یا اثبات Refinement نداریم. Sourceهای Canonical A0/A2، Mapping از A0 به A2 و Configهای اصلی Negative Control بدون تغییر باقی مانده‌اند. PR در وضعیت Draft است و تغییر پذیرفته‌شده M3 محسوب نمی‌شود.
+اجرای غربالگری سوم هر شش Case را Parse کرد و State Exploration را آغاز نمود؛ در Prefixهای پیمایش‌شده Counterexample گزارش نشد، اما تمام Caseها در ۱۸۰ ثانیه Timeout شدند. این نتیجه نه تکمیل بررسی Invariant است و نه مقایسه معتبر Performance: هر Config مربوط به Ablated یک Invariant اضافی با نام ClockSkewPinned بررسی کرده و بنابراین Workloadها یکسان نبوده‌اند. اجرای Ablated در A0/A2 به Depth برابر ۲۲ رسید، درحالی‌که Canonical به Depthهای ۱۸/۱۹ رسید؛ بااین‌حال تعداد Stateهای متمایز در Snapshot Timeout اندکی کمتر بود. در Refinement، تعداد Stateهای متمایز Ablated در Snapshot بیشتر از Canonical بود. این شمارش‌های ناقص فقط مشاهده پیشرفت Exploration هستند، نه اندازه نهایی State Space یا مدرک Speedup. Benchmark پنج‌تکراری جداگانه از Hosted Runnerهای ناهمگون و هم‌زمان استفاده کرد؛ هر ۱۵ اجرای بدون Profiler Timeout شدند، بنابراین Median زمان تکمیل وجود ندارد و Throughput بین Runnerها کنترل‌شده نیست. سه اجرای Profiler نیز صرفاً تشخیصی‌اند. Workflow مربوط به M3 Baseline/Negative Control و Workflow مربوط به Cost Diagnostics لغو شدند؛ Artifactهای آن‌ها مدرک پذیرش نیستند. Sourceهای Canonical A0/A2، Mapping از A0 به A2 و Configهای اصلی Negative Control بدون تغییر باقی مانده‌اند. PR #97 همچنان Draft است و تغییر پذیرفته‌شده M3 محسوب نمی‌شود.
 
 ## ۹. نتیجه غربالگری Immutable در Run شماره 50224299893
 
@@ -122,3 +122,21 @@ Ablation می‌تواند نشان دهد یک خانواده Transition چه �
 - Manifest Runner، Checkout و PR SHAها، Hash و Git Blob هر شش Config، Wrapper، Runner Script و Workflow، Hash فایل TLC، نسخه Java، OS/Kernel، CPU، Memory، تعداد Worker، Seed، Symmetry و Timeout را ثبت می‌کند.
 - اصلاح طراحی برای اجرای بعدی: Implication عمومی حاوی Action را به‌عنوان Temporal `PROPERTY` به TLC ندهیم. رابطه شمول از حذف یکی از اجزای Conjunction در تعریف `ClockSkewAblatedNext == Next /\ UNCHANGED workerClock` مستقیماً نتیجه می‌شود؛ آن را به‌عنوان استدلال اثباتی مستند نگه می‌داریم. `ClockSkewPinned` را به‌عنوان State Invariant در هر سه مدل Ablated اضافه می‌کنیم. Symmetry را از هر دو Config تشخیصی Refinement حذف می‌کنیم، زیرا TLC صریحاً هشدار می‌دهد Symmetry هنگام بررسی Temporal ممکن است نقض‌ها را از دست بدهد. Symmetry در دو خانواده صرفاً Invariant حفظ می‌شود.
 - این Run هیچ مقایسه معتبر Canonical/Ablated، ادعای Speedup، کاهش State Space، هم‌ارزی یا نتیجه تکمیل‌شده Refinement ارائه نمی‌کند.
+
+## ۱۱. نتیجه سومین غربالگری در Run شماره 50345646268 (Immutable)
+
+- شناسه Artifact برابر 17250760860؛ لینک Run: https://github.com/tecpey/lottorito-platform/actions/runs/50345646268. Head مربوط به PR در زمان اجرا: 09059ee6cef582509b2bdb727c20d3dbcf1844fc؛ Checkout Merge SHA: 11d6e2b034364de0b90454051b60387387bb7ae0. SHA-256 فایل TLC برابر 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88.
+- هر شش Case Parse شدند و State Exploration را آغاز کردند. هر شش مورد در ۱۸۰ ثانیه با وضعیت TIME_BUDGET_EXHAUSTED_INCOMPLETE و TLC Exit برابر ۱۲۴ متوقف شدند. در Prefixهای پیمایش‌شده Counterexample گزارش نشد؛ هیچ Run کامل نشد، بنابراین PASS نیست.
+- A0: Canonical برابر 52,989,024 تولیدشده / 8,323,079 متمایز / Queue برابر 3,407,852 / Depth برابر ۱۸؛ Ablated برابر 33,531,995 / 7,843,163 / Queue برابر 2,702,091 / Depth برابر ۲۲.
+- A2: Canonical برابر 43,332,246 تولیدشده / 6,783,222 متمایز / Queue برابر 2,748,782 / Depth برابر ۱۹؛ Ablated برابر 27,938,243 / 6,605,345 / Queue برابر 2,402,352 / Depth برابر ۲۲.
+- فقط Refinement: Canonical برابر 13,090,107 تولیدشده / 2,192,020 متمایز / Queue برابر 978,201 / Depth برابر ۱۵؛ Ablated برابر 13,667,223 / 3,381,420 / Queue برابر 1,297,519 / Depth برابر ۱۸.
+- هر سه Config مربوط به Ablated در A0/A2/Refinement، Invariant اضافی ClockSkewPinned را بررسی می‌کنند؛ بنابراین Workload Invariant آن‌ها با Canonical یکسان نیست. Wrapper یک Strict Transition Subset است، اما Check اضافی مقایسه Throughput را مخدوش می‌کند. این Snapshotهای آخرین پیشرفت، State Space کوچک‌تر یا Speedup را اثبات نمی‌کنند.
+- این Run یک نمونه غربالگری متوالی روی یک Runner واحد است (Intel Xeon 6975P-C، چهار CPU منطقی، Heap برابر 1g، چهار TLC Worker و Seed برابر ۱). Manifest، Hashهای Source/Config/Runner/Workflow/JAR را ثبت می‌کند. این Benchmark نهایی نیست.
+
+## ۱۲. نتیجه Benchmark V2 در Run شماره 50345646225 (Immutable)
+
+- Workflow به‌عنوان Harness با موفقیت اجرا شد، اما هر ۱۵ اجرای بدون Profiler (پنج تکرار برای هر خانواده A0، A2 و Refinement-only) در ۱۸۰ ثانیه با وضعیت TIME_BUDGET_EXHAUSTED_INCOMPLETE متوقف شدند. هیچ Median زمان تکمیل یا Speedup مبتنی بر زمان تکمیل قابل محاسبه نیست.
+- پنج تکرار به‌صورت Matrix Jobهای مجزا و هم‌زمان اجرا شدند، نه جفت‌های متوالی روی یک Runner ثابت. Manifestها مدل‌های CPU ناهمگون را نشان می‌دهند (AMD EPYC 7763/9V45/9V74 و Intel Xeon 6975P-C/8573C)، با وجود تعداد CPU منطقی برابر چهار، TLC 2.19 JAR، Java 17.0.21.1، چهار Worker و Heap برابر 1g. بنابراین Throughput خام بین این Runnerها مقایسه کنترل‌شده نیست.
+- سه Job جداگانه Profiling (A0، A2، Refinement-only) نیز در ۱۸۰ ثانیه Timeout شدند. Coverage Countهای TLC برای یافتن Expressionهای پرهزینه مفیدند، اما زمان CPU سپری‌شده نیستند و نباید با آمار زمان‌سنجی ترکیب شوند.
+- Artifactهای اجرای بدون Profiler: A0: 17249316841، 17249270994، 17249596214، 17248367663، 17248048453؛ A2: 17248023519، 17247609497، 17249012324، 17248952697، 17250236449؛ Refinement: 17248284780، 17249414707، 17250850382، 17249519336، 17249677385. Artifactهای Profiling: A0 برابر 17249641715، A2 برابر 17248149649 و Refinement برابر 17247903057.
+- این Run فقط مدرک صحت Harness است؛ هیچ Counterexample مدل، Proof تکمیل‌شده، بهبود Performance یا بسته‌شدن M3 را نشان نمی‌دهد.
