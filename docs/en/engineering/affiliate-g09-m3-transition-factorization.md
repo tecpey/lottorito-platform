@@ -1,6 +1,6 @@
 # G09 M3 Transition-Relation Factorization Proof Obligations
 
-**Document ID:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **Version:** 0.1.1 | **Status:** Research proposal; not a proof
+**Document ID:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **Version:** 0.1.2 | **Status:** Research proposal; not a proof
 
 ## 1. Purpose and authority
 
@@ -175,3 +175,18 @@ Acceptance requires:
 **Current classification:** `PROOF_ARCHITECTURE_PROPOSED_NOT_MECHANICALLY_PROVED`. The companion source-audit workflow now runs the pinned SANY XML exporter with its documented offline `-o` mode (XML Schema validation is skipped) and separately checks XML well-formedness with Python ElementTree. This is parser evidence only; it is not AST dependency proof or a Schema-validation PASS.
 
 No real G09 M3 VIEW configuration, canonical model edit, invariant reduction, merge, runtime, financial operation or production action is authorized by this document.
+
+## 10. SANY-resolved dependency inventory (2026-12-18)
+
+The source-audit workflow now exports the A0 semantic parse tree with the pinned TLA+ Tools v1.7.4 / TLC 2.19 JAR and resolves operator/declaration references by SANY UID. The analyzer computes transitive helper closure for all 14 A0 action families and the 17 invariants selected by the pinned A0 diagnostic configuration. It separately reports unprimed hidden-state reads, primed hidden-state writes, and hidden variables constrained by UNCHANGED.
+
+Run 27 (50360178357) completed successfully. Artifact 17253893436, ZIP SHA-256 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564.
+
+Observed role inventory:
+- StartRequest: reads workerClock; writes requestPreLockValid'; constrains workerClock as unchanged.
+- ApplyProtectedTransition and RejectProtectedTransition: read both hidden variables through the protected-guard closure; write neither; constrain both as unchanged.
+- SetWorkerClockSkew: reads and writes workerClock; constrains requestPreLockValid as unchanged.
+- The other ten action families have no hidden-state reads or writes outside UNCHANGED; both hidden variables are constrained as unchanged.
+- Of the 17 selected A0 invariants, TypeOK reads both hidden variables. The other 16 selected invariants have no hidden-state reads or writes.
+
+This is materially stronger than lexical name matching because references are resolved to SANY symbol UIDs and helper dependencies are traversed semantically. It remains an inventory, not a proof: it does not establish hidden-extension totality, enabledness equivalence, successor-set matching, TypeOK preservation, or VIEW soundness. The Mutation = "none" specialization is still a separate proof obligation for the conditional HeartbeatGuard branches. SANY XML Schema validation is skipped in the documented offline exporter mode; XML well-formedness is checked separately.
