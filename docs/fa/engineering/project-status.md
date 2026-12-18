@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۳۱ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۳۲ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
 
 ## وضعیت تأییدشده مخزن
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
@@ -352,15 +352,19 @@
 - Artifact شماره 17253893436 با SHA-256 فایل ZIP برابر 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564 تولید شد. گزارش معنایی، تفکیک نقش مورد انتظار را برای هر ۱۴ Action در A0 و ارجاع به State پنهان فقط در TypeOK از میان ۱۷ Invariant منتخب A0 نشان داد.
 - این نتیجه Inventory وابستگی با UIDهای حل‌شده SANY است، نه Proof فاکتوربندی Action یا Projection Congruence. کامل‌بودن Hidden Extension، هم‌ارزی Enabledness، تطبیق مجموعه Successorها، حفظ TypeOK و Soundness مربوط به VIEW هنوز اثبات نشده‌اند. هیچ مدل Canonical یا Config مربوط به TLC تغییر نکرده است.
 
-## اثبات محلی HeartbeatGuard — ۲۰۲۶-۱۲-۱۸
-- ماژول همراه formal/G09M3HeartbeatGuardSpecializationProof.tla روی Source دقیق A0 ساخته شد و تحت فرض Mutation=none تساوی HeartbeatGuard با HeartbeatGuardVisible را بیان می‌کند؛ Source Canonical تغییر نکرده است.
-- Workflow مستقل formal-g09-m3-heartbeat-guard-proof.yml، TLAPS Rolling 1.6.0-pre را با SHA-256 آرشیو پین می‌کند و Negative Control برای اثبات رفتار حالت strict دارد. همچنین تعداد دقیق یک Obligation را برای Proof مثبت و Negative Control مطالبه می‌کند.
-- تا پیش از موفقیت Workflow روی Head دقیق، وضعیت «کاندید Proof مکانیکی» است. این لم حتی پس از موفقیت نیز فقط Guard محلی را پوشش می‌دهد؛ فاکتوری‌بندی کامل Protected Transitionها و Congruence کلی باز می‌مانند.
-- PR جدید به‌صورت Draft و روی شاخه پژوهشی جداگانه، بر مبنای شاخه PR شماره ۱۰۴ ساخته می‌شود؛ Merge و تغییر مدل Canonical مجاز نشده‌اند.
+## سابقه اولیه دروازه Proof مربوط به HeartbeatGuard (منسوخ‌شده)
+- پیش‌نویس نخست Workflow همراه Proof، تعداد Obligationها را به‌اشتباه یک مورد فرض می‌کرد. شواهد دقیق TLAPS بعداً سه Obligation را نشان داد (دو مورد اثبات‌شده توسط SMT و یک مورد trivial)؛ دروازه اختصاصی و مستند دوزبانه اصلاح شدند. انتظار اولیه فقط سابقه تاریخی است و معیار پذیرش فعلی نیست.
+- شواهد پذیرفته‌شده Proof محلی در بخش بعد و سند LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001 ثبت شده‌اند. این نتیجه محلی Guard است، نه فاکتوری‌بندی Action یا Projection Congruence کلی.
 
 ## اثبات تخصصی‌سازی Guardها در G09 M3 — ۲۰۲۶-۱۲-۱۸
 - Commit دقیق اجرای Proof در شاخه PR شماره ۱۰۶ برابر `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1` است؛ Workflow مربوط به TLAPS با Trigger از Push و Run شماره `50364938363` موفق شد. Documentation Governance نیز در Run شماره `50364950764` روی همین Head موفق شد.
 - Artifact اثبات شماره `17257650681` با SHA-256 فایل ZIP برابر `06f2487b79c7fdb0112a93ae9c749d980222f3088ad1ad70768b1cf7ce8bdc2e`. Manifest تطبیق SHA مورد انتظار و واقعی Checkout را تأیید می‌کند. Build مربوط به TLAPS با شناسه `342a744` هر ۳ Obligation را بست (۲ مورد اثبات‌شده توسط SMT و یک مورد trivial)؛ Negative Control حالت Strict نیز ۱ از ۱ Obligation عمداً نادرست را با Exit Code برابر ۱۰ رد کرد.
 - لم‌های اثبات‌شده: (۱) تساوی HeartbeatGuard و HeartbeatGuardVisible؛ (۲) تساوی ProtectedTransitionGuard و ProtectedTransitionGuardVisible؛ هر دو برای تمام Workerها و مقداردهی‌های State تحت Mutation=none. Blob منبع A0 با SHA برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` تغییر نکرده است.
-- Workflow کامل TLC Baseline و Negative Controlهای M3 با Run شماره `50365560531` در زمان این به‌روزرسانی همچنان در حال اجراست. برای آن نتیجه یا PASS ادعا نمی‌شود.
+- Workflow کامل TLC Baseline و Negative Controlهای M3 با Run شماره `50365684250` در زمان این به‌روزرسانی همچنان در حال اجراست. برای آن نتیجه یا PASS ادعا نمی‌شود.
 - PR شماره ۱۰۶ همچنان Draft/Open و ادغام‌نشده است. هیچ VIEW پروتکل، تغییر مدل Canonical، Merge به main، Deployment یا مجوز Production ایجاد نشده است.
+
+## اصلاح ریشه‌ای لغو اجرای TLC در M3 — ۲۰۲۶-۱۲-۱۸
+- علت ریشه‌ای: فایل `.github/workflows/formal-g09-m3.yml` برای هر PR یک Concurrency Group مشترک و `cancel-in-progress: true` داشت. بنابراین هر Head جدید PR اجرای TLC قبلی را لغو می‌کرد. از آنجا که `pull_request.paths` مجموعه فایل‌های تغییرکرده کل PR را ارزیابی می‌کند، Commitهای بعدی که فقط مستندات را تغییر می‌دادند نیز تا زمانی که PR فایل‌های Formal را در Diff داشت، با فیلتر مسیر Formal منطبق می‌شدند.
+- اصلاح: Commit برابر `9db148f2380efb6a215f59e3d4701e6e156bfba8` سیاست را به `cancel-in-progress: false` تغییر داد؛ در نتیجه اجرای فعال حفظ می‌شود و جدیدترین اجرای Pending در صف انتظار قرار می‌گیرد.
+- شاهد زنده پس از اصلاح: Run قبلی `50365684250` پس از Commit اصلاحی همچنان `in_progress` باقی ماند، درحالی‌که Run شماره `50366368965` برای Head اصلاح‌شده وارد وضعیت `pending` شد. این شاهد نشان می‌دهد اجرای فعال با Head جدید لغو نشده است؛ هیچ‌یک از این دو Run در این مرحله PASS نیستند.
+- اجرای TLC همچنان دروازه Full-state برای Baseline و Negative Controlهاست. هیچ VIEW یا مجموعه Invariant کاهش‌یافته‌ای معرفی نشده است.
