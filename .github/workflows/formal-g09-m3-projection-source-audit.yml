@@ -11,6 +11,8 @@ on:
       - 'formal/A0ToA2RefinementOnlyDiagnostic.cfg'
       - 'scripts/formal/audit_g09_m3_projection_source.py'
       - 'scripts/formal/test_audit_g09_m3_projection_source.py'
+      - 'docs/en/engineering/affiliate-g09-m3-transition-factorization.md'
+      - 'docs/fa/engineering/affiliate-g09-m3-transition-factorization.md'
       - '.github/workflows/formal-g09-m3-projection-source-audit.yml'
   workflow_dispatch:
 
