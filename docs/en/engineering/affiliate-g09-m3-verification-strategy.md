@@ -36,6 +36,27 @@ A separate, narrowly scoped experiment may use TLC `VIEW` as a quotient for **st
 
 Source audit identifies only three relevant action families: `StartRequest` reads `workerClock` but writes its derived `requestPreLockValid` value only into hidden state; `SetWorkerClockSkew` changes only `workerClock`; `HeartbeatGuard` reads either hidden value only in `prelock_time` or `worker_clock` mutation modes. Under `Mutation=none`, its guard reduces to the normal persistence-time lease check. The other actions do not read either hidden value. This is a promising congruence argument, but it must be made explicit in a 14-action transition matrix and checked against exact source blob SHAs. Keep the projection disabled in both negative-control mutation modes.
 
+### 4.1. Source-pinned 14-action projection matrix
+
+| Canonical action | Hidden-variable interaction under `Mutation=none` | Required projected-step argument |
+|---|---|---|
+| `StartRequest` | Reads `workerClock` only to compute hidden `requestPreLockValid'`; visible request updates and enabledness do not depend on that value. | Same visible guard and visible successor; hidden write is abstracted. |
+| `AcquireSerializationPoint` | No hidden-variable read or write. | Same visible transition. |
+| `ReleaseSerializationPoint` | No hidden-variable read or write. | Same visible transition. |
+| `InitialClaim` | No hidden-variable read or write. | Same visible transition. |
+| `Reclaim` | No hidden-variable read or write. | Same visible transition. |
+| `RejectClaim` | No hidden-variable read or write. | Same visible transition. |
+| `CompetingReclaim` | No hidden-variable read or write. | Same visible transition. |
+| `ApplyProtectedTransition` | Reaches `HeartbeatGuard`; with `Mutation=none`, the hidden-value branches are inactive. | Same visible guard and successor. |
+| `RejectProtectedTransition` | Reaches `HeartbeatGuard`; with `Mutation=none`, the hidden-value branches are inactive. | Same visible guard and successor. |
+| `AcquireSerializationBlocker` | No hidden-variable read or write. | Same visible transition. |
+| `ReleaseSerializationBlocker` | No hidden-variable read or write. | Same visible transition. |
+| `AdvancePersistenceTime` | No hidden-variable read or write. | Same visible transition. |
+| `SetWorkerClockSkew` | Changes only hidden `workerClock`. | Stuttering step in the visible projection. |
+| `AdvanceLifecycleVersion` | No hidden-variable read or write. | Same visible transition. |
+
+Check this matrix against the exact A0/A2 Git blob SHAs before using it as a proof artifact. For every row, prove both enabledness preservation and equality of successor projections; “the visible invariant passed under VIEW” is not a substitute for this congruence obligation. The matrix is scoped to `Mutation=none` only.
+
 Use TLC for finite counterexample search and state-invariant checking; use TLAPS for the non-temporal inductive and step-simulation obligations it supports; keep full-state temporal refinement separate. Do not claim that a VIEW benchmark alone proves semantic equivalence.
 
 ## 5. Benchmark protocol
