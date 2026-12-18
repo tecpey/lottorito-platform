@@ -1,6 +1,6 @@
 # تعهدهای اثبات فاکتوربندی رابطه انتقال در G09 M3
 
-**شناسه سند:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **نسخه:** ۰.۱.۱ | **وضعیت:** پیشنهاد پژوهشی؛ هنوز اثبات نیست
+**شناسه سند:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **نسخه:** ۰.۱.۲ | **وضعیت:** پیشنهاد پژوهشی؛ هنوز اثبات نیست
 
 ## ۱. هدف و حدود اختیار
 
@@ -180,3 +180,18 @@ Inventoryای که Closure عملگرهای کمکی را نادیده بگیر�
 **طبقه‌بندی فعلی:** `PROOF_ARCHITECTURE_PROPOSED_NOT_MECHANICALLY_PROVED`. Workflow همراه ممیزی Source اکنون XML Exporter پین‌شده SANY را با حالت آفلاین مستندشده `-o` اجرا می‌کند (اعتبارسنجی Schema در این حالت انجام نمی‌شود) و Well-formedness خروجی XML را جداگانه با Python ElementTree بررسی می‌کند. این فقط شاهد Parse است؛ نه اثبات وابستگی AST و نه PASS اعتبارسنجی Schema.
 
 این سند هیچ Config واقعی VIEW برای G09 M3، تغییر مدل Canonical، کاهش Invariant، Merge، Runtime، عملیات مالی یا اقدام Production را مجاز نمی‌کند.
+
+## ۱۰. Inventory وابستگی با شناسه‌های معنایی SANY (۲۰۲۶-۱۲-۱۸)
+
+اکنون Workflow ممیزی Source، درخت Parse معنایی A0 را با JAR پین‌شده TLA+ Tools v1.7.4 / TLC 2.19 صادر می‌کند و ارجاع‌های Operator و Declaration را بر اساس UIDهای SANY حل می‌کند. Analyzer، Closure توابع کمکی را برای هر ۱۴ خانواده Action در A0 و ۱۷ Invariant منتخب در Config تشخیصی پین‌شده A0 محاسبه می‌کند. این ابزار Readهای حالت پنهان بدون Prime، Writeهای حالت پنهان با Prime و متغیرهای پنهان مقیدشده با UNCHANGED را جداگانه گزارش می‌کند.
+
+Run شماره ۲۷ (50360178357) با موفقیت کامل شد. Artifact شماره 17253893436 با SHA-256 فایل ZIP برابر 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564 تولید شد.
+
+نتایج Inventory:
+- StartRequest: متغیر workerClock را می‌خواند؛ requestPreLockValid' را می‌نویسد؛ workerClock را با UNCHANGED ثابت نگه می‌دارد.
+- ApplyProtectedTransition و RejectProtectedTransition: هر دو متغیر پنهان را از طریق Closure مربوط به Guard محافظت‌شده می‌خوانند؛ هیچ‌کدام را نمی‌نویسند؛ هر دو را با UNCHANGED ثابت نگه می‌دارند.
+- SetWorkerClockSkew: workerClock را می‌خواند و می‌نویسد؛ requestPreLockValid را با UNCHANGED ثابت نگه می‌دارد.
+- ده خانواده Action دیگر، خارج از UNCHANGED هیچ Read یا Write روی State پنهان ندارند؛ هر دو متغیر پنهان در آن‌ها با UNCHANGED ثابت می‌مانند.
+- از میان ۱۷ Invariant منتخب A0، فقط TypeOK هر دو متغیر پنهان را می‌خواند. ۱۶ Invariant منتخب دیگر هیچ Read یا Write روی State پنهان ندارند.
+
+این نتیجه از تطبیق واژگانی نام‌ها قوی‌تر است؛ زیرا ارجاع‌ها به UIDهای معنایی SANY حل شده و Closure توابع کمکی به‌صورت معنایی پیمایش می‌شود. بااین‌حال، این هنوز Inventory است، نه Proof: کامل‌بودن Hidden Extension، هم‌ارزی Enabledness، تطبیق مجموعه Successorها، حفظ TypeOK یا Soundness مربوط به VIEW را اثبات نمی‌کند. تخصص Mutation = "none" برای شاخه‌های شرطی HeartbeatGuard همچنان تعهد اثباتی مستقل است. اعتبارسنجی XML Schema در حالت آفلاین مستندشده Exporter انجام نمی‌شود؛ Well-formedness خروجی XML جداگانه بررسی می‌شود.
