@@ -142,8 +142,10 @@ jobs:
             G09M3SetWorkerClockSkewFactorizationProof.tla \
             > "$RUNNER_TEMP/tlaps-clock-skew-proof.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
-          grep -Eq 'All [0-9]+ obligations proved' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
-          printf 'SET_WORKER_CLOCK_SKEW_PROJECTION_AND_TYPEOK=PASS\n'
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-clock-skew-proof.log")" -eq 2
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
+          grep -q '@!!count:2' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
+          grep -q 'All 2 obligations proved' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
 
 
 
@@ -162,6 +164,8 @@ jobs:
             printf 'START_REQUEST_OBLIGATIONS=2\n'
             printf 'START_REQUEST_SMT_PROVED=2\n'
             printf 'SET_CLOCK_SKEW_PROOF=PASS\n'
+            printf 'SET_CLOCK_SKEW_OBLIGATIONS=2\n'
+            printf 'SET_CLOCK_SKEW_SMT_PROVED=2\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla
