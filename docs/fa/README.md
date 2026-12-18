@@ -1,6 +1,6 @@
 # مستندات فارسی Lottorito
 
-**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۱۲ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۱۳ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
 
@@ -170,4 +170,4 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 ## فاکتوری‌بندی رابطه انتقال در G09 M3 افیلیت
 
 - [تعهدهای اثبات فاکتوری‌بندی رابطه انتقال در G09 M3](engineering/affiliate-g09-m3-transition-factorization.md) — LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001؛ معماری پیشنهادی فاکتوری‌بندی ۱۴ خانواده Action و اثبات امتداد پنهان؛ هنوز اثبات مکانیکی نشده و مجوز VIEW پروتکل نیست.
-- [اثبات تخصصی‌سازی HeartbeatGuard در G09 M3](engineering/affiliate-g09-m3-heartbeat-guard-proof.md) — LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001؛ تساوی‌های محلی Guard و فاکتوری‌بندی دقیق رابطه قابل‌مشاهده/امتداد پنهان برای Apply/Reject؛ شواهد TLAPS در Runهای 50364938363 و 50367054270؛ Congruence کلی همچنان باز است و خارج از دامنه آن، اثبات Congruence کلی است.
+- [اثبات تخصصی‌سازی HeartbeatGuard در G09 M3](engineering/affiliate-g09-m3-heartbeat-guard-proof.md) — LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001؛ تساوی‌های محلی Guard؛ فاکتوری‌بندی Apply/Reject؛ Hidden Extension و حفظ کامل TypeOK برای StartRequest؛ Stuttering قابل‌مشاهده و حفظ کامل TypeOK برای SetWorkerClockSkew. شواهد دقیق TLAPS در Runهای 50367313297 و 50369208466؛ Congruence کلی همچنان باز است.
