@@ -1,7 +1,7 @@
 # G09 M3 Projection Source Audit
 
 **Document ID:** LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Status:** Proposed research control; static inventory only
 
 ## 1. Purpose
@@ -126,3 +126,14 @@ The exact report identifies:
 - The A0-to-A2 mapping preserves both hidden variables by identity, and all three diagnostic configs pin `Mutation = "none"`.
 
 This confirms the source inventory and narrows the manual proof surface. It does **not** prove that the two conditional guard branches are semantically disabled, nor does it prove enabledness or visible-successor congruence. Those obligations remain open.
+
+## 10. Exact-head rerun after evidence documentation update
+
+- Workflow run: https://github.com/tecpey/lottorito-platform/actions/runs/50355261167
+- PR head: `e245a10995a2070d85d402f681d2f62ed2fd5355`
+- Checkout merge SHA: `d7578591d8dd9c0eb80018a0d102e9a4d44bf013`
+- Artifact ID: `17251708537`; ZIP SHA-256: `b76e8a304da6bda1c1b8d5a1e166f44c266b9308aac6b829b4e48a252bc5ec15`
+- The rerun reproduced the same 14-action inventory, same hidden-reference classification, same selected-invariant classification, exact pinned blobs and zero audit failures. The implementation script, tests and workflow blobs matched the identities recorded above.
+- Documentation Governance also passed on this PR head (Run `50355261211`).
+
+This rerun validates reproducibility after the bilingual evidence update. It does not upgrade the classification beyond a static lexical inventory.
