@@ -84,4 +84,4 @@ PR #94/#96/#97 remain Draft. Do not merge/deploy as M3 acceptance, change canoni
 ### PR #97 clock-skew screening — classified
 - Run `50224299893`, artifact `17195540345`: all three ablated TLC cases failed semantic analysis at the malformed temporal subset formula before state exploration; all three canonical cases timed out at 180 seconds. This is not a speedup comparison and not a model counterexample.
 - The ablation syntax was corrected on the PR #97 branch. No successful rerun on the corrected head is yet verified. The separate M3 baseline/negative-control run `50224298896` was cancelled, so it supplies no negative-control result.
-- Research correction: TLC cannot model-check specifications written using temporal existential `\\EE`; TLC `VIEW` is suitable only for carefully justified safety-state quotient checks, not temporal refinement checks. Full-state refinement remains mandatory.
+- Research correction: TLC cannot model-check specifications written using temporal existential `\EE`; TLC `VIEW` is suitable only for carefully justified safety-state quotient checks, not temporal refinement checks. Full-state refinement remains mandatory.
