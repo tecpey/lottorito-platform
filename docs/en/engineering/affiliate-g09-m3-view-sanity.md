@@ -1,7 +1,7 @@
 # G09 M3 — TLC VIEW Abstraction Sanity Gate
 
 **Document ID:** LOT-AFFILIATE-G09-M3-VIEW-SANITY-001  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Status:** Proposed research control; synthetic-only; no M3 model projection approved
 
 ## 1. Purpose
@@ -48,6 +48,29 @@ Before any actual G09 M3 VIEW run, all of the following must be established:
 
 The action-by-action source matrix in the verification strategy is a review aid, not a mechanically checked proof. A successful synthetic sanity gate does not discharge these protocol-specific obligations.
 
+### 4.1. Source-pinned 14-action review matrix
+
+Canonical source blob identities: A0 `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`; A2 `20144f914f725c4e40bd40d7e353604f9fa5a38d`; A0-to-A2 wrapper `ea14db8316a07203a81059d927f971c939fd4c22`.
+
+| Action family | Hidden-variable interaction in Mutation = none | Required projection argument |
+|---|---|---|
+| StartRequest | Reads workerClock only to derive hidden requestPreLockValid'; visible request fields and guard do not depend on it. | Equal visible input states yield equal visible enabledness and visible updates. |
+| AcquireSerializationPoint | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| ReleaseSerializationPoint | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| InitialClaim | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| Reclaim | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| RejectClaim | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| CompetingReclaim | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| ApplyProtectedTransition | Uses HeartbeatGuard; in Mutation = none the worker-clock/pre-lock branches are not selected. | Identical visible guard and successor set. |
+| RejectProtectedTransition | Uses HeartbeatGuard; in Mutation = none the worker-clock/pre-lock branches are not selected. | Identical visible guard and successor set. |
+| AcquireSerializationBlocker | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| ReleaseSerializationBlocker | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| AdvancePersistenceTime | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+| SetWorkerClockSkew | Changes only hidden workerClock. | A stuttering step under the visible projection. |
+| AdvanceLifecycleVersion | No hidden read/write outside UNCHANGED. | Identical visible enabledness and successors. |
+
+Source audit also confirms that A0 TypeOK and mapped A2TypeOK mention both hidden variables; all other listed A0/A2 state invariants do not. The latter observation must be rechecked by the automated audit on the exact source SHA before a protocol VIEW run. This matrix is a proof plan and review record, not a mechanically discharged theorem.
+
 ## 5. Tool and evidence controls
 
 - TLC JAR SHA-256 is pinned to 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88.
@@ -71,3 +94,10 @@ This gate does not claim G09 M3 projection congruence, A0/A2 invariant completio
 ## 8. Current status
 
 Proposed synthetic-only gate. No actual G09 M3 VIEW configuration is introduced. The next protocol-specific step is to formalize and independently review projection congruence against exact A0/A2 source blob SHAs, then run full-state TypeOK and matched visible-invariant diagnostics separately.
+
+## 9. Run 50353094286 — synthetic VIEW sanity result (immutable)
+
+- Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/50353094286; artifact ID 17250164268; ZIP SHA-256 `baa1f1d0e227d28df28fa7977d746e75a2740f20a787d038c4de8917eaa1a7bf`. PR head: `1f153f841e1246e6a26726816f9bc8937b3cd51e`; checkout merge SHA: `97cf18cc5c04e38562d8554ea15810a993075007`. TLC JAR SHA-256 remained pinned to `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- All four expected outcomes were observed: congruent full-state completed with 5 generated / 4 distinct states; congruent VIEW completed with 4 generated / 2 distinct states; non-congruent full-state found the expected `VisibleBounded` violation (exit 12); non-congruent VIEW completed without detecting it (2 generated / 1 distinct state).
+- The harness correctly demonstrates that a non-congruent VIEW can suppress a reachable invariant violation. This is the intended negative-control outcome, not a verification PASS for the mutant.
+- The run validates only the pinned TLC 2.19 VIEW behavior and the four-case harness. It does not prove the proposed G09 M3 projection is congruent or safe. No protocol VIEW configuration was run.
