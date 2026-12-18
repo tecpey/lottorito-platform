@@ -1,7 +1,7 @@
 # اثبات تخصصی‌سازی HeartbeatGuard در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**نسخه:** ۰.۱.۸  
+**نسخه:** ۰.۱.۹  
 **وضعیت:** دو تخصصی‌سازی محلی Guard و دو فاکتوری‌بندی Action محافظت‌شده به‌صورت مکانیکی اثبات شدند؛ Projection Congruence کلی همچنان باز است
 
 ## ۱. هدف و مرز Source
@@ -104,7 +104,10 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 - هر چهار Obligation مربوط به Proof سطح Action بسته شدند: دو مورد SMT-proved و دو مورد trivial. ماژول Guard در همان اجرا نتیجه سه Obligation خود را حفظ کرد (دو SMT-proved و یک trivial).
 - Negative Control با Exit Code حالت Strict برابر ۱۰ خاتمه یافت و نشانه `reason:false` را ثبت کرد.
 
-در ادامه، دروازه CI دقیق‌تر شده تا توزیع ثابت Proof سطح Action را مطالبه کند (۴ مورد: ۲ proved و ۲ trivial) و همچنین Exit Code و شاهد false مربوط به Negative Control را دقیقاً کنترل کند. این دروازه با شمارش دقیق روی Head جدید در حال اجرای مجدد است؛ اجرای موفق قبلی شاهد نتیجه Proof است، نه شاهد قبولی تغییر بعدی مربوط به Pin کردن تعداد Obligationها.
+دروازه CI با شمارش دقیق نیز روی Head به‌روزشده موفق شد:
+- Commit برابر `7613cca98528d6cbaf5c3ee90b5af09c5e7d158e`؛ اجرای TLAPS با Run شماره `50367313297` موفق شد و SHA مورد انتظار و واقعی Checkout برابر بود.
+- Artifact شماره `17258341841`؛ SHA-256 فایل ZIP برابر `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
+- دروازه دقیقاً ۴ Obligation سطح Action (۲ SMT-proved و ۲ trivial)، دقیقاً ۳ Obligation سطح Guard (۲ SMT-proved و ۱ trivial) و Negative Control با Exit Code دقیق ۱۰، یک Obligation و شاهد `reason:false` را مطالبه و تأیید کرد. Manifest فایل Artifact هر سه مقدار SHA-256 مربوط به Source/Proof را ثبت کرده است.
 
 ## ۷. دامنه Proof و محدودیت‌ها
 
