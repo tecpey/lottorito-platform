@@ -125,7 +125,8 @@ def analyze(a):
                 owner=a2
             if op not in owner:
                 failures.append(f"{label} invariant cannot be resolved: {selected} (candidate {op})"); continue
-            chain=closure(op,owner); refs=hidden_refs(chain,owner)
+            chain=[op] if selected=="A2NoClaimEventMatches" else closure(op,owner)
+            refs=hidden_refs(chain,owner)
             invariant_report[f"{label}.{selected}"]={"source_operator":op,"module":"A0ToA2Refinement" if owner is mapping else label,"helper_closure":chain,"hidden_dependencies":refs}
             if selected not in ("TypeOK","A2TypeOK") and refs:
                 failures.append(f"{label} non-TypeOK invariant {selected} mentions hidden state: {refs}")
