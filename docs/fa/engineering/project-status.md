@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۱۸ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۲۲ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
 
 ## وضعیت تأییدشده مخزن
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
@@ -332,3 +332,22 @@
 
 
 - Action مدیریتی OperatorQuarantine که خارج از History ثبت می‌شد دیگر در M3 وجود ندارد. Park آغازشده توسط Worker همچنان Guard و ثبت می‌شود؛ Quarantine مدیریتی به مدل مرتبط با Operator/Recovery موکول شده است. TLC باید روی Head حاصل دوباره اجرا شود.
+
+## ادامه بررسی Projection Congruence در G09 M3 — ۲۰۲۶-۱۲-۱۸
+- پیشنهاد پژوهشی دوزبانه جدید با شناسه LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 نسخه ۰.۱.۰، معماری اثبات فاکتوری‌بندی رابطه انتقال را برای Blob دقیق A0 با SHA برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` تعریف می‌کند. این روش Guard قابل‌مشاهده، دامنه پارامتر، Update قابل‌مشاهده و امتداد State پنهان را برای هر ۱۴ خانواده Action جدا می‌کند.
+- این پیشنهاد ادعای قضیه مکانیکی‌شده ندارد. TLAPS فقط برای لم‌های محلی State/Action پشتیبانی‌شده به‌کار می‌رود؛ بررسی زوج-State صرفاً شاهد مکمل/جست‌وجوی Counterexample است؛ Apalache نیز فقط آزمایش اختیاری، مجزا و Pinشده است و حالت Bounded و Inductive باید جداگانه گزارش شوند.
+- TypeOK کامل، A2TypeOK، Refinement از A0 به A2 و Negative Controlهای `worker_clock` و `prelock_time` بدون تغییر باقی می‌مانند. هیچ Config واقعی VIEW یا تغییر مدل Canonical مجاز نشده است.
+- Documentation Governance روی Head دقیق شاخه/PR جدید و بازبینی معنایی دوزبانه در انتظار است. Run قبلی TLC Baseline/Negative Control به شماره `50353493330` در آخرین بررسی زنده Job همچنان در حال اجرا بود؛ هیچ نتیجه تکمیل‌شده‌ای ادعا نمی‌شود.
+
+## ادامه بررسی Projection Congruence در G09 M3 — ۲۰۲۶-۱۲-۱۸ (شواهد زنده شاخه)
+- PR شماره ۱۰۴ همچنان Draft/Open و ادغام‌نشده است. این PR معماری اثبات فاکتوری‌بندی رابطه انتقال را به فارسی و انگلیسی اضافه کرده و Workflow ممیزی Source موجود را تقویت می‌کند. Head دقیق از Metadata زنده PR قابل‌بررسی است؛ هیچ Merge یا اختیار Production ایجاد نشده است.
+- رابطه Projection دقیق‌تر شده و TypeOK را هم برای مبدأ و هم مقصد الزام می‌کند: `D(v,h) /\ A_i(v,h,v',h',p) /\ D(v',h')`. تعهد Hidden Extension اکنون وجود مقصد خوش‌نوع را نیز لازم می‌داند. حفظ TypeOK همچنان تعهد مستقل Full-state است و در استدلال Projection پیش‌فرض گرفته نمی‌شود.
+- شواهد Parse از SANY: تلاش نخست XMLExporter در Run شماره ۱۱ هنگام اعتبارسنجی XML Schema شکست خورد، چون DTD خارجی قابل‌پردازش نبود؛ این خطا به‌معنای خطای Parse ماژول TLA+ نبود. Workflow به حالت آفلاین مستندشده XMLExporter با گزینه `-o` اصلاح شد (اعتبارسنجی Schema در این حالت انجام نمی‌شود) و Well-formedness خروجی XML جداگانه با Python ElementTree بررسی شد.
+- سپس Workflow پین‌شده SANY XML Export و Source Audit در Run شماره ۱۳ (`50359117774`) با موفقیت کامل شد؛ تمام Jobها موفق بودند و Artifact شماره `17253064969` با SHA-256 فایل ZIP برابر `e0f9ee99b0612e264af7d2360d42970877fed98113f62c56ce5a17bedd3923e3` تولید شد. این فقط شاهد Parse/Export و Inventory واژگانی است؛ نه Closure وابستگی معنایی AST و نه Proof مربوط به Congruence.
+- Documentation Governance پس از همگام‌سازی فهرست‌ها، دفتر تصمیم‌ها و وضعیت دوزبانه دوباره اجرا می‌شود. TypeOK کامل، A2TypeOK، Refinement از A0 به A2 و Negative Controlهای ساعت در Full-state بدون تغییر مانده‌اند. هیچ Config واقعی VIEW مجاز نشده است.
+
+## تحلیل وابستگی معنایی با SANY — ۲۰۲۶-۱۲-۱۸
+- Workflow ممیزی Source اکنون شامل scripts/formal/audit_g09_m3_sany_ast.py است که UIDهای نمادهای معنایی را از XML خروجی SANY حل کرده و Closure انتقالی Operatorها را محاسبه می‌کند. Readهای پنهان بدون Prime، Writeهای پنهان با Prime و متغیرهای پنهان مقیدشده با UNCHANGED جداگانه گزارش می‌شوند؛ Closureهای دارای LET-IN تا زمان پیاده‌سازی پشتیبانی صریح از تعریف‌های محلی، Fail-closed هستند.
+- Run شماره ۲۷ (50360178357) در Workflow ممیزی Source موفق شد: تست‌های واحد، Inventory واژگانی پین‌شده، کنترل SHA فایل JAR، خروجی XML از SANY، تحلیل وابستگی معنایی و نگهداری Artifact همگی کامل شدند.
+- Artifact شماره 17253893436 با SHA-256 فایل ZIP برابر 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564 تولید شد. گزارش معنایی، تفکیک نقش مورد انتظار را برای هر ۱۴ Action در A0 و ارجاع به State پنهان فقط در TypeOK از میان ۱۷ Invariant منتخب A0 نشان داد.
+- این نتیجه Inventory وابستگی با UIDهای حل‌شده SANY است، نه Proof فاکتوربندی Action یا Projection Congruence. کامل‌بودن Hidden Extension، هم‌ارزی Enabledness، تطبیق مجموعه Successorها، حفظ TypeOK و Soundness مربوط به VIEW هنوز اثبات نشده‌اند. هیچ مدل Canonical یا Config مربوط به TLC تغییر نکرده است.
