@@ -101,7 +101,7 @@ No canonical model edit, M3 closure, merge or deployment follows automatically f
 
 ## 8. Current status
 
-Diagnostic experiment remains incomplete. Two screening runs exposed TLC formula/configuration errors in the ablated cases; all canonical cases timed out. No valid paired performance result or refinement proof exists. Canonical A0/A2 sources, the A0-to-A2 mapping and original negative-control configurations remain unchanged. The PR is Draft and is not an M3 acceptance change.
+The third screening run parsed and explored all six cases without a counterexample in the explored prefixes, but every case timed out at 180 seconds. This is not a completed invariant check or a valid performance comparison: each ablated configuration checked one additional ClockSkewPinned invariant, so the workloads were not matched. A0/A2 ablated runs reached depth 22 versus canonical depths 18/19, but had slightly fewer distinct states at the timeout snapshot; the refinement ablated run had more distinct states than its canonical counterpart at the snapshot. These partial counts are traversal-progress observations, not final state-space sizes or speedup evidence. A separate five-repeat benchmark used heterogeneous concurrent hosted runners; all 15 unprofiled runs timed out, so completion-time medians do not exist and cross-runner throughput comparisons are not controlled. The three profiler runs are diagnostic only. The original M3 baseline/negative-control workflow and cost-diagnostics workflow were cancelled; their artifacts are not acceptance evidence. Canonical A0/A2 sources, the A0-to-A2 mapping and original negative-control configurations remain unchanged. PR #97 remains Draft and is not an M3 acceptance change.
 
 ## 9. Run 50224299893 — immutable screening result
 
@@ -122,3 +122,21 @@ Diagnostic experiment remains incomplete. Two screening runs exposed TLC formula
 - The manifest records checkout and PR SHAs, all six config Git blob/content hashes, wrapper, runner-script and workflow Git blob hashes, TLC JAR hash, Java version, OS/kernel, CPU, memory, worker count, seed, symmetry and timeout.
 - Corrective design for the next run: do not submit an arbitrary action-containing temporal implication as a TLC `PROPERTY`. The subset relation follows immediately by propositional elimination from `ClockSkewAblatedNext == Next /\ UNCHANGED workerClock`; retain it as a documented proof argument. Add `ClockSkewPinned` as a state invariant in each ablated model. Remove symmetry from both refinement diagnostic configurations because TLC warns that symmetry during temporal checking can miss violations. The two invariant-only families retain symmetry.
 - This run provides no valid canonical/ablated comparison, speedup, state-space reduction, equivalence or completed refinement result.
+
+## 11. Run 50345646268 — third screening result (immutable)
+
+- Artifact ID: 17250760860; run URL: https://github.com/tecpey/lottorito-platform/actions/runs/50345646268. PR head used by the run: 09059ee6cef582509b2bdb727c20d3dbcf1844fc; checkout merge SHA: 11d6e2b034364de0b90454051b60387387bb7ae0. TLC JAR SHA-256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88.
+- All six cases parsed and began state exploration. All six ended TIME_BUDGET_EXHAUSTED_INCOMPLETE at 180 seconds (TLC exit 124). No counterexample was reported in the explored prefixes; no run completed, so this is not a PASS.
+- A0: canonical 52,989,024 generated / 8,323,079 distinct / queue 3,407,852 / depth 18; ablated 33,531,995 / 7,843,163 / queue 2,702,091 / depth 22.
+- A2: canonical 43,332,246 generated / 6,783,222 distinct / queue 2,748,782 / depth 19; ablated 27,938,243 / 6,605,345 / queue 2,402,352 / depth 22.
+- Refinement-only: canonical 13,090,107 generated / 2,192,020 distinct / queue 978,201 / depth 15; ablated 13,667,223 / 3,381,420 / queue 1,297,519 / depth 18.
+- The ablated A0/A2/refinement configs each add ClockSkewPinned; their invariant workloads are therefore not identical to canonical. The wrapper is a strict transition subset, but the additional check confounds throughput. These last-progress counts cannot establish a smaller reachable state space or a speedup.
+- The run is a single sequential screening sample on one runner (Intel Xeon 6975P-C, 4 logical CPUs, 1g heap, 4 TLC workers, seed 1). Manifest records source/config/runner/workflow/JAR hashes. It is not a benchmark-of-record.
+
+## 12. Run 50345646225 — benchmark V2 result (immutable)
+
+- The workflow completed successfully as a harness, but all 15 unprofiled runs (five per family: A0, A2, refinement-only) ended TIME_BUDGET_EXHAUSTED_INCOMPLETE at 180 seconds. No completion-time median or completion-time speedup can be computed.
+- The five repetitions were dispatched as separate concurrent matrix jobs, not sequentially paired on one fixed runner. Manifests show heterogeneous CPU models (AMD EPYC 7763/9V45/9V74 and Intel Xeon 6975P-C/8573C), despite the same 4 logical CPU count, TLC 2.19 JAR, Java 17.0.21.1, 4 workers and 1g heap. Therefore raw throughput across these runners is not a controlled comparison.
+- Three separate profiling jobs (A0, A2, refinement-only) also timed out at 180 seconds. Their TLC coverage counts are useful for locating hot expressions but are not elapsed CPU time and must not be mixed into timing statistics.
+- Artifact IDs for unprofiled runs: A0 17249316841, 17249270994, 17249596214, 17248367663, 17248048453; A2 17248023519, 17247609497, 17249012324, 17248952697, 17250236449; refinement 17248284780, 17249414707, 17250850382, 17249519336, 17249677385. Profiling artifacts: A0 17249641715, A2 17248149649, refinement 17247903057.
+- This run is harness evidence only. It does not show a model counterexample, completed proof, performance improvement or M3 closure.
