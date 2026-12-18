@@ -336,7 +336,7 @@ def analyze(xml_path: Path, source_report_path: Path) -> dict:
             "This is a semantic dependency inventory over SANY-resolved symbol UIDs, not a proof of projection congruence.",
             "SANY-resolved unprimed reads, primed writes, and UNCHANGED constraints are reported separately.",
             "References nested under the SANY UNCHANGED operator are recorded as unchanged constraints, not reads.",
-            "The inventory is conservative and does not prove that a primed hidden write admits a well-typed extension."
+            "The inventory is conservative and does not prove that a primed hidden write admits a well-typed extension.",
             "LET-IN closures fail closed and require explicit local-definition handling.",
             "The report does not prove enabledness equivalence, successor matching, hidden-extension totality, TypeOK preservation, or VIEW soundness.",
             "The lexical inventory and SANY parse/export must both remain bound to the exact pinned A0 source blob.",
