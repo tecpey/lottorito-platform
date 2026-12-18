@@ -1,7 +1,7 @@
 # G09 M3 Projection Congruence — Action-by-Action Proof Dossier
 
 **Document ID:** LOT-AFFILIATE-G09-M3-PROJECTION-CONGRUENCE-001  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Status:** Candidate mathematical argument; not mechanically proved; no protocol VIEW authorization  
 **Parent evidence:** PR #101, source-audit head `b28cb69e74164b4df0d3d4866b62f7571eee00ed`
 
@@ -178,3 +178,13 @@ This evidence validates the static inventory on the parent source commit. It doe
 **Current classification:** `CANDIDATE_ACTION_CONGRUENCE_ARGUMENT_NOT_MACHINE_PROVED`.
 
 Do not add a real G09 M3 VIEW directive/config yet. Do not remove hidden variables from `TypeOK`, do not change the A0-to-A2 mapping, do not alter canonical actions, and do not weaken either clock-related negative control. No merge, runtime, financial or production authority is granted.
+
+
+## 10. References
+
+1. Leslie Lamport, *Specifying Systems: The TLA+ Language and Tools for Hardware and Software Engineers*, §14.3.3 “Views and Fingerprints”, especially the discussion of view-based state merging, omitted reachable states and temporal-property limitations: https://wcl.cs.rpi.edu/pilots/library/papers/fp/specifying_systems_lamport.pdf#page=243
+2. TLA+ By Example, “View Abstraction”: https://learning.tlapl.us/blocking-queue/view/
+3. TLA+ Proof System, capabilities and limitations: https://proofs.tlapl.us/
+4. TLAPS, “Unsupported Features”: https://proofs.tlapl.us/doc/web/content/Documentation/Unsupported_features.html
+5. TLAPS Toolbox documentation, “Running TLAPS” and proof-obligation generation: https://tla.msr-inria.inria.fr/tlatoolbox/doc/prover/runningTlaps.html
+6. Christel Baier and Joost-Pieter Katoen, *Principles of Model Checking*, §7.1.1 “Bisimulation Quotient”, for the two-way successor-matching definition used as the mathematical basis of the quotient argument: https://is.ifmo.ru/books/_principles_of_model_checking.pdf#page=475
