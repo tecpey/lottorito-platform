@@ -1,7 +1,7 @@
 # اثبات تخصصی‌سازی HeartbeatGuard در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**نسخه:** ۰.۱.۶  
+**نسخه:** ۰.۱.۷  
 **وضعیت:** دو تخصصی‌سازی محلی Guard روی Head دقیق اثبات مکانیکی شدند؛ Proof سطح Action باز است
 
 ## ۱. هدف و مرز Source
@@ -68,7 +68,7 @@ Workflow اختصاصی از این اجزا استفاده می‌کند:
 - یک قضیه عمداً نادرست به‌عنوان Negative Control: CI الزام می‌کند اجرای strict دقیقاً با Exit Code برابر `10` خاتمه یابد، دقیقاً یک Obligation داشته باشد و نشانه صریح `reason:false` ثبت کند؛ صرف Timeout برای قبولی کافی نیست.
 - Proof مثبت باید با کد صفر خاتمه یابد و دقیقاً سه Obligation تولیدشده گزارش کند: دو مورد با وضعیت `proved` توسط SMT و یک مورد با وضعیت `trivial`؛ هیچ Obligation نباید failed باشد.
 
-استفاده از Strict اهمیت دارد. Issue Tracker رسمی TLAPS ثبت کرده است که بعضی اجراهای معمول در نسخه‌های قدیمی و حتی Rolling ممکن بود با وجود شکست Proof، Exit Code صفر برگردانند؛ حالت --strict در نسخه Rolling این خطر اتوماسیون را برطرف می‌کند. Negative Control نیز رفتار خود دروازه را می‌سنجد.
+استفاده از Strict اهمیت دارد. Issue Tracker رسمی TLAPS ثبت کرده است که بعضی اجراهای معمول در نسخه‌های قدیمی و حتی Rolling ممکن بود با وجود شکست Proof، Exit Code صفر برگردانند؛ حالت --strict در نسخه Rolling این خطر اتوماسیون را برطرف می‌کند. Negative Control نیز رفتار خود دروازه را می‌سنجد. Artifact اجرای دقیق اولیه، Exit Code برابر ۱۰ و نشانه `reason:false` را ثبت کرده است؛ در Hardening بعدی CI، هر دو مقدار دقیقاً مطالبه می‌شوند و هر Exit غیرصفر به‌تنهایی کافی نیست. اجرای مجدد این دروازه سخت‌گیرانه روی Workflow به‌روزشده در جریان است و تا تکمیل اجرای جدید روی Head دقیق، PASS محسوب نمی‌شود.
 
 صفحه رسمی نصب Linux، آرشیو Rolling نسخه 1.6.0 را Relocatable معرفی کرده و نیازهای Runtime مربوط به Z3 همراه آن را توضیح می‌دهد. CI از Ubuntu 24.04 استفاده می‌کند و پیش از اجرا Digest آرشیو را کنترل می‌کند.
 
@@ -103,7 +103,7 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 
 ## ۷. تعهد اثباتی بعدی
 
-از این دو لم Guard به‌عنوان مقدمات محلی در اثبات مستقل فاکتوری‌بندی ApplyProtectedTransition و RejectProtectedTransition استفاده می‌شود. Logها و Artifact اجرای دقیق با Run شماره 50364938363 بررسی شدند و رفتار هر دو قضیه مثبت و Negative Control حالت Strict مطابق انتظار بود. Hash فایل‌های Source و Proof در Artifact با مقادیر ثبت‌شده در بالا تطبیق دارند. گام بعدی فاکتوری‌بندی سطح Action است: اثبات Updateهای قابل‌مشاهده در مبدأ و مقصد برای ApplyProtectedTransition و RejectProtectedTransition، استفاده از دو لم Guard به‌عنوان مقدمه و بستن تعهدهای Hidden-state Extension/UNCHANGED با اتکا به Inventory وابستگی حل‌شده توسط SANY. تخصصی‌سازی ProtectedTransitionGuard قبلاً اثبات شده و نباید دوباره به‌عنوان تعهد باز ثبت شود.
+از این دو لم Guard به‌عنوان مقدمات محلی در اثبات مستقل فاکتوری‌بندی ApplyProtectedTransition و RejectProtectedTransition استفاده می‌شود. Logها و Artifact اجرای دقیق با Run شماره 50364938363 بررسی شدند و رفتار هر دو قضیه مثبت و Negative Control حالت Strict مطابق انتظار بود. Hash فایل‌های Source و Proof در Artifact با مقادیر ثبت‌شده در بالا تطبیق دارند. گام بعدی فاکتوری‌بندی سطح Action است: اثبات Updateهای قابل‌مشاهده در مبدأ و مقصد برای ApplyProtectedTransition و RejectProtectedTransition، استفاده از دو لم Guard به‌عنوان مقدمه و بستن تعهدهای Hidden-state Extension/UNCHANGED با اتکا به Inventory وابستگی حل‌شده توسط SANY. تخصصی‌سازی ProtectedTransitionGuard قبلاً اثبات شده و نباید دوباره به‌عنوان تعهد باز ثبت شود. Proof باید رابطه Projection قابل‌مشاهده را از Stutter صریح State پنهان در Action کامل (`workerClock' = workerClock` و `requestPreLockValid' = requestPreLockValid`) جدا کند؛ امتداد پنهان یک تعهد شاهد است، نه مجوز نگه‌داشتن خاموش متغیرهای پنهان در رابطه Projection.
 
 ## منابع
 
