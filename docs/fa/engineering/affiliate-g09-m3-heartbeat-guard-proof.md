@@ -1,8 +1,8 @@
 # اثبات تخصصی‌سازی HeartbeatGuard در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**نسخه:** ۰.۱.۷  
-**وضعیت:** دو تخصصی‌سازی محلی Guard روی Head دقیق اثبات مکانیکی شدند؛ Proof سطح Action باز است
+**نسخه:** ۰.۱.۸  
+**وضعیت:** دو تخصصی‌سازی محلی Guard و دو فاکتوری‌بندی Action محافظت‌شده به‌صورت مکانیکی اثبات شدند؛ Projection Congruence کلی همچنان باز است
 
 ## ۱. هدف و مرز Source
 
@@ -88,12 +88,30 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 
 اولین تلاش Proof به‌درستی شکست خورد، زیرا فرض Baseline در سطح Module تعریف شده بود و وارد Context مربوط به ASSUME/PROVE قضیه نشده بود. انتقال فرض به داخل قضیه، آن را به‌صورت صریح وارد Obligation کرد. اجرای بعدی نیز نبودن Binding متغیر محیطی Checkout SHA در سطح Job را آشکار کرد؛ Workflow اصلاح شد و سپس با کنترل هویت Checkout دقیق دوباره اجرا شد. یک تلاش CI دیگر در ابتدا دو Obligation کل را انتظار داشت؛ اما Proof Manager به‌درستی سه مورد تولید کرد (دو مورد اثبات‌شده توسط SMT و یک تعهد وابستگی با وضعیت trivial). دروازه CI برای همین توزیع دقیق اصلاح شد. هیچ‌یک از این اجراهای ناموفق به‌عنوان PASS محاسبه نشده‌اند.
 
-## ۶. دامنه Proof و محدودیت‌ها
+## ۶. شواهد فاکتوری‌بندی Actionهای محافظت‌شده
 
-نتیجه پذیرفته‌شده تساوی شرطی HeartbeatGuard در سطح State و انتقال آن به ProtectedTransitionGuard را اثبات می‌کند؛ اما موارد زیر را ثابت نمی‌کند:
-- فاکتوری‌بندی کامل ApplyProtectedTransition یا RejectProtectedTransition؛
-- کامل‌بودن Hidden Extension برای StartRequest؛
-- حفظ TypeOK در SetWorkerClockSkew؛
+ماژول همراه دوم، `formal/G09M3ProtectedActionFactorizationProof.tla`، رابطه‌های Projected را تعریف می‌کند که فقط شامل ۲۹ متغیر قابل‌مشاهده هستند. TLAPS برای هر دو Action محافظت‌شده تجزیه دقیق زیر را اثبات می‌کند:
+
+- `ApplyProtectedTransition(w) = ApplyProtectedTransitionProjected(w) /\\ UNCHANGED <<workerClock, requestPreLockValid>>`
+- `RejectProtectedTransition(w) = RejectProtectedTransitionProjected(w) /\\ UNCHANGED <<workerClock, requestPreLockValid>>`
+
+بدنه Projected هر Action به‌صورت مستقل با بدنه Source مقایسه شد؛ پس از یکسان‌سازی جایگزینی Guard و حذف Tuple مربوط به `UNCHANGED`، هسته قابل‌مشاهده از نظر متنی یکسان بود و هیچ‌یک از دو بدنه Projected به متغیر پنهان ارجاع نداشت. سپس Proof مکانیکی، برابری دقیق Actionها را بررسی کرد؛ بنابراین نتیجه صرفاً متکی به مقایسه متنی نیست.
+
+شواهد اجرای دقیق:
+- Commit برابر `499d9efcee6fd4be73eed297d6bb07f3218001bc`؛ اجرای TLAPS با Run شماره `50367054270` و تطبیق هویت Checkout موفق شد.
+- Artifact شماره `17257962424`؛ SHA-256 فایل ZIP برابر `e1a9da9187807608552debe0cf2209292d81fb33aa465d546aaffa14d40acf68`.
+- SHA-256 ماژول Action برابر `e9bbd370798afef56b748967e0e2597b4f5be22cb24dfc1d530446686c5084cb`.
+- هر چهار Obligation مربوط به Proof سطح Action بسته شدند: دو مورد SMT-proved و دو مورد trivial. ماژول Guard در همان اجرا نتیجه سه Obligation خود را حفظ کرد (دو SMT-proved و یک trivial).
+- Negative Control با Exit Code حالت Strict برابر ۱۰ خاتمه یافت و نشانه `reason:false` را ثبت کرد.
+
+در ادامه، دروازه CI دقیق‌تر شده تا توزیع ثابت Proof سطح Action را مطالبه کند (۴ مورد: ۲ proved و ۲ trivial) و همچنین Exit Code و شاهد false مربوط به Negative Control را دقیقاً کنترل کند. این دروازه با شمارش دقیق روی Head جدید در حال اجرای مجدد است؛ اجرای موفق قبلی شاهد نتیجه Proof است، نه شاهد قبولی تغییر بعدی مربوط به Pin کردن تعداد Obligationها.
+
+## ۷. دامنه Proof و محدودیت‌ها
+
+نتایج پذیرفته‌شده، تساوی شرطی HeartbeatGuard و ProtectedTransitionGuard در سطح State و نیز فاکتوری‌بندی دقیق رابطه قابل‌مشاهده/امتداد پنهان برای ApplyProtectedTransition و RejectProtectedTransition را تحت Mutation=none اثبات می‌کنند؛ اما موارد زیر را ثابت نمی‌کنند:
+- Hidden Extension و رابطه Projected برای StartRequest؛
+- Stuttering قابل‌مشاهده و حفظ TypeOK برای SetWorkerClockSkew؛
+- فاکتوری‌بندی ده خانواده Action باقی‌مانده؛
 - Projection Congruence برای همه Actionها؛
 - Refinement از A0 به A2؛
 - Soundness یک VIEW واقعی در TLC؛
@@ -101,13 +119,7 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 
 هیچ مدل Canonical، Config پایه TLC، Invariant مربوط به TypeOK، Invariant مربوط به A2TypeOK، رابطه Refinement یا Negative Control مربوط به Clock Skew تغییر نمی‌کند.
 
-## ۷. تعهد اثباتی بعدی
+## ۸. تعهدهای اثباتی بعدی
 
-از این دو لم Guard به‌عنوان مقدمات محلی در اثبات مستقل فاکتوری‌بندی ApplyProtectedTransition و RejectProtectedTransition استفاده می‌شود. Logها و Artifact اجرای دقیق با Run شماره 50364938363 بررسی شدند و رفتار هر دو قضیه مثبت و Negative Control حالت Strict مطابق انتظار بود. Hash فایل‌های Source و Proof در Artifact با مقادیر ثبت‌شده در بالا تطبیق دارند. گام بعدی فاکتوری‌بندی سطح Action است: اثبات Updateهای قابل‌مشاهده در مبدأ و مقصد برای ApplyProtectedTransition و RejectProtectedTransition، استفاده از دو لم Guard به‌عنوان مقدمه و بستن تعهدهای Hidden-state Extension/UNCHANGED با اتکا به Inventory وابستگی حل‌شده توسط SANY. تخصصی‌سازی ProtectedTransitionGuard قبلاً اثبات شده و نباید دوباره به‌عنوان تعهد باز ثبت شود. Proof باید رابطه Projection قابل‌مشاهده را از Stutter صریح State پنهان در Action کامل (`workerClock' = workerClock` و `requestPreLockValid' = requestPreLockValid`) جدا کند؛ امتداد پنهان یک تعهد شاهد است، نه مجوز نگه‌داشتن خاموش متغیرهای پنهان در رابطه Projection.
+پرریسک‌ترین Action بعدی `StartRequest` است: Inventory وابستگی Source، یک Read پنهان از `workerClock` و یک Write پنهان در `requestPreLockValid'` را نشان می‌دهد. تحت Baseline پین‌شده `Mutation=none` باید ثابت شود Update پنهان به State پنهان قبلی وابسته نیست، یک Successor پنهان خوش‌نوع به‌صورت صریح ساخته می‌شود و رابطه Projected از هر دو مقدار پنهان مبدأ مستقل است. سپس باید اثبات شود `SetWorkerClockSkew` در Projection به Stuttering قابل‌مشاهده تبدیل می‌شود و دامنه TypeOK کامل را حفظ می‌کند. فقط پس از بستن این دو مورد، ده خانواده Action باقی‌مانده با امتداد h'=h بسته و استدلال Congruence برای همه Actionها ترکیب شود. کنترل‌های TypeOK/A2TypeOK و Refinement از A0 به A2 باید Full-state باقی بمانند.
 
-## منابع
-
-- https://proofs.tlapl.us/
-- https://proofs.tlapl.us/doc/web/content/Documentation/Unsupported_features.html
-- https://proofs.tlapl.us/doc/web/content/Download/Binaries/Linux.html
-- https://github.com/tlaplus/tlapm/issues/287
