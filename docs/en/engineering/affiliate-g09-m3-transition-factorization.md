@@ -1,6 +1,6 @@
 # G09 M3 Transition-Relation Factorization Proof Obligations
 
-**Document ID:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **Version:** 0.1.2 | **Status:** Research proposal; not a proof
+**Document ID:** LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 | **Version:** 0.1.3 | **Status:** Research proposal; not a proof
 
 ## 1. Purpose and authority
 
@@ -190,3 +190,17 @@ Observed role inventory:
 - Of the 17 selected A0 invariants, TypeOK reads both hidden variables. The other 16 selected invariants have no hidden-state reads or writes.
 
 This is materially stronger than lexical name matching because references are resolved to SANY symbol UIDs and helper dependencies are traversed semantically. It remains an inventory, not a proof: it does not establish hidden-extension totality, enabledness equivalence, successor-set matching, TypeOK preservation, or VIEW soundness. The Mutation = "none" specialization is still a separate proof obligation for the conditional HeartbeatGuard branches. SANY XML Schema validation is skipped in the documented offline exporter mode; XML well-formedness is checked separately.
+
+## 11. Action-family factorization candidates (source review; not yet proved)
+
+The SANY inventory narrows the proof work to three exceptional action patterns and ten straightforward stuttering extensions. The following is a source-grounded proof decomposition, not an accepted theorem.
+
+1. **StartRequest (A01; A0 lines 135–164).** The only hidden-state write is requestPreLockValid'. Its right-hand side is the Boolean comparison persistenceTime + workerClock[w] < leaseExpiry; workerClock itself is UNCHANGED. The visible request-field updates and guards do not read either hidden variable. TypeOK gives persistenceTime and leaseExpiry integer domains, workerClock a function from Workers to -1..1, and requestPreLockValid a Boolean domain (lines 554–570). Candidate constructive extension: preserve workerClock and choose requestPreLockValid' to the comparison result. The remaining proof is to establish exact visible-update/guard independence and target TypeOK.
+
+2. **Protected transitions (A08–A09; A0 lines 401–416, 451–456, 467–526).** The only source-level hidden reads are through HeartbeatGuard. Under the pinned baseline Mutation = "none", the three tests against prelock_time, worker_clock, and expired_heartbeat are false, so the nested IF selects LeaseGuard(persistenceTime). The other branches are inactive. Both protected actions leave workerClock and requestPreLockValid unchanged. Candidate extension: h' = h. The proof must still establish the conditional simplification under the exact configuration and show all other guards/updates are visible-only.
+
+3. **SetWorkerClockSkew (A13; A0 lines 369–376).** The only updated state variable is hidden workerClock; requestPreLockValid is UNCHANGED and every visible variable is UNCHANGED. For w in Workers and skew in -1..1, the EXCEPT update preserves the TypeOK function domain. Candidate projection: a stuttering step, matched by TLA stuttering.
+
+4. **Other ten action families.** The SANY-resolved inventory reports no hidden reads or primed writes outside UNCHANGED; both hidden variables are constrained unchanged. Candidate extension: h' = h. Their action-specific visible guards, parameter domains, and updates still need a reviewed factorization check.
+
+The next proof implementation should formalize the local HeartbeatGuard specialization and the two hidden-extension lemmas for StartRequest and SetWorkerClockSkew. It should not yet create a real protocol VIEW configuration.
