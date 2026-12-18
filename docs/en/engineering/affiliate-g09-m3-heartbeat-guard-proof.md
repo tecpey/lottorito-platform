@@ -1,7 +1,7 @@
 # G09 M3 HeartbeatGuard specialization proof
 
 **Document ID:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**Version:** 0.1.6  
+**Version:** 0.1.7  
 **Status:** Two local guard specializations mechanically proved on exact PR head; action-level proof remains open
 
 ## 1. Purpose and source boundary
@@ -68,7 +68,7 @@ The dedicated workflow uses:
 - A deliberately false theorem as a negative control: CI requires TLAPS strict mode to return the pinned exit code `10`, report exactly one generated obligation with a false result, and include a failed status.
 - The positive proof must exit zero and report exactly three generated obligations: two `proved` by SMT and one `trivial`; no obligation may be failed.
 
-The strict flag is important. The TLAPS issue tracker documents that ordinary invocations of older and rolling builds could return exit code zero despite failed proof obligations; the rolling build's --strict mode addresses this automation hazard. The negative control checks that the gate itself behaves as intended.
+The strict flag is important. The TLAPS issue tracker documents that ordinary invocations of older and rolling builds could return exit code zero despite failed proof obligations; the rolling build's --strict mode addresses this automation hazard. The negative control checks that the gate itself behaves as intended. The original exact-head artifact recorded exit `10` and `reason:false`; a follow-up CI hardening now requires both exact values rather than accepting any non-zero exit. That stricter gate is being rerun on the updated workflow and is not counted as passed until its new exact-head run completes.
 
 The official Linux installation page describes the 1.6.0 rolling archive as relocatable and notes its bundled Z3 runtime requirements. CI uses Ubuntu 24.04 and verifies the archive digest before execution.
 
@@ -103,7 +103,7 @@ No canonical model, baseline TLC configuration, TypeOK invariant, A2TypeOK invar
 
 ## 7. Next proof obligation
 
-Use these guard lemmas as premises in the separate action-factorization proofs for ApplyProtectedTransition and RejectProtectedTransition. The exact-head logs and artifact for Run 50364938363 have been reviewed; both positive theorems and the strict-mode negative control behaved as required. The source and proof module hashes in the artifact match the recorded values above. The next step is action-level factorization: prove the visible source/successor updates for ApplyProtectedTransition and RejectProtectedTransition, use the two guard lemmas as premises, and discharge hidden-state extension/UNCHANGED obligations against the exact SANY-resolved dependency inventory. The already-proved ProtectedTransitionGuard specialization must not be re-listed as an open obligation.
+Use these guard lemmas as premises in the separate action-factorization proofs for ApplyProtectedTransition and RejectProtectedTransition. The exact-head logs and artifact for Run 50364938363 have been reviewed; both positive theorems and the strict-mode negative control behaved as required. The source and proof module hashes in the artifact match the recorded values above. The next step is action-level factorization: prove the visible source/successor updates for ApplyProtectedTransition and RejectProtectedTransition, use the two guard lemmas as premises, and discharge hidden-state extension/UNCHANGED obligations against the exact SANY-resolved dependency inventory. The already-proved ProtectedTransitionGuard specialization must not be re-listed as an open obligation. The action proof must distinguish the visible projected relation from the full action's explicit hidden stutter (`workerClock' = workerClock` and `requestPreLockValid' = requestPreLockValid`); the hidden extension is a witness obligation, not a license to silently retain hidden variables in the projected relation.
 
 ## References
 
