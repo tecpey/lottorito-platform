@@ -43,7 +43,7 @@ StartRequestProjected(w, op) ==
        claimEvents>>
 
 THEOREM StartRequestFactorization ==
-    PROVE \A w \in Workers : \A op \in (Ops \ {"none"}) :
+    \A w \in Workers : \A op \in (Ops \ {"none"}) :
         StartRequest(w, op) =
           (StartRequestProjected(w, op)
            /\ UNCHANGED workerClock
