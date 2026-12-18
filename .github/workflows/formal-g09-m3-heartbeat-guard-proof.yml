@@ -10,6 +10,7 @@ on:
       - 'formal/G09M3ProtectedActionFactorizationProof.tla'
       - 'formal/G09M3StartRequestFactorizationProof.tla'
       - 'formal/G09M3SetWorkerClockSkewFactorizationProof.tla'
+      - 'formal/G09M3RemainingActionFactorizationProof.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - '.github/workflows/formal-g09-m3-heartbeat-guard-proof.yml'
   workflow_dispatch:
@@ -147,6 +148,16 @@ jobs:
           grep -q '@!!count:2' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
           grep -q 'All 2 obligations proved' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
 
+          # Ten remaining A0 action families: source-derived visible projections plus hidden stutter.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3RemainingActionFactorizationProof.tla \
+            > "$RUNNER_TEMP/tlaps-remaining-actions-proof.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          grep -Eq 'All [0-9]+ obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          printf 'REMAINING_TEN_ACTION_FACTORIZATION=PASS\n'
+
+
 
 
           {
@@ -166,9 +177,10 @@ jobs:
             printf 'SET_CLOCK_SKEW_PROOF=PASS\n'
             printf 'SET_CLOCK_SKEW_OBLIGATIONS=2\n'
             printf 'SET_CLOCK_SKEW_SMT_PROVED=2\n'
+            printf 'REMAINING_TEN_ACTIONS_PROOF=PASS\n'
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
-            sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla G09M3RemainingActionFactorizationProof.tla
           } > "$RUNNER_TEMP/tlaps-proof-manifest.txt"
 
       - name: Preserve proof logs and toolchain manifest
@@ -185,6 +197,7 @@ jobs:
             ${{ runner.temp }}/tlaps-action-proof.log
             ${{ runner.temp }}/tlaps-start-request-proof.log
             ${{ runner.temp }}/tlaps-clock-skew-proof.log
+            ${{ runner.temp }}/tlaps-remaining-actions-proof.log
             ${{ runner.temp }}/tlaps-proof-manifest.txt
             ${{ runner.temp }}/tlapm-lib/tlc-module-jar-entry.txt
           if-no-files-found: warn
