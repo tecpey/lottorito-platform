@@ -1,7 +1,7 @@
 # G09 M3 Clock-Skew Transition Ablation
 
 **Document ID:** LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Status:** Proposed diagnostic experiment; Draft; not an M3 acceptance change
 
 ## 1. Purpose and decision boundary
@@ -29,12 +29,7 @@ ClockSkewAblatedSpec ==
 
 The canonical `Next` is reused rather than copied. The additional conjunct restricts the relation to transitions that preserve `workerClock`. This avoids duplicating the 14-action disjunction and reduces the risk that a copied diagnostic relation silently drifts from the canonical source.
 
-The wrapper also declares:
-
-- `ClockSkewPinned`: the initial worker-clock map remains all zero;
-- `ClockSkewAblationTransitionSubset`: every ablated non-stuttering transition satisfies canonical `Next`.
-
-The subset argument is direct from the definition: `ClockSkewAblatedNext == Next /\ UNCHANGED workerClock`; therefore `ClockSkewAblatedNext => Next`. The behavior-level comparison is one-way. The ablated model intentionally excludes canonical behaviors in which a worker clock changes; it is not behaviorally equivalent to the full model.
+The wrapper also declares `ClockSkewPinned`, a state invariant stating that the worker-clock map remains all zero. TLC checks it in each ablated configuration. The action-level subset formula `ClockSkewAblationTransitionSubset == ClockSkewAblatedNext => Next` follows directly by propositional elimination from the definition; it is documented as a mathematical argument and is not submitted to TLC as a temporal `PROPERTY`. TLC 2.19 rejects general temporal formulas containing actions unless they have the supported forms `<>[]A` or `[]<>A`. The ablated behavior is a one-way restriction, not an equivalence: it intentionally excludes canonical behaviors in which a worker clock changes.
 
 ## 3. Source-level scope audit
 
@@ -58,7 +53,7 @@ Three diagnostic families are compared:
 | A2 mapped invariants | `A0ToA2A2InvariantsDiagnostic.cfg` | `G09M3ClockSkewAblatedA2.cfg` |
 | A0-to-A2 refinement | `A0ToA2RefinementOnlyDiagnostic.cfg` | `G09M3ClockSkewAblatedRefinement.cfg` |
 
-The runner executes each canonical/ablated pair sequentially on the same hosted runner. Pair order is alternated across families to reduce simple order bias. Profiler/coverage is disabled for timing runs. TLC is pinned to TLA+ Tools v1.7.4 / TLC 2.19, with the verified JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+The runner executes each canonical/ablated pair sequentially on the same hosted runner. Pair order is alternated across families to reduce simple order bias. Profiler/coverage is disabled for timing runs. Symmetry is retained for the invariant-only A0/A2 families; it is disabled for both canonical and ablated refinement configurations because TLC warns that symmetry during temporal-property checking can miss violations. TLC is pinned to TLA+ Tools v1.7.4 / TLC 2.19, with the verified JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
 
 The first execution is a **screening experiment**, not a benchmark-of-record: one paired sample per family, 180 seconds per case. It can identify a promising direction or a regression, but cannot establish statistical significance, median completion time, or a generally applicable speedup. If a material effect appears, follow-up must include a discarded warm-up and at least three completed paired samples per family on the same machine class. Incomplete samples are excluded from completion-time medians and must remain visible in the evidence set.
 
@@ -88,7 +83,7 @@ In particular:
 
 This research PR may be considered complete only when:
 
-1. the wrapper and all three ablated configurations parse and run on the exact PR head;
+1. the wrapper and all three ablated configurations parse and run on the exact PR head; `ClockSkewPinned` is checked as a state invariant, and the action-subset implication is justified separately from its definition;
 2. the three canonical/ablated pairs have hash-addressed raw evidence;
 3. every run is classified as complete, counterexample, timeout/incomplete or tool/configuration error;
 4. the source-level claim that only `SetWorkerClockSkew` changes `workerClock` is rechecked against the exact canonical source SHA;
@@ -106,7 +101,7 @@ No canonical model edit, M3 closure, merge or deployment follows automatically f
 
 ## 8. Current status
 
-Proposed diagnostic design only. No TLC execution or performance conclusion is claimed by this document. The canonical A0/A2 sources, A0-to-A2 mapping and negative-control configurations are unchanged. The PR is Draft and must not be merged as an M3 acceptance change.
+Diagnostic experiment remains incomplete. Two screening runs exposed TLC formula/configuration errors in the ablated cases; all canonical cases timed out. No valid paired performance result or refinement proof exists. Canonical A0/A2 sources, the A0-to-A2 mapping and original negative-control configurations remain unchanged. The PR is Draft and is not an M3 acceptance change.
 
 ## 9. Run 50224299893 — immutable screening result
 
@@ -116,4 +111,14 @@ Proposed diagnostic design only. No TLC execution or performance conclusion is c
 - Canonical cases reached the 180-second budget and remained incomplete: A0 36,893,592 generated / 5,784,559 distinct / depth 18; A2 30,133,011 / 4,747,652 / depth 17; refinement 9,629,260 / 1,582,066 / depth 15. These are last-progress snapshots, not completed state totals.
 - No valid canonical/ablated comparison, speedup, state-space reduction, equivalence, or proof conclusion can be drawn from this run.
 - The separate M3 baseline/negative-control run `50224298896` was cancelled; its artifact was not used to claim a negative-control result.
-- Corrective change: the transition-subset obligation is now expressed as a temporal implication between bracketed next-state relations, `[][ClockSkewAblatedNext]_vars => [][Next]_vars`, and is explicitly listed as a property in each ablated configuration. The runner manifest now records runner-script and workflow Git blob hashes and experiment start time. The original artifact remains immutable and is not retroactively reclassified.
+- First corrective change: the malformed temporal subset formula was replaced by the action-level implication `ClockSkewAblatedNext => Next`. The next run exposed that this action formula must not be checked as a general TLC temporal property. The runner manifest records runner-script and workflow Git blob hashes and experiment start time. The original artifact remains immutable.
+
+## 10. Run 50236349433 — immutable second screening result
+
+- Artifact ID: `17199244569`; ZIP SHA-256: `3ac1f2866037428fb87920237b7ed75e593898d81deda877ae5584ebb09a7dcc`.
+- Checkout: `fe3afbd04f9104624569b485e66c6911d394d61f`; PR head: `234927e44684346bcbc4354d0ed6f698c19ad4d7`; PR base: `1be9cc142d5da97ac3f94fbb2387050693ed8be5`; TLC JAR SHA-256: `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- All three ablated cases exited 255 in 0.66–0.72 seconds before state exploration. TLC reported `Temporal formulas containing actions must be of forms <>[]A or []<>A.` The invalid construct was the general temporal implication used to assert transition inclusion. This is a TLC property-form restriction, not a protocol counterexample.
+- All three canonical cases reached the 180-second budget and remained incomplete: A0 35,384,064 generated / 5,537,311 distinct / queue 2,238,504 / depth 17; A2 29,720,701 / 4,693,218 distinct / queue 1,937,598 / depth 17; refinement 9,298,927 generated / 1,527,219 distinct / queue 668,850 / depth 15. These are last-progress snapshots, not completion totals.
+- The manifest records checkout and PR SHAs, all six config Git blob/content hashes, wrapper, runner-script and workflow Git blob hashes, TLC JAR hash, Java version, OS/kernel, CPU, memory, worker count, seed, symmetry and timeout.
+- Corrective design for the next run: do not submit an arbitrary action-containing temporal implication as a TLC `PROPERTY`. The subset relation follows immediately by propositional elimination from `ClockSkewAblatedNext == Next /\ UNCHANGED workerClock`; retain it as a documented proof argument. Add `ClockSkewPinned` as a state invariant in each ablated model. Remove symmetry from both refinement diagnostic configurations because TLC warns that symmetry during temporal checking can miss violations. The two invariant-only families retain symmetry.
+- This run provides no valid canonical/ablated comparison, speedup, state-space reduction, equivalence or completed refinement result.
