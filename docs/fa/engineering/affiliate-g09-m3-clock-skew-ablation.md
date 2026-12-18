@@ -1,7 +1,7 @@
 # آزمایش حذف Action مربوط به Clock Skew در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001  
-**نسخه:** ۰.۱.۰  
+**نسخه:** ۰.۱.۱  
 **وضعیت:** آزمایش تشخیصی پیشنهادی؛ Draft؛ بدون تغییر معیار پذیرش M3
 
 ## ۱. هدف و مرز تصمیم
@@ -107,3 +107,13 @@ Ablation می‌تواند نشان دهد یک خانواده Transition چه �
 ## ۸. وضعیت فعلی
 
 در حال حاضر فقط طراحی تشخیصی پیشنهادی وجود دارد. هیچ اجرای TLC یا نتیجه عملکردی با این سند ادعا نمی‌شود. Sourceهای Canonical A0/A2، Mapping از A0 به A2 و Configهای Negative Control بدون تغییر باقی می‌مانند. PR در وضعیت Draft است و نباید به‌عنوان تغییر پذیرفته‌شده M3 Merge شود.
+
+## ۹. نتیجه غربالگری Immutable در Run شماره 50224299893
+
+- شناسه Artifact: `17195540345`؛ SHA-256 فایل ZIP برابر `75d8b9f5945088bade1b5f3e097741b92ef0de5a624b1354734557ba9192fb01`.
+- Checkout برابر `7ddfc1a207bb24dd3df6d1d65390de1b876fd96d`؛ Head مربوط به PR برابر `89a2dd4e8154456201f9acc8550d463a804936de`؛ SHA-256 فایل TLC پین‌شده برابر `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+- هر سه Case مربوط به Ablated پیش از شروع State Exploration و هنگام Semantic Analysis در TLC متوقف شدند. خطا در خط ۲۰ فایل `G09M3ClockSkewAblation.tla` بود: `[] followed by action not of form [A]_v`. Exit Status برابر ۱۵۰ و زمان اجرا ۰٫۵۷ تا ۰٫۶۲ ثانیه بود. این‌ها خطای Tool/Configuration هستند، نه Counterexample.
+- Caseهای Canonical به بودجه ۱۸۰ ثانیه رسیدند و ناقص ماندند: A0 برابر 36,893,592 تولیدشده / 5,784,559 متمایز / عمق ۱۸؛ A2 برابر 30,133,011 / 4,747,652 / عمق ۱۷؛ Refinement برابر 9,629,260 / 1,582,066 / عمق ۱۵. این اعداد Snapshot آخرین پیشرفت‌اند، نه تعداد نهایی Stateها.
+- از این Run هیچ مقایسه معتبر Canonical/Ablated، ادعای Speedup، کاهش State Space، هم‌ارزی یا نتیجه اثباتی قابل استخراج نیست.
+- اجرای جداگانه Baseline/Negative Control اصلی M3 با شناسه `50224298896` لغو شد؛ از آن هیچ نتیجه‌ای درباره Negative Controlها ادعا نمی‌شود.
+- اصلاح انجام‌شده: تعهد شمول Transition اکنون به‌صورت Implication زمانی بین Relationهای Next-State محصورشده نوشته شده است: `[][ClockSkewAblatedNext]_vars => [][Next]_vars` و به‌عنوان Property در هر سه Config مربوط به Ablated اضافه شده است. Manifest اجرای بعدی نیز Hash فایل Runner، Hash Workflow و زمان شروع آزمایش را ثبت می‌کند. Artifact اولیه Immutable باقی می‌ماند و نتیجه آن به‌صورت گذشته‌نگر تغییر طبقه‌بندی نمی‌شود.
