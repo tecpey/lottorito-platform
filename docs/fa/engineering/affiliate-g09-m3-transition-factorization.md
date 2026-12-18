@@ -177,6 +177,6 @@ Inventoryای که Closure عملگرهای کمکی را نادیده بگیر�
 - حفظ بدون تغییر TypeOK، A2TypeOK، Refinement و Negative Controlهای Full-state؛
 - بازبینی معنایی دوزبانه و شواهد CI روی Head دقیق.
 
-**طبقه‌بندی فعلی:** `PROOF_ARCHITECTURE_PROPOSED_NOT_MECHANICALLY_PROVED`.
+**طبقه‌بندی فعلی:** `PROOF_ARCHITECTURE_PROPOSED_NOT_MECHANICALLY_PROVED`. Workflow همراه ممیزی Source اکنون XML Exporter پین‌شده SANY را با حالت آفلاین مستندشده `-o` اجرا می‌کند (اعتبارسنجی Schema در این حالت انجام نمی‌شود) و Well-formedness خروجی XML را جداگانه با Python ElementTree بررسی می‌کند. این فقط شاهد Parse است؛ نه اثبات وابستگی AST و نه PASS اعتبارسنجی Schema.
 
 این سند هیچ Config واقعی VIEW برای G09 M3، تغییر مدل Canonical، کاهش Invariant، Merge، Runtime، عملیات مالی یا اقدام Production را مجاز نمی‌کند.
