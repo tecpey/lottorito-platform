@@ -41,7 +41,7 @@ FOR ALL v, h1, h2, v' :
     => (R_i^h1(v, v') <=> R_i^h2(v, v'))
 ~~~
 
-The hidden pre-state remains fixed in each relation; only the next hidden state and action parameters are existentially quantified. This is stronger and more precise than merely observing that source text does not mention a hidden variable.
+The hidden pre-state remains fixed in each relation; only the next hidden state and action parameters are existentially quantified. Both the source and successor must satisfy the exact TypeOK predicate. This avoids silently reasoning about transitions that leave the declared state domain. The separate full-state TypeOK-preservation obligation must establish that canonical transitions from TypeOK states remain in that domain; until then, the target-side D conjunct is retained explicitly.
 
 A sufficient factorization obligation for each action is:
 
