@@ -1,7 +1,7 @@
 # اثبات تخصصی‌سازی HeartbeatGuard در G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**نسخه:** ۰.۱.۵  
+**نسخه:** ۰.۱.۶  
 **وضعیت:** دو تخصصی‌سازی محلی Guard روی Head دقیق اثبات مکانیکی شدند؛ Proof سطح Action باز است
 
 ## ۱. هدف و مرز Source
@@ -65,8 +65,8 @@ Workflow اختصاصی از این اجزا استفاده می‌کند:
 - JAR مربوط به TLA+ Tools v1.7.4 / TLC 2.19 با SHA-256 برابر 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88؛ صرفاً برای استخراج ماژول استاندارد منطبق TLC.tla.
 - نسخه Rolling از TLAPS با نام 1.6.0-pre؛ SHA-256 آرشیو Linux x86-64 برابر 69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7.
 - اجرای tlapm --strict --toolbox 0 0 تا تعهد اثبات‌نشده باعث شکست Job شود.
-- یک قضیه عمداً نادرست به‌عنوان Negative Control: CI الزام می‌کند اجرای strict با کد غیرصفر خاتمه یابد و دقیقاً یک تعهد شکست‌خورده گزارش کند.
-- Proof مثبت باید با کد صفر خاتمه یابد، دقیقاً یک تعهد تولیدشده گزارش کند، وضعیت proved داشته باشد و هیچ وضعیت failed نداشته باشد.
+- یک قضیه عمداً نادرست به‌عنوان Negative Control: CI الزام می‌کند اجرای strict دقیقاً با Exit Code برابر `10` خاتمه یابد، دقیقاً یک Obligation داشته باشد و نشانه صریح `reason:false` ثبت کند؛ صرف Timeout برای قبولی کافی نیست.
+- Proof مثبت باید با کد صفر خاتمه یابد و دقیقاً سه Obligation تولیدشده گزارش کند: دو مورد با وضعیت `proved` توسط SMT و یک مورد با وضعیت `trivial`؛ هیچ Obligation نباید failed باشد.
 
 استفاده از Strict اهمیت دارد. Issue Tracker رسمی TLAPS ثبت کرده است که بعضی اجراهای معمول در نسخه‌های قدیمی و حتی Rolling ممکن بود با وجود شکست Proof، Exit Code صفر برگردانند؛ حالت --strict در نسخه Rolling این خطر اتوماسیون را برطرف می‌کند. Negative Control نیز رفتار خود دروازه را می‌سنجد.
 
@@ -76,13 +76,13 @@ Workflow اختصاصی از این اجزا استفاده می‌کند:
 
 Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-۱۸ موفق شد:
 
-- PR شماره ۱۰۶؛ Head دقیق اجرای Proof برابر `5fef3a1ae7560f62487cfc7a961fd54cb3502dc1`.
-- Workflow Run شماره `50364035724`: موفق؛ Job با عنوان TLAPS local proof and strict-gate negative control کامل شد.
-- Artifact شماره `17256821469`؛ SHA-256 فایل ZIP برابر `9c7fc5366a1d127566ee44d27c5f943372b9c96d422fbb71bc90eb8ae39bb92f`.
-- هویت Checkout: SHA مورد انتظار و SHA واقعی هر دو برابر `5fef3a1ae7560f62487cfc7a961fd54cb3502dc1` هستند.
-- Documentation Governance در Run شماره `50364035436` روی همین Head موفق شد.
+- PR شماره ۱۰۶؛ Head دقیق اجرای Proof برابر `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1`.
+- Workflow Run شماره `50364938363` (با Trigger از Push روی Commit دقیق شاخه): موفق؛ Job با عنوان TLAPS local proof and strict-gate negative control کامل شد.
+- Artifact شماره `17257650681`؛ SHA-256 فایل ZIP برابر `06f2487b79c7fdb0112a93ae9c749d980222f3088ad1ad70768b1cf7ce8bdc2e`.
+- هویت Checkout: SHA مورد انتظار و SHA واقعی هر دو برابر `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1` هستند.
+- Documentation Governance در Run شماره `50364950764` روی همین Head موفق شد.
 - قضیه‌های مثبت: در مجموع ۳ Obligation تولید شد؛ ۲ مورد توسط SMT با وضعیت `proved` و یک مورد با وضعیت `trivial` بسته شد. TLAPS عبارت `All 3 obligations proved` را گزارش کرد.
-- Negative Control حالت Strict: دقیقاً یک Obligation طبق انتظار شکست خورد؛ Exit Code حالت Strict برابر `10` بود.
+- Negative Control حالت Strict: دقیقاً یک Obligation طبق انتظار شکست خورد؛ Exit Code حالت Strict برابر `10` و نشانه `reason:false` ثبت شد.
 - Build مربوط به TLAPS با شناسه `342a744`؛ SHA-256 آرشیو پین‌شده برابر `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
 - Blob منبع A0 همچنان `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` است؛ SHA-256 فایل Source برابر `590d754b68aae5584127a280cd85810e7675614457d7a7ce734abaa1b97b1535` و SHA-256 فایل Proof برابر `d6b762057cdb5de54e36b612c81952a75fdfbe125b5aa60da15d9da4d2a12b92` است.
 
@@ -103,7 +103,7 @@ Workflow مربوط به PR روی Head دقیق در تاریخ ۲۰۲۶-۱۲-�
 
 ## ۷. تعهد اثباتی بعدی
 
-از این دو لم Guard به‌عنوان مقدمات محلی در اثبات مستقل فاکتوری‌بندی ApplyProtectedTransition و RejectProtectedTransition استفاده می‌شود. Logها و Artifact اجرای دقیق با Run شماره 50364938363 بررسی شدند و رفتار هر دو قضیه مثبت و Negative Control حالت Strict مطابق انتظار بود. Hash فایل‌های Source و Proof در Artifact با مقادیر ثبت‌شده در بالا تطبیق دارند. گام بعدی اثبات تخصصی‌سازی ProtectedTransitionGuard به فرم قابل‌مشاهده و سپس استفاده از Inventory پین‌شده Read/Write پنهان برای استنتاج فاکتوری‌بندی سطح Action است.
+از این دو لم Guard به‌عنوان مقدمات محلی در اثبات مستقل فاکتوری‌بندی ApplyProtectedTransition و RejectProtectedTransition استفاده می‌شود. Logها و Artifact اجرای دقیق با Run شماره 50364938363 بررسی شدند و رفتار هر دو قضیه مثبت و Negative Control حالت Strict مطابق انتظار بود. Hash فایل‌های Source و Proof در Artifact با مقادیر ثبت‌شده در بالا تطبیق دارند. گام بعدی فاکتوری‌بندی سطح Action است: اثبات Updateهای قابل‌مشاهده در مبدأ و مقصد برای ApplyProtectedTransition و RejectProtectedTransition، استفاده از دو لم Guard به‌عنوان مقدمه و بستن تعهدهای Hidden-state Extension/UNCHANGED با اتکا به Inventory وابستگی حل‌شده توسط SANY. تخصصی‌سازی ProtectedTransitionGuard قبلاً اثبات شده و نباید دوباره به‌عنوان تعهد باز ثبت شود.
 
 ## منابع
 
