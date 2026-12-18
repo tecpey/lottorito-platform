@@ -1,0 +1,73 @@
+# G09 M3 — TLC VIEW Abstraction Sanity Gate
+
+**Document ID:** LOT-AFFILIATE-G09-M3-VIEW-SANITY-001  
+**Version:** 0.1.0  
+**Status:** Proposed research control; synthetic-only; no M3 model projection approved
+
+## 1. Purpose
+
+Before using TLC VIEW to reduce the G09 M3 state space, validate tool semantics and the danger of a non-congruent abstraction with a deliberately small, reproducible model.
+
+This experiment is limited to a synthetic two-variable state machine. It does not modify A0, A2, A0-to-A2 refinement, canonical Next, or any negative-control model. It does not apply VIEW to G09 M3.
+
+## 2. Why this gate is required
+
+TLC VIEW changes state identity: states with the same view are treated as equivalent for exploration. This can reduce the explored graph, but an abstraction that merges states with different enabled actions or different visible successor sets can hide reachable behavior and invariant violations.
+
+The synthetic model has two modes:
+
+- **Congruent baseline:** the hidden variable does not affect enabledness or the visible effect of the visible transition. Full-state and VIEW runs should both complete without violating the visible invariant.
+- **Non-congruent negative control:** the visible transition is enabled only after the hidden variable changes and produces an out-of-range visible value. The full-state model must find the invariant violation; VIEW intentionally merges the hidden-only successor with the initial state and is expected to miss it.
+
+The second result is a deliberate false-negative demonstration, not a successful verification result.
+
+## 3. Formal acceptance logic
+
+The test passes only if all four expected outcomes occur:
+
+1. Congruent model, full-state: complete with no invariant violation.
+2. Congruent model, VIEW: complete with no invariant violation.
+3. Non-congruent mutant, full-state: find the expected VisibleBounded invariant violation.
+4. Non-congruent mutant, VIEW: complete without finding that violation, demonstrating why VIEW cannot be trusted without a congruence argument.
+
+The fourth outcome is explicitly classified as an expected abstraction-unsoundness demonstration, not as a PASS for the mutant.
+
+## 4. Implications for G09 M3
+
+The current source audit suggests that workerClock and requestPreLockValid may be hidden from A0/A2 state-invariant checks only under Mutation = none. This is not yet proven.
+
+Before any actual G09 M3 VIEW run, all of the following must be established:
+
+- Every invariant in the projected config is a predicate only of variables retained by the view. TypeOK and A2TypeOK are excluded from projected runs because they include hidden variables; they must remain checked in separate full-state runs.
+- For every one of the 14 canonical action families, states with equal visible projection have equivalent action enabledness and identical sets of visible successor projections.
+- StartRequest may read workerClock only to compute hidden requestPreLockValid'; this must not influence visible guards or updates.
+- SetWorkerClockSkew must be a stuttering transition under the proposed visible projection.
+- HeartbeatGuard may read hidden values only in prelock_time and worker_clock mutation modes. Projection must be disabled for both modes.
+- The A0-to-A2 temporal refinement check remains full-state because its current mapping carries workerClock and requestPreLockValid by identity.
+- Existing negative controls remain unchanged and continue to run without VIEW.
+
+The action-by-action source matrix in the verification strategy is a review aid, not a mechanically checked proof. A successful synthetic sanity gate does not discharge these protocol-specific obligations.
+
+## 5. Tool and evidence controls
+
+- TLC JAR SHA-256 is pinned to 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88.
+- The runner uses one TLC worker for deterministic tiny-model exploration.
+- Each config, source module, runner script, workflow and JAR identity is recorded.
+- Raw logs and result classifications are uploaded as an immutable artifact.
+- The workflow is expected to succeed only when the full/view and mutant/false-negative outcomes match the four-case oracle.
+
+## 6. Non-goals and restrictions
+
+This gate does not claim G09 M3 projection congruence, A0/A2 invariant completion, refinement or temporal equivalence, state-space reduction or performance improvement, production/runtime correctness, M3 acceptance, merge or deployment authority.
+
+## 7. References
+
+- [TLC configuration reference — VIEW](https://docs.tlapl.us/using:tlc:config_file): VIEW is a state abstraction option.
+- [TLA+ By Example — View Abstraction](https://learning.tlapl.us/blocking-queue/view/): states with equal abstract views are treated as equivalent; the checked property must be preserved by the view.
+- [Learn TLA+ — Optimizing Model Checking](https://learntla.com/topics/optimization.html): VIEW can reduce state-space size but can also remove valid states if chosen carelessly.
+- [Lamport, Specifying Systems, Chapter 14](https://lamport.azurewebsites.net/tla/book-02-02-27.pdf): TLC model-checking semantics and supported property class.
+- [TLAPS official site](https://proofs.tlapl.us/): TLAPS checks proofs and is suitable for safety properties, but does not perform temporal reasoning.
+
+## 8. Current status
+
+Proposed synthetic-only gate. No actual G09 M3 VIEW configuration is introduced. The next protocol-specific step is to formalize and independently review projection congruence against exact A0/A2 source blob SHAs, then run full-state TypeOK and matched visible-invariant diagnostics separately.
