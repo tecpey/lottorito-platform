@@ -147,10 +147,29 @@ BY NextFactorization,
 
 THEOREM HiddenStutterExtensionTotal ==
     HiddenTypeOK =>
-      \E workerClock' \in [Workers -> ((-1)..1)] :
-        \E requestPreLockValid' \in BOOLEAN :
-          (workerClock' = workerClock
-           /\ requestPreLockValid' = requestPreLockValid)
+      \E clockNext \in [Workers -> ((-1)..1)] :
+        \E preLockNext \in BOOLEAN :
+          (clockNext = workerClock
+           /\ preLockNext = requestPreLockValid)
 BY DEF HiddenTypeOK
+
+THEOREM StartRequestHiddenExtensionTotal ==
+    \A w \in Workers :
+      TypeOK =>
+        \E clockNext \in [Workers -> ((-1)..1)] :
+          \E preLockNext \in BOOLEAN :
+            (clockNext = workerClock
+             /\ preLockNext =
+                  (persistenceTime + workerClock[w] < leaseExpiry))
+BY DEF TypeOK
+
+THEOREM SetWorkerClockSkewHiddenExtensionTotal ==
+    \A w \in Workers : \A skew \in (-1)..1 :
+      TypeOK =>
+        \E clockNext \in [Workers -> ((-1)..1)] :
+          \E preLockNext \in BOOLEAN :
+            (clockNext = [workerClock EXCEPT ![w] = skew]
+             /\ preLockNext = requestPreLockValid)
+BY DEF TypeOK
 
 =============================================================================
