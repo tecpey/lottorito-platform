@@ -62,4 +62,12 @@ THEOREM StartRequestHiddenExtensionTypeOK ==
           /\ requestPreLockValid' \in BOOLEAN))
 BY DEF TypeOK
 
+THEOREM StartRequestPreservesTypeOK ==
+    \A w \in Workers : \A op \in (Ops \ {"none"}) :
+        TypeOK /\ StartRequest(w, op) => TypeOK'
+BY DEF TypeOK, StartRequest, WrongToken, Ops, ProtectedOps,
+       RequestStates, WorkStates, TokenValues, Mutations,
+       InitialClaimSourceState, ReclaimSourceState, TenantID,
+       InstallationID, NoOwner, NoToken, MaxTime, MaxGeneration
+
 =============================================================================
