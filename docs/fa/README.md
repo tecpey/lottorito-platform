@@ -166,3 +166,6 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 ## پژوهش Verification و عملکرد G09 M3
 - [راهبرد پژوهش Verification و عملکرد G09 M3](engineering/affiliate-g09-m3-verification-strategy.md) — LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001.
+
+## آزمایش ایمنی Projection VIEW در G09 M3
+- [آزمایش ایمنی Projection VIEW در G09 M3](engineering/affiliate-g09-m3-projection-view.md) — LOT-AFFILIATE-G09-M3-PROJECTION-VIEW-001؛ غربالگری جفت‌شده Full-state/VIEW برای Safety. Refinement زمانی با VIEW بررسی نمی‌شود؛ صرفاً تشخیصی.
