@@ -332,3 +332,15 @@
 
 
 - Action مدیریتی OperatorQuarantine که خارج از History ثبت می‌شد دیگر در M3 وجود ندارد. Park آغازشده توسط Worker همچنان Guard و ثبت می‌شود؛ Quarantine مدیریتی به مدل مرتبط با Operator/Recovery موکول شده است. TLC باید روی Head حاصل دوباره اجرا شود.
+
+
+## راهبرد Verification/عملکرد G09 M3 — پیشنهادی
+- Artifact شماره `17114773473` از Run `50048205361` در PR #96 شامل سه Timeout با بودجه ۴۸۰ ثانیه است. Snapshotها: A0 برابر ۹۱٫۳۲M تولیدشده / ۱۴٫۱۶M متمایز / عمق ۱۹؛ A2 برابر ۸۷٫۸۴M / ۱۳٫۶۵M / عمق ۱۹؛ Refinement-only برابر ۳۶٫۵۱M / ۵٫۷۱M / عمق ۱۸. Coverage فعال بوده و Workloadها متفاوت‌اند؛ این‌ها مشاهده تشخیصی‌اند، نه نتیجه Benchmark.
+- سند LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001، Proof مستقل Projection مشاهده‌پذیر و Benchmark تکراری بدون Instrumentation را پیشنهاد می‌کند. در حالت `Mutation=none`، `workerClock` و `requestPreLockValid` فقط نامزدهای پنهان‌سازی در سطح Source هستند و بی‌اثری کامل آن‌ها اثبات نشده است.
+- هنگام ثبت، غربالگری PR #97 و Artifactهای Negative Control اصلی M3 در انتظار بودند. بسته‌شدن M3 یا بهینه‌سازی Canonical مجاز نیست.
+
+
+### غربالگری Clock Skew در PR #97 — طبقه‌بندی‌شده
+- Run شماره `50224299893`، Artifact شماره `17195540345`: هر سه Case مربوط به Ablated به‌دلیل فرمول زمانی نادرست، پیش از State Exploration در Semantic Analysis متوقف شدند؛ هر سه Case مربوط به Canonical نیز در ۱۸۰ ثانیه Timeout شدند. این نه مقایسه Speedup است و نه Counterexample مدل.
+- Syntax مربوط به Ablation در شاخه PR #97 اصلاح شده است. هنوز اجرای موفقی روی Head اصلاح‌شده تأیید نشده است. اجرای جداگانه Baseline/Negative Control اصلی M3 با شناسه `50224298896` لغو شد و هیچ نتیجه‌ای برای Negative Controlها ارائه نمی‌کند.
+- اصلاح پژوهشی: TLC قادر به Model-check کردن Specificationهای دارای Temporal Existential `\\EE` نیست؛ TLC `VIEW` فقط برای بررسی Safety روی Quotient حالت‌ها، با توجیه دقیق، مناسب است و نباید برای Refinement زمانی استفاده شود. Refinement کامل باید روی State کامل باقی بماند.

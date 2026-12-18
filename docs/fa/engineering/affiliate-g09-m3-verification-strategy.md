@@ -1,0 +1,89 @@
+# راهبرد پژوهش Verification و سنجش عملکرد G09 M3
+
+**شناسه سند:** LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001  
+**نسخه:** ۰.۱.۲  
+**وضعیت:** راهبرد پژوهشی پیشنهادی؛ فاقد اثر تصویب معیار پذیرش
+
+## ۱. تصمیم
+
+مدل‌های Canonical A0/A2 و تمام Negative Controlها بدون تغییر باقی بمانند. کار به سه صفحه شواهد مستقل تفکیک شود: ۱) صحت معنایی و Invariantهای ایمنی، ۲) صحت Refinement از A0 به A2، ۳) تشخیص عملکرد. موفقیت CI معادل تکمیل Proof نیست؛ هر اجرا باید بر اساس خروجی TLC و Artifact نگهداری‌شده طبقه‌بندی شود.
+
+## ۲. شواهد تأییدشده
+
+**PR #94:** Head دقیق بررسی‌شده `d1a772eb605b42e0b2d663cc8707b0359873c008` است. Run `49480981105` بودجه ۱۸۰۰ ثانیه‌ای را تمام کرد و نتیجه `TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS` داد؛ نه PASS و نه Counterexample. Negative Control، نقض مورد انتظار `A0ToA2MappingWellDefined` را از مسیر `ApplyProtectedTransition` کشف کرد؛ این حساسیت Oracle را نشان می‌دهد، نه صحت Baseline را.
+
+**PR #96:** Run `50048205361`، Artifact `17114773473`، Checkout برابر `43922d76b13997b24532b1be86a75ac60738e34d`، TLC 2.19 / TLA+ Tools v1.7.4، SHA-256 مربوط به JAR برابر `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`، چهار Worker، Heap برابر ۱ GiB، Seed برابر ۱، Fingerprint Seed برابر صفر و Timeout برابر ۴۸۰ ثانیه برای هر Case داشت. هر سه Case به Timeout رسیدند:
+
+| Case | Generated | Distinct | Queue | عمق |
+|---|---:|---:|---:|---:|
+| Invariantهای A0 | 91,318,757 | 14,164,883 | 5,640,820 | 19 |
+| Invariantهای نگاشت‌شده A2 | 87,842,690 | 13,654,621 | 5,464,878 | 19 |
+| فقط Refinement | 36,514,577 | 5,706,288 | 2,300,595 | 18 |
+
+این اعداد Snapshot آخرین پیشرفت‌اند، نه تعداد نهایی Stateها. Coverage هر دو دقیقه فعال بوده است. مستندات TLC سربار Profiling را توضیح می‌دهند و Enumeration Cost را شمارش انتزاعی عملیات می‌دانند، نه زمان CPU نمونه‌برداری‌شده. Workloadها نیز یکسان نیستند: ۱۷ Invariant در A0، ده Invariant نگاشت‌شده در A2 و Property زمانی `Refinement`. کنترل بدون Property وجود ندارد. پیشرفت کمتر Refinement-only فقط علامتی برای اندازه‌گیری هدفمند است، نه نسبت‌دادن قطعی هزینه یا نتیجه Benchmark. Manifest نیز نسخه دقیق Java/Runtime و Metadata منابع ماشین را ثبت نکرده است.
+
+**PR #97:** شاخه Draft با Head برابر `89a2dd4e8154456201f9acc8550d463a804936de`. هنگام ثبت این سند، Run غربالگری `50224299893` و اجرای Baseline/Negative Control اصلی M3 با شناسه `50224298896` هنوز در حال اجرا بودند. نتیجه‌ای ادعا نمی‌شود. Wrapper با `Next /\ UNCHANGED workerClock` یک محدودسازی رفتاری است، نه اثبات هم‌ارزی مشاهده‌پذیر.
+
+## ۳. یافته Source-level
+
+در A0 و A2، `Init` مقدار ساعت Workerها را صفر می‌کند؛ `SetWorkerClockSkew` مستقل از Mutation در `Next` قرار دارد؛ `StartRequest` مقدار `requestPreLockValid` را از شرط `persistenceTime + workerClock[w] < leaseExpiry` می‌سازد. `HeartbeatGuard` فقط در حالت `prelock_time` مقدار `requestPreLockValid` و فقط در حالت `worker_clock` مقدار `workerClock` را می‌خواند. با `Mutation=none`، Guard از `LeaseGuard(persistenceTime)` استفاده می‌کند. پس این دو متغیر در همین حالت می‌توانند State داخلی اضافه کنند، بدون اینکه تصمیم Guard عملیاتی را تعیین کنند. این مشاهده Source-level است، نه Proof هم‌ارزی. هر دو متغیر باید در Negative Controlهای مربوطه فعال بمانند.
+
+## ۴. آزمایش معنایی پیشنهادی: Projection، نه حذف
+
+یک Spike کوچک بسازید که فقط `workerClock` و `requestPreLockValid` را از رفتار Observable در حالت `Mutation=none` پنهان کند؛ با Temporal Existential Quantification در TLA+ یعنی `\EE` یا Stuttering Refinement که توجیه رسمی دارد. `Next` اصلی را ویرایش نکنید، متغیرها را به Constant تبدیل نکنید و بدون اثبات Congruence آن‌ها را از TLC `VIEW` حذف نکنید.
+
+تعهدات لازم: تناظر Stateهای اولیه روی متغیرهای Visible؛ Stuttering بودن گام‌های Clock Skew نسبت به Tuple قابل‌مشاهده؛ شبیه‌سازی دوطرفه تمام گام‌های Observable؛ اثبات اینکه در `Mutation=none` متغیرهای پنهان بر Guard/Update متغیرهای Observable اثر ندارند؛ غیرفعال‌بودن Projection در حالت‌های `prelock_time` و `worker_clock`. هدف، Mutual Refinement رفتارهای Project شده با اجازه Stuttering است. زیرمجموعه سخت‌گیرانه PR #97 کافی نیست.
+
+پیش از اعمال Temporal Hiding به مدل کامل، پشتیبانی Parser/Tool را در یک مدل بسیار کوچک روی Toolchain پین‌شده آزمایش کنید. TLC برای جست‌وجوی Counterexample متناهی، TLAPS برای تعهدات Inductive مربوط به Safety و بازبینی مستقل برای استدلال Temporal Hiding استفاده شود. هیچ ابزاری را فراتر از قابلیت واقعی‌اش به‌عنوان اثبات‌کننده معرفی نکنید.
+
+## ۵. پروتکل Benchmark
+
+- اجرای Profiler/Coverage فقط برای یافتن Hotspot باشد؛ زمان اجرای آن Benchmark نیست.
+- اجرای Timing بدون Coverage باشد و Wall Time یکنواخت، Process CPU Time، Peak RSS و Resource Limitها را ثبت کند.
+- Source، Constants، Symmetry، TLC/Java، Worker، Heap و Timeout در مقایسه‌ها یکسان باشند. Matrix شامل Baseline بدون Property، Invariantهای A0، Invariantهای A2، در صورت نیاز مجموعه ترکیبی، Refinement-only و پس از اثبات معنایی Projection باشد. برای هر Config، Hash مستقل ثبت شود.
+- اجرای اولیه فقط Screening است. Benchmark قابل‌استناد به Warm-up حذف‌شده و حداقل پنج نمونه جفت‌شده کامل روی یک کلاس Runner نیاز دارد؛ ترتیب ABBA/BAAB یا تصادفی، گزارش همه نمونه‌ها، Median، IQR و نسبت جفت‌شده لازم است. Timeoutها جدا گزارش شوند و وارد Median زمان تکمیل نشوند. از نمونه کوچک ادعای معناداری آماری نکنید.
+- Manifest باید Repository/PR/Event/Run/Attempt، Head/Base/Checkout SHA، Blob SHA و SHA-256 تمام Sourceها/Wrapperها/Configها/Runner/Workflow، نسخه و Hash TLC، Vendor/Version جاوا و JVM Args، Image/OS/Kernel/CPU و Quotaهای Cgroup، محدودیت حافظه، Constants/Mutation/Symmetry/Seed/Fingerprint/Workers/Heap/Timeout/Profiler، زمان Wall/CPU، Peak RSS، Exit/Classification، Snapshot پیشرفت و Hash Log را ثبت کند.
+- زمان تکمیل فقط میان اجراهای کامل مقایسه شود. در Timeout، پیشرفت در بودجه زمانی یکسان مقایسه و Incomplete ثبت شود. Worker یا Heap را حدسی افزایش ندهید؛ ابتدا Quota واقعی را بررسی کنید. ارتقای ابزار به آزمایش مستقل نیاز دارد.
+
+قواعد منتشرشده SPEC از اجرای تکراری و Median (یا مقدار کندتر از دو اجرا) و گزارش شرایط مؤثر بر عملکرد استفاده می‌کنند. اصل بازتولیدپذیری را اقتباس کنید، نه ادعای انطباق با SPEC.
+
+## ۶. تعهدات Proof از A0 به A2
+
+Contract/Transition Matrix، مدل Canonical، Exploration در TLC، Negative Controlها، Lemmaهای Inductive ایمنی، Refinement Mapping، شواهد CI روی Head دقیق و Proof بعدی Runtime/History مستقل بمانند. برای Mapping مربوط به Generation جداگانه اثبات شود: طبیعی‌بودن Generation؛ Coverage در Init و حفظ آن توسط هر ۱۴ Action؛ Injectivity؛ متناهی‌بودن مجموعه Event؛ برابری Cardinality فقط پس از Coverage/Injectivity/Finiteness؛ وجود و یکتایی Witness مربوط به `CHOOSE`؛ Sentinel در Generation صفر. Coverage به‌تنهایی Injectivity را نتیجه نمی‌دهد. Mutant افزایش Generation بدون افزودن Claim Event باید Counterexample باقی بماند.
+
+برای Safety از Proofهای Hierarchical در TLAPS با Context کوچک استفاده شود. TLAPS برای Safety غیرساده مناسب است، اما Temporal Reasoning عمومی ندارد. Apalache برای تعهدات Bounded/Invariant پشتیبانی‌شده قابل ارزیابی است؛ Experimental است و جایگزین شواهد پین‌شده نیست.
+
+
+### صحت Symmetry و CHOOSE
+
+Configها از `WorkerPermutations` استفاده می‌کنند، اما TLC معتبر بودن Symmetry Set اعلام‌شده را اثبات نمی‌کند. در Wrapper مربوط به Refinement نیز `A2LastClaimEvent` با `CHOOSE` روی `claimEvents` تعریف شده است. مستندات TLC صریحاً هشدار می‌دهند که `CHOOSE` می‌تواند یک Expression متقارن را به Expression نامتقارن تبدیل کند. پیش از اتکا به Symmetry در Proof مربوط به Refinement، باید ثابت شود Witness مربوط به آخرین Generation در تمام Stateهای قابل‌دستیابی آن مدل یکتا است و تمام Propertyها/Mappingهای بررسی‌شده تحت جایگشت Workerها ناوردا هستند. تا زمان بسته‌شدن این تعهد، یک کنترل کوچک بدون Symmetry اجرا شود و Refinement کاهش‌یافته با Symmetry تنها مدرک محسوب نشود.
+
+## ۷. Gateها و تصمیم فعلی
+
+| Gate | شواهد لازم |
+|---|---|
+| G0 | Hash دقیق، اعتبار Config و یکپارچگی Toolchain |
+| G1 | Baseline Canonical و همه Negative Controlهای مورد انتظار |
+| G2 | شبیه‌سازی Observable دوطرفه / Stuttering Refinement با `Mutation=none` |
+| G3 | Benchmark جفت‌شده تکراری بدون Instrumentation و Manifest کامل |
+| G4 | Mapping، Witness، تعهدات Inductive و Evidence روی Head دقیق |
+| G5 | Proof جداگانه Implementation/History؛ هرگز استنتاج از TLA+ به‌تنهایی |
+
+PRهای #94/#96/#97 همچنان Draft هستند. آن‌ها را به‌عنوان پذیرش M3 Merge/Deploy نکنید؛ مدل Canonical را تغییر ندهید و Negative Control را تضعیف نکنید. سه Timeout در PR #96 ناقص‌اند. ابتدا Artifactهای PR #97 و اجرای اصلی Negative Controlهای M3 بررسی شوند. اولویت بعدی، Spike کوچک Temporal Hiding/Projection و Benchmark بدون Instrumentation است، نه بهینه‌سازی حدسی مدل Canonical.
+
+## ۸. منابع
+
+- TLC Profiling: https://tla.msr-inria.inria.fr/tlatoolbox/ci/doc/model/profiling.html
+- TLC Options: https://tla.msr-inria.inria.fr/tlatoolbox/doc/model/tlc-options-page.html
+- TLC Symmetry و نکته `CHOOSE`: https://tla.msr-inria.inria.fr/tlatoolbox/doc/model/model-values.html
+- TLAPS: https://proofs.tlapl.us/
+- Apalache: https://apalache-mc.org/docs/apalache/index.html
+- Lamport، *Auxiliary Variables in TLA+*: https://arxiv.org/abs/1703.05121
+- Lamport، *Specifying Systems*: https://lamport.azurewebsites.net/tla/book-02-02-28.pdf
+- SPEC CPU 2026: https://www.spec.org/cpu2026/docs/runrules.html
+- ACM Artifact Review and Badging: https://www.acm.org/publications/policies/artifact-review-and-badging-current
+
+### غربالگری Clock Skew در PR #97 — طبقه‌بندی‌شده
+- Run شماره `50224299893`، Artifact شماره `17195540345`: هر سه Case مربوط به Ablated به‌دلیل فرمول زمانی نادرست، پیش از State Exploration در Semantic Analysis متوقف شدند؛ هر سه Case مربوط به Canonical نیز در ۱۸۰ ثانیه Timeout شدند. این نه مقایسه Speedup است و نه Counterexample مدل.
+- Syntax مربوط به Ablation در شاخه PR #97 اصلاح شده است. هنوز اجرای موفقی روی Head اصلاح‌شده تأیید نشده است. اجرای جداگانه Baseline/Negative Control اصلی M3 با شناسه `50224298896` لغو شد و هیچ نتیجه‌ای برای Negative Controlها ارائه نمی‌کند.
+- اصلاح پژوهشی: TLC قادر به Model-check کردن Specificationهای دارای Temporal Existential `\\EE` نیست؛ TLC `VIEW` فقط برای بررسی Safety روی Quotient حالت‌ها، با توجیه دقیق، مناسب است و نباید برای Refinement زمانی استفاده شود. Refinement کامل باید روی State کامل باقی بماند.

@@ -164,3 +164,6 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 ## G09 M3 — clock-skew ablation research
 - [G09 M3 Clock-Skew Transition Ablation](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001; source-preserving diagnostic restriction and paired A0/A2/refinement screening. Research only; not M3 acceptance or runtime authorization.
+
+## G09 M3 verification research
+- [G09 M3 Verification and Performance Research Strategy](engineering/affiliate-g09-m3-verification-strategy.md) — LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001.

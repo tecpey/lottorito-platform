@@ -163,3 +163,6 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 ## پژوهش حذف Clock Skew در G09 M3
 - [آزمایش حذف Action مربوط به Clock Skew در G09 M3](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001؛ محدودسازی تشخیصی بدون تغییر Source اصلی و غربالگری جفت‌شده A0/A2/Refinement. صرفاً پژوهش؛ بدون تصویب M3 یا مجوز Runtime.
+
+## پژوهش Verification و عملکرد G09 M3
+- [راهبرد پژوهش Verification و عملکرد G09 M3](engineering/affiliate-g09-m3-verification-strategy.md) — LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001.

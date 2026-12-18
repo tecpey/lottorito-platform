@@ -1,6 +1,6 @@
 # Lottorito Decision Register
 
-**Document ID:** LOT-ADR-REG-001 | **Version:** 2.5.14 | **Status:** Maintained register; entries retain their individual authority state
+**Document ID:** LOT-ADR-REG-001 | **Version:** 2.5.16 | **Status:** Maintained register; entries retain their individual authority state
 
 ## How to read this register
 This register prevents agents from turning discussion, examples or proposals into product rules. A record is not approved merely because it is listed here. The state and authority column govern. Evidence must be linked for every change.
@@ -164,3 +164,5 @@ Prioritize jurisdiction/operating model and initial Lottery product boundary; pr
 | LDR-094 | Clarify M1 review assurance level | Distinguish adversarial self-review from independent assurance | The A23 wording was corrected from “independent review” to “adversarial second-pass review”; no separate human independent reviewer was available and this remains a limitation. | Documentation clarification; no additional assurance level is claimed. |
 
 | LDR-095 | G09 M3 Clock-Skew Transition Ablation Screening | Proposed diagnostic experiment — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001 | Run `50224299893`, artifact `17195540345`: all three ablated cases failed semantic analysis before exploration because the temporal subset formula was malformed; all three canonical cases timed out at 180 seconds. No valid comparison or speedup claim. The syntax has been corrected to a bracketed temporal implication; the next run must revalidate it. | Research only; strict-subset diagnostic, not equivalence or runtime-safety proof. Original artifact immutable. No benchmark-of-record, M3 closure, canonical model edit, negative-control reduction, merge or deployment authorization. Runner/workflow hashes are added to subsequent manifests. |
+
+| LDR-096 | G09 M3 verification and performance research strategy | Proposed — LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001 | Separates semantic correctness, A0-to-A2 refinement and performance diagnosis; records PR #96's three incomplete 480-second runs; identifies candidate internal variables under Mutation=none; proposes a TLC-compatible safety VIEW quotient only after congruence proof, preserves full-state temporal refinement, records the PR #97 configuration failure, and adds a symmetry/CHOOSE soundness gate plus repeated uninstrumented benchmarks. | Research only. No canonical model change, proof closure, runtime equivalence, benchmark claim, merge or deployment authorization. PR #94/#96/#97 remain Draft. |
