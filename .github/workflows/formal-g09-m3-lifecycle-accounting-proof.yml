@@ -1,0 +1,244 @@
+name: G09 M3 Lifecycle Accounting Proof
+# Exact-head validation includes grouped visible-TypeOK proof obligations.
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-lifecycle-accounting'
+    paths:
+      - 'formal/G09M3LifecycleAccountingProof.tla'
+      - 'formal/G09M3SequenceFreshnessLemma.tla'
+      - 'formal/G09M3LifecycleSetCardinalityLemma.tla'
+      - 'formal/G09M3LifecycleAccountingInduction.tla'
+      - 'formal/G09M3LifecycleTypeOKPreservation.tla'
+      - 'formal/G09M3LifecycleInvariantAssembly.tla'
+      - 'formal/G09M3LifecycleArithmeticLemma.tla'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
+      - 'docs/en/engineering/affiliate-g09-m3-lifecycle-accounting-proof.md'
+      - 'docs/fa/engineering/affiliate-g09-m3-lifecycle-accounting-proof.md'
+      - '.github/workflows/formal-g09-m3-lifecycle-accounting-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-lifecycle-accounting-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  lifecycle-accounting-proof:
+    name: TLAPS lifecycle accounting and strict negative control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Check out exact PR head or pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Verify exact checkout identity and canonical A0 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
+
+      - name: Download and verify pinned TLA+ Tools modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/tlapm-lib"
+          entry="$(jar tf "$jar" | grep -E '(^|/)TLC\.tla$' | head -n 1)"
+          test -n "$entry"
+          unzip -p "$jar" "$entry" > "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          test -s "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          printf '%s\n' "$entry" > "$RUNNER_TEMP/tlapm-lib/tlc-module-jar-entry.txt"
+
+      - name: Download and verify pinned TLAPS rolling build
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7" "$archive" | sha256sum --check -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          test -x "$RUNNER_TEMP/tlapm/bin/tlapm"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --config | tee "$RUNNER_TEMP/tlapm-config.txt"
+          finite_set_theorems="$(find "$RUNNER_TEMP/tlapm" -type f -name FiniteSetTheorems.tla -print -quit)"
+          test -n "$finite_set_theorems"
+          tlaps_library="$(dirname "$finite_set_theorems")"
+          printf 'FINITE_SET_THEOREMS_PATH=%s\n' "$finite_set_theorems" | tee "$RUNNER_TEMP/tlaps-library-identity.txt"
+
+      - name: Prove generic freshness lemma, lifecycle accounting, and strict negative control
+        shell: bash
+        run: |
+          set -euo pipefail
+          tlapm="$RUNNER_TEMP/tlapm/bin/tlapm"
+          finite_set_theorems="$(find "$RUNNER_TEMP/tlapm" -type f -name FiniteSetTheorems.tla -print -quit)"
+          test -n "$finite_set_theorems"
+          tlaps_library="$(dirname "$finite_set_theorems")"
+          cd formal
+
+          set +e
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            ci/TLAPSStrictExitCodeNegativeControl.tla \
+            > "$RUNNER_TEMP/tlaps-negative-control.log" 2>&1
+          negative_rc=$?
+          set -e
+          test "$negative_rc" -eq 10
+          grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!reason:false' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!count:1' "$RUNNER_TEMP/tlaps-negative-control.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3SequenceFreshnessLemma.tla \
+            > "$RUNNER_TEMP/tlaps-sequence-freshness.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-sequence-freshness.log"
+          helper_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-sequence-freshness.log" | head -n 1)"
+          helper_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-sequence-freshness.log" || true)"
+          helper_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-sequence-freshness.log" || true)"
+          test -n "$helper_count"
+          test "$((helper_proved + helper_trivial))" -eq "$helper_count"
+          grep -q "All $helper_count obligation" "$RUNNER_TEMP/tlaps-sequence-freshness.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleSetCardinalityLemma.tla \
+            > "$RUNNER_TEMP/tlaps-set-cardinality.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-set-cardinality.log"
+          set_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-set-cardinality.log" | head -n 1)"
+          set_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-set-cardinality.log" || true)"
+          set_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-set-cardinality.log" || true)"
+          test -n "$set_count"
+          test "$((set_proved + set_trivial))" -eq "$set_count"
+          grep -q "All $set_count obligation" "$RUNNER_TEMP/tlaps-set-cardinality.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleAccountingProof.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
+          count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" | head -n 1)"
+          proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" || true)"
+          trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" || true)"
+          test -n "$count"
+          test "$((proved + trivial))" -eq "$count"
+          grep -q "All $count obligation" "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleArithmeticLemma.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log"
+          arithmetic_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log" | head -n 1)"
+          arithmetic_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log" || true)"
+          arithmetic_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log" || true)"
+          test -n "$arithmetic_count"
+          test "$((arithmetic_proved + arithmetic_trivial))" -eq "$arithmetic_count"
+          grep -q "All $arithmetic_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleAccountingInduction.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-induction.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-induction.log"
+          induction_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-induction.log" | head -n 1)"
+          induction_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-induction.log" || true)"
+          induction_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-induction.log" || true)"
+          test -n "$induction_count"
+          test "$((induction_proved + induction_trivial))" -eq "$induction_count"
+          grep -q "All $induction_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-induction.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleTypeOKPreservation.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-typeok.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-typeok.log"
+          typeok_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-typeok.log" | head -n 1)"
+          typeok_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-typeok.log" || true)"
+          typeok_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-typeok.log" || true)"
+          test -n "$typeok_count"
+          test "$((typeok_proved + typeok_trivial))" -eq "$typeok_count"
+          grep -q "All $typeok_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-typeok.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleInvariantAssembly.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-invariant.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-invariant.log"
+          invariant_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-invariant.log" | head -n 1)"
+          invariant_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-invariant.log" || true)"
+          invariant_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-invariant.log" || true)"
+          test -n "$invariant_count"
+          test "$((invariant_proved + invariant_trivial))" -eq "$invariant_count"
+          grep -q "All $invariant_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-invariant.log"
+
+          {
+            printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
+            printf 'GENERIC_SEQUENCE_FRESHNESS_PROOF=PASS\n'
+            printf 'GENERIC_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$helper_count" "$helper_proved" "$helper_trivial"
+            printf 'FRESH_SINGLETON_UNION_CARDINALITY_PROOF=PASS\n'
+            printf 'SET_CARDINALITY_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$set_count" "$set_proved" "$set_trivial"
+            printf 'LIFECYCLE_ACCOUNTING_PROOF=PASS\n'
+            printf 'LIFECYCLE_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$count" "$proved" "$trivial"
+            printf 'LIFECYCLE_ARITHMETIC_LEMMAS=PASS\n'
+            printf 'ARITHMETIC_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$arithmetic_count" "$arithmetic_proved" "$arithmetic_trivial"
+            printf 'CLAIM_EVENT_APPEND_GENERIC_PRESERVATION=PASS\n'
+            printf 'INITIAL_CLAIM_ACTION_PRESERVATION=PASS\n'
+            printf 'RECLAIM_ACTION_PRESERVATION=PASS\n'
+            printf 'COMPETING_RECLAIM_ACTION_PRESERVATION=PASS\n'
+            printf 'CLAIM_EVENT_APPEND_ACTIONS=3/3 PASS\n'
+            printf 'PROTECTED_MUTATION_APPEND_GENERIC_PRESERVATION=PASS\n'
+            printf 'APPLY_PROTECTED_TRANSITION_PRESERVATION=PASS\n'
+            printf 'PROTECTED_MUTATION_APPEND_ACTIONS=1/1 PASS\n'
+            printf 'LIFECYCLE_STUTTER_GENERIC_PRESERVATION=PASS\n'
+            printf 'NON_PRODUCING_ACTIONS_PRESERVATION=10/10 PASS\n'
+            printf 'INDUCTION_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$induction_count" "$induction_proved" "$induction_trivial"
+            printf 'TYPEOK_RECORD_WELLTYPEDNESS=PASS\n'
+            printf 'TYPEOK_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$typeok_count" "$typeok_proved" "$typeok_trivial"
+            printf 'LIFECYCLE_INVARIANT_ASSEMBLY=PASS\n'
+            printf 'INVARIANT_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$invariant_count" "$invariant_proved" "$invariant_trivial"
+            printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
+            printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3SequenceFreshnessLemma.tla G09M3LifecycleAccountingProof.tla
+          } > "$RUNNER_TEMP/lifecycle-accounting-manifest.txt"
+
+      - name: Preserve proof logs and manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-lifecycle-accounting-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/checkout-identity.txt
+            ${{ runner.temp }}/tlapm-version.txt
+            ${{ runner.temp }}/tlapm-config.txt
+            ${{ runner.temp }}/tlaps-library-identity.txt
+            ${{ runner.temp }}/tlaps-negative-control.log
+            ${{ runner.temp }}/tlaps-sequence-freshness.log
+            ${{ runner.temp }}/tlaps-set-cardinality.log
+            ${{ runner.temp }}/tlaps-lifecycle-accounting.log
+            ${{ runner.temp }}/tlaps-lifecycle-arithmetic.log
+            ${{ runner.temp }}/tlaps-lifecycle-induction.log
+            ${{ runner.temp }}/tlaps-lifecycle-typeok.log
+            ${{ runner.temp }}/tlaps-lifecycle-invariant.log
+            ${{ runner.temp }}/lifecycle-accounting-manifest.txt
+          if-no-files-found: warn
+          retention-days: 90
