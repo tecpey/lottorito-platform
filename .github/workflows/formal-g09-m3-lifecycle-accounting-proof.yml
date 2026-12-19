@@ -8,6 +8,7 @@ on:
       - 'formal/G09M3LifecycleAccountingProof.tla'
       - 'formal/G09M3SequenceFreshnessLemma.tla'
       - 'formal/G09M3LifecycleSetCardinalityLemma.tla'
+      - 'formal/G09M3LifecycleAccountingInduction.tla'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - 'docs/en/engineering/affiliate-g09-m3-lifecycle-accounting-proof.md'
@@ -138,6 +139,18 @@ jobs:
           test "$((proved + trivial))" -eq "$count"
           grep -q "All $count obligation" "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
 
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleAccountingInduction.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-induction.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-induction.log"
+          induction_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-induction.log" | head -n 1)"
+          induction_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-induction.log" || true)"
+          induction_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-induction.log" || true)"
+          test -n "$induction_count"
+          test "$((induction_proved + induction_trivial))" -eq "$induction_count"
+          grep -q "All $induction_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-induction.log"
+
           {
             printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
             printf 'GENERIC_SEQUENCE_FRESHNESS_PROOF=PASS\n'
@@ -146,6 +159,8 @@ jobs:
             printf 'SET_CARDINALITY_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$set_count" "$set_proved" "$set_trivial"
             printf 'LIFECYCLE_ACCOUNTING_PROOF=PASS\n'
             printf 'LIFECYCLE_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$count" "$proved" "$trivial"
+            printf 'INITIAL_CLAIM_ACTION_PRESERVATION=PASS\n'
+            printf 'INDUCTION_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$induction_count" "$induction_proved" "$induction_trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3SequenceFreshnessLemma.tla G09M3LifecycleAccountingProof.tla
@@ -165,6 +180,7 @@ jobs:
             ${{ runner.temp }}/tlaps-sequence-freshness.log
             ${{ runner.temp }}/tlaps-set-cardinality.log
             ${{ runner.temp }}/tlaps-lifecycle-accounting.log
+            ${{ runner.temp }}/tlaps-lifecycle-induction.log
             ${{ runner.temp }}/lifecycle-accounting-manifest.txt
           if-no-files-found: warn
           retention-days: 90
