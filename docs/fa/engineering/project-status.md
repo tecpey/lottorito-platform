@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۳۴ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۱۹
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۳۵ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۱۹
 
 ## وضعیت تأییدشده مخزن
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
@@ -384,4 +384,11 @@
 - قضیه مونتاژ تحت `Mutation = "none"` و `TypeOK` مبدأ، دو رابطه `Next = FactorizedNextAt(workerClock', requestPreLockValid')` و `ProjectedNextFromFull = ProjectedNext` را اثبات می‌کند. Witnessهای قطعی State پنهان مقصد نیز به‌صورت جداگانه خوش‌نوع اثبات شده‌اند. این یک نتیجه هسته‌ای Projection در یک گام است، نه اثبات حفظ کامل TypeOK قابل‌مشاهده برای تمام Actionها.
 - Negative Control سخت‌گیرانه همچنان مؤثر بود: یک Obligation عمداً نادرست، Exit Code حالت Strict برابر ۱۰ و نشانه صریح `reason:false`. Toolchain بدون تغییر Pin ماند: JAR مربوط به TLA+ Tools v1.7.4 / TLC 2.19 با SHA-256 برابر `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`؛ آرشیو TLAPS 1.6.0-pre با SHA-256 برابر `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
 - Documentation Governance در Run شماره `50439606566` روی همان Head موفق شد.
-- موارد باز: اثبات مکانیکی Init به Projection/Initial View؛ حفظ کامل TypeOK قابل‌مشاهده برای Apply/Reject و Actionهای باقی‌مانده؛ Refinement از A0 به A2؛ اجرای Full-state TLC و Negative Controlها روی Head فعلی؛ هرگونه VIEW واقعی پروتکل. هیچ مدل Canonical، Config مربوط به TLC، Invariantهای TypeOK/A2TypeOK یا رابطه Refinement تغییر نکرده‌اند؛ PR شماره ۱۰۶ همچنان Draft/Open و Merge نشده است.
+- موارد باز: حفظ کامل TypeOK قابل‌مشاهده برای Apply/Reject و Actionهای باقی‌مانده؛ Refinement از A0 به A2؛ اجرای Full-state TLC و Negative Controlها روی Head فعلی؛ هرگونه VIEW واقعی پروتکل. هیچ مدل Canonical، Config مربوط به TLC، Invariantهای TypeOK/A2TypeOK یا رابطه Refinement تغییر نکرده‌اند؛ PR شماره ۱۰۶ همچنان Draft/Open و Merge نشده است.
+
+
+## بسته‌شدن Init TypeOK روی Head دقیق در G09 M3 — ۲۰۲۶-۱۲-۱۹
+- پس از آنکه Run شماره `50439993562` نتوانست `InitTypeOK` را ببندد، Obligation در سطح دقیق بررسی شد. Context قضیه، محدودیت مدت Lease در مدل را در اختیار Proof قرار نداده بود؛ اصلاح انجام‌شده شرط `ASSUME LeaseDuration = 2` را در خود قضیه صریح کرد که با محدودیت ثابت اعلام‌شده در ماژول A0 منطبق است. هیچ State Variable، Transition، تعریف Invariant یا Config مربوط به TLC تضعیف نشد.
+- اجرای دقیق TLAPS با شماره `50440234704` روی Commit برابر `7e4a3f2b4263a350bcb26605b173eebe2cc026ff` موفق شد؛ SHA مورد انتظار و واقعی Checkout برابر بود و Blob پین‌شده Source A0 همچنان `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` بود. مونتاژ Projection هر ۵۲ از ۵۲ Obligation را بست (۱۹ SMT-proved و ۳۳ trivial)؛ کل Workflow تعداد ۷۴ Obligation مثبت را بست. Negative Control سخت‌گیرانه همچنان یک Obligation نادرست، Exit Code برابر ۱۰ و `reason:false` را مطالبه کرد.
+- Artifact شماره `17289887192` با SHA-256 فایل ZIP برابر `27ce718aced8d40806d6be3aa8f21e9cc6982f166753020b1f967702e39734a0`. SHA-256 ماژول Assembly برابر `50ab4d475018f56959d9d13e5b25dae81752bc836e5250eb15a1bd09f58065ab`. Documentation Governance در Run شماره `50440238092` موفق شد.
+- نتیجه اثبات‌شده Initialization اکنون مقادیر یکتای اولیه State پنهان و TypeOK کامل را در Init، تحت فرض مدت Lease پین‌شده، پوشش می‌دهد. این نتیجه ثابت نمی‌کند که تمام Actionهای Next، TypeOK کامل قابل‌مشاهده را حفظ می‌کنند. دروازه‌های باقی‌مانده: حفظ TypeOK برای Apply/Reject و خانواده‌های دیگر، Refinement از A0 به A2، اجرای Baseline و Negative Controlهای Full-state TLC روی Head فعلی و سپس تصمیم مستقل درباره موجه‌بودن VIEW پروتکل. هیچ VIEW، تغییر مدل/Config Canonical، Merge، Deployment یا مجوز Production صادر نشده است.
