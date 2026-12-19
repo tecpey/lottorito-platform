@@ -258,7 +258,7 @@ THEOREM StartRequestGroupCharacterization ==
     <2>2. ProjectedStartRequestNext => StartRequestLiftedNext
       <3>1. ASSUME ProjectedStartRequestNext
             PROVE StartRequestLiftedNext
-        <4>1. HAVE \E w \in Workers :
+        <4>1. \E w \in Workers :
                      \E op \in Ops \ {"none"} : StartRequestProjected(w, op)
               BY DEF ProjectedStartRequestNext
         <4>2. PICK w \in Workers :
