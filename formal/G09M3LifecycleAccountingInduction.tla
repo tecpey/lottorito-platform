@@ -53,12 +53,12 @@ THEOREM ClaimEventAppendPreservesLifecycle ==
         /\ LifecycleEventSetsFinite'
 <1>1. ClaimEventRecord(w, kind, token) \notin claimEvents
     BY ClaimEventRecordFresh
-<1>2. claimEvents' = claimEvents \cup {ClaimEventRecord(w, "claim", token)}
-    BY DEF InitialClaim
+<1>2. claimEvents' = claimEvents \cup {ClaimEventRecord(w, kind, token)}
+    BY DEF ClaimEventAppend
 <1>3. acceptedHistory' = acceptedHistory
-    BY DEF InitialClaim
+    BY DEF ClaimEventAppend
 <1>4. mutationCount' = mutationCount + 1
-    BY DEF InitialClaim
+    BY DEF ClaimEventAppend
 <1>5. Cardinality(claimEvents') = Cardinality(claimEvents) + 1
     BY FreshSingletonUnionCardinality, <1>1, <1>2, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
 <1>6. IsFiniteSet(claimEvents')
@@ -87,9 +87,9 @@ THEOREM ClaimEventAppendPreservesLifecycle ==
     BY <1>9 DEF LifecycleAccounting
 <1>11a. NextEventSequence = mutationCount + 1
     BY NextEventSequenceAboveMutation
-<1>11b. ClaimEventRecord(w, "claim", token)[15] = NextEventSequence
+<1>11b. ClaimEventRecord(w, kind, token)[15] = NextEventSequence
     BY DEF ClaimEventRecord
-<1>11c. ClaimEventRecord(w, "claim", token)[15] = mutationCount'
+<1>11c. ClaimEventRecord(w, kind, token)[15] = mutationCount'
     BY <1>4, <1>11a, <1>11b
 <1>11old. \A e \in claimEvents : e[15] <= mutationCount'
 <2>1. SUFFICES ASSUME NEW e \in claimEvents PROVE e[15] <= mutationCount'
@@ -102,15 +102,15 @@ THEOREM ClaimEventAppendPreservesLifecycle ==
     BY ONLY LeqAfterIncrement, <2>2, <2>3, <1>4, mutationCount \in Int
 <2> QED
     BY <2>4
-<1>11new. /\ ClaimEventRecord(w, "claim", token)[15] \in Int
-         /\ ClaimEventRecord(w, "claim", token)[15] <= mutationCount'
-<2>1. ClaimEventRecord(w, "claim", token)[15] = NextEventSequence
+<1>11new. /\ ClaimEventRecord(w, kind, token)[15] \in Int
+         /\ ClaimEventRecord(w, kind, token)[15] <= mutationCount'
+<2>1. ClaimEventRecord(w, kind, token)[15] = NextEventSequence
     BY <1>11b
 <2>2. NextEventSequence = mutationCount'
     BY <1>11a, <1>4
-<2>3. ClaimEventRecord(w, "claim", token)[15] \in Int
+<2>3. ClaimEventRecord(w, kind, token)[15] \in Int
     BY <2>1, NextEventSequence \in Int
-<2>4. ClaimEventRecord(w, "claim", token)[15] <= mutationCount'
+<2>4. ClaimEventRecord(w, kind, token)[15] <= mutationCount'
     BY <2>1, <2>2, <2>3
 <2> QED
     BY <2>3, <2>4
@@ -134,14 +134,14 @@ THEOREM ClaimEventAppendPreservesLifecycle ==
 <1>14. \A e \in claimEvents' : e[15] \in Int
 <2>1. SUFFICES ASSUME NEW e \in claimEvents' PROVE e[15] \in Int
     OBVIOUS
-<2>2. e \in claimEvents \/ e = ClaimEventRecord(w, "claim", token)
+<2>2. e \in claimEvents \/ e = ClaimEventRecord(w, kind, token)
     BY <1>2
 <2>3. CASE e \in claimEvents
 <3>1. e[15] \in Int
     BY <2>3, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
 <3> QED
     BY <3>1
-<2>4. CASE e = ClaimEventRecord(w, "claim", token)
+<2>4. CASE e = ClaimEventRecord(w, kind, token)
 <3>1. e[15] = NextEventSequence
     BY <2>4 DEF ClaimEventRecord
 <3>2. NextEventSequence \in Int
