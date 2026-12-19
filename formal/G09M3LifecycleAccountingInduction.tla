@@ -1,6 +1,7 @@
 ---------------- MODULE G09M3LifecycleAccountingInduction ----------------
 EXTENDS G09M3LifecycleAccountingProof,
-        G09M3LifecycleSetCardinalityLemma
+        G09M3LifecycleSetCardinalityLemma,
+        G09M3LifecycleArithmeticLemma
 
 LifecycleEventSetsFinite ==
     /\ IsFiniteSet(acceptedHistory)
@@ -21,17 +22,6 @@ THEOREM LifecycleEventSetsFiniteInitialization ==
     BY <1>3, <1>4 DEF LifecycleEventSetsFinite
 <1> QED
     BY <1>5
-
-THEOREM SequenceBoundWeakening ==
-    ASSUME
-        NEW S,
-        NEW k \in Nat,
-        NEW n \in Int,
-        NEW m \in Int,
-        n <= m,
-        \A e \in S : e[k] <= n
-    PROVE \A e \in S : e[k] <= m
-OBVIOUS
 
 THEOREM InitialClaimPreservesLifecycle ==
     ASSUME
@@ -64,14 +54,29 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>3, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
 <1>8. Cardinality(acceptedHistory') = Cardinality(acceptedHistory)
     BY <1>3
+<1>9a. mutationCount' = mutationCount + 1
+    BY <1>4
+<1>9b. Cardinality(acceptedHistory') = Cardinality(acceptedHistory)
+    BY <1>8
+<1>9c. Cardinality(claimEvents') = Cardinality(claimEvents) + 1
+    BY <1>5
+<1>9d. mutationCount = Cardinality(acceptedHistory) + Cardinality(claimEvents)
+    BY LifecycleAccounting DEF LifecycleAccounting
 <1>9. mutationCount' = Cardinality(acceptedHistory') + Cardinality(claimEvents')
-    BY <1>4, <1>5, <1>8, LifecycleAccounting DEF LifecycleAccounting
+    BY IncrementedSumIdentity, <1>9a, <1>9b, <1>9c, <1>9d
 <1>10. LifecycleAccounting'
     BY <1>9 DEF LifecycleAccounting
+<1>11a. NextEventSequence = mutationCount + 1
+    BY NextEventSequenceAboveMutation
+<1>11b. ClaimEventRecord(w, "claim", token)[15] = NextEventSequence
+    BY DEF ClaimEventRecord
+<1>11c. ClaimEventRecord(w, "claim", token)[15] = mutationCount'
+    BY <1>4, <1>11a, <1>11b
+<1>11d. \A e \in claimEvents : e[15] <= mutationCount'
+    BY SequenceBoundWeakening, <1>4, LifecycleEventSequenceBound
+       DEF LifecycleEventSequenceBound
 <1>11. \A e \in claimEvents' : e[15] <= mutationCount'
-    BY <1>1, <1>2, <1>4, LifecycleEventSequenceBound,
-       NextEventSequenceAboveMutation
-       DEF ClaimEventRecord, NextEventSequence, LifecycleEventSequenceBound
+    BY <1>1, <1>2, <1>11c, <1>11d DEF InitialClaim
 <1>12. \A e \in acceptedHistory' : e[20] <= mutationCount'
     BY SequenceBoundWeakening, <1>3, <1>4, LifecycleEventSequenceBound
        DEF LifecycleEventSequenceBound
