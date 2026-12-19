@@ -122,6 +122,17 @@ THEOREM TypeOKDecomposition ==
     TypeOK = (VisibleTypeOK /\ HiddenTypeOK)
 BY DEF TypeOK, VisibleTypeOK, HiddenTypeOK
 
+THEOREM InitHiddenProjection ==
+    Init =>
+      /\ workerClock = [w \in Workers |-> 0]
+      /\ requestPreLockValid = FALSE
+      /\ HiddenTypeOK
+BY DEF Init, HiddenTypeOK
+
+THEOREM InitTypeOK ==
+    Init => TypeOK
+BY DEF Init, TypeOK
+
 THEOREM NextFactorization ==
     ASSUME Mutation = "none"
     PROVE Next = FactorizedNext
