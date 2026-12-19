@@ -158,3 +158,25 @@ ProtectedMutationAppend(w) ==
 اجرای دقیق 50492184431 روی commit b4a97a4193ea97f1020ec7b10ae9b96be8cba9b3 با موفقیت گذشت: هر ۳۶۲ تعهد استقرایی اثبات شدند (۱۲۷ مورد SMT و ۲۳۵ مورد بدیهی). Manifest به‌صورت صریح هر چهار Wrapper تولیدکننده رویداد را ثبت می‌کند: InitialClaim، Reclaim، CompetingReclaim و ApplyProtectedTransition. کنترل منفی همچنان شکست مورد انتظار با Exit Code 10 را حفظ کرد؛ بررسی Checkout دقیق و Blob منبع Canonical A0 نیز موفق بود.
 
 اکنون هر چهار Action تولیدکننده رویداد با دو قرارداد Append متمایز پوشش داده شده‌اند، اما ناوردای استقرایی کامل هنوز اثبات نشده است. واحد اثبات بعدی، قرارداد مشترک Stuttering برای هر ده Action غیرتولیدکننده تحت Mutation = "none" است. پس از آن باید حفظ فرض‌های دامنه و نوعی لازم اثبات و روابط Init => Inv و Inv /\ Next => Inv' مونتاژ شوند. TLC بعداً به‌عنوان بررسی مستقل اجرا می‌شود؛ VIEW تا اثبات Projection Congruence برای خانواده‌های Action ممنوع است.
+
+## پوشش تمام خانواده‌های Action چرخه عمر — اجرای Head دقیق 50492339036
+
+اثبات چرخه عمر اکنون دو قرارداد Append برای تولیدکننده‌ها و یک قرارداد مشترک Stuttering دارد. اجرای دقیق CI برای commit 782d9369214f9f08995dab8c6a0303f51c9be414 با موفقیت گذشت: هر ۴۶۳ تعهد استقرایی اثبات شدند (۱۵۸ مورد SMT و ۳۰۵ مورد بدیهی). Manifest مربوط به Artifact به‌صورت صریح ثبت می‌کند:
+
+- Append رویداد Claim: شامل InitialClaim، Reclaim و CompetingReclaim — هر ۳ مورد از ۳ مورد.
+- Append مربوط به Protected Mutation: شامل ApplyProtectedTransition — ۱ از ۱.
+- Stuttering انتقال‌های غیرتولیدکننده: هر ۱۰ خانواده باقی‌مانده Next — هر ۱۰ مورد از ۱۰ مورد.
+- Initialization/Freshness برابر ۳۰ از ۳۰؛ Cardinality برابر ۴ از ۴؛ لم‌های حسابی ۳ از ۳؛ تازگی عمومی توالی ۱ از ۱.
+- کنترل منفی سخت‌گیرانه: شکست مورد انتظار با Exit Code 10.
+- SHA مربوط به Checkout دقیقاً تطبیق داشت و Blob منبع Canonical A0 بدون تغییر باقی ماند.
+
+این مرحله تمام حالت‌های حفظ ویژگی‌های چرخه عمر را در ۱۴ خانواده Action تحت Mutation = "none" پوشش می‌دهد. اما ناوردای کامل مدل هنوز بسته نشده است، زیرا اثبات‌های Action همچنان به فرض‌های دامنه‌ای نوعی، به‌ویژه صحیح‌بودن mutationCount و NextEventSequence در Int، متکی هستند.
+
+PR پایه #106 از قبل تجزیه TypeOK و حفظ Hidden-TypeOK در کل Next را دارد و همچنین حفظ Visible TypeOK برای StartRequest و SetWorkerClockSkew را اثبات کرده است. اثبات InitTypeOK در آن PR به‌صراحت به فرض LeaseDuration = 2 نیاز دارد. حفظ Visible TypeOK برای خانواده‌های باقی‌مانده Action هنوز در آن PR باز است. این مسیر، آن شواهد دقیق را دوباره استفاده می‌کند و اثبات‌های قبلی را تکرار نمی‌کند.
+
+## دروازه بعدی: بستن فرض‌های TypeOK
+
+1. استفاده مجدد از TypeOKDecomposition و NextPreservesHiddenTypeOK در اثبات پایه Factorization.
+2. اثبات حفظ Visible TypeOK برای ۱۲ خانواده Action باقی‌مانده؛ ابتدا تولیدکننده‌های رکورد رویداد و سپس هشت Action مدیریتی/Stutter.
+3. اتصال TypeOK به فرض‌های اثبات چرخه عمر، از جمله متناهی‌بودن مجموعه رویدادها، دامنه صحیح شمارنده و صحیح‌بودن توالی رویداد بعدی.
+4. مونتاژ ناوردای استقرایی کامل و اعتبارسنجی مستقل آن پیش از TLC. VIEW تا اثبات Projection Congruence برای تمام خانواده‌های Action مسدود می‌ماند.
