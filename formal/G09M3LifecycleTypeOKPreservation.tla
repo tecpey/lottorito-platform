@@ -312,8 +312,8 @@ THEOREM ReleaseSerializationPointPreservesVisibleTypeOK ==
 <1>8. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>2 DEF VisibleEventCollectionsTypeOK, ReleaseSerializationPointProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>9. VisibleTypeOK'
-    BY <1>3, <1>4, <1>5, <1>6, <1>7, <1>8
-       VisibleGroupsPrimeImpliesTypeOKPrime
+    BY VisibleGroupsPrimeImpliesTypeOKPrime,
+       <1>3, <1>4, <1>5, <1>6, <1>7, <1>8
 <1> QED
     BY <1>9
 THEOREM RejectClaimPreservesVisibleTypeOK ==
