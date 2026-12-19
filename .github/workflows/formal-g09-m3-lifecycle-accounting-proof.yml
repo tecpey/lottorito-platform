@@ -9,6 +9,8 @@ on:
       - 'formal/G09M3SequenceFreshnessLemma.tla'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
+      - 'docs/en/engineering/affiliate-g09-m3-lifecycle-accounting-proof.md'
+      - 'docs/fa/engineering/affiliate-g09-m3-lifecycle-accounting-proof.md'
       - '.github/workflows/formal-g09-m3-lifecycle-accounting-proof.yml'
   workflow_dispatch:
 
