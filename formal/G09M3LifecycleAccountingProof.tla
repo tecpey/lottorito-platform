@@ -18,6 +18,10 @@ LifecycleEventSequenceBound ==
     /\ \A e \in claimEvents : e[15] <= mutationCount
     /\ \A e \in acceptedHistory : e[20] <= mutationCount
 
+LifecycleEventSequenceTyped ==
+    /\ \A e \in claimEvents : e[15] \in Int
+    /\ \A e \in acceptedHistory : e[20] \in Int
+
 THEOREM EmptySetCardinality ==
     Cardinality({}) = 0
 BY DEF Cardinality
