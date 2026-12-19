@@ -443,4 +443,283 @@ THEOREM ApplyProtectedTransitionPreservesLifecycle ==
 <1> QED
     BY <1>2
 
+
+LifecycleStutter ==
+    /\ acceptedHistory' = acceptedHistory
+    /\ claimEvents' = claimEvents
+    /\ mutationCount' = mutationCount
+
+THEOREM LifecycleStutterPreservesLifecycle ==
+    (LifecycleAccounting
+     /\ LifecycleEventSequenceBound
+     /\ LifecycleEventSequenceTyped
+     /\ LifecycleEventSetsFinite
+     /\ LifecycleStutter)
+    =>
+    (LifecycleAccounting'
+     /\ LifecycleEventSequenceBound'
+     /\ LifecycleEventSequenceTyped'
+     /\ LifecycleEventSetsFinite')
+BY DEF LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite,
+       LifecycleStutter
+
+THEOREM StartRequestPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT op \in Ops \ {"none"},
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        StartRequest(w, op)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF StartRequest, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM AcquireSerializationPointPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        AcquireSerializationPoint(w)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF AcquireSerializationPoint, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM ReleaseSerializationPointPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        ReleaseSerializationPoint(w)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF ReleaseSerializationPoint, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM RejectClaimPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        RejectClaim(w)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF RejectClaim, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM RejectProtectedTransitionPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        RejectProtectedTransition(w)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF RejectProtectedTransition, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM AcquireSerializationBlockerPreservesLifecycle ==
+    ASSUME
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        AcquireSerializationBlocker
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF AcquireSerializationBlocker, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM ReleaseSerializationBlockerPreservesLifecycle ==
+    ASSUME
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        ReleaseSerializationBlocker
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF ReleaseSerializationBlocker, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM AdvancePersistenceTimePreservesLifecycle ==
+    ASSUME
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        AdvancePersistenceTime
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF AdvancePersistenceTime, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM SetWorkerClockSkewPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT skew \in (-1)..1,
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        SetWorkerClockSkew(w, skew)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF SetWorkerClockSkew, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+THEOREM AdvanceLifecycleVersionPreservesLifecycle ==
+    ASSUME
+        Mutation = "none",
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        AdvanceLifecycleVersion
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. LifecycleStutter
+    BY DEF AdvanceLifecycleVersion, LifecycleStutter
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY LifecycleStutterPreservesLifecycle, <1>1,
+       LifecycleAccounting, LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped, LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
 =============================================================================
