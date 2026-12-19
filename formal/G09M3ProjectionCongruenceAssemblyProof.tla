@@ -270,7 +270,7 @@ THEOREM ClockSkewDeterministicWitnessTyped ==
 BY SetWorkerClockSkewHiddenExtensionTotal
    DEF SetWorkerClockSkewHiddenExtensionAt
 
-THEOREM ProjectedNextExistentialDistribution ==
+THEOREM ProjectedNextGroupAssembly ==
     ProjectedNextFromFull =
       (ProjectedStartRequestNext \/ ProjectedStutterNext \/ ProjectedClockSkewNext)
 BY StartRequestGroupCharacterization,
@@ -280,7 +280,7 @@ BY StartRequestGroupCharacterization,
 
 THEOREM ProjectedNextCharacterization ==
     TypeOK => (ProjectedNextFromFull = ProjectedNext)
-BY ProjectedNextExistentialDistribution,
+BY ProjectedNextGroupAssembly,
    StartRequestGroupCharacterization,
    StutterGroupCharacterization,
    ClockSkewGroupCharacterization
