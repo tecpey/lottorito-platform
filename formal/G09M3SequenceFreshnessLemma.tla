@@ -11,6 +11,6 @@ THEOREM FreshBySequenceBound ==
         x[k] \in Int,
         x[k] = n + 1
     PROVE x \notin S
-BY
+OBVIOUS
 
 =============================================================================
