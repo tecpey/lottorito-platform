@@ -26,6 +26,71 @@ ProtectedMutationDomain ==
     (0..MaxTime) \X ProtectedOps \X (0..MaxGeneration) \X (1..10) \X
     (1..12)
 
+
+VisibleCoreTypeOK ==
+    /\ workState \in WorkStates
+    /\ claimGeneration \in 0..MaxGeneration
+    /\ generationHighWater \in 0..MaxGeneration
+    /\ claimOwner \in {NoOwner, "worker-service"}
+    /\ claimToken \in ({NoToken} \cup TokenValues)
+    /\ leaseExpiry \in 0..(MaxTime + LeaseDuration)
+    /\ lifecycleVersion \in 0..1
+    /\ persistenceTime \in 0..MaxTime
+
+VisibleWorkerMapsTypeOK ==
+    /\ workerGeneration \in [Workers -> (0..MaxGeneration)]
+    /\ workerToken \in [Workers -> ({NoToken} \cup TokenValues)]
+    /\ workerLifecycle \in [Workers -> (0..1)]
+
+VisibleRequestTypeOK ==
+    /\ requestState \in RequestStates
+    /\ requestWorker \in (Workers \cup {NoOwner})
+    /\ requestOp \in Ops
+    /\ requestGeneration \in 0..MaxGeneration
+    /\ requestToken \in ({NoToken} \cup TokenValues)
+    /\ requestLifecycle \in 0..1
+    /\ requestExpectedState \in {"ready", "claimed"}
+    /\ requestTenant \in {"tenant-A", "tenant-B"}
+    /\ requestInstallation \in {"installation-A", "installation-B"}
+    /\ requestStartTime \in 0..MaxTime
+
+VisibleLockTypeOK ==
+    /\ lockAcquireTime \in 0..MaxTime
+    /\ lockOwner \in (Workers \cup {NoOwner, "external"})
+    /\ blockerAvailable \in BOOLEAN
+
+VisibleMutationTypeOK ==
+    /\ mutationCount \in 0..10
+    /\ lastGuardFailed \in BOOLEAN
+    /\ lastFailureMutationCount \in 0..10
+
+VisibleEventCollectionsTypeOK ==
+    /\ acceptedHistory \subseteq ProtectedMutationDomain
+    /\ claimEvents \subseteq ClaimEventDomain
+
+THEOREM VisibleTypeOKGroupDecomposition ==
+    VisibleTypeOK =
+      (VisibleCoreTypeOK
+       /\ VisibleWorkerMapsTypeOK
+       /\ VisibleRequestTypeOK
+       /\ VisibleLockTypeOK
+       /\ VisibleMutationTypeOK
+       /\ VisibleEventCollectionsTypeOK)
+BY DEF VisibleTypeOK, VisibleCoreTypeOK, VisibleWorkerMapsTypeOK,
+       VisibleRequestTypeOK, VisibleLockTypeOK, VisibleMutationTypeOK,
+       VisibleEventCollectionsTypeOK, ProtectedMutationDomain,
+       ClaimEventDomain
+
+THEOREM TypeOKImpliesVisibleGroups ==
+    TypeOK =>
+      (VisibleCoreTypeOK
+       /\ VisibleWorkerMapsTypeOK
+       /\ VisibleRequestTypeOK
+       /\ VisibleLockTypeOK
+       /\ VisibleMutationTypeOK
+       /\ VisibleEventCollectionsTypeOK)
+BY TypeOKDecomposition, VisibleTypeOKGroupDecomposition
+
 THEOREM ClaimEventRecordWellTyped ==
     ASSUME
         NEW CONSTANT w \in Workers,
