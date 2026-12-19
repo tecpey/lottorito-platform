@@ -80,8 +80,6 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>4
 <2> QED
     BY <2>2, <2>3
-<1> QED
-    BY <1>11old
 <1>11new. ClaimEventRecord(w, "claim", token)[15] <= mutationCount'
     BY <1>11c
 <1>11. \A e \in claimEvents' : e[15] <= mutationCount'
@@ -96,8 +94,6 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>4
 <2> QED
     BY <2>2, <2>3, <2>4
-<1> QED
-    BY <1>12
 <1>13. LifecycleEventSequenceBound'
     BY <1>11, <1>12 DEF LifecycleEventSequenceBound
 <1>14. LifecycleEventSetsFinite'
