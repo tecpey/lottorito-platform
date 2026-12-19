@@ -44,7 +44,9 @@ jobs:
           set -euo pipefail
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_CHECKOUT_SHA"
-          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" | tee "$RUNNER_TEMP/checkout-identity.txt"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
 
       - name: Download and verify pinned TLA+ Tools modules
         shell: bash
