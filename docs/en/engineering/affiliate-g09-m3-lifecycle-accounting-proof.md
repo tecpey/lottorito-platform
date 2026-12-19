@@ -46,6 +46,19 @@ The other transition families must preserve both relations without appending an 
 
 This classification is a proof plan, not yet a completed preservation proof.
 
+## Verified proof stage — exact-head run 50489470982
+
+The exact pushed commit `7d8be8edc8517cec14fbdcc7c4f3cff86ffb4d7c` completed successfully. Its artifact records:
+
+- Generic sequence freshness: 1/1 obligation proved.
+- Lifecycle initialization and record freshness: 30/30 obligations proved (12 SMT-proved, 18 trivial).
+- Strict negative control: expected failure, exit code 10, false-result marker present.
+- Exact checkout SHA matched; canonical A0 source blob remained `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`.
+
+This is a bounded proof milestone only. It is not a proof of action preservation or an inductive invariant.
+
+The next preservation step introduces the generic finite-set fact that adding a fresh singleton increases cardinality by exactly one. The source-specific accounting proof must then use it separately for each event-producing transition and prove stuttering preservation for every other transition family.
+
 ## Required proof obligations
 
 1. Initialization of both strengthening predicates.
