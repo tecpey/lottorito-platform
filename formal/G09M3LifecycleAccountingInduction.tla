@@ -144,13 +144,13 @@ THEOREM InitialClaimPreservesLifecycle ==
 <2> QED
     BY <2>2, <2>3, <2>4
 <1>15. \A e \in acceptedHistory' : e[20] \in Int
-<2>1. SUFFICES ASSUME NEW e \in acceptedHistory' PROVE e[20] \in Int
+<2>1. TAKE e \in acceptedHistory'
 <2>2. e \in acceptedHistory
     BY <1>3
 <2>3. e[20] \in Int
-    BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+    BY ONLY <2>2, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
 <2> QED
-    BY <2>2, <2>3
+    BY <2>3
 <1>16. LifecycleEventSequenceTyped'
     BY <1>14, <1>15 DEF LifecycleEventSequenceTyped
 <1>17. LifecycleEventSetsFinite'
