@@ -7,6 +7,7 @@ on:
     paths:
       - 'formal/G09M3LifecycleAccountingProof.tla'
       - 'formal/G09M3SequenceFreshnessLemma.tla'
+      - 'formal/G09M3LifecycleSetCardinalityLemma.tla'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - 'docs/en/engineering/affiliate-g09-m3-lifecycle-accounting-proof.md'
@@ -74,12 +75,19 @@ jobs:
           test -x "$RUNNER_TEMP/tlapm/bin/tlapm"
           "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
           "$RUNNER_TEMP/tlapm/bin/tlapm" --config | tee "$RUNNER_TEMP/tlapm-config.txt"
+          finite_set_theorems="$(find "$RUNNER_TEMP/tlapm" -type f -name FiniteSetTheorems.tla -print -quit)"
+          test -n "$finite_set_theorems"
+          tlaps_library="$(dirname "$finite_set_theorems")"
+          printf 'FINITE_SET_THEOREMS_PATH=%s\n' "$finite_set_theorems" | tee "$RUNNER_TEMP/tlaps-library-identity.txt"
 
       - name: Prove generic freshness lemma, lifecycle accounting, and strict negative control
         shell: bash
         run: |
           set -euo pipefail
           tlapm="$RUNNER_TEMP/tlapm/bin/tlapm"
+          finite_set_theorems="$(find "$RUNNER_TEMP/tlapm" -type f -name FiniteSetTheorems.tla -print -quit)"
+          test -n "$finite_set_theorems"
+          tlaps_library="$(dirname "$finite_set_theorems")"
           cd formal
 
           set +e
@@ -95,7 +103,7 @@ jobs:
           grep -q '@!!count:1' "$RUNNER_TEMP/tlaps-negative-control.log"
 
           "$tlapm" --strict --toolbox 0 0 \
-            -I "$RUNNER_TEMP/tlapm-lib" \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
             G09M3SequenceFreshnessLemma.tla \
             > "$RUNNER_TEMP/tlaps-sequence-freshness.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-sequence-freshness.log"
@@ -107,7 +115,19 @@ jobs:
           grep -q "All $helper_count obligation" "$RUNNER_TEMP/tlaps-sequence-freshness.log"
 
           "$tlapm" --strict --toolbox 0 0 \
-            -I "$RUNNER_TEMP/tlapm-lib" \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleSetCardinalityLemma.tla \
+            > "$RUNNER_TEMP/tlaps-set-cardinality.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-set-cardinality.log"
+          set_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-set-cardinality.log" | head -n 1)"
+          set_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-set-cardinality.log" || true)"
+          set_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-set-cardinality.log" || true)"
+          test -n "$set_count"
+          test "$((set_proved + set_trivial))" -eq "$set_count"
+          grep -q "All $set_count obligation" "$RUNNER_TEMP/tlaps-set-cardinality.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
             G09M3LifecycleAccountingProof.tla \
             > "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
@@ -122,6 +142,8 @@ jobs:
             printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
             printf 'GENERIC_SEQUENCE_FRESHNESS_PROOF=PASS\n'
             printf 'GENERIC_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$helper_count" "$helper_proved" "$helper_trivial"
+            printf 'FRESH_SINGLETON_UNION_CARDINALITY_PROOF=PASS\n'
+            printf 'SET_CARDINALITY_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$set_count" "$set_proved" "$set_trivial"
             printf 'LIFECYCLE_ACCOUNTING_PROOF=PASS\n'
             printf 'LIFECYCLE_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$count" "$proved" "$trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
@@ -138,8 +160,10 @@ jobs:
             ${{ runner.temp }}/checkout-identity.txt
             ${{ runner.temp }}/tlapm-version.txt
             ${{ runner.temp }}/tlapm-config.txt
+            ${{ runner.temp }}/tlaps-library-identity.txt
             ${{ runner.temp }}/tlaps-negative-control.log
             ${{ runner.temp }}/tlaps-sequence-freshness.log
+            ${{ runner.temp }}/tlaps-set-cardinality.log
             ${{ runner.temp }}/tlaps-lifecycle-accounting.log
             ${{ runner.temp }}/lifecycle-accounting-manifest.txt
           if-no-files-found: warn
