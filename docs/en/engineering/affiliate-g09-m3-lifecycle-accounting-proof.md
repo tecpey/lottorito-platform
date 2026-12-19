@@ -154,3 +154,25 @@ The generic protected-mutation append theorem proves lifecycle accounting, seque
 Exact-head run 50492184431, commit b4a97a4193ea97f1020ec7b10ae9b96be8cba9b3, passed with 362/362 induction obligations proved (127 SMT, 235 trivial). Its manifest explicitly records all four event-producing action wrappers: InitialClaim, Reclaim, CompetingReclaim, and ApplyProtectedTransition. The strict negative control remains an expected failure with exit code 10; the exact checkout and canonical A0 source blob checks passed.
 
 The four producer actions are now covered by their two distinct append contracts, but the full inductive invariant is not yet established. The next proof unit is the common stuttering contract for all ten non-producing actions under Mutation = "none". After that, prove preservation of the required type/domain assumptions and assemble Init => Inv and Inv /\ Next => Inv'. TLC remains a later independent check; VIEW remains prohibited until action-family projection congruence is proved.
+
+## All lifecycle action families covered — exact-head run 50492339036
+
+The lifecycle proof now has two producer append contracts plus one common stuttering contract. The exact-head CI run for commit 782d9369214f9f08995dab8c6a0303f51c9be414 passed with 463/463 induction obligations proved (158 SMT, 305 trivial). The artifact manifest explicitly records:
+
+- Claim-event append: InitialClaim, Reclaim, CompetingReclaim — 3/3.
+- Protected-mutation append: ApplyProtectedTransition — 1/1.
+- Non-producing stutter: all ten remaining Next action families — 10/10.
+- Initialization/freshness 30/30; cardinality 4/4; arithmetic 3/3; generic sequence freshness 1/1.
+- Strict negative control: expected failure, exit code 10.
+- Exact checkout SHA matched; canonical A0 source blob remained unchanged.
+
+This closes the lifecycle-specific preservation cases across all 14 action families under Mutation = "none". It does not yet close the full model invariant because the action proofs still consume type-domain premises, notably mutationCount in Int and NextEventSequence in Int.
+
+The base PR #106 already contains reusable TypeOK decomposition and hidden-TypeOK preservation across Next, plus visible TypeOK preservation for StartRequest and SetWorkerClockSkew. Its InitTypeOK proof explicitly requires LeaseDuration = 2. Visible TypeOK preservation for the remaining action families is still open there. This workstream will reuse those exact-head proofs rather than duplicate them.
+
+## Next gate: close TypeOK premises
+
+1. Reuse TypeOKDecomposition and NextPreservesHiddenTypeOK from the base factorization proof.
+2. Prove visible TypeOK preservation for the remaining 12 action families, starting with the event-record producers and then the eight visible stutter/administrative actions.
+3. Connect TypeOK to the lifecycle proof premises, including finite event sets, integer counter domain, and integer next-event sequence.
+4. Assemble the complete inductive invariant and independently verify it before TLC. VIEW remains blocked until projection congruence is established for every action family.
