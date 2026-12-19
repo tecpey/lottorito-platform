@@ -245,3 +245,5 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
            MaxGeneration, MaxTime, ProtectedOps
 <1> QED
     BY <1>3
+
+=============================================================================
