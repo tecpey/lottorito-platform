@@ -273,9 +273,9 @@ BY ProjectedNextExistentialDistribution,
    DEF ProjectedNextFromFull, ProjectedNext
 
 THEOREM ProjectedStepCharacterization ==
-    TypeOK /\ VisibleTypeOK' /\ ProjectedNextFromFull
+    (TypeOK /\ VisibleTypeOK' /\ ProjectedNextFromFull)
     =
-    VisibleTypeOK /\ HiddenTypeOK /\ VisibleTypeOK' /\ ProjectedNext
+    (VisibleTypeOK /\ HiddenTypeOK /\ VisibleTypeOK' /\ ProjectedNext)
 BY TypeOKDecomposition, ProjectedNextCharacterization
 
 =============================================================================
