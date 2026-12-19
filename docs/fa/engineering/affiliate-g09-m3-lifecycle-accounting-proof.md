@@ -124,3 +124,20 @@ Commit دقیق `9e617581266d21b9226028a34e8af0646e309d7d` در Workflow دار�
 4. اثبات Stuttering preservation برای تمام خانواده‌های Action غیرتولیدکننده، تحت حالت Mutation مبنا.
 5. تثبیت حفظ `TypeOK` و دامنه‌های عدد صحیح و سپس اثبات ناوردای کامل از `Init` و `Next`.
 6. فقط پس از آن اجرای TLC روی پیکربندی نامزد با هویت مستقل. تا زمانی که Projection Congruence برای هر خانواده Action اثبات نشده، VIEW نباید وارد شود.
+
+## اثبات قابل‌بازتولید Append رویداد Claim — اجرای Head دقیق 50491874564
+
+اثبات بازطراحی شد تا قرارداد مشترک به‌روزرسانی حالت به‌صورت مستقل تعریف شود:
+
+```tla
+ClaimEventAppend(w, kind, token) ==
+  /\ claimEvents' = claimEvents \cup {ClaimEventRecord(w, kind, token)}
+  /\ acceptedHistory' = acceptedHistory
+  /\ mutationCount' = mutationCount + 1
+```
+
+اکنون یک قضیه عمومی اثبات می‌کند که این شکل Append، حسابداری چرخه عمر، کران توالی، نوع‌مندی توالی و ویژگی متناهی‌بودن مجموعه‌ها را حفظ می‌کند. سه Wrapper در سطح منبع ثابت می‌کنند که Actionهای واقعی InitialClaim، Reclaim و CompetingReclaim دقیقاً همین قرارداد Append را رعایت می‌کنند. قضیه عمومی kind را به دو مقدار تعریف‌شده در منبع محدود می‌کند و از قضیه عمومی Freshness موجود استفاده می‌کند.
+
+اجرای دقیق 50491874564 روی commit 1e4aa37ff709d57dc68538ddb7e42b5daef5afdb با موفقیت گذشت: هر ۲۰۱ تعهد استقرایی اثبات شدند (۷۰ مورد SMT و ۱۳۱ مورد بدیهی). Artifact نتیجه‌های Initialization/Freshness، حساب، Cardinality، تطبیق Checkout دقیق، Canonical A0 و کنترل منفی سخت‌گیرانه را نیز ثبت کرده است. کنترل منفی همچنان شکست مورد انتظار با Exit Code 10 را داشته است.
+
+این نتیجه سه Wrapper مربوط به Actionهای Claim را در برابر لم Append مشترک، تحت فرض‌های مبنا اثبات می‌کند؛ اما هنوز ثابت نمی‌کند که تمام انتقال‌ها این فرض‌ها را حفظ می‌کنند. تولیدکننده متمایز بعدی ApplyProtectedTransition است که به‌کمک رکورد ۲۰ فیلدی Protected Mutation به acceptedHistory اضافه می‌کند. برای آن باید لم Append مستقل Protected Mutation ساخته شود؛ نباید آن را به‌زور در قرارداد Claim Event قرار داد.
