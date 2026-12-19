@@ -264,7 +264,7 @@ THEOREM StartRequestGroupCharacterization ==
         <4>2. PICK w \in Workers :
                   \E op \in Ops \ {"none"} : StartRequestProjected(w, op)
         <4>3. PICK op \in Ops \ {"none"} : StartRequestProjected(w, op)
-        <4>4. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
+        <4>4. \E clockNext \in [Workers -> ((-1)..1)] :
                      \E preLockNext \in BOOLEAN :
                        StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
               BY StartRequestHiddenExtensionTotal
@@ -284,7 +284,7 @@ THEOREM StutterGroupCharacterization ==
     <2>2. ProjectedStutterNext => StutterLiftedNext
       <3>1. ASSUME ProjectedStutterNext
             PROVE StutterLiftedNext
-        <4>1. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
+        <4>1. \E clockNext \in [Workers -> ((-1)..1)] :
                      \E preLockNext \in BOOLEAN :
                        HiddenStutterAt(clockNext, preLockNext)
               BY HiddenStutterWitnessFromTypeOK
@@ -308,7 +308,7 @@ THEOREM ClockSkewGroupCharacterization ==
         <4>2. PICK w \in Workers :
                   \E skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
         <4>3. PICK skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
-        <4>4. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
+        <4>4. \E clockNext \in [Workers -> ((-1)..1)] :
                      \E preLockNext \in BOOLEAN :
                        SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext)
               BY SetWorkerClockSkewHiddenExtensionTotal
