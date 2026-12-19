@@ -174,7 +174,11 @@ jobs:
             printf 'LIFECYCLE_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$count" "$proved" "$trivial"
             printf 'LIFECYCLE_ARITHMETIC_LEMMAS=PASS\n'
             printf 'ARITHMETIC_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$arithmetic_count" "$arithmetic_proved" "$arithmetic_trivial"
+            printf 'CLAIM_EVENT_APPEND_GENERIC_PRESERVATION=PASS\n'
             printf 'INITIAL_CLAIM_ACTION_PRESERVATION=PASS\n'
+            printf 'RECLAIM_ACTION_PRESERVATION=PASS\n'
+            printf 'COMPETING_RECLAIM_ACTION_PRESERVATION=PASS\n'
+            printf 'CLAIM_EVENT_APPEND_ACTIONS=3/3 PASS\n'
             printf 'INDUCTION_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$induction_count" "$induction_proved" "$induction_trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
