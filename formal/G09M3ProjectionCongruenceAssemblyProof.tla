@@ -131,7 +131,9 @@ BY DEF Init, HiddenTypeOK
 
 THEOREM InitTypeOK ==
     Init => TypeOK
-BY DEF Init, TypeOK
+BY DEF Init, TypeOK, WorkStates, RequestStates, Ops, NoOwner, NoToken,
+       TokenValues, MaxGeneration, MaxTime, LeaseDuration,
+       TenantID, InstallationID, ProtectedOps
 
 THEOREM NextFactorization ==
     ASSUME Mutation = "none"
