@@ -258,16 +258,19 @@ THEOREM StartRequestGroupCharacterization ==
     <2>2. ProjectedStartRequestNext => StartRequestLiftedNext
       <3>1. ASSUME ProjectedStartRequestNext
             PROVE StartRequestLiftedNext
-        <4>1. PICK w \in Workers :
+        <4>1. HAVE \E w \in Workers :
+                     \E op \in Ops \ {"none"} : StartRequestProjected(w, op)
+              BY DEF ProjectedStartRequestNext
+        <4>2. PICK w \in Workers :
                   \E op \in Ops \ {"none"} : StartRequestProjected(w, op)
-        <4>2. PICK op \in Ops \ {"none"} : StartRequestProjected(w, op)
-        <4>3. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
+        <4>3. PICK op \in Ops \ {"none"} : StartRequestProjected(w, op)
+        <4>4. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
                      \E preLockNext \in BOOLEAN :
                        StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
               BY StartRequestHiddenExtensionTotal
-        <4>4. WITNESS w \in Workers
-        <4>5. WITNESS op \in Ops \ {"none"}
-        <4>6. QED BY <4>2, <4>3
+        <4>5. WITNESS w \in Workers
+        <4>6. WITNESS op \in Ops \ {"none"}
+        <4>7. QED BY <4>3, <4>4
       <3> QED
     <2> QED BY <2>1, <2>2
   <1> QED
@@ -299,16 +302,19 @@ THEOREM ClockSkewGroupCharacterization ==
     <2>2. ProjectedClockSkewNext => ClockSkewLiftedNext
       <3>1. ASSUME ProjectedClockSkewNext
             PROVE ClockSkewLiftedNext
-        <4>1. PICK w \in Workers :
+        <4>1. HAVE \E w \in Workers :
+                     \E skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
+              BY DEF ProjectedClockSkewNext
+        <4>2. PICK w \in Workers :
                   \E skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
-        <4>2. PICK skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
-        <4>3. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
+        <4>3. PICK skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
+        <4>4. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
                      \E preLockNext \in BOOLEAN :
                        SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext)
               BY SetWorkerClockSkewHiddenExtensionTotal
-        <4>4. WITNESS w \in Workers
-        <4>5. WITNESS skew \in (-1)..1
-        <4>6. QED BY <4>2, <4>3
+        <4>5. WITNESS w \in Workers
+        <4>6. WITNESS skew \in (-1)..1
+        <4>7. QED BY <4>3, <4>4
       <3> QED
     <2> QED BY <2>1, <2>2
   <1> QED
