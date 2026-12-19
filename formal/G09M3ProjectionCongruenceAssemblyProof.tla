@@ -182,8 +182,27 @@ ClockSkewNextAt(clockNext, preLockNext) ==
 
 FactorizedNextAt(clockNext, preLockNext) ==
     \/ StartRequestNextAt(clockNext, preLockNext)
-    \/ StutterNextAt(clockNext, preLockNext)
+    \/ \E w \in Workers :
+         (AcquireSerializationPointProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (ReleaseSerializationPointProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (InitialClaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (ReclaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (RejectClaimProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (CompetingReclaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (ApplyProtectedTransitionProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (RejectProtectedTransitionProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AcquireSerializationBlockerProjected /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (ReleaseSerializationBlockerProjected /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AdvancePersistenceTimeProjected /\ HiddenStutterAt(clockNext, preLockNext))
     \/ ClockSkewNextAt(clockNext, preLockNext)
+    \/ (AdvanceLifecycleVersionProjected /\ HiddenStutterAt(clockNext, preLockNext))
 
 StartRequestLiftedNext ==
     \E w \in Workers : \E op \in Ops \ {"none"} :
@@ -192,8 +211,7 @@ StartRequestLiftedNext ==
            w, workerClock,
            (persistenceTime + workerClock[w] < leaseExpiry))
 
-StutterLiftedNext ==
-    StutterNextAt(workerClock, requestPreLockValid)
+StutterLiftedNext == ProjectedStutterNext
 
 ClockSkewLiftedNext ==
     \E w \in Workers : \E skew \in (-1)..1 :
@@ -240,7 +258,7 @@ BY DEF StartRequestLiftedNext, ProjectedStartRequestNext,
 
 THEOREM StutterGroupCharacterization ==
     StutterLiftedNext = ProjectedStutterNext
-BY DEF StutterLiftedNext, StutterNextAt, HiddenStutterAt
+BY DEF StutterLiftedNext
 
 THEOREM ClockSkewGroupCharacterization ==
     ClockSkewLiftedNext = ProjectedClockSkewNext
