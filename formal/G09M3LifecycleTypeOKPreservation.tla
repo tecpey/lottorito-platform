@@ -79,7 +79,7 @@ THEOREM VisibleTypeOKGroupDecomposition ==
 BY DEF VisibleTypeOK, VisibleCoreTypeOK, VisibleWorkerMapsTypeOK,
        VisibleRequestTypeOK, VisibleLockTypeOK, VisibleMutationTypeOK,
        VisibleEventCollectionsTypeOK, ProtectedMutationDomain,
-       ClaimEventDomain
+       ClaimEventDomain, NoOwner, NoToken
 
 THEOREM TypeOKImpliesVisibleGroups ==
     TypeOK =>
