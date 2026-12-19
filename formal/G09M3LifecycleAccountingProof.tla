@@ -50,7 +50,8 @@ BY LifecycleAccounting DEF LifecycleAccounting, NextEventSequence
 THEOREM ClaimEventRecordFresh ==
     ASSUME
         Mutation = "none",
-        TypeOK,
+        mutationCount \in Int,
+        NextEventSequence \in Int,
         LifecycleAccounting,
         LifecycleEventSequenceBound
     PROVE \A w \in Workers :
@@ -58,7 +59,6 @@ THEOREM ClaimEventRecordFresh ==
           \A token \in FreshTokenValues :
               ClaimEventRecord(w, kind, token) \notin claimEvents
 BY FreshBySequenceBound,
-   TypeOK,
    LifecycleEventSequenceBound,
    NextEventSequenceAboveMutation
    DEF ClaimEventRecord, NextEventSequence, LifecycleEventSequenceBound
@@ -66,13 +66,13 @@ BY FreshBySequenceBound,
 THEOREM ProtectedMutationRecordFresh ==
     ASSUME
         Mutation = "none",
-        TypeOK,
+        mutationCount \in Int,
+        NextEventSequence \in Int,
         LifecycleAccounting,
         LifecycleEventSequenceBound
     PROVE \A w \in Workers :
               ProtectedMutationRecord(w) \notin acceptedHistory
 BY FreshBySequenceBound,
-   TypeOK,
    LifecycleEventSequenceBound,
    NextEventSequenceAboveMutation
    DEF ProtectedMutationRecord, NextEventSequence, LifecycleEventSequenceBound
