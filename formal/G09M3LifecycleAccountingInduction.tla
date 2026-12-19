@@ -190,7 +190,15 @@ THEOREM InitialClaimPreservesLifecycle ==
       /\ LifecycleEventSequenceBound'
       /\ LifecycleEventSequenceTyped'
       /\ LifecycleEventSetsFinite'
-    BY ClaimEventAppendPreservesLifecycle
+    BY ClaimEventAppendPreservesLifecycle,
+       <1>1,
+       Mutation = "none",
+       mutationCount \in Int,
+       NextEventSequence \in Int,
+       LifecycleAccounting,
+       LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped,
+       LifecycleEventSetsFinite
 <1> QED
     BY <1>2
 
@@ -217,7 +225,15 @@ THEOREM ReclaimPreservesLifecycle ==
       /\ LifecycleEventSequenceBound'
       /\ LifecycleEventSequenceTyped'
       /\ LifecycleEventSetsFinite'
-    BY ClaimEventAppendPreservesLifecycle
+    BY ClaimEventAppendPreservesLifecycle,
+       <1>1,
+       Mutation = "none",
+       mutationCount \in Int,
+       NextEventSequence \in Int,
+       LifecycleAccounting,
+       LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped,
+       LifecycleEventSetsFinite
 <1> QED
     BY <1>2
 
@@ -244,7 +260,15 @@ THEOREM CompetingReclaimPreservesLifecycle ==
       /\ LifecycleEventSequenceBound'
       /\ LifecycleEventSequenceTyped'
       /\ LifecycleEventSetsFinite'
-    BY ClaimEventAppendPreservesLifecycle
+    BY ClaimEventAppendPreservesLifecycle,
+       <1>1,
+       Mutation = "none",
+       mutationCount \in Int,
+       NextEventSequence \in Int,
+       LifecycleAccounting,
+       LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped,
+       LifecycleEventSetsFinite
 <1> QED
     BY <1>2
 
