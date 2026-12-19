@@ -265,8 +265,8 @@ THEOREM StartRequestGroupCharacterization ==
                      \E preLockNext \in BOOLEAN :
                        StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
               BY StartRequestHiddenExtensionTotal
-        <4>4. WITNESS w
-        <4>5. WITNESS op
+        <4>4. WITNESS w \in Workers
+        <4>5. WITNESS op \in Ops \ {"none"}
         <4>6. QED BY <4>2, <4>3
       <3> QED
     <2> QED BY <2>1, <2>2
@@ -306,8 +306,8 @@ THEOREM ClockSkewGroupCharacterization ==
                      \E preLockNext \in BOOLEAN :
                        SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext)
               BY SetWorkerClockSkewHiddenExtensionTotal
-        <4>4. WITNESS w
-        <4>5. WITNESS skew
+        <4>4. WITNESS w \in Workers
+        <4>5. WITNESS skew \in (-1)..1
         <4>6. QED BY <4>2, <4>3
       <3> QED
     <2> QED BY <2>1, <2>2
