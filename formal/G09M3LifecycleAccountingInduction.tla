@@ -12,6 +12,11 @@ ClaimEventAppend(w, kind, token) ==
     /\ acceptedHistory' = acceptedHistory
     /\ mutationCount' = mutationCount + 1
 
+ProtectedMutationAppend(w) ==
+    /\ acceptedHistory' = acceptedHistory \cup {ProtectedMutationRecord(w)}
+    /\ claimEvents' = claimEvents
+    /\ mutationCount' = mutationCount + 1
+
 THEOREM LifecycleEventSetsFiniteInitialization ==
     ASSUME Mutation = "none"
     PROVE Init => LifecycleEventSetsFinite
@@ -261,6 +266,168 @@ THEOREM CompetingReclaimPreservesLifecycle ==
       /\ LifecycleEventSequenceTyped'
       /\ LifecycleEventSetsFinite'
     BY ClaimEventAppendPreservesLifecycle,
+       <1>1,
+       Mutation = "none",
+       mutationCount \in Int,
+       NextEventSequence \in Int,
+       LifecycleAccounting,
+       LifecycleEventSequenceBound,
+       LifecycleEventSequenceTyped,
+       LifecycleEventSetsFinite
+<1> QED
+    BY <1>2
+
+
+THEOREM ProtectedMutationAppendPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        Mutation = "none",
+        mutationCount \in Int,
+        NextEventSequence \in Int,
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        ProtectedMutationAppend(w)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. ProtectedMutationRecord(w) \notin acceptedHistory
+    BY ProtectedMutationRecordFresh
+<1>2. acceptedHistory' = acceptedHistory \cup {ProtectedMutationRecord(w)}
+    BY DEF ProtectedMutationAppend
+<1>3. claimEvents' = claimEvents
+    BY DEF ProtectedMutationAppend
+<1>4. mutationCount' = mutationCount + 1
+    BY DEF ProtectedMutationAppend
+<1>5. Cardinality(acceptedHistory') = Cardinality(acceptedHistory) + 1
+    BY FreshSingletonUnionCardinality, <1>1, <1>2, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
+<1>6. IsFiniteSet(acceptedHistory')
+    BY FreshSingletonUnionCardinality, <1>1, <1>2, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
+<1>7. IsFiniteSet(claimEvents')
+    BY <1>3, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
+<1>8. Cardinality(claimEvents') = Cardinality(claimEvents)
+    BY <1>3
+<1>9a. mutationCount' = mutationCount + 1
+    BY <1>4
+<1>9b. Cardinality(acceptedHistory') = Cardinality(acceptedHistory) + 1
+    BY <1>5
+<1>9c. Cardinality(claimEvents') = Cardinality(claimEvents)
+    BY <1>8
+<1>9d. mutationCount = Cardinality(acceptedHistory) + Cardinality(claimEvents)
+    BY LifecycleAccounting DEF LifecycleAccounting
+<1>9e. Cardinality(acceptedHistory) \in Nat
+    BY FS_CardinalityType, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
+<1>9f. Cardinality(claimEvents) \in Nat
+    BY FS_CardinalityType, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
+<1>9g. mutationCount \in Int
+    BY mutationCount \in Int
+<1>9. mutationCount' = Cardinality(acceptedHistory') + Cardinality(claimEvents')
+    BY ONLY IncrementedSumIdentityLeft, <1>9a, <1>9b, <1>9c, <1>9d, <1>9e, <1>9f, <1>9g
+<1>10. LifecycleAccounting'
+    BY <1>9 DEF LifecycleAccounting
+<1>11a. NextEventSequence = mutationCount + 1
+    BY NextEventSequenceAboveMutation
+<1>11b. ProtectedMutationRecord(w)[20] = NextEventSequence
+    BY DEF ProtectedMutationRecord
+<1>11c. ProtectedMutationRecord(w)[20] = mutationCount'
+    BY <1>4, <1>11a, <1>11b
+<1>11old. \A e \in acceptedHistory : e[20] <= mutationCount'
+<2>1. SUFFICES ASSUME NEW e \in acceptedHistory PROVE e[20] <= mutationCount'
+    OBVIOUS
+<2>2. e[20] \in Int
+    BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2>3. e[20] <= mutationCount
+    BY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
+<2>4. e[20] <= mutationCount'
+    BY ONLY LeqAfterIncrement, <2>2, <2>3, <1>4, mutationCount \in Int
+<2> QED
+    BY <2>4
+<1>11new. /\ ProtectedMutationRecord(w)[20] \in Int
+         /\ ProtectedMutationRecord(w)[20] <= mutationCount'
+<2>1. ProtectedMutationRecord(w)[20] = NextEventSequence
+    BY <1>11b
+<2>2. NextEventSequence = mutationCount'
+    BY <1>11a, <1>4
+<2>3. ProtectedMutationRecord(w)[20] \in Int
+    BY <2>1, NextEventSequence \in Int
+<2>4. ProtectedMutationRecord(w)[20] <= mutationCount'
+    BY <2>1, <2>2, <2>3
+<2> QED
+    BY <2>3, <2>4
+<1>11. \A e \in acceptedHistory' : e[20] <= mutationCount'
+    BY <1>2, <1>11old, <1>11new DEF ProtectedMutationAppend
+<1>12. \A e \in claimEvents' : e[15] <= mutationCount'
+<2>1. TAKE e \in claimEvents'
+<2>2. e[15] \in Int
+    BY ONLY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2>3. e[15] <= mutationCount
+    BY ONLY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
+<2>4. e[15] <= mutationCount'
+    BY ONLY LeqAfterIncrement, <2>2, <2>3, <1>4, mutationCount \in Int
+<2> QED
+    BY <2>4
+<1>13. LifecycleEventSequenceBound'
+    BY <1>11, <1>12 DEF LifecycleEventSequenceBound
+<1>14. \A e \in acceptedHistory' : e[20] \in Int
+<2>1. SUFFICES ASSUME NEW e \in acceptedHistory' PROVE e[20] \in Int
+    OBVIOUS
+<2>2. e \in acceptedHistory \/ e = ProtectedMutationRecord(w)
+    BY <1>2
+<2>3. CASE e \in acceptedHistory
+<3>1. e[20] \in Int
+    BY <2>3, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<3> QED
+    BY <3>1
+<2>4. CASE e = ProtectedMutationRecord(w)
+<3>1. e[20] = NextEventSequence
+    BY <2>4 DEF ProtectedMutationRecord
+<3>2. NextEventSequence \in Int
+    BY NextEventSequence \in Int
+<3>3. e[20] \in Int
+    BY <3>1, <3>2
+<3> QED
+    BY <3>3
+<2> QED
+    BY <2>2, <2>3, <2>4
+<1>15. \A e \in claimEvents' : e[15] \in Int
+<2>1. TAKE e \in claimEvents'
+<2>2. e[15] \in Int
+    BY ONLY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2> QED
+    BY <2>2
+<1>16. LifecycleEventSequenceTyped'
+    BY <1>14, <1>15 DEF LifecycleEventSequenceTyped
+<1>17. LifecycleEventSetsFinite'
+    BY <1>6, <1>7 DEF LifecycleEventSetsFinite
+<1> QED
+    BY <1>10, <1>13, <1>16, <1>17
+
+THEOREM ApplyProtectedTransitionPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        Mutation = "none",
+        mutationCount \in Int,
+        NextEventSequence \in Int,
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        ApplyProtectedTransition(w)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. ProtectedMutationAppend(w)
+    BY DEF ApplyProtectedTransition, ProtectedMutationAppend
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY ProtectedMutationAppendPreservesLifecycle,
        <1>1,
        Mutation = "none",
        mutationCount \in Int,
