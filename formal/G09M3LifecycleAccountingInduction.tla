@@ -1,7 +1,6 @@
 ---------------- MODULE G09M3LifecycleAccountingInduction ----------------
 EXTENDS G09M3LifecycleAccountingProof,
-        G09M3LifecycleSetCardinalityLemma,
-        FiniteSetTheorems
+        G09M3LifecycleSetCardinalityLemma
 
 LifecycleEventSetsFinite ==
     /\ IsFiniteSet(acceptedHistory)
@@ -10,7 +9,7 @@ LifecycleEventSetsFinite ==
 THEOREM LifecycleEventSetsFiniteInitialization ==
     ASSUME Mutation = "none"
     PROVE Init => LifecycleEventSetsFinite
-BY DEF Init, LifecycleEventSetsFinite, FS_EmptySet
+BY DEF Init, LifecycleEventSetsFinite, EmptySetIsFinite
 
 THEOREM InitialClaimPreservesLifecycle ==
     ASSUME
@@ -36,11 +35,11 @@ THEOREM InitialClaimPreservesLifecycle ==
 <1>4. mutationCount' = mutationCount + 1
     BY DEF InitialClaim
 <1>5. Cardinality(claimEvents') = Cardinality(claimEvents) + 1
-    BY FreshSingletonUnionCardinality, <1>1, <1>2, LifecycleEventSetsFinite
+    BY FreshSingletonUnionCardinality, <1>1, <1>2, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
 <1>6. IsFiniteSet(claimEvents')
     BY FreshSingletonUnionCardinality, <1>1, <1>2, LifecycleEventSetsFinite
 <1>7. IsFiniteSet(acceptedHistory')
-    BY <1>3, LifecycleEventSetsFinite
+    BY <1>3, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
 <1>8. Cardinality(acceptedHistory') = Cardinality(acceptedHistory)
     BY <1>3
 <1>9. LifecycleAccounting'
