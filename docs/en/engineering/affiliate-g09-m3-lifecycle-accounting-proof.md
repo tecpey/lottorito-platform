@@ -137,3 +137,20 @@ A single generic theorem now proves that this append shape preserves lifecycle a
 Exact-head run 50491874564, commit 1e4aa37ff709d57dc68538ddb7e42b5daef5afdb, passed with 201/201 induction obligations proved (70 SMT, 131 trivial). The artifact also records the earlier initialization/freshness, arithmetic, cardinality, exact-checkout, canonical-A0, and strict-negative-control results. The negative control remained an expected failure with exit code 10.
 
 This proves the three claim-event action wrappers against the shared append lemma under the baseline assumptions; it does not prove preservation of those assumptions by every transition. The next distinct producer is ApplyProtectedTransition, which appends to acceptedHistory using the 20-field protected-mutation record. It requires a separate protected-mutation append lemma; it must not be forced into the claim-event contract.
+
+## Protected-mutation append proof — exact-head run 50492184431
+
+A second append contract now covers the distinct protected-mutation record:
+
+```tla
+ProtectedMutationAppend(w) ==
+  /\ acceptedHistory' = acceptedHistory \cup {ProtectedMutationRecord(w)}
+  /\ claimEvents' = claimEvents
+  /\ mutationCount' = mutationCount + 1
+```
+
+The generic protected-mutation append theorem proves lifecycle accounting, sequence bounds, sequence typing, and finite-set preservation. The source-specific wrapper proves that ApplyProtectedTransition satisfies this contract. This proof deliberately keeps the 20-field protected record and its sequence field at index 20 separate from the 15-field claim event and index 15.
+
+Exact-head run 50492184431, commit b4a97a4193ea97f1020ec7b10ae9b96be8cba9b3, passed with 362/362 induction obligations proved (127 SMT, 235 trivial). Its manifest explicitly records all four event-producing action wrappers: InitialClaim, Reclaim, CompetingReclaim, and ApplyProtectedTransition. The strict negative control remains an expected failure with exit code 10; the exact checkout and canonical A0 source blob checks passed.
+
+The four producer actions are now covered by their two distinct append contracts, but the full inductive invariant is not yet established. The next proof unit is the common stuttering contract for all ten non-producing actions under Mutation = "none". After that, prove preservation of the required type/domain assumptions and assemble Init => Inv and Inv /\ Next => Inv'. TLC remains a later independent check; VIEW remains prohibited until action-family projection congruence is proved.
