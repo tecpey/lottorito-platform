@@ -160,4 +160,88 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
 <1> QED
     BY <1>2
 
+
+THEOREM ReclaimPreservesVisibleTypeOK ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT token \in FreshTokenValues,
+        LeaseDuration = 2,
+        Mutation = "none",
+        TypeOK,
+        LifecycleAccounting,
+        Reclaim(w, token)
+    PROVE VisibleTypeOK'
+<1>1. ClaimEventRecord(w, "reclaim", token) \in ClaimEventDomain
+    BY ClaimEventRecordWellTyped,
+       LeaseDuration = 2,
+       Mutation = "none",
+       TypeOK,
+       LifecycleAccounting,
+       mutationCount < 10,
+       claimGeneration < MaxGeneration,
+       w \in Workers,
+       token \in FreshTokenValues
+<1>2. VisibleTypeOK'
+    BY <1>1
+       DEF VisibleTypeOK, TypeOK, Reclaim, ClaimEventDomain,
+           RequestStates, WorkStates, Ops, NoOwner, NoToken,
+           PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
+<1> QED
+    BY <1>2
+
+THEOREM CompetingReclaimPreservesVisibleTypeOK ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT token \in FreshTokenValues,
+        LeaseDuration = 2,
+        Mutation = "none",
+        TypeOK,
+        LifecycleAccounting,
+        CompetingReclaim(w, token)
+    PROVE VisibleTypeOK'
+<1>1. ClaimEventRecord(w, "reclaim", token) \in ClaimEventDomain
+    BY ClaimEventRecordWellTyped,
+       LeaseDuration = 2,
+       Mutation = "none",
+       TypeOK,
+       LifecycleAccounting,
+       mutationCount < 10,
+       claimGeneration < MaxGeneration,
+       w \in Workers,
+       token \in FreshTokenValues
+<1>2. VisibleTypeOK'
+    BY <1>1
+       DEF VisibleTypeOK, TypeOK, CompetingReclaim, ClaimEventDomain,
+           RequestStates, WorkStates, Ops, NoOwner, NoToken,
+           PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
+<1> QED
+    BY <1>2
+
+THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        LeaseDuration = 2,
+        Mutation = "none",
+        TypeOK,
+        LifecycleAccounting,
+        ApplyProtectedTransition(w)
+    PROVE VisibleTypeOK'
+<1>1. ProtectedMutationRecord(w) \in ProtectedMutationDomain
+    BY ProtectedMutationRecordWellTyped,
+       LeaseDuration = 2,
+       Mutation = "none",
+       TypeOK,
+       LifecycleAccounting,
+       mutationCount < 10,
+       requestOp \in ProtectedOps,
+       w \in Workers
+<1>2. VisibleTypeOK'
+    BY <1>1
+       DEF VisibleTypeOK, TypeOK, ApplyProtectedTransition,
+           ProtectedMutationDomain, RequestStates, WorkStates, Ops,
+           NoOwner, NoToken, PrincipalOf, TenantID, InstallationID,
+           MaxGeneration, MaxTime, ProtectedOps
+<1> QED
+    BY <1>2
+
 =============================================================================
