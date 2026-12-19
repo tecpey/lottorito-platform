@@ -9,6 +9,7 @@ on:
       - 'formal/G09M3SequenceFreshnessLemma.tla'
       - 'formal/G09M3LifecycleSetCardinalityLemma.tla'
       - 'formal/G09M3LifecycleAccountingInduction.tla'
+      - 'formal/G09M3LifecycleArithmeticLemma.tla'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - 'docs/en/engineering/affiliate-g09-m3-lifecycle-accounting-proof.md'
@@ -141,6 +142,18 @@ jobs:
 
           "$tlapm" --strict --toolbox 0 0 \
             -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleArithmeticLemma.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log"
+          arithmetic_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log" | head -n 1)"
+          arithmetic_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log" || true)"
+          arithmetic_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log" || true)"
+          test -n "$arithmetic_count"
+          test "$((arithmetic_proved + arithmetic_trivial))" -eq "$arithmetic_count"
+          grep -q "All $arithmetic_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-arithmetic.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
             G09M3LifecycleAccountingInduction.tla \
             > "$RUNNER_TEMP/tlaps-lifecycle-induction.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-induction.log"
@@ -159,6 +172,8 @@ jobs:
             printf 'SET_CARDINALITY_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$set_count" "$set_proved" "$set_trivial"
             printf 'LIFECYCLE_ACCOUNTING_PROOF=PASS\n'
             printf 'LIFECYCLE_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$count" "$proved" "$trivial"
+            printf 'LIFECYCLE_ARITHMETIC_LEMMAS=PASS\n'
+            printf 'ARITHMETIC_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$arithmetic_count" "$arithmetic_proved" "$arithmetic_trivial"
             printf 'INITIAL_CLAIM_ACTION_PRESERVATION=PASS\n'
             printf 'INDUCTION_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$induction_count" "$induction_proved" "$induction_trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
@@ -180,6 +195,7 @@ jobs:
             ${{ runner.temp }}/tlaps-sequence-freshness.log
             ${{ runner.temp }}/tlaps-set-cardinality.log
             ${{ runner.temp }}/tlaps-lifecycle-accounting.log
+            ${{ runner.temp }}/tlaps-lifecycle-arithmetic.log
             ${{ runner.temp }}/tlaps-lifecycle-induction.log
             ${{ runner.temp }}/lifecycle-accounting-manifest.txt
           if-no-files-found: warn
