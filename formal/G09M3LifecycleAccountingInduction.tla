@@ -7,6 +7,11 @@ LifecycleEventSetsFinite ==
     /\ IsFiniteSet(acceptedHistory)
     /\ IsFiniteSet(claimEvents)
 
+ClaimEventAppend(w, kind, token) ==
+    /\ claimEvents' = claimEvents \cup {ClaimEventRecord(w, kind, token)}
+    /\ acceptedHistory' = acceptedHistory
+    /\ mutationCount' = mutationCount + 1
+
 THEOREM LifecycleEventSetsFiniteInitialization ==
     ASSUME Mutation = "none"
     PROVE Init => LifecycleEventSetsFinite
@@ -28,9 +33,10 @@ THEOREM LifecycleEventSequenceTypedInitialization ==
     PROVE Init => LifecycleEventSequenceTyped
 BY DEF Init, LifecycleEventSequenceTyped
 
-THEOREM InitialClaimPreservesLifecycle ==
+THEOREM ClaimEventAppendPreservesLifecycle ==
     ASSUME
         NEW CONSTANT w \in Workers,
+        NEW CONSTANT kind \in {"claim", "reclaim"},
         NEW CONSTANT token \in FreshTokenValues,
         Mutation = "none",
         mutationCount \in Int,
@@ -39,13 +45,13 @@ THEOREM InitialClaimPreservesLifecycle ==
         LifecycleEventSequenceBound,
         LifecycleEventSequenceTyped,
         LifecycleEventSetsFinite,
-        InitialClaim(w, token)
+        ClaimEventAppend(w, kind, token)
     PROVE
         /\ LifecycleAccounting'
         /\ LifecycleEventSequenceBound'
         /\ LifecycleEventSequenceTyped'
         /\ LifecycleEventSetsFinite'
-<1>1. ClaimEventRecord(w, "claim", token) \notin claimEvents
+<1>1. ClaimEventRecord(w, kind, token) \notin claimEvents
     BY ClaimEventRecordFresh
 <1>2. claimEvents' = claimEvents \cup {ClaimEventRecord(w, "claim", token)}
     BY DEF InitialClaim
@@ -109,7 +115,7 @@ THEOREM InitialClaimPreservesLifecycle ==
 <2> QED
     BY <2>3, <2>4
 <1>11. \A e \in claimEvents' : e[15] <= mutationCount'
-    BY <1>2, <1>11old, <1>11new DEF InitialClaim
+    BY <1>2, <1>11old, <1>11new DEF ClaimEventAppend
 <1>12. \A e \in acceptedHistory' : e[20] <= mutationCount'
 <2>1. SUFFICES ASSUME NEW e \in acceptedHistory' PROVE e[20] <= mutationCount'
     OBVIOUS
@@ -160,5 +166,86 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>6, <1>7 DEF LifecycleEventSetsFinite
 <1> QED
     BY <1>10, <1>13, <1>16, <1>17
+
+THEOREM InitialClaimPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT token \in FreshTokenValues,
+        Mutation = "none",
+        mutationCount \in Int,
+        NextEventSequence \in Int,
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        InitialClaim(w, token)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. ClaimEventAppend(w, "claim", token)
+    BY DEF InitialClaim, ClaimEventAppend
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY ClaimEventAppendPreservesLifecycle
+<1> QED
+    BY <1>2
+
+THEOREM ReclaimPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT token \in FreshTokenValues,
+        Mutation = "none",
+        mutationCount \in Int,
+        NextEventSequence \in Int,
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        Reclaim(w, token)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. ClaimEventAppend(w, "reclaim", token)
+    BY DEF Reclaim, ClaimEventAppend
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY ClaimEventAppendPreservesLifecycle
+<1> QED
+    BY <1>2
+
+THEOREM CompetingReclaimPreservesLifecycle ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT token \in FreshTokenValues,
+        Mutation = "none",
+        mutationCount \in Int,
+        NextEventSequence \in Int,
+        LifecycleAccounting,
+        LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
+        LifecycleEventSetsFinite,
+        CompetingReclaim(w, token)
+    PROVE
+        /\ LifecycleAccounting'
+        /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
+        /\ LifecycleEventSetsFinite'
+<1>1. ClaimEventAppend(w, "reclaim", token)
+    BY DEF CompetingReclaim, ClaimEventAppend
+<1>2. /\ LifecycleAccounting'
+      /\ LifecycleEventSequenceBound'
+      /\ LifecycleEventSequenceTyped'
+      /\ LifecycleEventSetsFinite'
+    BY ClaimEventAppendPreservesLifecycle
+<1> QED
+    BY <1>2
 
 =============================================================================
