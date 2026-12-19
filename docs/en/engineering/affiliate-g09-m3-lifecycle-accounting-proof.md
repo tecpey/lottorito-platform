@@ -79,3 +79,14 @@ After `InitialClaim` is proved, the same structure must be applied independently
 Passing the initialization and freshness lemmas does not prove LifecycleAccounting preservation. It does not prove TypeOK preservation, A0-to-A2 refinement, full-state correctness, or eligibility for TLC VIEW. M3 remains unaccepted until the complete action-by-action induction and its independent verification pass.
 
 No merge, deployment, canonical-model change, or VIEW activation is authorized by this candidate.
+
+
+### Exact-head induction attempt 50490123690 — failed and analyzed
+
+The first `InitialClaim` induction integration completed with 4 of 62 obligations not proved. The exact checkout and canonical A0 blob checks passed; the generic freshness and cardinality proofs passed; the strict negative control retained its expected exit code 10. The four failed obligations were localized to:
+
+- a weakening lemma expressed with implicit `NEW CONSTANT` assumptions, which TLAPS retained as an assume/prove context rather than instantiating as a universally quantified theorem;
+- the local accounting arithmetic step, which timed out with an unnecessarily large proof context;
+- the new claim-event sequence bound and the unchanged accepted-history sequence bound, both depending on the same non-instantiable weakening lemma.
+
+The proof was not weakened. The candidate now extracts universally quantified arithmetic lemmas into `formal/G09M3LifecycleArithmeticLemma.tla`, splits the accounting identity into smaller equalities, and makes the new event's sequence equality explicit. Exact-head run `50490423701` validates this revision; its result must be inspected before claiming `InitialClaim` preservation.
