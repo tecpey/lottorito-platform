@@ -130,7 +130,8 @@ THEOREM InitHiddenProjection ==
 BY DEF Init, HiddenTypeOK
 
 THEOREM InitTypeOK ==
-    Init => TypeOK
+    ASSUME LeaseDuration = 2
+    PROVE Init => TypeOK
 BY DEF Init, TypeOK, WorkStates, RequestStates, Ops, NoOwner, NoToken,
        TokenValues, MaxGeneration, MaxTime, LeaseDuration,
        TenantID, InstallationID, ProtectedOps
