@@ -17,7 +17,7 @@ ClaimEventDomain ==
     {"tenant-A"} \X {"installation-A"} \X {"claim", "reclaim"} \X (1..12)
 
 ProtectedMutationDomain ==
-    Workers \X {"worker-service"} \X (0..MaxGeneration) \X
+    Workers \X {"none", "worker-service"} \X (0..MaxGeneration) \X
     ({NoToken} \cup TokenValues) \X (0..MaxTime) \X
     (0..(MaxTime + LeaseDuration)) \X (0..1) \X (0..MaxGeneration) \X
     ({NoToken} \cup TokenValues) \X (0..1) \X {"ready", "claimed"} \X
