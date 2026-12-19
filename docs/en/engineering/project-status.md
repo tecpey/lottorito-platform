@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.33 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.34 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-19
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -366,8 +366,8 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 ## M3 TLC cancellation root-cause correction — 2026-12-18
 - Root cause: `.github/workflows/formal-g09-m3.yml` used one concurrency group per PR and `cancel-in-progress: true`. Each new PR head therefore cancelled the preceding TLC run. Because `pull_request.paths` evaluates the changed-file set of the PR, later documentation-only commits still matched the formal-file path filter while the PR retained formal changes.
 - Correction: commit `9db148f2380efb6a215f59e3d4701e6e156bfba8` changes the group policy to `cancel-in-progress: false`; this preserves the active run while allowing the newest pending run to wait.
-- Live evidence after the correction: the older full-state TLC Run `50365684250` (head `7810ae28eaee7eaba2f4cabc9a858af3b2c5d3ef`) remained `in_progress` across multiple later PR heads. Superseded *pending* runs were replaced/cancelled as newer pending runs arrived; that is the expected GitHub concurrency behavior with `cancel-in-progress: false` and is distinct from cancelling the active run. The latest PR head's TLC run is pending; no full-state TLC PASS is claimed.
-- The TLC run remains a full-state baseline/negative-control gate. No VIEW config or reduced invariant set is introduced.
+- Final status correction: the older full-state TLC Run `50365684250` on head `7810ae28eaee7eaba2f4cabc9a858af3b2c5d3ef` is now `completed/cancelled`, not PASS. The cancellation actor/reason has not been independently established, so no more specific cause is claimed. No full-state TLC run exists for the current PR head `d4e68ba97de39be0fdb33b914aa848dde9d349ce`: the push path filter intentionally triggers only for canonical-model, TLC-config, runner or workflow changes; the current commits change companion proof modules and documentation only. `workflow_dispatch` remains available, but a manual current-head baseline run has not yet been executed.
+- The TLC workflow remains a full-state baseline/negative-control gate. No VIEW config or reduced invariant set is introduced; no full-state TLC PASS is claimed.
 
 ## G09 M3 hidden-state action proofs — 2026-12-18
 - Exact-head TLAPS Run `50367313297` on commit `7613cca98528d6cbaf5c3ee90b5af09c5e7d158e` passed the pinned action factorization gate: Apply/Reject produced exactly 4 obligations (2 SMT-proved, 2 trivial); guard specialization retained 3 obligations (2 SMT-proved, 1 trivial). Artifact `17258341841`, ZIP SHA-256 `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
@@ -376,3 +376,12 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - `SetWorkerClockSkew` changes only hidden `workerClock`; its visible projection is stuttering and the full `TypeOK` theorem confirms the updated function range/domain and Boolean request flag remain well-typed.
 - The current strict TLAPS workflow pins exact obligation counts for guard (3), Apply/Reject (4), StartRequest (3), and SetWorkerClockSkew (2), and validates the negative control's exit 10 plus `reason:false`. The A0 source blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` remains unchanged.
 - Remaining: factor the ten other action families; prove full `TypeOK` preservation for Apply/Reject; assemble all-action projection congruence with source and target TypeOK; preserve full-state A2TypeOK and A0-to-A2 refinement; no protocol VIEW or production authorization.
+
+
+## G09 M3 all-action projection assembly — 2026-12-19
+- Exact-head TLAPS Run `50439601575` passed on PR #106 commit `d4e68ba97de39be0fdb33b914aa848dde9d349ce`. Expected and actual checkout SHA matched; the workflow also pinned A0 Git blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` (source file SHA-256 `590d754b68aae5584127a280cd85810e7675614457d7a7ce734abaa1b97b1535`).
+- Artifact `17289354390`, ZIP SHA-256 `da8273dfdea47dbae5986fceed819a65830f11d5de1036b2c1f3295f58d38f65`. Projection assembly closed exactly 50 obligations: 17 SMT-proved and 33 trivial. The same run closed the Guard (3), Apply/Reject (4), StartRequest (3), SetWorkerClockSkew (2), and remaining ten action-family proofs (10); 72 positive obligations total.
+- The assembly theorem proves, under `Mutation = "none"` and source `TypeOK`, `Next = FactorizedNextAt(workerClock', requestPreLockValid')` and `ProjectedNextFromFull = ProjectedNext`. Deterministic hidden successor witnesses are separately proved well-typed. This is a core one-step projection result, not a proof of complete visible `TypeOK` preservation for all actions.
+- Strict negative control remained effective: one intentionally false obligation, strict exit code 10 and explicit `reason:false`. Toolchain remained pinned: TLA+ Tools v1.7.4 / TLC 2.19 JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`; TLAPS 1.6.0-pre archive SHA-256 `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
+- Documentation Governance Run `50439606566` succeeded on the same head.
+- Still open: mechanical Init-to-hidden-projection/initial-view proof; full visible `TypeOK` preservation for Apply/Reject and the remaining actions; A0-to-A2 refinement; a current-head full-state TLC baseline/negative-control run; any real protocol VIEW. No canonical model, TLC config, TypeOK/A2TypeOK invariant or refinement relation changed; PR #106 remains Draft/open and unmerged.
