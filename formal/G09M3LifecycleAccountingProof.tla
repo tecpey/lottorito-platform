@@ -31,11 +31,11 @@ THEOREM ClaimEventRecordFresh ==
     ASSUME
         Mutation = "none",
         LifecycleAccounting,
-        LifecycleEventSequenceBound,
-        w \in Workers,
-        kind \in {"claim", "reclaim"},
-        token \in FreshTokenValues
-    PROVE ClaimEventRecord(w, kind, token) \notin claimEvents
+        LifecycleEventSequenceBound
+    PROVE \A w \in Workers :
+          \A kind \in {"claim", "reclaim"} :
+          \A token \in FreshTokenValues :
+              ClaimEventRecord(w, kind, token) \notin claimEvents
 BY LifecycleAccounting,
    LifecycleEventSequenceBound
    DEF ClaimEventRecord, NextEventSequence
@@ -44,9 +44,9 @@ THEOREM ProtectedMutationRecordFresh ==
     ASSUME
         Mutation = "none",
         LifecycleAccounting,
-        LifecycleEventSequenceBound,
-        w \in Workers
-    PROVE ProtectedMutationRecord(w) \notin acceptedHistory
+        LifecycleEventSequenceBound
+    PROVE \A w \in Workers :
+              ProtectedMutationRecord(w) \notin acceptedHistory
 BY LifecycleAccounting,
    LifecycleEventSequenceBound
    DEF ProtectedMutationRecord, NextEventSequence
