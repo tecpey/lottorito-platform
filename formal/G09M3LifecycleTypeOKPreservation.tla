@@ -60,4 +60,70 @@ BY NextEventSequenceAboveMutation
       NoToken, MaxGeneration, MaxTime, WorkStates, RequestStates,
       TenantID, InstallationID, ProtectedOps
 
+
+THEOREM AcquireSerializationPointPreservesVisibleTypeOK ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        TypeOK,
+        AcquireSerializationPoint(w)
+    PROVE VisibleTypeOK'
+BY DEF VisibleTypeOK, TypeOK, AcquireSerializationPoint,
+       RequestStates, NoOwner
+
+THEOREM ReleaseSerializationPointPreservesVisibleTypeOK ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        TypeOK,
+        ReleaseSerializationPoint(w)
+    PROVE VisibleTypeOK'
+BY DEF VisibleTypeOK, TypeOK, ReleaseSerializationPoint,
+       RequestStates, NoOwner
+
+THEOREM RejectClaimPreservesVisibleTypeOK ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        TypeOK,
+        RejectClaim(w)
+    PROVE VisibleTypeOK'
+BY DEF VisibleTypeOK, TypeOK, RejectClaim,
+       RequestStates, NoOwner, NoToken, Ops
+
+THEOREM RejectProtectedTransitionPreservesVisibleTypeOK ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        Mutation = "none",
+        TypeOK,
+        RejectProtectedTransition(w)
+    PROVE VisibleTypeOK'
+BY DEF VisibleTypeOK, TypeOK, RejectProtectedTransition,
+       RequestStates, NoOwner, NoToken, Ops
+
+THEOREM AcquireSerializationBlockerPreservesVisibleTypeOK ==
+    ASSUME
+        TypeOK,
+        AcquireSerializationBlocker
+    PROVE VisibleTypeOK'
+BY DEF VisibleTypeOK, TypeOK, AcquireSerializationBlocker
+
+THEOREM ReleaseSerializationBlockerPreservesVisibleTypeOK ==
+    ASSUME
+        TypeOK,
+        ReleaseSerializationBlocker
+    PROVE VisibleTypeOK'
+BY DEF VisibleTypeOK, TypeOK, ReleaseSerializationBlocker, NoOwner
+
+THEOREM AdvancePersistenceTimePreservesVisibleTypeOK ==
+    ASSUME
+        TypeOK,
+        AdvancePersistenceTime
+    PROVE VisibleTypeOK'
+BY DEF VisibleTypeOK, TypeOK, AdvancePersistenceTime, MaxTime
+
+THEOREM AdvanceLifecycleVersionPreservesVisibleTypeOK ==
+    ASSUME
+        TypeOK,
+        AdvanceLifecycleVersion
+    PROVE VisibleTypeOK'
+BY DEF VisibleTypeOK, TypeOK, AdvanceLifecycleVersion
+
 =============================================================================
