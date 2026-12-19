@@ -153,10 +153,10 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
        w \in Workers,
        token \in FreshTokenValues
 <1>2. VisibleTypeOK'
-    BY DEF VisibleTypeOK, TypeOK, InitialClaim, ClaimEventDomain,
-       RequestStates, WorkStates, Ops, NoOwner, NoToken,
-       PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime,
-       <1>1
+    BY <1>1
+       DEF VisibleTypeOK, TypeOK, InitialClaim, ClaimEventDomain,
+           RequestStates, WorkStates, Ops, NoOwner, NoToken,
+           PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
 <1> QED
     BY <1>2
 
