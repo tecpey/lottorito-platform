@@ -1,12 +1,12 @@
 # G09 M3 HeartbeatGuard specialization proof
 
 **Document ID:** LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001  
-**Version:** 0.1.10  
-**Status:** Guard, four action-family factorizations and three full-state TypeOK-preservation results mechanically proved; global projection congruence remains open
+**Version:** 0.1.11  
+**Status:** Guard specialization, all 14 action factorizations and the core projected-step characterization mechanically proved under Mutation=none and source TypeOK; full TypeOK preservation, A0-to-A2 refinement and protocol VIEW remain open
 
 ## 1. Purpose and source boundary
 
-This companion module isolates two local state-level proof obligations from G09 M3: under the pinned baseline constant Mutation = "none", HeartbeatGuard and ProtectedTransitionGuard are each equal to their visible-only specializations. It extends the exact A0 module and does not modify the canonical model.
+This proof dossier now covers the local HeartbeatGuard specializations, all 14 source-pinned action factorizations, hidden-extension typing, and the core projected-step characterization for G09 M3. The projection result is conditional on the pinned baseline constant Mutation = "none" and a well-typed source state. It extends the exact A0 module and does not modify the canonical model.
 
 Source module: formal/G09M3WorkerLeaseGeneration.tla  
 A0 source blob: 6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a  
@@ -129,21 +129,48 @@ The next two hidden-state action families are now mechanically closed.
 
 Shared artifact: `17259360822`; ZIP SHA-256 `4f67d071a2f6c0749f466aec6b58daefa7c1cf13280fe08c8543e07a3d1726fc`. Its manifest verifies exact checkout identity and the guard, Apply/Reject, StartRequest and SetWorkerClockSkew module hashes. The strict negative control remains pinned to exit `10`, one obligation and `reason:false`.
 
-## 7. Proof scope and limitations
+## 8. All-action projection assembly evidence
 
-The accepted results establish the conditional state-level HeartbeatGuard and ProtectedTransitionGuard equalities, exact visible-relation/hidden-extension factorizations for ApplyProtectedTransition, RejectProtectedTransition and StartRequest, and visible stuttering plus full TypeOK preservation for SetWorkerClockSkew. They do not establish:
-- factorization of the remaining ten A0 action families;
-- full TypeOK preservation for ApplyProtectedTransition and RejectProtectedTransition;
-- all-action projection congruence;
+The assembly module `formal/G09M3ProjectionCongruenceAssemblyProof.tla` composes the 14 source-pinned action factorizations and constructs the hidden successor witnesses explicitly:
+
+- 12 action families use the identity hidden extension (`workerClock' = workerClock` and `requestPreLockValid' = requestPreLockValid)).
+- `StartRequest` preserves `workerClock` and computes `requestPreLockValid'` from the current worker clock and lease state.
+- `SetWorkerClockSkew` updates the hidden worker-clock function and preserves the Boolean request flag.
+
+The module separately proves that these deterministic hidden witnesses are well-typed under source `TypeOK`. Its final `ProjectedStepCharacterization` theorem, under `Mutation = "none"` and `TypeOK`, establishes both:
+- `Next = FactorizedNextAt(workerClock', requestPreLockValid')`;
+- `ProjectedNextFromFull = ProjectedNext`.
+
+This is a mechanically checked one-step projection/factorization result for the pinned baseline. It is not a proof that every action preserves the complete visible `TypeOK` predicate, nor does it discharge the A0-to-A2 refinement or authorize TLC VIEW.
+
+Exact-head evidence:
+- PR #106; commit `d4e68ba97de39be0fdb33b914aa848dde9d349ce`.
+- TLAPS Run `50439601575`: success; expected and actual checkout SHA matched exactly.
+- Artifact `17289354390`; ZIP SHA-256 `da8273dfdea47dbae5986fceed819a65830f11d5de1036b2c1f3295f58d38f65`.
+- Projection assembly: exactly 50 obligations, 17 SMT-proved and 33 trivial; TLAPS reports `All 50 obligations proved`.
+- The same run's positive proof inventory: Guard 3 (2 SMT, 1 trivial); Apply/Reject 4 (2 SMT, 2 trivial); StartRequest 3 (3 SMT); SetWorkerClockSkew 2 (2 SMT); remaining ten actions 10 (10 SMT); projection assembly 50 (17 SMT, 33 trivial). Total positive obligations: 72.
+- Strict negative control: one deliberately false obligation, strict exit code `10`, explicit `reason:false`; it is a successful negative-control outcome, not a positive theorem.
+- Source pin: A0 Git blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`; source file SHA-256 `590d754b68aae5584127a280cd85810e7675614457d7a7ce734abaa1b97b1535`. The workflow checks the exact A0 blob before proving.
+- Module SHA-256 values: Guard `d6b762057cdb5de54e36b612c81952a75fdfbe125b5aa60da15d9da4d2a12b92`; protected actions `e9bbd370798afef56b748967e0e2597b4f5be22cb24dfc1d530446686c5084cb`; StartRequest `8188f82d0b4523f240bff94cde75daa1a86cdffb47f705f5be2b7a52386f1de1`; SetWorkerClockSkew `d6da89b1f1582085e564b9fbd5e14b4413b063a470fefd4e7c24acc8f13f7a4e`; remaining ten actions `17cc083987215c76dbb4d6a4372eb358237dad14b8446f2d0e7b404566a48b6e`; assembly `5e704ffb40f1513484c0b5e875150bbc08a4b0dba761ed07d3bca448425963b2`.
+- Toolchain: TLA+ Tools v1.7.4 / TLC 2.19 JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`; TLAPS 1.6.0-pre archive SHA-256 `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
+- Documentation Governance Run `50439606566`: success on the same exact head.
+
+The dedicated TLAPS run is not a TLC run. The prior full-state M3 TLC run `50365684250` ended as cancelled on the older head `7810ae28eaee7eaba2f4cabc9a858af3b2c5d3ef`; there is no full-state TLC PASS on the current head. Companion proof-module changes do not trigger the expensive full-state workflow because its push path filter is restricted to the canonical model, TLC configs, runner and workflow. No canonical model or TLC configuration was changed here.
+
+## 9. Proof scope and limitations
+
+The accepted results establish the conditional state-level Guard equalities, exact factorization of all 14 A0 action families, well-typed deterministic hidden extensions, and the core one-step projected relation equality under Mutation=none and source TypeOK. They do not establish:
+- full visible-state TypeOK preservation for ApplyProtectedTransition and RejectProtectedTransition, or a complete all-action TypeOK preservation theorem;
+- a mechanically proved Init-to-projection/initial-view theorem;
 - A0-to-A2 refinement;
-- safety of a real TLC VIEW;
+- safety of a real TLC VIEW or completion of the full-state TLC baseline/negative-control run on the current head;
 - performance improvement or production readiness.
 
 No canonical model, baseline TLC configuration, TypeOK invariant, A2TypeOK invariant, refinement relation, or clock-skew negative control is changed.
 
-## 8. Next proof obligations
+## 10. Next proof obligations
 
-The next work is to close the ten remaining h'=h action families with source-pinned projected relations and exact hidden-stutter factorizations. In parallel, prove full TypeOK preservation for ApplyProtectedTransition and RejectProtectedTransition; their action factorization is already established, but that is not itself a TypeOK theorem. Then assemble the per-action congruence argument with source and target TypeOK predicates, retain TypeOK/A2TypeOK and A0-to-A2 refinement as full-state checks, and only then consider a real protocol VIEW.
+The next proof sequence is: (1) prove Init implies the unique pinned hidden initial values and full TypeOK; (2) prove full visible TypeOK preservation for ApplyProtectedTransition and RejectProtectedTransition, then close the remaining action-family TypeOK obligations; (3) retain TypeOK/A2TypeOK and A0-to-A2 refinement as full-state checks and prove the refinement separately; (4) rerun the full-state TLC baseline and all negative controls on a current canonical-model/config head; only then evaluate whether a real protocol VIEW is justified.
 
 ## References
 
