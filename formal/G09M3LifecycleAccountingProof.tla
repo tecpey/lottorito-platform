@@ -1,20 +1,13 @@
 ---------------- MODULE G09M3LifecycleAccountingProof ----------------
-EXTENDS G09M3WorkerLeaseGeneration
+EXTENDS G09M3WorkerLeaseGeneration, G09M3SequenceFreshnessLemma
 
 (*
   Proof candidate for the pinned baseline Mutation = "none".
   This module does not modify A0, TLC configurations, or VIEW settings.
 
-  The strengthening is:
-    LifecycleAccounting ==
-      mutationCount = Cardinality(acceptedHistory) + Cardinality(claimEvents)
-
-    LifecycleEventSequenceBound ==
-      every stored event sequence is <= mutationCount.
-
-  The freshness argument is deliberately decomposed: first establish that
-  NextEventSequence is mutationCount + 1, then use the sequence-bound
-  invariant to rule out membership of a newly constructed event record.
+  LifecycleAccounting relates the source mutation counter to the two
+  independently recorded event sets. SequenceBound captures the ordering
+  needed to show that a newly constructed event record cannot already exist.
 *)
 
 LifecycleAccounting ==
@@ -22,8 +15,12 @@ LifecycleAccounting ==
       Cardinality(acceptedHistory) + Cardinality(claimEvents)
 
 LifecycleEventSequenceBound ==
-    /\ \A e \in claimEvents : e[15] <= mutationCount
-    /\ \A e \in acceptedHistory : e[20] <= mutationCount
+    /\ SequenceBound(claimEvents, mutationCount, 15)
+    /\ SequenceBound(acceptedHistory, mutationCount, 20)
+
+THEOREM EmptySetCardinality ==
+    Cardinality({}) = 0
+BY DEF Cardinality
 
 THEOREM LifecycleAccountingInitialization ==
     ASSUME Mutation = "none"
@@ -34,13 +31,16 @@ THEOREM LifecycleAccountingInitialization ==
     BY DEF Init
 <1>3 Init => claimEvents = {}
     BY DEF Init
-<1>4 Init => LifecycleAccounting
-    BY <1>1, <1>2, <1>3
-       DEF LifecycleAccounting, Cardinality
-<1>5 Init => LifecycleEventSequenceBound
-    BY <1>2, <1>3 DEF LifecycleEventSequenceBound
+<1>4 Init => Cardinality(acceptedHistory) = 0
+    BY <1>2, EmptySetCardinality
+<1>5 Init => Cardinality(claimEvents) = 0
+    BY <1>3, EmptySetCardinality
+<1>6 Init => LifecycleAccounting
+    BY <1>1, <1>4, <1>5 DEF LifecycleAccounting
+<1>7 Init => LifecycleEventSequenceBound
+    BY <1>2, <1>3 DEF LifecycleEventSequenceBound, SequenceBound
 <1> QED
-    BY <1>4, <1>5
+    BY <1>6, <1>7
 
 THEOREM NextEventSequenceAboveMutation ==
     ASSUME LifecycleAccounting
@@ -65,16 +65,12 @@ THEOREM ClaimEventRecordFresh ==
     BY DEF ClaimEventRecord
 <1>3 (ClaimEventRecord(w, kind, token))[15] = mutationCount + 1
     BY <1>2, NextEventSequenceAboveMutation
-<1>4 SUFFICES ASSUME
-          ClaimEventRecord(w, kind, token) \in claimEvents
-      PROVE FALSE
-<2>1 (ClaimEventRecord(w, kind, token))[15] <= mutationCount
-    BY <1>4, LifecycleEventSequenceBound
-       DEF LifecycleEventSequenceBound
-<2> QED
-    BY <1>3, <2>1
+<1>4 SequenceBound(claimEvents, mutationCount, 15)
+    BY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
+<1>5 ClaimEventRecord(w, kind, token) \notin claimEvents
+    BY FreshBySequenceBound, <1>3, <1>4
 <1> QED
-    BY <1>4
+    BY <1>5
 
 THEOREM ProtectedMutationRecordFresh ==
     ASSUME
@@ -89,14 +85,11 @@ THEOREM ProtectedMutationRecordFresh ==
     BY DEF ProtectedMutationRecord
 <1>3 (ProtectedMutationRecord(w))[20] = mutationCount + 1
     BY <1>2, NextEventSequenceAboveMutation
-<1>4 SUFFICES ASSUME ProtectedMutationRecord(w) \in acceptedHistory
-      PROVE FALSE
-<2>1 (ProtectedMutationRecord(w))[20] <= mutationCount
-    BY <1>4, LifecycleEventSequenceBound
-       DEF LifecycleEventSequenceBound
-<2> QED
-    BY <1>3, <2>1
+<1>4 SequenceBound(acceptedHistory, mutationCount, 20)
+    BY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
+<1>5 ProtectedMutationRecord(w) \notin acceptedHistory
+    BY FreshBySequenceBound, <1>3, <1>4
 <1> QED
-    BY <1>4
+    BY <1>5
 
 =============================================================================
