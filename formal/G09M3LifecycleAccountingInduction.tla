@@ -23,6 +23,11 @@ THEOREM LifecycleEventSetsFiniteInitialization ==
 <1> QED
     BY <1>5
 
+THEOREM LifecycleEventSequenceTypedInitialization ==
+    ASSUME Mutation = "none"
+    PROVE Init => LifecycleEventSequenceTyped
+BY DEF Init, LifecycleEventSequenceTyped
+
 THEOREM InitialClaimPreservesLifecycle ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -32,11 +37,13 @@ THEOREM InitialClaimPreservesLifecycle ==
         NextEventSequence \in Int,
         LifecycleAccounting,
         LifecycleEventSequenceBound,
+        LifecycleEventSequenceTyped,
         LifecycleEventSetsFinite,
         InitialClaim(w, token)
     PROVE
         /\ LifecycleAccounting'
         /\ LifecycleEventSequenceBound'
+        /\ LifecycleEventSequenceTyped'
         /\ LifecycleEventSetsFinite'
 <1>1. ClaimEventRecord(w, "claim", token) \notin claimEvents
     BY ClaimEventRecordFresh
@@ -63,7 +70,7 @@ THEOREM InitialClaimPreservesLifecycle ==
 <1>9d. mutationCount = Cardinality(acceptedHistory) + Cardinality(claimEvents)
     BY LifecycleAccounting DEF LifecycleAccounting
 <1>9. mutationCount' = Cardinality(acceptedHistory') + Cardinality(claimEvents')
-    BY IncrementedSumIdentity, <1>9a, <1>9b, <1>9c, <1>9d
+    BY ONLY IncrementedSumIdentity, <1>9a, <1>9b, <1>9c, <1>9d
 <1>10. LifecycleAccounting'
     BY <1>9 DEF LifecycleAccounting
 <1>11a. NextEventSequence = mutationCount + 1
@@ -74,31 +81,51 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>4, <1>11a, <1>11b
 <1>11old. \A e \in claimEvents : e[15] <= mutationCount'
 <2>1. SUFFICES ASSUME NEW e \in claimEvents PROVE e[15] <= mutationCount'
-<2>2. e[15] <= mutationCount
+<2>2. e[15] \in Int
+    BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2>3. e[15] <= mutationCount
     BY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
-<2>3. mutationCount <= mutationCount'
-    BY <1>4
+<2>4. e[15] <= mutationCount'
+    BY ONLY LeqAfterIncrement, <2>2, <2>3, <1>4
 <2> QED
-    BY <2>2, <2>3
-<1>11new. ClaimEventRecord(w, "claim", token)[15] <= mutationCount'
-    BY <1>11c
+    BY <2>4
+<1>11new. /\ ClaimEventRecord(w, "claim", token)[15] \in Int
+         /\ ClaimEventRecord(w, "claim", token)[15] <= mutationCount'
+<2>1. ClaimEventRecord(w, "claim", token)[15] = NextEventSequence
+    BY <1>11b
+<2>2. NextEventSequence = mutationCount'
+    BY <1>11a, <1>4
+<2>3. ClaimEventRecord(w, "claim", token)[15] \in Int
+    BY <2>1, NextEventSequence \in Int
+<2>4. ClaimEventRecord(w, "claim", token)[15] <= mutationCount'
+    BY <2>1, <2>2
+<2> QED
+    BY <2>3, <2>4
 <1>11. \A e \in claimEvents' : e[15] <= mutationCount'
     BY <1>2, <1>11old, <1>11new DEF InitialClaim
 <1>12. \A e \in acceptedHistory' : e[20] <= mutationCount'
 <2>1. SUFFICES ASSUME NEW e \in acceptedHistory' PROVE e[20] <= mutationCount'
 <2>2. e \in acceptedHistory
     BY <1>3
-<2>3. e[20] <= mutationCount
+<2>3. e[20] \in Int
+    BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2>4. e[20] <= mutationCount
     BY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
-<2>4. mutationCount <= mutationCount'
-    BY <1>4
+<2>5. e[20] <= mutationCount'
+    BY ONLY LeqAfterIncrement, <2>3, <2>4, <1>4
 <2> QED
-    BY <2>2, <2>3, <2>4
+    BY <2>2, <2>5
 <1>13. LifecycleEventSequenceBound'
     BY <1>11, <1>12 DEF LifecycleEventSequenceBound
-<1>14. LifecycleEventSetsFinite'
+<1>14. \A e \in claimEvents' : e[15] \in Int
+    BY <1>2, LifecycleEventSequenceTyped, <1>11new DEF InitialClaim, ClaimEventRecord
+<1>15. \A e \in acceptedHistory' : e[20] \in Int
+    BY <1>3, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<1>16. LifecycleEventSequenceTyped'
+    BY <1>14, <1>15 DEF LifecycleEventSequenceTyped
+<1>17. LifecycleEventSetsFinite'
     BY <1>6, <1>7 DEF LifecycleEventSetsFinite
 <1> QED
-    BY <1>10, <1>13, <1>14
+    BY <1>10, <1>13, <1>16, <1>17
 
 =============================================================================
