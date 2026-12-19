@@ -249,38 +249,69 @@ THEOREM HiddenStutterWitnessFromTypeOK ==
           HiddenStutterAt(clockNext, preLockNext)
 BY TypeOKImpliesHiddenTypeOK, HiddenStutterExtensionTotal
 
-THEOREM StartRequestProjectedHasLift ==
-    \A w \in Workers : \A op \in Ops \ {"none"} :
-      TypeOK /\ StartRequestProjected(w, op) =>
-        \E clockNext \in [Workers -> ((-1)..1)] :
-          \E preLockNext \in BOOLEAN :
-            StartRequestProjected(w, op)
-            /\ StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
-BY StartRequestHiddenExtensionTotal
-
-THEOREM ClockSkewProjectedHasLift ==
-    \A w \in Workers : \A skew \in (-1)..1 :
-      TypeOK /\ SetWorkerClockSkewProjected(w, skew) =>
-        \E clockNext \in [Workers -> ((-1)..1)] :
-          \E preLockNext \in BOOLEAN :
-            SetWorkerClockSkewProjected(w, skew)
-            /\ SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext)
-BY SetWorkerClockSkewHiddenExtensionTotal
-
 THEOREM StartRequestGroupCharacterization ==
     TypeOK => (StartRequestLiftedNext = ProjectedStartRequestNext)
-BY StartRequestProjectedHasLift
-   DEF StartRequestLiftedNext
+<1>1. ASSUME TypeOK
+      PROVE StartRequestLiftedNext = ProjectedStartRequestNext
+    <2>1. StartRequestLiftedNext => ProjectedStartRequestNext
+      BY DEF StartRequestLiftedNext, ProjectedStartRequestNext
+    <2>2. ProjectedStartRequestNext => StartRequestLiftedNext
+      <3>1. ASSUME ProjectedStartRequestNext
+            PROVE StartRequestLiftedNext
+        <4>1. PICK w \in Workers :
+                  \E op \in Ops \ {"none"} : StartRequestProjected(w, op)
+        <4>2. PICK op \in Ops \ {"none"} : StartRequestProjected(w, op)
+        <4>3. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
+                     \E preLockNext \in BOOLEAN :
+                       StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
+              BY StartRequestHiddenExtensionTotal
+        <4>4. WITNESS w
+        <4>5. WITNESS op
+        <4>6. QED BY <4>2, <4>3
+      <3> QED
+    <2> QED BY <2>1, <2>2
+  <1> QED
 
 THEOREM StutterGroupCharacterization ==
     TypeOK => (StutterLiftedNext = ProjectedStutterNext)
-BY HiddenStutterWitnessFromTypeOK
-   DEF StutterLiftedNext
+<1>1. ASSUME TypeOK
+      PROVE StutterLiftedNext = ProjectedStutterNext
+    <2>1. StutterLiftedNext => ProjectedStutterNext
+      BY DEF StutterLiftedNext
+    <2>2. ProjectedStutterNext => StutterLiftedNext
+      <3>1. ASSUME ProjectedStutterNext
+            PROVE StutterLiftedNext
+        <4>1. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
+                     \E preLockNext \in BOOLEAN :
+                       HiddenStutterAt(clockNext, preLockNext)
+              BY HiddenStutterWitnessFromTypeOK
+        <4>2. QED BY <3>1, <4>1 DEF StutterLiftedNext
+      <3> QED
+    <2> QED BY <2>1, <2>2
+  <1> QED
 
 THEOREM ClockSkewGroupCharacterization ==
     TypeOK => (ClockSkewLiftedNext = ProjectedClockSkewNext)
-BY ClockSkewProjectedHasLift
-   DEF ClockSkewLiftedNext
+<1>1. ASSUME TypeOK
+      PROVE ClockSkewLiftedNext = ProjectedClockSkewNext
+    <2>1. ClockSkewLiftedNext => ProjectedClockSkewNext
+      BY DEF ClockSkewLiftedNext, ProjectedClockSkewNext
+    <2>2. ProjectedClockSkewNext => ClockSkewLiftedNext
+      <3>1. ASSUME ProjectedClockSkewNext
+            PROVE ClockSkewLiftedNext
+        <4>1. PICK w \in Workers :
+                  \E skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
+        <4>2. PICK skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
+        <4>3. HAVE \E clockNext \in [Workers -> ((-1)..1)] :
+                     \E preLockNext \in BOOLEAN :
+                       SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext)
+              BY SetWorkerClockSkewHiddenExtensionTotal
+        <4>4. WITNESS w
+        <4>5. WITNESS skew
+        <4>6. QED BY <4>2, <4>3
+      <3> QED
+    <2> QED BY <2>1, <2>2
+  <1> QED
 
 THEOREM ProjectedNextExistentialDistribution ==
     ProjectedNextFromFullRaw = ProjectedNextFromFull
