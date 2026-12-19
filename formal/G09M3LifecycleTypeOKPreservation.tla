@@ -255,7 +255,7 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
     BY <1>1, <1>3 DEF VisibleMutationTypeOK, InitialClaimProjected
 <1>9. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
-       InitialClaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
+       InitialClaimProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>10. VisibleTypeOK'
     BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
        DEF VisibleTypeOKGroupDecomposition
@@ -300,7 +300,7 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
     BY <1>1, <1>3 DEF VisibleMutationTypeOK, ReclaimProjected
 <1>9. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
-       ReclaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
+       ReclaimProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>10. VisibleTypeOK'
     BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
        DEF VisibleTypeOKGroupDecomposition
@@ -345,7 +345,7 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
     BY <1>1, <1>3 DEF VisibleMutationTypeOK, CompetingReclaimProjected
 <1>9. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
-       CompetingReclaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
+       CompetingReclaimProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>10. VisibleTypeOK'
     BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
        DEF VisibleTypeOKGroupDecomposition
@@ -395,7 +395,7 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
     BY <1>1, <1>5 DEF VisibleMutationTypeOK, ApplyProtectedTransitionProjected
 <1>11. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>4, <1>5 DEF VisibleEventCollectionsTypeOK,
-       ApplyProtectedTransitionProjected(w), ClaimEventDomain, ProtectedMutationDomain
+       ApplyProtectedTransitionProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>12. VisibleTypeOK'
     BY <1>6, <1>7, <1>8, <1>9, <1>10, <1>11
        DEF VisibleTypeOKGroupDecomposition
