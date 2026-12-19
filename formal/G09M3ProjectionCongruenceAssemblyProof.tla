@@ -242,19 +242,44 @@ THEOREM TypeOKImpliesHiddenTypeOK ==
     TypeOK => HiddenTypeOK
 BY TypeOKDecomposition
 
+THEOREM HiddenStutterWitnessFromTypeOK ==
+    TypeOK =>
+      \E clockNext \in [Workers -> ((-1)..1)] :
+        \E preLockNext \in BOOLEAN :
+          HiddenStutterAt(clockNext, preLockNext)
+BY TypeOKImpliesHiddenTypeOK, HiddenStutterExtensionTotal
+
+THEOREM StartRequestProjectedHasLift ==
+    \A w \in Workers : \A op \in Ops \ {"none"} :
+      TypeOK /\ StartRequestProjected(w, op) =>
+        \E clockNext \in [Workers -> ((-1)..1)] :
+          \E preLockNext \in BOOLEAN :
+            StartRequestProjected(w, op)
+            /\ StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
+BY StartRequestHiddenExtensionTotal
+
+THEOREM ClockSkewProjectedHasLift ==
+    \A w \in Workers : \A skew \in (-1)..1 :
+      TypeOK /\ SetWorkerClockSkewProjected(w, skew) =>
+        \E clockNext \in [Workers -> ((-1)..1)] :
+          \E preLockNext \in BOOLEAN :
+            SetWorkerClockSkewProjected(w, skew)
+            /\ SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext)
+BY SetWorkerClockSkewHiddenExtensionTotal
+
 THEOREM StartRequestGroupCharacterization ==
     TypeOK => (StartRequestLiftedNext = ProjectedStartRequestNext)
-BY StartRequestHiddenExtensionTotal
+BY StartRequestProjectedHasLift
    DEF StartRequestLiftedNext
 
 THEOREM StutterGroupCharacterization ==
     TypeOK => (StutterLiftedNext = ProjectedStutterNext)
-BY TypeOKImpliesHiddenTypeOK, HiddenStutterExtensionTotal
-   DEF StutterLiftedNext, HiddenStutterAt
+BY HiddenStutterWitnessFromTypeOK
+   DEF StutterLiftedNext
 
 THEOREM ClockSkewGroupCharacterization ==
     TypeOK => (ClockSkewLiftedNext = ProjectedClockSkewNext)
-BY SetWorkerClockSkewHiddenExtensionTotal
+BY ClockSkewProjectedHasLift
    DEF ClockSkewLiftedNext
 
 THEOREM ProjectedNextExistentialDistribution ==
