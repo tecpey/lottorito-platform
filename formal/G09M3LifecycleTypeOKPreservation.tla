@@ -38,7 +38,7 @@ THEOREM ClaimEventRecordWellTyped ==
         mutationCount < 10,
         claimGeneration < MaxGeneration
     PROVE ClaimEventRecord(w, kind, token) \in ClaimEventDomain
-BY NextEventSequenceAboveMutation,
+BY NextEventSequenceAboveMutation
    DEF ClaimEventRecord, ClaimEventDomain, TypeOK, LifecycleAccounting,
       NextEventSequence, FreshTokenValues, UsedClaimTokens, TokenValues,
       PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime,
@@ -54,7 +54,7 @@ THEOREM ProtectedMutationRecordWellTyped ==
         mutationCount < 10,
         requestOp \in ProtectedOps
     PROVE ProtectedMutationRecord(w) \in ProtectedMutationDomain
-BY NextEventSequenceAboveMutation,
+BY NextEventSequenceAboveMutation
    DEF ProtectedMutationRecord, ProtectedMutationDomain, TypeOK,
       LifecycleAccounting, NextEventSequence, PrincipalOf, NoOwner,
       NoToken, MaxGeneration, MaxTime, WorkStates, RequestStates,
