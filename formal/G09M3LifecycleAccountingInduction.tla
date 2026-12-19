@@ -87,6 +87,7 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>4, <1>11a, <1>11b
 <1>11old. \A e \in claimEvents : e[15] <= mutationCount'
 <2>1. SUFFICES ASSUME NEW e \in claimEvents PROVE e[15] <= mutationCount'
+    OBVIOUS
 <2>2. e[15] \in Int
     BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
 <2>3. e[15] <= mutationCount
@@ -111,6 +112,7 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>2, <1>11old, <1>11new DEF InitialClaim
 <1>12. \A e \in acceptedHistory' : e[20] <= mutationCount'
 <2>1. SUFFICES ASSUME NEW e \in acceptedHistory' PROVE e[20] <= mutationCount'
+    OBVIOUS
 <2>2. e \in acceptedHistory
     BY <1>3
 <2>3. e[20] \in Int
@@ -125,6 +127,7 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>11, <1>12 DEF LifecycleEventSequenceBound
 <1>14. \A e \in claimEvents' : e[15] \in Int
 <2>1. SUFFICES ASSUME NEW e \in claimEvents' PROVE e[15] \in Int
+    OBVIOUS
 <2>2. e \in claimEvents \/ e = ClaimEventRecord(w, "claim", token)
     BY <1>2
 <2>3. CASE e \in claimEvents
