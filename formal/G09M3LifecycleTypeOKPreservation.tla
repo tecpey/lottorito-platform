@@ -131,4 +131,33 @@ THEOREM AdvanceLifecycleVersionPreservesVisibleTypeOK ==
     PROVE VisibleTypeOK'
 BY DEF VisibleTypeOK, TypeOK, AdvanceLifecycleVersion
 
+
+THEOREM InitialClaimPreservesVisibleTypeOK ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT token \in FreshTokenValues,
+        LeaseDuration = 2,
+        Mutation = "none",
+        TypeOK,
+        LifecycleAccounting,
+        InitialClaim(w, token)
+    PROVE VisibleTypeOK'
+<1>1. ClaimEventRecord(w, "claim", token) \in ClaimEventDomain
+    BY ClaimEventRecordWellTyped,
+       LeaseDuration = 2,
+       Mutation = "none",
+       TypeOK,
+       LifecycleAccounting,
+       mutationCount < 10,
+       claimGeneration < MaxGeneration,
+       w \in Workers,
+       token \in FreshTokenValues
+<1>2. VisibleTypeOK'
+    BY DEF VisibleTypeOK, TypeOK, InitialClaim, ClaimEventDomain,
+       RequestStates, WorkStates, Ops, NoOwner, NoToken,
+       PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime,
+       <1>1
+<1> QED
+    BY <1>2
+
 =============================================================================
