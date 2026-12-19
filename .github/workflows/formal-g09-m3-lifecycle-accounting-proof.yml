@@ -1,0 +1,138 @@
+name: G09 M3 Lifecycle Accounting Proof
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-lifecycle-accounting'
+    paths:
+      - 'formal/G09M3LifecycleAccountingProof.tla'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
+      - '.github/workflows/formal-g09-m3-lifecycle-accounting-proof.yml'
+  pull_request:
+    branches:
+      - 'research/g09-m3-heartbeat-guard-proof'
+    paths:
+      - 'formal/G09M3LifecycleAccountingProof.tla'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
+      - '.github/workflows/formal-g09-m3-lifecycle-accounting-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-lifecycle-accounting-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  lifecycle-accounting-proof:
+    name: TLAPS lifecycle accounting and strict negative control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Check out exact PR head or pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Verify exact checkout identity and canonical A0 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
+
+      - name: Download and verify pinned TLA+ Tools modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20b1f967702e39734a0" "$jar" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/tlapm-lib"
+          entry="$(jar tf "$jar" | grep -E '(^|/)TLC\.tla$' | head -n 1)"
+          test -n "$entry"
+          unzip -p "$jar" "$entry" > "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          test -s "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          printf '%s\n' "$entry" > "$RUNNER_TEMP/tlapm-lib/tlc-module-jar-entry.txt"
+
+      - name: Download and verify pinned TLAPS rolling build
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz \
+            --output "$archive"
+          echo "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7  $archive" | sha256sum --check -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          test -x "$RUNNER_TEMP/tlapm/bin/tlapm"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --config | tee "$RUNNER_TEMP/tlapm-config.txt"
+
+      - name: Prove lifecycle accounting initialization and event freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          tlapm="$RUNNER_TEMP/tlapm/bin/tlapm"
+          cd formal
+
+          set +e
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            ci/TLAPSStrictExitCodeNegativeControl.tla \
+            > "$RUNNER_TEMP/tlaps-negative-control.log" 2>&1
+          negative_rc=$?
+          set -e
+          test "$negative_rc" -eq 10
+          grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!reason:false' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!count:1' "$RUNNER_TEMP/tlaps-negative-control.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3LifecycleAccountingProof.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
+          count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" | head -n 1)"
+          proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" || true)"
+          trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" || true)"
+          test -n "$count"
+          test "$((proved + trivial))" -eq "$count"
+          grep -q "All $count obligations proved" "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
+
+          {
+            printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
+            printf 'LIFECYCLE_ACCOUNTING_PROOF=PASS\n'
+            printf 'POSITIVE_OBLIGATIONS=%s\n' "$count"
+            printf 'SMT_PROVED=%s\n' "$proved"
+            printf 'TRIVIAL=%s\n' "$trivial"
+            printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
+            printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3LifecycleAccountingProof.tla
+          } > "$RUNNER_TEMP/lifecycle-accounting-manifest.txt"
+
+      - name: Preserve proof logs and manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-lifecycle-accounting-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/checkout-identity.txt
+            ${{ runner.temp }}/tlapm-version.txt
+            ${{ runner.temp }}/tlapm-config.txt
+            ${{ runner.temp }}/tlaps-negative-control.log
+            ${{ runner.temp }}/tlaps-lifecycle-accounting.log
+            ${{ runner.temp }}/lifecycle-accounting-manifest.txt
+          if-no-files-found: warn
+          retention-days: 90
