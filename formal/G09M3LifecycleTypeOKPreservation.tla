@@ -151,9 +151,11 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
        mutationCount < 10,
        claimGeneration < MaxGeneration,
        w \in Workers,
-       token \in FreshTokenValues
+       token \in FreshTokenValues,
+       InitialClaim(w, token)
 <1>2. VisibleTypeOK'
-    BY <1>1
+    BY <1>1, TypeOK, LifecycleAccounting,
+       LeaseDuration = 2, Mutation = "none", InitialClaim(w, token)
        DEF VisibleTypeOK, TypeOK, InitialClaim, ClaimEventDomain,
            RequestStates, WorkStates, Ops, NoOwner, NoToken,
            PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
@@ -180,9 +182,11 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
        mutationCount < 10,
        claimGeneration < MaxGeneration,
        w \in Workers,
-       token \in FreshTokenValues
+       token \in FreshTokenValues,
+       Reclaim(w, token)
 <1>2. VisibleTypeOK'
-    BY <1>1
+    BY <1>1, TypeOK, LifecycleAccounting,
+       LeaseDuration = 2, Mutation = "none", Reclaim(w, token)
        DEF VisibleTypeOK, TypeOK, Reclaim, ClaimEventDomain,
            RequestStates, WorkStates, Ops, NoOwner, NoToken,
            PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
@@ -208,9 +212,11 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
        mutationCount < 10,
        claimGeneration < MaxGeneration,
        w \in Workers,
-       token \in FreshTokenValues
+       token \in FreshTokenValues,
+       CompetingReclaim(w, token)
 <1>2. VisibleTypeOK'
-    BY <1>1
+    BY <1>1, TypeOK, LifecycleAccounting,
+       LeaseDuration = 2, Mutation = "none", CompetingReclaim(w, token)
        DEF VisibleTypeOK, TypeOK, CompetingReclaim, ClaimEventDomain,
            RequestStates, WorkStates, Ops, NoOwner, NoToken,
            PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
@@ -234,9 +240,12 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
        LifecycleAccounting,
        mutationCount < 10,
        requestOp \in ProtectedOps,
-       w \in Workers
+       w \in Workers,
+       ApplyProtectedTransition(w)
 <1>2. VisibleTypeOK'
-    BY <1>1
+    BY <1>1, TypeOK, LifecycleAccounting,
+       LeaseDuration = 2, Mutation = "none",
+       ApplyProtectedTransition(w)
        DEF VisibleTypeOK, TypeOK, ApplyProtectedTransition,
            ProtectedMutationDomain, RequestStates, WorkStates, Ops,
            NoOwner, NoToken, PrincipalOf, TenantID, InstallationID,
