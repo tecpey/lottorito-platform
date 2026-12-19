@@ -182,6 +182,8 @@ jobs:
             printf 'PROTECTED_MUTATION_APPEND_GENERIC_PRESERVATION=PASS\n'
             printf 'APPLY_PROTECTED_TRANSITION_PRESERVATION=PASS\n'
             printf 'PROTECTED_MUTATION_APPEND_ACTIONS=1/1 PASS\n'
+            printf 'LIFECYCLE_STUTTER_GENERIC_PRESERVATION=PASS\n'
+            printf 'NON_PRODUCING_ACTIONS_PRESERVATION=10/10 PASS\n'
             printf 'INDUCTION_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$induction_count" "$induction_proved" "$induction_trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
