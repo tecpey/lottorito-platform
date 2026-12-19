@@ -11,6 +11,7 @@ on:
       - 'formal/G09M3LifecycleSetCardinalityLemma.tla'
       - 'formal/G09M3LifecycleAccountingInduction.tla'
       - 'formal/G09M3LifecycleTypeOKPreservation.tla'
+      - 'formal/G09M3LifecycleInvariantAssembly.tla'
       - 'formal/G09M3LifecycleArithmeticLemma.tla'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
@@ -178,6 +179,18 @@ jobs:
           test "$((typeok_proved + typeok_trivial))" -eq "$typeok_count"
           grep -q "All $typeok_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-typeok.log"
 
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3LifecycleInvariantAssembly.tla \
+            > "$RUNNER_TEMP/tlaps-lifecycle-invariant.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-invariant.log"
+          invariant_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-lifecycle-invariant.log" | head -n 1)"
+          invariant_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-lifecycle-invariant.log" || true)"
+          invariant_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-invariant.log" || true)"
+          test -n "$invariant_count"
+          test "$((invariant_proved + invariant_trivial))" -eq "$invariant_count"
+          grep -q "All $invariant_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-invariant.log"
+
           {
             printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
             printf 'GENERIC_SEQUENCE_FRESHNESS_PROOF=PASS\n'
@@ -201,6 +214,8 @@ jobs:
             printf 'INDUCTION_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$induction_count" "$induction_proved" "$induction_trivial"
             printf 'TYPEOK_RECORD_WELLTYPEDNESS=PASS\n'
             printf 'TYPEOK_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$typeok_count" "$typeok_proved" "$typeok_trivial"
+            printf 'LIFECYCLE_INVARIANT_ASSEMBLY=PASS\n'
+            printf 'INVARIANT_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$invariant_count" "$invariant_proved" "$invariant_trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3SequenceFreshnessLemma.tla G09M3LifecycleAccountingProof.tla
@@ -223,6 +238,7 @@ jobs:
             ${{ runner.temp }}/tlaps-lifecycle-arithmetic.log
             ${{ runner.temp }}/tlaps-lifecycle-induction.log
             ${{ runner.temp }}/tlaps-lifecycle-typeok.log
+            ${{ runner.temp }}/tlaps-lifecycle-invariant.log
             ${{ runner.temp }}/lifecycle-accounting-manifest.txt
           if-no-files-found: warn
           retention-days: 90
