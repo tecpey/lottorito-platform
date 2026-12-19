@@ -57,7 +57,11 @@ The exact pushed commit `7d8be8edc8517cec14fbdcc7c4f3cff86ffb4d7c` completed suc
 
 This is a bounded proof milestone only. It is not a proof of action preservation or an inductive invariant.
 
-The next preservation step introduces the generic finite-set fact that adding a fresh singleton increases cardinality by exactly one. The source-specific accounting proof must then use it separately for each event-producing transition and prove stuttering preservation for every other transition family.
+The generic fresh-singleton cardinality lemma also passed its exact-head CI check in run `50489601158`: 2/2 obligations proved (one SMT-proved, one trivial). The TLAPS library file was found inside the checksum-pinned TLAPS distribution at runtime; the workflow records that exact path and adds it to the proof search path.
+
+The first source-level `InitialClaim` preservation theorem was then introduced. Its first integrated attempt exposed a module-instance mismatch between the model's `FiniteSets` operators and the theorem-library instance; the failure was preserved and diagnosed, not bypassed. The current candidate aligns the helper and source model in one module graph. Exact-head run `50489936639` is the validation run for that revision and must be checked before treating this action proof as established.
+
+After `InitialClaim` is proved, the same structure must be applied independently to `Reclaim`, `CompetingReclaim`, and `ApplyProtectedTransition`, followed by the ten non-producing transition families.
 
 ## Required proof obligations
 
