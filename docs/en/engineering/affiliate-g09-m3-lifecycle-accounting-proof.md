@@ -90,3 +90,33 @@ The first `InitialClaim` induction integration completed with 4 of 62 obligation
 - the new claim-event sequence bound and the unchanged accepted-history sequence bound, both depending on the same non-instantiable weakening lemma.
 
 The proof was not weakened. The candidate now extracts universally quantified arithmetic lemmas into `formal/G09M3LifecycleArithmeticLemma.tla`, splits the accounting identity into smaller equalities, and makes the new event's sequence equality explicit. Exact-head run `50490423701` validates this revision; its result must be inspected before claiming `InitialClaim` preservation.
+
+
+## Verified action-preservation milestone — exact-head run 50491465166
+
+The exact commit `9e617581266d21b9226028a34e8af0646e309d7d` passed the pinned CI workflow. Its preserved artifact records:
+
+- Generic sequence freshness: 1/1 proved.
+- Fresh-singleton cardinality and empty-set facts: 4/4 proved.
+- Lifecycle initialization and record freshness: 30/30 proved (12 SMT, 18 trivial).
+- Standalone arithmetic lemmas: 2/2 proved.
+- Source-level lifecycle induction module: 162/162 obligations proved (61 SMT, 101 trivial), with no missing or omitted proof steps.
+- Strict negative control: expected failure, exit code 10, false-result marker present.
+- Exact checkout matched the requested head; canonical A0 source blob remained `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`.
+
+The source-level result now proves `InitialClaim` preservation for the candidate lifecycle accounting, sequence-bound, sequence-typing, and finite-set properties under `Mutation = "none"`. It also proves initialization of the finite-set and sequence-typing properties. The proof uses the checksum-pinned TLAPS library's `FS_CardinalityType` rather than unfolding the recursive cardinality definition, and pointwise quantified proofs make the required domain assumptions explicit.
+
+An earlier exact-head run produced 159 proved obligations but TLAPS correctly reported three missing proof steps: the `SUFFICES` steps had no explicit subproof. Those steps now have explicit `OBVIOUS` justifications. The subsequent exact-head run is complete, not merely a collection of proved leaf obligations.
+
+This milestone is deliberately narrow. `InitialClaim` preservation is conditional on the stated strengthening assumptions; it does not establish that those assumptions are preserved by all actions. The other three event-producing transitions, every non-producing transition, and the relevant type-domain invariants remain to be proved. No full inductive invariant, TLC validation, A0-to-A2 refinement proof, or VIEW eligibility is claimed.
+
+The proof structure follows the TLA+ proof rules for `SUFFICES`, `TAKE`, and `BY ONLY` in Lamport's [TLA+ Guide, Section 7](https://lamport.azurewebsites.net/tla/tla2-guide.pdf), particularly the quantified-proof and restricted-context rules.
+
+## Next proof sequence
+
+1. Prove `Reclaim` preservation with the same explicit decomposition.
+2. Prove `CompetingReclaim` preservation.
+3. Prove `ApplyProtectedTransition` preservation, including its protected mutation record.
+4. Prove stuttering preservation for every non-producing action family under the baseline mutation mode.
+5. Establish the required `TypeOK`/integer-domain preservation and prove the complete invariant from `Init` and `Next`.
+6. Only then run TLC against a separately identified candidate configuration. Do not introduce VIEW until projection congruence has been established for every action family.
