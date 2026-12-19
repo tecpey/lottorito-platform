@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۲۲ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۳۵ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۱۹
 
 ## وضعیت تأییدشده مخزن
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
@@ -351,3 +351,44 @@
 - Run شماره ۲۷ (50360178357) در Workflow ممیزی Source موفق شد: تست‌های واحد، Inventory واژگانی پین‌شده، کنترل SHA فایل JAR، خروجی XML از SANY، تحلیل وابستگی معنایی و نگهداری Artifact همگی کامل شدند.
 - Artifact شماره 17253893436 با SHA-256 فایل ZIP برابر 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564 تولید شد. گزارش معنایی، تفکیک نقش مورد انتظار را برای هر ۱۴ Action در A0 و ارجاع به State پنهان فقط در TypeOK از میان ۱۷ Invariant منتخب A0 نشان داد.
 - این نتیجه Inventory وابستگی با UIDهای حل‌شده SANY است، نه Proof فاکتوربندی Action یا Projection Congruence. کامل‌بودن Hidden Extension، هم‌ارزی Enabledness، تطبیق مجموعه Successorها، حفظ TypeOK و Soundness مربوط به VIEW هنوز اثبات نشده‌اند. هیچ مدل Canonical یا Config مربوط به TLC تغییر نکرده است.
+
+## سابقه اولیه دروازه Proof مربوط به HeartbeatGuard (منسوخ‌شده)
+- پیش‌نویس نخست Workflow همراه Proof، تعداد Obligationها را به‌اشتباه یک مورد فرض می‌کرد. شواهد دقیق TLAPS بعداً سه Obligation را نشان داد (دو مورد اثبات‌شده توسط SMT و یک مورد trivial)؛ دروازه اختصاصی و مستند دوزبانه اصلاح شدند. انتظار اولیه فقط سابقه تاریخی است و معیار پذیرش فعلی نیست.
+- شواهد پذیرفته‌شده Proof محلی در بخش بعد و سند LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001 ثبت شده‌اند. این بخش فقط نتیجه محلی Guard را ثبت می‌کند؛ بخش‌های بعدی فاکتوری‌بندی Actionها را که جداگانه اثبات شده‌اند ثبت می‌کنند. Projection Congruence کلی همچنان باز است.
+
+## اثبات تخصصی‌سازی Guardها در G09 M3 — ۲۰۲۶-۱۲-۱۸
+- Commit دقیق اجرای Proof در شاخه PR شماره ۱۰۶ برابر `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1` است؛ Workflow مربوط به TLAPS با Trigger از Push و Run شماره `50364938363` موفق شد. Documentation Governance نیز در Run شماره `50364950764` روی همین Head موفق شد.
+- Artifact اثبات شماره `17257650681` با SHA-256 فایل ZIP برابر `06f2487b79c7fdb0112a93ae9c749d980222f3088ad1ad70768b1cf7ce8bdc2e`. Manifest تطبیق SHA مورد انتظار و واقعی Checkout را تأیید می‌کند. Build مربوط به TLAPS با شناسه `342a744` هر ۳ Obligation را بست (۲ مورد اثبات‌شده توسط SMT و یک مورد trivial)؛ Negative Control حالت Strict نیز ۱ از ۱ Obligation عمداً نادرست را با Exit Code برابر ۱۰ رد کرد.
+- لم‌های اثبات‌شده: (۱) تساوی HeartbeatGuard و HeartbeatGuardVisible؛ (۲) تساوی ProtectedTransitionGuard و ProtectedTransitionGuardVisible؛ هر دو برای تمام Workerها و مقداردهی‌های State تحت Mutation=none. Blob منبع A0 با SHA برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` تغییر نکرده است.
+- Workflow کامل TLC Baseline و Negative Controlهای M3 با Run شماره `50365684250` در زمان این به‌روزرسانی همچنان در حال اجراست. برای آن نتیجه یا PASS ادعا نمی‌شود.
+- PR شماره ۱۰۶ همچنان Draft/Open و ادغام‌نشده است. هیچ VIEW پروتکل، تغییر مدل Canonical، Merge به main، Deployment یا مجوز Production ایجاد نشده است.
+
+## اصلاح ریشه‌ای لغو اجرای TLC در M3 — ۲۰۲۶-۱۲-۱۸
+- علت ریشه‌ای: فایل `.github/workflows/formal-g09-m3.yml` برای هر PR یک Concurrency Group مشترک و `cancel-in-progress: true` داشت. بنابراین هر Head جدید PR اجرای TLC قبلی را لغو می‌کرد. از آنجا که `pull_request.paths` مجموعه فایل‌های تغییرکرده کل PR را ارزیابی می‌کند، Commitهای بعدی که فقط مستندات را تغییر می‌دادند نیز تا زمانی که PR فایل‌های Formal را در Diff داشت، با فیلتر مسیر Formal منطبق می‌شدند.
+- اصلاح: Commit برابر `9db148f2380efb6a215f59e3d4701e6e156bfba8` سیاست را به `cancel-in-progress: false` تغییر داد؛ در نتیجه اجرای فعال حفظ می‌شود و جدیدترین اجرای Pending در صف انتظار قرار می‌گیرد.
+- اصلاح وضعیت نهایی: Run قدیمی Full-state TLC با شماره `50365684250` روی Head برابر `7810ae28eaee7eaba2f4cabc9a858af3b2c5d3ef` اکنون `completed/cancelled` است، نه PASS. عامل/علت لغو به‌صورت مستقل مشخص نشده و علت دقیق‌تری ادعا نمی‌شود. برای Head فعلی PR برابر `d4e68ba97de39be0fdb33b914aa848dde9d349ce` اجرای Full-state TLC وجود ندارد: Path Filter مربوط به Push عمداً فقط با تغییر مدل Canonical، Configهای TLC، Runner یا خود Workflow فعال می‌شود؛ Commitهای فعلی فقط ماژول‌های همراه Proof و مستندات را تغییر می‌دهند. گزینه `workflow_dispatch` در دسترس است، اما اجرای دستی Baseline روی Head فعلی هنوز انجام نشده است.
+- Workflow مربوط به TLC همچنان دروازه Full-state برای Baseline و Negative Controlهاست. هیچ VIEW یا مجموعه Invariant کاهش‌یافته‌ای معرفی نشده و هیچ PASS برای Full-state TLC ادعا نمی‌شود.
+
+## اثبات‌های Actionهای دارای State پنهان در G09 M3 — ۲۰۲۶-۱۲-۱۸
+- Run دقیق TLAPS شماره `50367313297` روی Commit برابر `7613cca98528d6cbaf5c3ee90b5af09c5e7d158e` دروازه Pinشده فاکتوری‌بندی Action را با موفقیت گذراند: Apply/Reject دقیقاً ۴ Obligation (۲ SMT-proved و ۲ trivial) تولید کردند؛ تخصصی‌سازی Guard نیز ۳ Obligation (۲ SMT-proved و ۱ trivial) را حفظ کرد. Artifact شماره `17258341841` با SHA-256 فایل ZIP برابر `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
+- Run دقیق TLAPS شماره `50369208466` روی Commit برابر `0cde148d8806338dd54a49083f8ce48657d899e1` دروازه گسترش‌یافته را با موفقیت گذراند. فاکتوری‌بندی StartRequest، نوع‌مندی Hidden Extension و حفظ کامل `TypeOK` هر ۳ از ۳ Obligation را با SMT بستند. فاکتوری‌بندی SetWorkerClockSkew به Stutter قابل‌مشاهده و حفظ کامل `TypeOK` هر ۲ از ۲ Obligation را با SMT بستند. Artifact شماره `17259360822` با SHA-256 فایل ZIP برابر `4f67d071a2f6c0749f466aec6b58daefa7c1cf13280fe08c8543e07a3d1726fc`.
+- Hidden Extension مربوط به `StartRequest` به‌درستی به State وابسته است: `workerClock` بدون تغییر می‌ماند و `requestPreLockValid'` از عبارت `persistenceTime + workerClock[w] < leaseExpiry` محاسبه می‌شود. رابطه Projected قابل‌مشاهده از هر دو متغیر پنهان مبدأ مستقل است؛ مطالبه استقلال خود Update پنهان، Obligation نادرستی بود.
+- `SetWorkerClockSkew` فقط `workerClock` پنهان را تغییر می‌دهد؛ Projection آن Stuttering است و قضیه کامل `TypeOK` تأیید می‌کند دامنه/برد تابع به‌روزشده و Boolean بودن Flag درخواست حفظ می‌شود.
+- Workflow سخت‌گیرانه TLAPS اکنون تعداد دقیق Obligationها را برای Guard (۳)، Apply/Reject (۴)، StartRequest (۳) و SetWorkerClockSkew (۲) Pin می‌کند و Negative Control را با Exit Code برابر ۱۰ و نشانه `reason:false` کنترل می‌کند. Blob منبع A0 با SHA برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` بدون تغییر باقی مانده است.
+- موارد باز: فاکتوری‌بندی ده خانواده Action دیگر؛ اثبات حفظ کامل `TypeOK` برای Apply/Reject؛ ترکیب Projection Congruence همه Actionها با TypeOK مبدأ و مقصد؛ حفظ Full-state برای A2TypeOK و Refinement از A0 به A2؛ هیچ VIEW پروتکل یا مجوز Production صادر نشده است.
+
+
+## مونتاژ Projection برای همه Actionها در G09 M3 — ۲۰۲۶-۱۲-۱۹
+- Run دقیق TLAPS شماره `50439601575` روی Commit مربوط به PR شماره ۱۰۶ برابر `d4e68ba97de39be0fdb33b914aa848dde9d349ce` موفق شد. SHA مورد انتظار و واقعی Checkout برابر بود؛ Workflow همچنین Git Blob منبع A0 برابر `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` را Pin کرد (SHA-256 فایل Source برابر `590d754b68aae5584127a280cd85810e7675614457d7a7ce734abaa1b97b1535`).
+- Artifact شماره `17289354390` با SHA-256 فایل ZIP برابر `da8273dfdea47dbae5986fceed819a65830f11d5de1036b2c1f3295f58d38f65`. مونتاژ Projection دقیقاً ۵۰ Obligation را بست: ۱۷ مورد SMT-proved و ۳۳ مورد trivial. همان Run Proofهای Guard (۳)، Apply/Reject (۴)، StartRequest (۳)، SetWorkerClockSkew (۲) و ده خانواده Action باقی‌مانده (۱۰) را نیز بست؛ مجموع ۷۲ Obligation مثبت.
+- قضیه مونتاژ تحت `Mutation = "none"` و `TypeOK` مبدأ، دو رابطه `Next = FactorizedNextAt(workerClock', requestPreLockValid')` و `ProjectedNextFromFull = ProjectedNext` را اثبات می‌کند. Witnessهای قطعی State پنهان مقصد نیز به‌صورت جداگانه خوش‌نوع اثبات شده‌اند. این یک نتیجه هسته‌ای Projection در یک گام است، نه اثبات حفظ کامل TypeOK قابل‌مشاهده برای تمام Actionها.
+- Negative Control سخت‌گیرانه همچنان مؤثر بود: یک Obligation عمداً نادرست، Exit Code حالت Strict برابر ۱۰ و نشانه صریح `reason:false`. Toolchain بدون تغییر Pin ماند: JAR مربوط به TLA+ Tools v1.7.4 / TLC 2.19 با SHA-256 برابر `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`؛ آرشیو TLAPS 1.6.0-pre با SHA-256 برابر `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
+- Documentation Governance در Run شماره `50439606566` روی همان Head موفق شد.
+- موارد باز: حفظ کامل TypeOK قابل‌مشاهده برای Apply/Reject و Actionهای باقی‌مانده؛ Refinement از A0 به A2؛ اجرای Full-state TLC و Negative Controlها روی Head فعلی؛ هرگونه VIEW واقعی پروتکل. هیچ مدل Canonical، Config مربوط به TLC، Invariantهای TypeOK/A2TypeOK یا رابطه Refinement تغییر نکرده‌اند؛ PR شماره ۱۰۶ همچنان Draft/Open و Merge نشده است.
+
+
+## بسته‌شدن Init TypeOK روی Head دقیق در G09 M3 — ۲۰۲۶-۱۲-۱۹
+- پس از آنکه Run شماره `50439993562` نتوانست `InitTypeOK` را ببندد، Obligation در سطح دقیق بررسی شد. Context قضیه، محدودیت مدت Lease در مدل را در اختیار Proof قرار نداده بود؛ اصلاح انجام‌شده شرط `ASSUME LeaseDuration = 2` را در خود قضیه صریح کرد که با محدودیت ثابت اعلام‌شده در ماژول A0 منطبق است. هیچ State Variable، Transition، تعریف Invariant یا Config مربوط به TLC تضعیف نشد.
+- اجرای دقیق TLAPS با شماره `50440234704` روی Commit برابر `7e4a3f2b4263a350bcb26605b173eebe2cc026ff` موفق شد؛ SHA مورد انتظار و واقعی Checkout برابر بود و Blob پین‌شده Source A0 همچنان `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` بود. مونتاژ Projection هر ۵۲ از ۵۲ Obligation را بست (۱۹ SMT-proved و ۳۳ trivial)؛ کل Workflow تعداد ۷۴ Obligation مثبت را بست. Negative Control سخت‌گیرانه همچنان یک Obligation نادرست، Exit Code برابر ۱۰ و `reason:false` را مطالبه کرد.
+- Artifact شماره `17289887192` با SHA-256 فایل ZIP برابر `27ce718aced8d40806d6be3aa8f21e9cc6982f166753020b1f967702e39734a0`. SHA-256 ماژول Assembly برابر `50ab4d475018f56959d9d13e5b25dae81752bc836e5250eb15a1bd09f58065ab`. Documentation Governance در Run شماره `50440238092` موفق شد.
+- نتیجه اثبات‌شده Initialization اکنون مقادیر یکتای اولیه State پنهان و TypeOK کامل را در Init، تحت فرض مدت Lease پین‌شده، پوشش می‌دهد. این نتیجه ثابت نمی‌کند که تمام Actionهای Next، TypeOK کامل قابل‌مشاهده را حفظ می‌کنند. دروازه‌های باقی‌مانده: حفظ TypeOK برای Apply/Reject و خانواده‌های دیگر، Refinement از A0 به A2، اجرای Baseline و Negative Controlهای Full-state TLC روی Head فعلی و سپس تصمیم مستقل درباره موجه‌بودن VIEW پروتکل. هیچ VIEW، تغییر مدل/Config Canonical، Merge، Deployment یا مجوز Production صادر نشده است.

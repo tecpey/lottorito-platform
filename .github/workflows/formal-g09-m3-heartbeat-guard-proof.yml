@@ -1,0 +1,234 @@
+name: G09 M3 Hidden-State Action Factorization Proofs
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-heartbeat-guard-proof'
+    paths:
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/G09M3HeartbeatGuardSpecializationProof.tla'
+      - 'formal/G09M3ProtectedActionFactorizationProof.tla'
+      - 'formal/G09M3StartRequestFactorizationProof.tla'
+      - 'formal/G09M3SetWorkerClockSkewFactorizationProof.tla'
+      - 'formal/G09M3RemainingActionFactorizationProof.tla'
+      - 'formal/G09M3ProjectionCongruenceAssemblyProof.tla'
+      - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
+      - '.github/workflows/formal-g09-m3-heartbeat-guard-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-hidden-state-action-proofs-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  heartbeat-guard-proof:
+    name: TLAPS action factorization and strict-gate negative control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Check out exact PR head or pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout identity
+        shell: bash
+        env:
+          EXPECTED_CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
+
+      - name: Download and verify pinned TLA+ Tools modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/tlapm-lib"
+          entry="$(jar tf "$jar" | grep -E '(^|/)TLC\.tla$' | head -n 1)"
+          test -n "$entry"
+          unzip -p "$jar" "$entry" > "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          test -s "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          printf '%s\n' "$entry" > "$RUNNER_TEMP/tlapm-lib/tlc-module-jar-entry.txt"
+
+      - name: Download and verify pinned TLAPS rolling build
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz \
+            --output "$archive"
+          echo "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7  $archive" | sha256sum --check -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          test -x "$RUNNER_TEMP/tlapm/bin/tlapm"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --config | tee "$RUNNER_TEMP/tlapm-config.txt"
+
+      - name: Prove G09 M3 guard and hidden-state action factorization obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          tlapm="$RUNNER_TEMP/tlapm/bin/tlapm"
+          cd formal
+
+          # Negative control: strict mode must return non-zero and emit a failed obligation.
+          set +e
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            ci/TLAPSStrictExitCodeNegativeControl.tla \
+            > "$RUNNER_TEMP/tlaps-negative-control.log" 2>&1
+          negative_rc=$?
+          set -e
+          if [ "$negative_rc" -ne 10 ]; then
+            cat "$RUNNER_TEMP/tlaps-negative-control.log"
+            echo "TLAPS strict-mode negative control returned unexpected exit code: $negative_rc (expected 10)."
+            exit 1
+          fi
+          grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!reason:false' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-negative-control.log"
+          grep -q '@!!count:1' "$RUNNER_TEMP/tlaps-negative-control.log"
+
+          # Positive theorems: two SMT obligations and one trivial obligation must close.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3HeartbeatGuardSpecializationProof.tla \
+            > "$RUNNER_TEMP/tlaps-positive-proof.log" 2>&1
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-positive-proof.log")" -eq 2
+          test "$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-positive-proof.log")" -eq 1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-positive-proof.log"
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-positive-proof.log"
+          grep -q '@!!count:3' "$RUNNER_TEMP/tlaps-positive-proof.log"
+          printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, one failed obligation)\n' "$negative_rc"
+          printf 'GUARD_SPECIALIZATION_PROOFS=PASS (two SMT-proved, one trivial obligation)\n'
+
+          # Action-level factorization: projected visible relation plus explicit hidden stutter.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3ProtectedActionFactorizationProof.tla \
+            > "$RUNNER_TEMP/tlaps-action-proof.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-action-proof.log"
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-action-proof.log")" -eq 2
+          test "$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-action-proof.log")" -eq 2
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-action-proof.log"
+          grep -q '@!!count:4' "$RUNNER_TEMP/tlaps-action-proof.log"
+          grep -q 'All 4 obligations proved' "$RUNNER_TEMP/tlaps-action-proof.log"
+          printf 'PROTECTED_ACTION_FACTORIZATION=PASS (two SMT-proved, two trivial obligations)\n'
+
+          # StartRequest: visible relation plus explicit hidden successor extension.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3StartRequestFactorizationProof.tla \
+            > "$RUNNER_TEMP/tlaps-start-request-proof.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-start-request-proof.log"
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-start-request-proof.log")" -eq 3
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-start-request-proof.log"
+          grep -q '@!!count:3' "$RUNNER_TEMP/tlaps-start-request-proof.log"
+          grep -q 'All 3 obligations proved' "$RUNNER_TEMP/tlaps-start-request-proof.log"
+
+          # SetWorkerClockSkew: visible stutter plus hidden function update and TypeOK preservation.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3SetWorkerClockSkewFactorizationProof.tla \
+            > "$RUNNER_TEMP/tlaps-clock-skew-proof.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-clock-skew-proof.log")" -eq 2
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
+          grep -q '@!!count:2' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
+          grep -q 'All 2 obligations proved' "$RUNNER_TEMP/tlaps-clock-skew-proof.log"
+
+          # Ten remaining A0 action families: source-derived visible projections plus hidden stutter.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3RemainingActionFactorizationProof.tla \
+            > "$RUNNER_TEMP/tlaps-remaining-actions-proof.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log")" -eq 10
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+
+          # Global Next decomposition and TypeOK = visible/hidden domain split.
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3ProjectionCongruenceAssemblyProof.tla \
+            > "$RUNNER_TEMP/tlaps-projection-assembly-proof.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
+          grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
+          assembly_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log" | head -n 1)"
+          assembly_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log")"
+          assembly_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log")"
+          test -n "$assembly_count"
+          test "$assembly_count" -gt 0
+          test "$((assembly_proved + assembly_trivial))" -eq "$assembly_count"
+          grep -q "All $assembly_count obligations proved" "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
+
+          grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+          grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
+
+
+
+
+          {
+            printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n'
+            printf 'TLAPS_RELEASE=1.6.0-pre\n'
+            printf 'TLAPS_ARCHIVE_SHA256=69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7\n'
+            printf 'TLAPS_STRICT_NEGATIVE_CONTROL_EXIT=%s\n' "$negative_rc"
+            printf 'TLAPS_STRICT_NEGATIVE_CONTROL_EXPECTED_EXIT=10\n'
+            printf 'POSITIVE_PROOF_OBLIGATIONS=3\n'
+            printf 'ACTION_FACTOR_PROOF=PASS\n'
+            printf 'ACTION_FACTOR_OBLIGATIONS=4\n'
+            printf 'ACTION_FACTOR_SMT_PROVED=2\n'
+            printf 'ACTION_FACTOR_TRIVIAL=2\n'
+            printf 'START_REQUEST_PROOF=PASS\n'
+            printf 'START_REQUEST_OBLIGATIONS=3\n'
+            printf 'START_REQUEST_SMT_PROVED=3\n'
+            printf 'SET_CLOCK_SKEW_PROOF=PASS\n'
+            printf 'SET_CLOCK_SKEW_OBLIGATIONS=2\n'
+            printf 'SET_CLOCK_SKEW_SMT_PROVED=2\n'
+            printf 'REMAINING_TEN_ACTIONS_PROOF=PASS\n'
+            printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
+            printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
+            printf 'PROJECTION_ASSEMBLY_PROOF=PASS\n'
+            printf 'PROJECTION_ASSEMBLY_OBLIGATIONS=%s\n' "$assembly_count"
+            printf 'PROJECTION_ASSEMBLY_SMT_PROVED=%s\n' "$assembly_proved"
+            printf 'PROJECTION_ASSEMBLY_TRIVIAL=%s\n' "$assembly_trivial"
+            printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
+            printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla G09M3RemainingActionFactorizationProof.tla G09M3ProjectionCongruenceAssemblyProof.tla
+          } > "$RUNNER_TEMP/tlaps-proof-manifest.txt"
+
+      - name: Preserve proof logs and toolchain manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-hidden-state-action-proofs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/checkout-identity.txt
+            ${{ runner.temp }}/tlapm-version.txt
+            ${{ runner.temp }}/tlapm-config.txt
+            ${{ runner.temp }}/tlaps-negative-control.log
+            ${{ runner.temp }}/tlaps-positive-proof.log
+            ${{ runner.temp }}/tlaps-action-proof.log
+            ${{ runner.temp }}/tlaps-start-request-proof.log
+            ${{ runner.temp }}/tlaps-clock-skew-proof.log
+            ${{ runner.temp }}/tlaps-remaining-actions-proof.log
+            ${{ runner.temp }}/tlaps-projection-assembly-proof.log
+            ${{ runner.temp }}/tlaps-proof-manifest.txt
+            ${{ runner.temp }}/tlapm-lib/tlc-module-jar-entry.txt
+          if-no-files-found: warn
+          retention-days: 90

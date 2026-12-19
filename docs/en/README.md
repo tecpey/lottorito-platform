@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.9 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.15 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -171,3 +171,4 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 ## Affiliate G09 M3 transition-relation factorization
 
 - [G09 M3 transition-relation factorization proof obligations](engineering/affiliate-g09-m3-transition-factorization.md) — LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001; proposed action-by-action factorization and hidden-extension proof architecture; not mechanically proved and does not authorize protocol VIEW.
+- [G09 M3 HeartbeatGuard specialization and projection proof](engineering/affiliate-g09-m3-heartbeat-guard-proof.md) — LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001; all 14 A0 action factorizations, deterministic hidden-witness typing, and the core projected-step characterization under Mutation=none and source TypeOK. Exact-head TLAPS Run 50440234704: 52 assembly obligations (19 SMT-proved, 33 trivial), 74 positive obligations overall, including InitHiddenProjection and InitTypeOK under LeaseDuration=2; strict negative control passed. Full visible TypeOK preservation, A0-to-A2 refinement, current-head full-state TLC and real protocol VIEW authorization remain open.

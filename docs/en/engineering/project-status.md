@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.22 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.35 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-19
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -351,3 +351,44 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - Run 27 (50360178357) succeeded on the source-audit workflow: unit tests, pinned lexical inventory, JAR SHA verification, SANY XML export, semantic dependency analysis, and artifact preservation all completed successfully.
 - Artifact 17253893436, ZIP SHA-256 603e902471114511c7cadd93acbb49f2f157678f03a89d081c783d9e63324564. The semantic report found exactly the expected role split for all 14 A0 actions and hidden references only in TypeOK among the 17 selected A0 invariants.
 - This is a SANY-resolved dependency inventory, not a proof of action factorization or projection congruence. Hidden-extension totality, enabledness equivalence, successor-set matching, TypeOK preservation and VIEW soundness remain unproved. No canonical model or TLC configuration was changed.
+
+## G09 M3 HeartbeatGuard proof — initial gate history (superseded)
+- The first draft of the companion proof workflow used an incorrect one-obligation expectation. Exact TLAPS evidence later showed three generated obligations (two SMT-proved and one trivial); the dedicated gate and bilingual proof document were corrected. The initial expectation is historical and is not the current acceptance rule.
+- The accepted local proof evidence is recorded in the following section and in LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001. This section records only the local guard result; subsequent sections record the separately proved action factorizations. Global projection congruence remains open.
+
+## G09 M3 guard specialization proofs — 2026-12-18
+- PR #106 exact branch-head proof commit `d8eeda1da2bf2ea2cc7da0fa66347e33a991eae1`; push-triggered TLAPS workflow Run `50364938363` succeeded. Documentation Governance Run `50364950764` also succeeded on the same head.
+- Proof artifact `17257650681`, ZIP SHA-256 `06f2487b79c7fdb0112a93ae9c749d980222f3088ad1ad70768b1cf7ce8bdc2e`. Checkout manifest confirms expected and actual SHA equality. TLAPS build `342a744` closed all 3 obligations (2 SMT-proved, 1 trivial); strict negative control rejected 1/1 deliberately false obligation with exit code 10.
+- Proved lemmas: (1) HeartbeatGuard equals HeartbeatGuardVisible; (2) ProtectedTransitionGuard equals ProtectedTransitionGuardVisible, both for every worker/state valuation under Mutation=none. A0 blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` was not changed.
+- The full M3 TLC baseline/negative-control workflow Run `50365684250` remains in progress at the time of this update. No result or PASS is claimed for that workflow.
+- PR #106 remains Draft/open and unmerged. No protocol VIEW, canonical model change, merge to main, deployment or production authorization is implied.
+
+## M3 TLC cancellation root-cause correction — 2026-12-18
+- Root cause: `.github/workflows/formal-g09-m3.yml` used one concurrency group per PR and `cancel-in-progress: true`. Each new PR head therefore cancelled the preceding TLC run. Because `pull_request.paths` evaluates the changed-file set of the PR, later documentation-only commits still matched the formal-file path filter while the PR retained formal changes.
+- Correction: commit `9db148f2380efb6a215f59e3d4701e6e156bfba8` changes the group policy to `cancel-in-progress: false`; this preserves the active run while allowing the newest pending run to wait.
+- Final status correction: the older full-state TLC Run `50365684250` on head `7810ae28eaee7eaba2f4cabc9a858af3b2c5d3ef` is now `completed/cancelled`, not PASS. The cancellation actor/reason has not been independently established, so no more specific cause is claimed. No full-state TLC run exists for the current PR head `d4e68ba97de39be0fdb33b914aa848dde9d349ce`: the push path filter intentionally triggers only for canonical-model, TLC-config, runner or workflow changes; the current commits change companion proof modules and documentation only. `workflow_dispatch` remains available, but a manual current-head baseline run has not yet been executed.
+- The TLC workflow remains a full-state baseline/negative-control gate. No VIEW config or reduced invariant set is introduced; no full-state TLC PASS is claimed.
+
+## G09 M3 hidden-state action proofs — 2026-12-18
+- Exact-head TLAPS Run `50367313297` on commit `7613cca98528d6cbaf5c3ee90b5af09c5e7d158e` passed the pinned action factorization gate: Apply/Reject produced exactly 4 obligations (2 SMT-proved, 2 trivial); guard specialization retained 3 obligations (2 SMT-proved, 1 trivial). Artifact `17258341841`, ZIP SHA-256 `2c53716423510e9b305a64f568c148572778b70cb8ebe7a133de142c5631e512`.
+- Exact-head TLAPS Run `50369208466` on commit `0cde148d8806338dd54a49083f8ce48657d899e1` passed the expanded gate. `StartRequest` factorization, hidden-extension typing and full `TypeOK` preservation closed 3/3 SMT obligations. `SetWorkerClockSkew` factorization to visible stutter and full `TypeOK` preservation closed 2/2 SMT obligations. Artifact `17259360822`, ZIP SHA-256 `4f67d071a2f6c0749f466aec6b58daefa7c1cf13280fe08c8543e07a3d1726fc`.
+- `StartRequest` hidden extension is state-dependent by design: `workerClock` is preserved, while `requestPreLockValid'` is computed from `persistenceTime + workerClock[w] < leaseExpiry`. The visible projected relation is independent of both hidden pre-state variables; requiring the hidden update itself to be independent would be an incorrect obligation.
+- `SetWorkerClockSkew` changes only hidden `workerClock`; its visible projection is stuttering and the full `TypeOK` theorem confirms the updated function range/domain and Boolean request flag remain well-typed.
+- The current strict TLAPS workflow pins exact obligation counts for guard (3), Apply/Reject (4), StartRequest (3), and SetWorkerClockSkew (2), and validates the negative control's exit 10 plus `reason:false`. The A0 source blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` remains unchanged.
+- Remaining: factor the ten other action families; prove full `TypeOK` preservation for Apply/Reject; assemble all-action projection congruence with source and target TypeOK; preserve full-state A2TypeOK and A0-to-A2 refinement; no protocol VIEW or production authorization.
+
+
+## G09 M3 all-action projection assembly — 2026-12-19
+- Exact-head TLAPS Run `50439601575` passed on PR #106 commit `d4e68ba97de39be0fdb33b914aa848dde9d349ce`. Expected and actual checkout SHA matched; the workflow also pinned A0 Git blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a` (source file SHA-256 `590d754b68aae5584127a280cd85810e7675614457d7a7ce734abaa1b97b1535`).
+- Artifact `17289354390`, ZIP SHA-256 `da8273dfdea47dbae5986fceed819a65830f11d5de1036b2c1f3295f58d38f65`. Projection assembly closed exactly 50 obligations: 17 SMT-proved and 33 trivial. The same run closed the Guard (3), Apply/Reject (4), StartRequest (3), SetWorkerClockSkew (2), and remaining ten action-family proofs (10); 72 positive obligations total.
+- The assembly theorem proves, under `Mutation = "none"` and source `TypeOK`, `Next = FactorizedNextAt(workerClock', requestPreLockValid')` and `ProjectedNextFromFull = ProjectedNext`. Deterministic hidden successor witnesses are separately proved well-typed. This is a core one-step projection result, not a proof of complete visible `TypeOK` preservation for all actions.
+- Strict negative control remained effective: one intentionally false obligation, strict exit code 10 and explicit `reason:false`. Toolchain remained pinned: TLA+ Tools v1.7.4 / TLC 2.19 JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`; TLAPS 1.6.0-pre archive SHA-256 `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
+- Documentation Governance Run `50439606566` succeeded on the same head.
+- Still open: full visible `TypeOK` preservation for Apply/Reject and the remaining actions; A0-to-A2 refinement; a current-head full-state TLC baseline/negative-control run; any real protocol VIEW. No canonical model, TLC config, TypeOK/A2TypeOK invariant or refinement relation changed; PR #106 remains Draft/open and unmerged.
+
+
+## G09 M3 exact-head Init TypeOK closure — 2026-12-19
+- After Run `50439993562` failed to close `InitTypeOK`, the proof was inspected at obligation level. The theorem context did not expose the model's lease-duration constraint; the proof was corrected by making `ASSUME LeaseDuration = 2` explicit in the theorem, matching the A0 module's declared constant constraint. No state variable, transition, invariant definition, or TLC configuration was weakened.
+- Exact-head TLAPS Run `50440234704` passed on commit `7e4a3f2b4263a350bcb26605b173eebe2cc026ff`; expected and actual checkout SHA matched, and the pinned A0 source blob remained `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`. Projection assembly: 52/52 obligations closed (19 SMT-proved, 33 trivial); the complete workflow closed 74 positive obligations. Strict negative control still required one false obligation, exit 10 and `reason:false`.
+- Artifact `17289887192`, ZIP SHA-256 `27ce718aced8d40806d6be3aa8f21e9cc6982f166753020b1f967702e39734a0`. Assembly module SHA-256 `50ab4d475018f56959d9d13e5b25dae81752bc836e5250eb15a1bd09f58065ab`. Documentation Governance Run `50440238092` passed.
+- The proved initialization result now covers the unique hidden initial values and full `TypeOK` at Init under the pinned lease-duration premise. It does not prove that every Next action preserves full visible TypeOK. The remaining gates are Apply/Reject and other action-family TypeOK preservation, A0-to-A2 refinement, current-head full-state TLC baseline and negative controls, then an independent decision on whether protocol VIEW is justified. No VIEW, canonical model/config change, merge, deployment or production authorization.
