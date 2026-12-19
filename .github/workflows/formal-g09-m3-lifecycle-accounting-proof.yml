@@ -1,4 +1,5 @@
 name: G09 M3 Lifecycle Accounting Proof
+# Exact-head validation includes grouped visible-TypeOK proof obligations.
 
 on:
   push:
