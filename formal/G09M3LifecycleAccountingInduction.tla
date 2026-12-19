@@ -361,14 +361,16 @@ THEOREM ProtectedMutationAppendPreservesLifecycle ==
     BY <1>2, <1>11old, <1>11new DEF ProtectedMutationAppend
 <1>12. \A e \in claimEvents' : e[15] <= mutationCount'
 <2>1. TAKE e \in claimEvents'
-<2>2. e[15] \in Int
-    BY ONLY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
-<2>3. e[15] <= mutationCount
-    BY ONLY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
-<2>4. e[15] <= mutationCount'
-    BY ONLY LeqAfterIncrement, <2>2, <2>3, <1>4, mutationCount \in Int
+<2>2. e \in claimEvents
+    BY <1>3
+<2>3. e[15] \in Int
+    BY ONLY <2>2, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2>4. e[15] <= mutationCount
+    BY ONLY <2>2, LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
+<2>5. e[15] <= mutationCount'
+    BY ONLY LeqAfterIncrement, <2>3, <2>4, <1>4, mutationCount \in Int
 <2> QED
-    BY <2>4
+    BY <2>5
 <1>13. LifecycleEventSequenceBound'
     BY <1>11, <1>12 DEF LifecycleEventSequenceBound
 <1>14. \A e \in acceptedHistory' : e[20] \in Int
@@ -394,10 +396,12 @@ THEOREM ProtectedMutationAppendPreservesLifecycle ==
     BY <2>2, <2>3, <2>4
 <1>15. \A e \in claimEvents' : e[15] \in Int
 <2>1. TAKE e \in claimEvents'
-<2>2. e[15] \in Int
-    BY ONLY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2>2. e \in claimEvents
+    BY <1>3
+<2>3. e[15] \in Int
+    BY ONLY <2>2, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
 <2> QED
-    BY <2>2
+    BY <2>3
 <1>16. LifecycleEventSequenceTyped'
     BY <1>14, <1>15 DEF LifecycleEventSequenceTyped
 <1>17. LifecycleEventSetsFinite'
