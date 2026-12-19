@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.34 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-19
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.35 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-19
 
 ## Verified repository state
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
@@ -384,4 +384,11 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 - The assembly theorem proves, under `Mutation = "none"` and source `TypeOK`, `Next = FactorizedNextAt(workerClock', requestPreLockValid')` and `ProjectedNextFromFull = ProjectedNext`. Deterministic hidden successor witnesses are separately proved well-typed. This is a core one-step projection result, not a proof of complete visible `TypeOK` preservation for all actions.
 - Strict negative control remained effective: one intentionally false obligation, strict exit code 10 and explicit `reason:false`. Toolchain remained pinned: TLA+ Tools v1.7.4 / TLC 2.19 JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`; TLAPS 1.6.0-pre archive SHA-256 `69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7`.
 - Documentation Governance Run `50439606566` succeeded on the same head.
-- Still open: mechanical Init-to-hidden-projection/initial-view proof; full visible `TypeOK` preservation for Apply/Reject and the remaining actions; A0-to-A2 refinement; a current-head full-state TLC baseline/negative-control run; any real protocol VIEW. No canonical model, TLC config, TypeOK/A2TypeOK invariant or refinement relation changed; PR #106 remains Draft/open and unmerged.
+- Still open: full visible `TypeOK` preservation for Apply/Reject and the remaining actions; A0-to-A2 refinement; a current-head full-state TLC baseline/negative-control run; any real protocol VIEW. No canonical model, TLC config, TypeOK/A2TypeOK invariant or refinement relation changed; PR #106 remains Draft/open and unmerged.
+
+
+## G09 M3 exact-head Init TypeOK closure — 2026-12-19
+- After Run `50439993562` failed to close `InitTypeOK`, the proof was inspected at obligation level. The theorem context did not expose the model's lease-duration constraint; the proof was corrected by making `ASSUME LeaseDuration = 2` explicit in the theorem, matching the A0 module's declared constant constraint. No state variable, transition, invariant definition, or TLC configuration was weakened.
+- Exact-head TLAPS Run `50440234704` passed on commit `7e4a3f2b4263a350bcb26605b173eebe2cc026ff`; expected and actual checkout SHA matched, and the pinned A0 source blob remained `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`. Projection assembly: 52/52 obligations closed (19 SMT-proved, 33 trivial); the complete workflow closed 74 positive obligations. Strict negative control still required one false obligation, exit 10 and `reason:false`.
+- Artifact `17289887192`, ZIP SHA-256 `27ce718aced8d40806d6be3aa8f21e9cc6982f166753020b1f967702e39734a0`. Assembly module SHA-256 `50ab4d475018f56959d9d13e5b25dae81752bc836e5250eb15a1bd09f58065ab`. Documentation Governance Run `50440238092` passed.
+- The proved initialization result now covers the unique hidden initial values and full `TypeOK) at Init under the pinned lease-duration premise. It does not prove that every Next action preserves full visible TypeOK. The remaining gates are Apply/Reject and other action-family TypeOK preservation, A0-to-A2 refinement, current-head full-state TLC baseline and negative controls, then an independent decision on whether protocol VIEW is justified. No VIEW, canonical model/config change, merge, deployment or production authorization.
