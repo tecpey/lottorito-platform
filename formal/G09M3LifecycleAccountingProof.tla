@@ -44,7 +44,7 @@ THEOREM LifecycleAccountingInitialization ==
 THEOREM NextEventSequenceAboveMutation ==
     ASSUME LifecycleAccounting
     PROVE NextEventSequence = mutationCount + 1
-BY LifecycleAccounting DEF NextEventSequence
+BY LifecycleAccounting DEF LifecycleAccounting, NextEventSequence
 
 THEOREM ClaimEventRecordFresh ==
     ASSUME
@@ -69,6 +69,7 @@ THEOREM ClaimEventRecordFresh ==
       PROVE FALSE
 <2>1 (ClaimEventRecord(w, kind, token))[15] <= mutationCount
     BY <1>4, LifecycleEventSequenceBound
+       DEF LifecycleEventSequenceBound
 <2> QED
     BY <1>3, <2>1
 <1> QED
@@ -91,6 +92,7 @@ THEOREM ProtectedMutationRecordFresh ==
       PROVE FALSE
 <2>1 (ProtectedMutationRecord(w))[20] <= mutationCount
     BY <1>4, LifecycleEventSequenceBound
+       DEF LifecycleEventSequenceBound
 <2> QED
     BY <1>3, <2>1
 <1> QED
