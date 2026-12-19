@@ -68,19 +68,83 @@ VisibleEventCollectionsTypeOK ==
     /\ acceptedHistory \subseteq ProtectedMutationDomain
     /\ claimEvents \subseteq ClaimEventDomain
 
-THEOREM VisibleTypeOKGroupDecomposition ==
-    VisibleTypeOK =
+THEOREM VisibleTypeOKImpliesGroups ==
+    VisibleTypeOK =>
       (VisibleCoreTypeOK
        /\ VisibleWorkerMapsTypeOK
        /\ VisibleRequestTypeOK
        /\ VisibleLockTypeOK
        /\ VisibleMutationTypeOK
        /\ VisibleEventCollectionsTypeOK)
-BY DEF VisibleTypeOK, VisibleCoreTypeOK, VisibleWorkerMapsTypeOK,
-       VisibleRequestTypeOK, VisibleLockTypeOK, VisibleMutationTypeOK,
-       VisibleEventCollectionsTypeOK, ProtectedMutationDomain,
-       ClaimEventDomain, NoOwner, NoToken
-
+<1>1. workState \in WorkStates
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>2. claimGeneration \in 0..MaxGeneration
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>3. generationHighWater \in 0..MaxGeneration
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>4. claimOwner \in {NoOwner, "worker-service"}
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>5. claimToken \in ({NoToken} \cup TokenValues)
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>6. leaseExpiry \in 0..(MaxTime + LeaseDuration)
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>7. lifecycleVersion \in 0..1
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>8. persistenceTime \in 0..MaxTime
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>9. workerGeneration \in [Workers -> (0..MaxGeneration)]
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>10. workerToken \in [Workers -> ({NoToken} \cup TokenValues)]
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>11. workerLifecycle \in [Workers -> (0..1)]
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>12. requestState \in RequestStates
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>13. requestWorker \in (Workers \cup {NoOwner})
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>14. requestOp \in Ops
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>15. requestGeneration \in 0..MaxGeneration
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>16. requestToken \in ({NoToken} \cup TokenValues)
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>17. requestLifecycle \in 0..1
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>18. requestExpectedState \in { "ready", "claimed" }
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>19. requestTenant \in { "tenant-A", "tenant-B" }
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>20. requestInstallation \in { "installation-A", "installation-B" }
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>21. requestStartTime \in 0..MaxTime
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>22. lockAcquireTime \in 0..MaxTime
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>23. lockOwner \in (Workers \cup {NoOwner, "external"})
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>24. blockerAvailable \in BOOLEAN
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>25. mutationCount \in 0..10
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>26. lastGuardFailed \in BOOLEAN
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>27. lastFailureMutationCount \in 0..10
+    BY DEF VisibleTypeOK, NoOwner, NoToken
+<1>28. acceptedHistory \subseteq ProtectedMutationDomain
+    BY DEF VisibleTypeOK, ProtectedMutationDomain, NoOwner, NoToken
+<1>29. claimEvents \subseteq ClaimEventDomain
+    BY DEF VisibleTypeOK, ClaimEventDomain, NoOwner, NoToken
+<1>30. /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
+    BY <1>1, <1>2, <1>3, <1>4, <1>5, <1>6, <1>7, <1>8, <1>9, <1>10, <1>11, <1>12, <1>13, <1>14, <1>15, <1>16, <1>17, <1>18, <1>19, <1>20, <1>21, <1>22, <1>23, <1>24, <1>25, <1>26, <1>27, <1>28, <1>29
+       DEF VisibleCoreTypeOK, VisibleWorkerMapsTypeOK, VisibleRequestTypeOK,
+           VisibleLockTypeOK, VisibleMutationTypeOK, VisibleEventCollectionsTypeOK
+<1> QED
+    BY <1>30
 THEOREM TypeOKImpliesVisibleGroups ==
     TypeOK =>
       (VisibleCoreTypeOK
@@ -89,7 +153,88 @@ THEOREM TypeOKImpliesVisibleGroups ==
        /\ VisibleLockTypeOK
        /\ VisibleMutationTypeOK
        /\ VisibleEventCollectionsTypeOK)
-BY TypeOKDecomposition, VisibleTypeOKGroupDecomposition
+<1>1. VisibleTypeOK
+    BY TypeOKDecomposition, TypeOK
+<1>2. /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
+    BY VisibleTypeOKImpliesGroups, <1>1
+<1> QED
+    BY <1>2
+THEOREM VisibleGroupsPrimeImpliesTypeOKPrime ==
+    (VisibleCoreTypeOK'
+     /\ VisibleWorkerMapsTypeOK'
+     /\ VisibleRequestTypeOK'
+     /\ VisibleLockTypeOK'
+     /\ VisibleMutationTypeOK'
+     /\ VisibleEventCollectionsTypeOK')
+    => VisibleTypeOK'
+<1>1. workState' \in WorkStates
+    BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
+<1>2. claimGeneration' \in 0..MaxGeneration
+    BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
+<1>3. generationHighWater' \in 0..MaxGeneration
+    BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
+<1>4. claimOwner' \in {NoOwner, "worker-service"}
+    BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
+<1>5. claimToken' \in ({NoToken} \cup TokenValues)
+    BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
+<1>6. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
+    BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
+<1>7. lifecycleVersion' \in 0..1
+    BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
+<1>8. persistenceTime' \in 0..MaxTime
+    BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
+<1>9. workerGeneration' \in [Workers -> (0..MaxGeneration)]
+    BY VisibleWorkerMapsTypeOK' DEF VisibleWorkerMapsTypeOK
+<1>10. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
+    BY VisibleWorkerMapsTypeOK' DEF VisibleWorkerMapsTypeOK
+<1>11. workerLifecycle' \in [Workers -> (0..1)]
+    BY VisibleWorkerMapsTypeOK' DEF VisibleWorkerMapsTypeOK
+<1>12. requestState' \in RequestStates
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>13. requestWorker' \in (Workers \cup {NoOwner})
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>14. requestOp' \in Ops
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>15. requestGeneration' \in 0..MaxGeneration
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>16. requestToken' \in ({NoToken} \cup TokenValues)
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>17. requestLifecycle' \in 0..1
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>18. requestExpectedState' \in { "ready", "claimed" }
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>19. requestTenant' \in { "tenant-A", "tenant-B" }
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>20. requestInstallation' \in { "installation-A", "installation-B" }
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>21. requestStartTime' \in 0..MaxTime
+    BY VisibleRequestTypeOK' DEF VisibleRequestTypeOK
+<1>22. lockAcquireTime' \in 0..MaxTime
+    BY VisibleLockTypeOK' DEF VisibleLockTypeOK
+<1>23. lockOwner' \in (Workers \cup {NoOwner, "external"})
+    BY VisibleLockTypeOK' DEF VisibleLockTypeOK
+<1>24. blockerAvailable' \in BOOLEAN
+    BY VisibleLockTypeOK' DEF VisibleLockTypeOK
+<1>25. mutationCount' \in 0..10
+    BY VisibleMutationTypeOK' DEF VisibleMutationTypeOK
+<1>26. lastGuardFailed' \in BOOLEAN
+    BY VisibleMutationTypeOK' DEF VisibleMutationTypeOK
+<1>27. lastFailureMutationCount' \in 0..10
+    BY VisibleMutationTypeOK' DEF VisibleMutationTypeOK
+<1>28. acceptedHistory' \subseteq ProtectedMutationDomain
+    BY VisibleEventCollectionsTypeOK' DEF VisibleEventCollectionsTypeOK, ProtectedMutationDomain
+<1>29. claimEvents' \subseteq ClaimEventDomain
+    BY VisibleEventCollectionsTypeOK' DEF VisibleEventCollectionsTypeOK, ClaimEventDomain
+<1>30. VisibleTypeOK'
+    BY <1>1, <1>2, <1>3, <1>4, <1>5, <1>6, <1>7, <1>8, <1>9, <1>10, <1>11, <1>12, <1>13, <1>14, <1>15, <1>16, <1>17, <1>18, <1>19, <1>20, <1>21, <1>22, <1>23, <1>24, <1>25, <1>26, <1>27, <1>28, <1>29
+       DEF VisibleTypeOK, NoOwner, NoToken
+<1> QED
+    BY <1>30
 
 THEOREM ClaimEventRecordWellTyped ==
     ASSUME
@@ -165,7 +310,7 @@ THEOREM ReleaseSerializationPointPreservesVisibleTypeOK ==
     BY <1>1, <1>2 DEF VisibleEventCollectionsTypeOK, ReleaseSerializationPointProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>9. VisibleTypeOK'
     BY <1>3, <1>4, <1>5, <1>6, <1>7, <1>8
-       DEF VisibleTypeOKGroupDecomposition
+       VisibleGroupsPrimeImpliesTypeOKPrime
 <1> QED
     BY <1>9
 THEOREM RejectClaimPreservesVisibleTypeOK ==
@@ -258,7 +403,7 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
        InitialClaimProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>10. VisibleTypeOK'
     BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
-       DEF VisibleTypeOKGroupDecomposition
+       VisibleGroupsPrimeImpliesTypeOKPrime
 <1> QED
     BY <1>10
 THEOREM ReclaimPreservesVisibleTypeOK ==
@@ -303,7 +448,7 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
        ReclaimProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>10. VisibleTypeOK'
     BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
-       DEF VisibleTypeOKGroupDecomposition
+       VisibleGroupsPrimeImpliesTypeOKPrime
 <1> QED
     BY <1>10
 THEOREM CompetingReclaimPreservesVisibleTypeOK ==
@@ -348,7 +493,7 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
        CompetingReclaimProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>10. VisibleTypeOK'
     BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
-       DEF VisibleTypeOKGroupDecomposition
+       VisibleGroupsPrimeImpliesTypeOKPrime
 <1> QED
     BY <1>10
 THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
@@ -398,7 +543,7 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
        ApplyProtectedTransitionProjected, ClaimEventDomain, ProtectedMutationDomain
 <1>12. VisibleTypeOK'
     BY <1>6, <1>7, <1>8, <1>9, <1>10, <1>11
-       DEF VisibleTypeOKGroupDecomposition
+       VisibleGroupsPrimeImpliesTypeOKPrime
 <1> QED
     BY <1>12
 =============================================================================
