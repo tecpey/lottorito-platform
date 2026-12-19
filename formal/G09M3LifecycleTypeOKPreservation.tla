@@ -385,44 +385,34 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
       /\ VisibleMutationTypeOK
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
-<1>4a. workState' \in WorkStates
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, InitialClaimProjected, WorkStates
-<1>5a. claimGeneration' \in 0..MaxGeneration
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, InitialClaimProjected, InitialClaimGuard, MaxGeneration
-<1>6a. generationHighWater' \in 0..MaxGeneration
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, InitialClaimProjected, InitialClaimGuard, MaxGeneration
-<1>7a. claimOwner' \in {NoOwner, "worker-service"}
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, InitialClaimProjected, PrincipalOf, NoOwner
-<1>8a. claimToken' \in ({NoToken} \cup TokenValues)
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, InitialClaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
-<1>9a. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
-    BY <1>1, <1>3, LeaseDuration = 2
-       DEF VisibleCoreTypeOK, InitialClaimProjected, MaxTime
-<1>10a. lifecycleVersion' \in 0..1
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, InitialClaimProjected
-<1>11a. persistenceTime' \in 0..MaxTime
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, InitialClaimProjected, MaxTime
 <1>4. VisibleCoreTypeOK'
-    BY <1>4a, <1>5a, <1>6a, <1>7a, <1>8a, <1>9a, <1>10a, <1>11a
-       DEF VisibleCoreTypeOK
-<1>5a. workerGeneration' \in [Workers -> (0..MaxGeneration)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, InitialClaimGuard, MaxGeneration
-<1>6a. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
-<1>7a. workerLifecycle' \in [Workers -> (0..1)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, InitialClaimProjected
+<2>1. workState' \in WorkStates
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected, WorkStates
+<2>2. claimGeneration' \in 0..MaxGeneration
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected, InitialClaimGuard, MaxGeneration
+<2>3. generationHighWater' \in 0..MaxGeneration
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected, InitialClaimGuard, MaxGeneration
+<2>4. claimOwner' \in {NoOwner, "worker-service"}
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected, PrincipalOf, NoOwner
+<2>5. claimToken' \in ({NoToken} \cup TokenValues)
+       BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleCoreTypeOK, InitialClaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
+<2>6. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
+       BY <1>1, <1>3, LeaseDuration = 2 DEF VisibleCoreTypeOK, InitialClaimProjected, MaxTime
+<2>7. lifecycleVersion' \in 0..1
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected
+<2>8. persistenceTime' \in 0..MaxTime
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected, MaxTime
+    <2> QED
+        BY <2>1, <2>2, <2>3, <2>4, <2>5, <2>6, <2>7, <2>8
 <1>5. VisibleWorkerMapsTypeOK'
-    BY <1>5a, <1>6a, <1>7a DEF VisibleWorkerMapsTypeOK
+<2>1. workerGeneration' \in [Workers -> (0..MaxGeneration)]
+       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, InitialClaimGuard, MaxGeneration
+<2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
+       BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
+<2>3. workerLifecycle' \in [Workers -> (0..1)]
+       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, InitialClaimProjected
+    <2> QED
+        BY <2>1, <2>2, <2>3
 <1>6. VisibleRequestTypeOK'
     BY <1>1, <1>3 DEF VisibleRequestTypeOK, InitialClaimProjected, RequestStates, Ops, NoOwner, NoToken
 <1>7. VisibleLockTypeOK'
@@ -461,44 +451,34 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
       /\ VisibleMutationTypeOK
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
-<1>4a. workState' \in WorkStates
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, ReclaimProjected, WorkStates
-<1>5a. claimGeneration' \in 0..MaxGeneration
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, ReclaimProjected, ReclaimGuard, MaxGeneration
-<1>6a. generationHighWater' \in 0..MaxGeneration
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, ReclaimProjected, ReclaimGuard, MaxGeneration
-<1>7a. claimOwner' \in {NoOwner, "worker-service"}
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, ReclaimProjected, PrincipalOf, NoOwner
-<1>8a. claimToken' \in ({NoToken} \cup TokenValues)
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, ReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
-<1>9a. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
-    BY <1>1, <1>3, LeaseDuration = 2
-       DEF VisibleCoreTypeOK, ReclaimProjected, MaxTime
-<1>10a. lifecycleVersion' \in 0..1
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, ReclaimProjected
-<1>11a. persistenceTime' \in 0..MaxTime
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, ReclaimProjected, MaxTime
 <1>4. VisibleCoreTypeOK'
-    BY <1>4a, <1>5a, <1>6a, <1>7a, <1>8a, <1>9a, <1>10a, <1>11a
-       DEF VisibleCoreTypeOK
-<1>5a. workerGeneration' \in [Workers -> (0..MaxGeneration)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, ReclaimProjected, ReclaimGuard, MaxGeneration
-<1>6a. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, ReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
-<1>7a. workerLifecycle' \in [Workers -> (0..1)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, ReclaimProjected
+<2>1. workState' \in WorkStates
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected, WorkStates
+<2>2. claimGeneration' \in 0..MaxGeneration
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected, ReclaimGuard, MaxGeneration
+<2>3. generationHighWater' \in 0..MaxGeneration
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected, ReclaimGuard, MaxGeneration
+<2>4. claimOwner' \in {NoOwner, "worker-service"}
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected, PrincipalOf, NoOwner
+<2>5. claimToken' \in ({NoToken} \cup TokenValues)
+       BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleCoreTypeOK, ReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
+<2>6. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
+       BY <1>1, <1>3, LeaseDuration = 2 DEF VisibleCoreTypeOK, ReclaimProjected, MaxTime
+<2>7. lifecycleVersion' \in 0..1
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected
+<2>8. persistenceTime' \in 0..MaxTime
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected, MaxTime
+    <2> QED
+        BY <2>1, <2>2, <2>3, <2>4, <2>5, <2>6, <2>7, <2>8
 <1>5. VisibleWorkerMapsTypeOK'
-    BY <1>5a, <1>6a, <1>7a DEF VisibleWorkerMapsTypeOK
+<2>1. workerGeneration' \in [Workers -> (0..MaxGeneration)]
+       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ReclaimProjected, ReclaimGuard, MaxGeneration
+<2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
+       BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, ReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
+<2>3. workerLifecycle' \in [Workers -> (0..1)]
+       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ReclaimProjected
+    <2> QED
+        BY <2>1, <2>2, <2>3
 <1>6. VisibleRequestTypeOK'
     BY <1>1, <1>3 DEF VisibleRequestTypeOK, ReclaimProjected, RequestStates, Ops, NoOwner, NoToken
 <1>7. VisibleLockTypeOK'
@@ -537,44 +517,34 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
       /\ VisibleMutationTypeOK
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
-<1>4a. workState' \in WorkStates
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected, WorkStates
-<1>5a. claimGeneration' \in 0..MaxGeneration
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected, CompetingReclaimProjected, MaxGeneration
-<1>6a. generationHighWater' \in 0..MaxGeneration
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected, CompetingReclaimProjected, MaxGeneration
-<1>7a. claimOwner' \in {NoOwner, "worker-service"}
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected, PrincipalOf, NoOwner
-<1>8a. claimToken' \in ({NoToken} \cup TokenValues)
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
-<1>9a. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
-    BY <1>1, <1>3, LeaseDuration = 2
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected, MaxTime
-<1>10a. lifecycleVersion' \in 0..1
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected
-<1>11a. persistenceTime' \in 0..MaxTime
-    BY <1>1, <1>3
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected, MaxTime
 <1>4. VisibleCoreTypeOK'
-    BY <1>4a, <1>5a, <1>6a, <1>7a, <1>8a, <1>9a, <1>10a, <1>11a
-       DEF VisibleCoreTypeOK
-<1>5a. workerGeneration' \in [Workers -> (0..MaxGeneration)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, CompetingReclaimProjected, MaxGeneration
-<1>6a. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
-<1>7a. workerLifecycle' \in [Workers -> (0..1)]
-    BY <1>1, <1>3
-       DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected
+<2>1. workState' \in WorkStates
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, WorkStates
+<2>2. claimGeneration' \in 0..MaxGeneration
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, CompetingReclaimProjected, MaxGeneration
+<2>3. generationHighWater' \in 0..MaxGeneration
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, CompetingReclaimProjected, MaxGeneration
+<2>4. claimOwner' \in {NoOwner, "worker-service"}
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, PrincipalOf, NoOwner
+<2>5. claimToken' \in ({NoToken} \cup TokenValues)
+       BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleCoreTypeOK, CompetingReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
+<2>6. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
+       BY <1>1, <1>3, LeaseDuration = 2 DEF VisibleCoreTypeOK, CompetingReclaimProjected, MaxTime
+<2>7. lifecycleVersion' \in 0..1
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected
+<2>8. persistenceTime' \in 0..MaxTime
+       BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, MaxTime
+    <2> QED
+        BY <2>1, <2>2, <2>3, <2>4, <2>5, <2>6, <2>7, <2>8
 <1>5. VisibleWorkerMapsTypeOK'
-    BY <1>5a, <1>6a, <1>7a DEF VisibleWorkerMapsTypeOK
+<2>1. workerGeneration' \in [Workers -> (0..MaxGeneration)]
+       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, CompetingReclaimProjected, MaxGeneration
+<2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
+       BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
+<2>3. workerLifecycle' \in [Workers -> (0..1)]
+       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected
+    <2> QED
+        BY <2>1, <2>2, <2>3
 <1>6. VisibleRequestTypeOK'
     BY <1>1, <1>3 DEF VisibleRequestTypeOK, CompetingReclaimProjected, RequestStates, Ops, NoOwner, NoToken
 <1>7. VisibleLockTypeOK'
@@ -617,33 +587,34 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
       /\ VisibleMutationTypeOK
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
-<1>6a. workState' \in WorkStates
-    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, WorkStates
-<1>6b. claimGeneration' \in 0..MaxGeneration
-    BY <1>1, <1>5, Mutation = "none" DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, MaxGeneration
-<1>6c. generationHighWater' \in 0..MaxGeneration
-    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, MaxGeneration
-<1>6d. claimOwner' \in {NoOwner, "worker-service"}
-    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, NoOwner
-<1>6e. claimToken' \in ({NoToken} \cup TokenValues)
-    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, NoToken
-<1>6f. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
-    BY <1>1, <1>5, LeaseDuration = 2 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, MaxTime
-<1>6g. lifecycleVersion' \in 0..1
-    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected
-<1>6h. persistenceTime' \in 0..MaxTime
-    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, MaxTime
 <1>6. VisibleCoreTypeOK'
-    BY <1>6a, <1>6b, <1>6c, <1>6d, <1>6e, <1>6f, <1>6g, <1>6h
-       DEF VisibleCoreTypeOK
-<1>7a. workerGeneration' \in [Workers -> (0..MaxGeneration)]
-    BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected, MaxGeneration
-<1>7b. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
-    BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected, NoToken
-<1>7c. workerLifecycle' \in [Workers -> (0..1)]
-    BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected
+    <2>1. workState' \in WorkStates
+        BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, WorkStates
+    <2>2. claimGeneration' \in 0..MaxGeneration
+        BY <1>1, <1>5, Mutation = "none" DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, MaxGeneration
+    <2>3. generationHighWater' \in 0..MaxGeneration
+        BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, MaxGeneration
+    <2>4. claimOwner' \in {NoOwner, "worker-service"}
+        BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, NoOwner
+    <2>5. claimToken' \in ({NoToken} \cup TokenValues)
+        BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, NoToken
+    <2>6. leaseExpiry' \in 0..(MaxTime + LeaseDuration)
+        BY <1>1, <1>5, LeaseDuration = 2 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, MaxTime
+    <2>7. lifecycleVersion' \in 0..1
+        BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected
+    <2>8. persistenceTime' \in 0..MaxTime
+        BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected, MaxTime
+    <2> QED
+        BY <2>1, <2>2, <2>3, <2>4, <2>5, <2>6, <2>7, <2>8
 <1>7. VisibleWorkerMapsTypeOK'
-    BY <1>7a, <1>7b, <1>7c DEF VisibleWorkerMapsTypeOK
+    <2>1. workerGeneration' \in [Workers -> (0..MaxGeneration)]
+        BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected, MaxGeneration
+    <2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
+        BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected, NoToken
+    <2>3. workerLifecycle' \in [Workers -> (0..1)]
+        BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected
+    <2> QED
+        BY <2>1, <2>2, <2>3
 <1>8. VisibleRequestTypeOK'
     BY <1>1, <1>5 DEF VisibleRequestTypeOK, ApplyProtectedTransitionProjected, RequestStates, Ops, NoOwner, NoToken
 <1>9. VisibleLockTypeOK'
