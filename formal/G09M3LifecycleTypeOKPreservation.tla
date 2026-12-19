@@ -42,7 +42,7 @@ BY NextEventSequenceAboveMutation
    DEF ClaimEventRecord, ClaimEventDomain, TypeOK, LifecycleAccounting,
       NextEventSequence, FreshTokenValues, UsedClaimTokens, TokenValues,
       PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime,
-      WorkStates, NoToken, LeaseDuration
+      WorkStates, NoToken
 
 THEOREM ProtectedMutationRecordWellTyped ==
     ASSUME
@@ -58,6 +58,6 @@ BY NextEventSequenceAboveMutation
    DEF ProtectedMutationRecord, ProtectedMutationDomain, TypeOK,
       LifecycleAccounting, NextEventSequence, PrincipalOf, NoOwner,
       NoToken, MaxGeneration, MaxTime, WorkStates, RequestStates,
-      TenantID, InstallationID, ProtectedOps, LeaseDuration
+      TenantID, InstallationID, ProtectedOps
 
 =============================================================================
