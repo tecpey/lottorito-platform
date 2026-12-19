@@ -176,3 +176,12 @@ The base PR #106 already contains reusable TypeOK decomposition and hidden-TypeO
 2. Prove visible TypeOK preservation for the remaining 12 action families, starting with the event-record producers and then the eight visible stutter/administrative actions.
 3. Connect TypeOK to the lifecycle proof premises, including finite event sets, integer counter domain, and integer next-event sequence.
 4. Assemble the complete inductive invariant and independently verify it before TLC. VIEW remains blocked until projection congruence is established for every action family.
+
+
+### TypeOK record-domain audit
+
+The first isolated TypeOK record-shape experiment reported 4/4 obligations, but a subsequent source audit found that its provisional `ProtectedMutationDomain` over-approximated the canonical `VisibleTypeOK` domain by allowing `"none"` as the accepted-history owner. That result is **not accepted as evidence for the corrected theorem**.
+
+The candidate now matches the canonical accepted-history product exactly: the owner component is `{"worker-service"}`. The protected-record typing lemma additionally requires `claimOwner = PrincipalOf(w)`, which must be derived from the protected-transition guard (`ProtectedTransitionGuardVisible` / `OwnerGuard`). This preserves the real guard precondition instead of weakening the model's type domain.
+
+Exact-head validation of this stricter bridge and the field-level visible-TypeOK proofs is running in workflow `50495505551` against commit `46fe17503868b2daae93a5e54de65d21742eedcf`. Until that run completes and its artifact is inspected, no TypeOK action-preservation claim is accepted.
