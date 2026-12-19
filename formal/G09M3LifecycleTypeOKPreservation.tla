@@ -69,13 +69,14 @@ VisibleEventCollectionsTypeOK ==
     /\ claimEvents \subseteq ClaimEventDomain
 
 THEOREM VisibleTypeOKImpliesGroups ==
-    VisibleTypeOK =>
-      (VisibleCoreTypeOK
-       /\ VisibleWorkerMapsTypeOK
-       /\ VisibleRequestTypeOK
-       /\ VisibleLockTypeOK
-       /\ VisibleMutationTypeOK
-       /\ VisibleEventCollectionsTypeOK)
+    ASSUME VisibleTypeOK
+    PROVE
+      /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
 <1>1. workState \in WorkStates
     BY DEF VisibleTypeOK, NoOwner, NoToken
 <1>2. claimGeneration \in 0..MaxGeneration
@@ -146,13 +147,14 @@ THEOREM VisibleTypeOKImpliesGroups ==
 <1> QED
     BY <1>30
 THEOREM TypeOKImpliesVisibleGroups ==
-    TypeOK =>
-      (VisibleCoreTypeOK
-       /\ VisibleWorkerMapsTypeOK
-       /\ VisibleRequestTypeOK
-       /\ VisibleLockTypeOK
-       /\ VisibleMutationTypeOK
-       /\ VisibleEventCollectionsTypeOK)
+    ASSUME TypeOK
+    PROVE
+      /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
 <1>1. VisibleTypeOK
     BY TypeOKDecomposition, TypeOK
 <1>2. /\ VisibleCoreTypeOK
@@ -165,13 +167,14 @@ THEOREM TypeOKImpliesVisibleGroups ==
 <1> QED
     BY <1>2
 THEOREM VisibleGroupsPrimeImpliesTypeOKPrime ==
-    (VisibleCoreTypeOK'
-     /\ VisibleWorkerMapsTypeOK'
-     /\ VisibleRequestTypeOK'
-     /\ VisibleLockTypeOK'
-     /\ VisibleMutationTypeOK'
-     /\ VisibleEventCollectionsTypeOK')
-    => VisibleTypeOK'
+    ASSUME
+        VisibleCoreTypeOK',
+        VisibleWorkerMapsTypeOK',
+        VisibleRequestTypeOK',
+        VisibleLockTypeOK',
+        VisibleMutationTypeOK',
+        VisibleEventCollectionsTypeOK'
+    PROVE VisibleTypeOK'
 <1>1. workState' \in WorkStates
     BY VisibleCoreTypeOK' DEF VisibleCoreTypeOK
 <1>2. claimGeneration' \in 0..MaxGeneration
