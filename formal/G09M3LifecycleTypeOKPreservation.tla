@@ -76,14 +76,16 @@ THEOREM ReleaseSerializationPointPreservesVisibleTypeOK ==
         TypeOK,
         ReleaseSerializationPoint(w)
     PROVE VisibleTypeOK'
-<1>1. ReleaseSerializationPointProjected(w)
+<1>1. VisibleTypeOK
+    BY TypeOKDecomposition, TypeOK
+<1>2. ReleaseSerializationPointProjected(w)
     BY ReleaseSerializationPointFactorization, ReleaseSerializationPoint(w)
-<1>2. VisibleTypeOK'
-    BY DEF VisibleTypeOK, TypeOK, ReleaseSerializationPointProjected,
-       RequestStates, NoOwner
+<1>3. VisibleTypeOK'
+    BY <1>1, <1>2
+       DEF VisibleTypeOK, ReleaseSerializationPointProjected,
+           RequestStates, NoOwner
 <1> QED
-    BY <1>2
-
+    BY <1>3
 THEOREM RejectClaimPreservesVisibleTypeOK ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -144,25 +146,22 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
     PROVE VisibleTypeOK'
 <1>1. ClaimEventRecord(w, "claim", token) \in ClaimEventDomain
     BY ClaimEventRecordWellTyped,
+       InitialClaim(w, token),
        LeaseDuration = 2,
        Mutation = "none",
        TypeOK,
        LifecycleAccounting,
-       mutationCount < 10,
-       claimGeneration < MaxGeneration,
        w \in Workers,
-       token \in FreshTokenValues,
-       InitialClaim(w, token)
-<1>2. VisibleTypeOK'
-    BY <1>1, TypeOK, LifecycleAccounting,
-       LeaseDuration = 2, Mutation = "none", InitialClaim(w, token)
-       DEF VisibleTypeOK, TypeOK, InitialClaim, ClaimEventDomain,
+       token \in FreshTokenValues
+<1>2. VisibleTypeOK
+    BY TypeOKDecomposition, TypeOK
+<1>3. VisibleTypeOK'
+    BY <1>1, <1>2, InitialClaim(w, token)
+       DEF VisibleTypeOK, InitialClaim, ClaimEventDomain,
            RequestStates, WorkStates, Ops, NoOwner, NoToken,
            PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
 <1> QED
-    BY <1>2
-
-
+    BY <1>3
 THEOREM ReclaimPreservesVisibleTypeOK ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -175,24 +174,22 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
     PROVE VisibleTypeOK'
 <1>1. ClaimEventRecord(w, "reclaim", token) \in ClaimEventDomain
     BY ClaimEventRecordWellTyped,
+       Reclaim(w, token),
        LeaseDuration = 2,
        Mutation = "none",
        TypeOK,
        LifecycleAccounting,
-       mutationCount < 10,
-       claimGeneration < MaxGeneration,
        w \in Workers,
-       token \in FreshTokenValues,
-       Reclaim(w, token)
-<1>2. VisibleTypeOK'
-    BY <1>1, TypeOK, LifecycleAccounting,
-       LeaseDuration = 2, Mutation = "none", Reclaim(w, token)
+       token \in FreshTokenValues
+<1>2. VisibleTypeOK
+    BY TypeOKDecomposition, TypeOK
+<1>3. VisibleTypeOK'
+    BY <1>1, <1>2, Reclaim(w, token)
        DEF VisibleTypeOK, TypeOK, Reclaim, ClaimEventDomain,
            RequestStates, WorkStates, Ops, NoOwner, NoToken,
            PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
 <1> QED
-    BY <1>2
-
+    BY <1>3
 THEOREM CompetingReclaimPreservesVisibleTypeOK ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -205,24 +202,22 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
     PROVE VisibleTypeOK'
 <1>1. ClaimEventRecord(w, "reclaim", token) \in ClaimEventDomain
     BY ClaimEventRecordWellTyped,
+       CompetingReclaim(w, token),
        LeaseDuration = 2,
        Mutation = "none",
        TypeOK,
        LifecycleAccounting,
-       mutationCount < 10,
-       claimGeneration < MaxGeneration,
        w \in Workers,
-       token \in FreshTokenValues,
-       CompetingReclaim(w, token)
-<1>2. VisibleTypeOK'
-    BY <1>1, TypeOK, LifecycleAccounting,
-       LeaseDuration = 2, Mutation = "none", CompetingReclaim(w, token)
+       token \in FreshTokenValues
+<1>2. VisibleTypeOK
+    BY TypeOKDecomposition, TypeOK
+<1>3. VisibleTypeOK'
+    BY <1>1, <1>2, CompetingReclaim(w, token)
        DEF VisibleTypeOK, TypeOK, CompetingReclaim, ClaimEventDomain,
            RequestStates, WorkStates, Ops, NoOwner, NoToken,
            PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
 <1> QED
-    BY <1>2
-
+    BY <1>3
 THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -234,23 +229,19 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
     PROVE VisibleTypeOK'
 <1>1. ProtectedMutationRecord(w) \in ProtectedMutationDomain
     BY ProtectedMutationRecordWellTyped,
+       ApplyProtectedTransition(w),
        LeaseDuration = 2,
        Mutation = "none",
        TypeOK,
        LifecycleAccounting,
-       mutationCount < 10,
-       requestOp \in ProtectedOps,
-       w \in Workers,
-       ApplyProtectedTransition(w)
-<1>2. VisibleTypeOK'
-    BY <1>1, TypeOK, LifecycleAccounting,
-       LeaseDuration = 2, Mutation = "none",
-       ApplyProtectedTransition(w)
+       w \in Workers
+<1>2. VisibleTypeOK
+    BY TypeOKDecomposition, TypeOK
+<1>3. VisibleTypeOK'
+    BY <1>1, <1>2, ApplyProtectedTransition(w)
        DEF VisibleTypeOK, TypeOK, ApplyProtectedTransition,
            ProtectedMutationDomain, RequestStates, WorkStates, Ops,
            NoOwner, NoToken, PrincipalOf, TenantID, InstallationID,
            MaxGeneration, MaxTime, ProtectedOps
 <1> QED
-    BY <1>2
-
-=============================================================================
+    BY <1>3
