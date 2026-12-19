@@ -120,3 +120,20 @@ The proof structure follows the TLA+ proof rules for `SUFFICES`, `TAKE`, and `BY
 4. Prove stuttering preservation for every non-producing action family under the baseline mutation mode.
 5. Establish the required `TypeOK`/integer-domain preservation and prove the complete invariant from `Init` and `Next`.
 6. Only then run TLC against a separately identified candidate configuration. Do not introduce VIEW until projection congruence has been established for every action family.
+
+## Reusable claim-event append proof — exact-head run 50491874564
+
+The proof was refactored to isolate the common state-update contract:
+
+```tla
+ClaimEventAppend(w, kind, token) ==
+  /\ claimEvents' = claimEvents \cup {ClaimEventRecord(w, kind, token)}
+  /\ acceptedHistory' = acceptedHistory
+  /\ mutationCount' = mutationCount + 1
+```
+
+A single generic theorem now proves that this append shape preserves lifecycle accounting, sequence bounds, sequence typing, and finite-set properties. Three source-specific wrappers prove that the actual InitialClaim, Reclaim, and CompetingReclaim actions satisfy that exact append contract. The generic theorem constrains kind to the two source-defined values and uses the existing generic freshness theorem.
+
+Exact-head run 50491874564, commit 1e4aa37ff709d57dc68538ddb7e42b5daef5afdb, passed with 201/201 induction obligations proved (70 SMT, 131 trivial). The artifact also records the earlier initialization/freshness, arithmetic, cardinality, exact-checkout, canonical-A0, and strict-negative-control results. The negative control remained an expected failure with exit code 10.
+
+This proves the three claim-event action wrappers against the shared append lemma under the baseline assumptions; it does not prove preservation of those assumptions by every transition. The next distinct producer is ApplyProtectedTransition, which appends to acceptedHistory using the 20-field protected-mutation record. It requires a separate protected-mutation append lemma; it must not be forced into the claim-event contract.
