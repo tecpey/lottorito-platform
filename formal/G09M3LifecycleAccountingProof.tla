@@ -35,7 +35,8 @@ THEOREM LifecycleAccountingInitialization ==
 <1>3 Init => claimEvents = {}
     BY DEF Init
 <1>4 Init => LifecycleAccounting
-    BY <1>1, <1>2, <1>3 DEF LifecycleAccounting
+    BY <1>1, <1>2, <1>3
+       DEF LifecycleAccounting, Cardinality
 <1>5 Init => LifecycleEventSequenceBound
     BY <1>2, <1>3 DEF LifecycleEventSequenceBound
 <1> QED
