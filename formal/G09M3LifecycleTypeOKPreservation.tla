@@ -141,16 +141,32 @@ THEOREM ReleaseSerializationPointPreservesVisibleTypeOK ==
         TypeOK,
         ReleaseSerializationPoint(w)
     PROVE VisibleTypeOK'
-<1>1. VisibleTypeOK
-    BY TypeOKDecomposition, TypeOK
-<1>2. ReleaseSerializationPointProjected(w)
+<1>1. ReleaseSerializationPointProjected(w)
     BY ReleaseSerializationPointFactorization, ReleaseSerializationPoint(w)
-<1>3. VisibleTypeOK'
-    BY <1>1, <1>2
-       DEF VisibleTypeOK, ReleaseSerializationPointProjected,
-           RequestStates, NoOwner
+<1>2. /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
+    BY TypeOKImpliesVisibleGroups, TypeOK
+<1>3. VisibleCoreTypeOK'
+    BY <1>1, <1>2 DEF VisibleCoreTypeOK, ReleaseSerializationPointProjected
+<1>4. VisibleWorkerMapsTypeOK'
+    BY <1>1, <1>2 DEF VisibleWorkerMapsTypeOK, ReleaseSerializationPointProjected
+<1>5. VisibleRequestTypeOK'
+    BY <1>1, <1>2 DEF VisibleRequestTypeOK, ReleaseSerializationPointProjected, RequestStates, Ops, NoOwner
+<1>6. VisibleLockTypeOK'
+    BY <1>1, <1>2 DEF VisibleLockTypeOK, ReleaseSerializationPointProjected, NoOwner
+<1>7. VisibleMutationTypeOK'
+    BY <1>1, <1>2 DEF VisibleMutationTypeOK, ReleaseSerializationPointProjected
+<1>8. VisibleEventCollectionsTypeOK'
+    BY <1>1, <1>2 DEF VisibleEventCollectionsTypeOK, ReleaseSerializationPointProjected, ClaimEventDomain, ProtectedMutationDomain
+<1>9. VisibleTypeOK'
+    BY <1>3, <1>4, <1>5, <1>6, <1>7, <1>8
+       DEF VisibleTypeOKGroupDecomposition
 <1> QED
-    BY <1>3
+    BY <1>9
 THEOREM RejectClaimPreservesVisibleTypeOK ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -209,24 +225,41 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
         LifecycleAccounting,
         InitialClaim(w, token)
     PROVE VisibleTypeOK'
-<1>1. ClaimEventRecord(w, "claim", token) \in ClaimEventDomain
-    BY ClaimEventRecordWellTyped,
-       InitialClaim(w, token),
-       LeaseDuration = 2,
-       Mutation = "none",
-       TypeOK,
-       LifecycleAccounting,
-       w \in Workers,
-       token \in FreshTokenValues
-<1>2. VisibleTypeOK
-    BY TypeOKDecomposition, TypeOK
-<1>3. VisibleTypeOK'
-    BY <1>1, <1>2, InitialClaim(w, token)
-       DEF VisibleTypeOK, InitialClaim, ClaimEventDomain,
-           RequestStates, WorkStates, Ops, NoOwner, NoToken,
-           PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
+<1>1. InitialClaimProjected(w, token)
+    BY InitialClaimFactorization, InitialClaim(w, token)
+<1>2. ClaimEventRecord(w, "claim", token) \in ClaimEventDomain
+    BY ClaimEventRecordWellTyped, <1>1,
+       LeaseDuration = 2, Mutation = "none", TypeOK, LifecycleAccounting,
+       w \in Workers, token \in FreshTokenValues
+       DEF InitialClaimProjected, InitialClaimGuard
+<1>3. /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
+    BY TypeOKImpliesVisibleGroups, TypeOK
+<1>4. VisibleCoreTypeOK'
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected(w, token),
+       PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
+<1>5. VisibleWorkerMapsTypeOK'
+    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, InitialClaimProjected(w, token),
+       MaxGeneration, NoToken
+<1>6. VisibleRequestTypeOK'
+    BY <1>1, <1>3 DEF VisibleRequestTypeOK, InitialClaimProjected(w, token),
+       RequestStates, Ops, NoOwner, NoToken
+<1>7. VisibleLockTypeOK'
+    BY <1>1, <1>3 DEF VisibleLockTypeOK, InitialClaimProjected(w, token), NoOwner
+<1>8. VisibleMutationTypeOK'
+    BY <1>1, <1>3 DEF VisibleMutationTypeOK, InitialClaimProjected(w, token)
+<1>9. VisibleEventCollectionsTypeOK'
+    BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
+       InitialClaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
+<1>10. VisibleTypeOK'
+    BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
+       DEF VisibleTypeOKGroupDecomposition
 <1> QED
-    BY <1>3
+    BY <1>10
 THEOREM ReclaimPreservesVisibleTypeOK ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -237,24 +270,41 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
         LifecycleAccounting,
         Reclaim(w, token)
     PROVE VisibleTypeOK'
-<1>1. ClaimEventRecord(w, "reclaim", token) \in ClaimEventDomain
-    BY ClaimEventRecordWellTyped,
-       Reclaim(w, token),
-       LeaseDuration = 2,
-       Mutation = "none",
-       TypeOK,
-       LifecycleAccounting,
-       w \in Workers,
-       token \in FreshTokenValues
-<1>2. VisibleTypeOK
-    BY TypeOKDecomposition, TypeOK
-<1>3. VisibleTypeOK'
-    BY <1>1, <1>2, Reclaim(w, token)
-       DEF VisibleTypeOK, TypeOK, Reclaim, ClaimEventDomain,
-           RequestStates, WorkStates, Ops, NoOwner, NoToken,
-           PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
+<1>1. ReclaimProjected(w, token)
+    BY ReclaimFactorization, Reclaim(w, token)
+<1>2. ClaimEventRecord(w, "reclaim", token) \in ClaimEventDomain
+    BY ClaimEventRecordWellTyped, <1>1,
+       LeaseDuration = 2, Mutation = "none", TypeOK, LifecycleAccounting,
+       w \in Workers, token \in FreshTokenValues
+       DEF ReclaimProjected, ReclaimGuard
+<1>3. /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
+    BY TypeOKImpliesVisibleGroups, TypeOK
+<1>4. VisibleCoreTypeOK'
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected(w, token),
+       PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
+<1>5. VisibleWorkerMapsTypeOK'
+    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ReclaimProjected(w, token),
+       MaxGeneration, NoToken
+<1>6. VisibleRequestTypeOK'
+    BY <1>1, <1>3 DEF VisibleRequestTypeOK, ReclaimProjected(w, token),
+       RequestStates, Ops, NoOwner, NoToken
+<1>7. VisibleLockTypeOK'
+    BY <1>1, <1>3 DEF VisibleLockTypeOK, ReclaimProjected(w, token), NoOwner
+<1>8. VisibleMutationTypeOK'
+    BY <1>1, <1>3 DEF VisibleMutationTypeOK, ReclaimProjected(w, token)
+<1>9. VisibleEventCollectionsTypeOK'
+    BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
+       ReclaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
+<1>10. VisibleTypeOK'
+    BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
+       DEF VisibleTypeOKGroupDecomposition
 <1> QED
-    BY <1>3
+    BY <1>10
 THEOREM CompetingReclaimPreservesVisibleTypeOK ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -265,24 +315,41 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
         LifecycleAccounting,
         CompetingReclaim(w, token)
     PROVE VisibleTypeOK'
-<1>1. ClaimEventRecord(w, "reclaim", token) \in ClaimEventDomain
-    BY ClaimEventRecordWellTyped,
-       CompetingReclaim(w, token),
-       LeaseDuration = 2,
-       Mutation = "none",
-       TypeOK,
-       LifecycleAccounting,
-       w \in Workers,
-       token \in FreshTokenValues
-<1>2. VisibleTypeOK
-    BY TypeOKDecomposition, TypeOK
-<1>3. VisibleTypeOK'
-    BY <1>1, <1>2, CompetingReclaim(w, token)
-       DEF VisibleTypeOK, TypeOK, CompetingReclaim, ClaimEventDomain,
-           RequestStates, WorkStates, Ops, NoOwner, NoToken,
-           PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime
+<1>1. CompetingReclaimProjected(w, token)
+    BY CompetingReclaimFactorization, CompetingReclaim(w, token)
+<1>2. ClaimEventRecord(w, "reclaim", token) \in ClaimEventDomain
+    BY ClaimEventRecordWellTyped, <1>1,
+       LeaseDuration = 2, Mutation = "none", TypeOK, LifecycleAccounting,
+       w \in Workers, token \in FreshTokenValues
+       DEF CompetingReclaimProjected
+<1>3. /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
+    BY TypeOKImpliesVisibleGroups, TypeOK
+<1>4. VisibleCoreTypeOK'
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected(w, token),
+       PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
+<1>5. VisibleWorkerMapsTypeOK'
+    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected(w, token),
+       MaxGeneration, NoToken
+<1>6. VisibleRequestTypeOK'
+    BY <1>1, <1>3 DEF VisibleRequestTypeOK, CompetingReclaimProjected(w, token),
+       RequestStates, Ops, NoOwner, NoToken
+<1>7. VisibleLockTypeOK'
+    BY <1>1, <1>3 DEF VisibleLockTypeOK, CompetingReclaimProjected(w, token), NoOwner
+<1>8. VisibleMutationTypeOK'
+    BY <1>1, <1>3 DEF VisibleMutationTypeOK, CompetingReclaimProjected(w, token)
+<1>9. VisibleEventCollectionsTypeOK'
+    BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
+       CompetingReclaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
+<1>10. VisibleTypeOK'
+    BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
+       DEF VisibleTypeOKGroupDecomposition
 <1> QED
-    BY <1>3
+    BY <1>10
 THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -292,23 +359,39 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
         LifecycleAccounting,
         ApplyProtectedTransition(w)
     PROVE VisibleTypeOK'
-<1>1. ProtectedMutationRecord(w) \in ProtectedMutationDomain
-    BY ProtectedMutationRecordWellTyped,
-       ApplyProtectedTransition(w),
-       LeaseDuration = 2,
-       Mutation = "none",
-       TypeOK,
-       LifecycleAccounting,
+<1>1. ApplyProtectedTransitionProjected(w)
+    BY ApplyProtectedTransitionFactorization, ApplyProtectedTransition(w)
+<1>2. ProtectedMutationRecord(w) \in ProtectedMutationDomain
+    BY ProtectedMutationRecordWellTyped, <1>1,
+       LeaseDuration = 2, Mutation = "none", TypeOK, LifecycleAccounting,
        w \in Workers
-<1>2. VisibleTypeOK
-    BY TypeOKDecomposition, TypeOK
-<1>3. VisibleTypeOK'
-    BY <1>1, <1>2, ApplyProtectedTransition(w)
-       DEF VisibleTypeOK, TypeOK, ApplyProtectedTransition,
-           ProtectedMutationDomain, RequestStates, WorkStates, Ops,
-           NoOwner, NoToken, PrincipalOf, TenantID, InstallationID,
-           MaxGeneration, MaxTime, ProtectedOps
+       DEF ApplyProtectedTransitionProjected
+<1>3. /\ VisibleCoreTypeOK
+      /\ VisibleWorkerMapsTypeOK
+      /\ VisibleRequestTypeOK
+      /\ VisibleLockTypeOK
+      /\ VisibleMutationTypeOK
+      /\ VisibleEventCollectionsTypeOK
+    BY TypeOKImpliesVisibleGroups, TypeOK
+<1>4. VisibleCoreTypeOK'
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected(w),
+       PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
+<1>5. VisibleWorkerMapsTypeOK'
+    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected(w),
+       MaxGeneration, NoToken
+<1>6. VisibleRequestTypeOK'
+    BY <1>1, <1>3 DEF VisibleRequestTypeOK, ApplyProtectedTransitionProjected(w),
+       RequestStates, Ops, NoOwner, NoToken
+<1>7. VisibleLockTypeOK'
+    BY <1>1, <1>3 DEF VisibleLockTypeOK, ApplyProtectedTransitionProjected(w), NoOwner
+<1>8. VisibleMutationTypeOK'
+    BY <1>1, <1>3 DEF VisibleMutationTypeOK, ApplyProtectedTransitionProjected(w)
+<1>9. VisibleEventCollectionsTypeOK'
+    BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
+       ApplyProtectedTransitionProjected(w), ClaimEventDomain, ProtectedMutationDomain
+<1>10. VisibleTypeOK'
+    BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
+       DEF VisibleTypeOKGroupDecomposition
 <1> QED
-    BY <1>3
-
+    BY <1>10
 =============================================================================
