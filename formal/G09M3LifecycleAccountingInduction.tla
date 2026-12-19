@@ -69,8 +69,14 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>5
 <1>9d. mutationCount = Cardinality(acceptedHistory) + Cardinality(claimEvents)
     BY LifecycleAccounting DEF LifecycleAccounting
+<1>9e. Cardinality(acceptedHistory) \in Int
+    BY LifecycleEventSetsFinite DEF Cardinality
+<1>9f. Cardinality(claimEvents) \in Int
+    BY LifecycleEventSetsFinite DEF Cardinality
+<1>9g. mutationCount \in Int
+    BY mutationCount \in Int
 <1>9. mutationCount' = Cardinality(acceptedHistory') + Cardinality(claimEvents')
-    BY ONLY IncrementedSumIdentity, <1>9a, <1>9b, <1>9c, <1>9d
+    BY ONLY IncrementedSumIdentity, <1>9a, <1>9b, <1>9c, <1>9d, <1>9e, <1>9f, <1>9g
 <1>10. LifecycleAccounting'
     BY <1>9 DEF LifecycleAccounting
 <1>11a. NextEventSequence = mutationCount + 1
@@ -86,7 +92,7 @@ THEOREM InitialClaimPreservesLifecycle ==
 <2>3. e[15] <= mutationCount
     BY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
 <2>4. e[15] <= mutationCount'
-    BY ONLY LeqAfterIncrement, <2>2, <2>3, <1>4
+    BY ONLY LeqAfterIncrement, <2>2, <2>3, <1>4, mutationCount \in Int
 <2> QED
     BY <2>4
 <1>11new. /\ ClaimEventRecord(w, "claim", token)[15] \in Int
@@ -118,9 +124,35 @@ THEOREM InitialClaimPreservesLifecycle ==
 <1>13. LifecycleEventSequenceBound'
     BY <1>11, <1>12 DEF LifecycleEventSequenceBound
 <1>14. \A e \in claimEvents' : e[15] \in Int
-    BY <1>2, LifecycleEventSequenceTyped, <1>11new DEF InitialClaim, ClaimEventRecord
+<2>1. SUFFICES ASSUME NEW e \in claimEvents' PROVE e[15] \in Int
+<2>2. e \in claimEvents \/ e = ClaimEventRecord(w, "claim", token)
+    BY <1>2
+<2>3. CASE e \in claimEvents
+<3>1. e[15] \in Int
+    BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<3> QED
+    BY <3>1
+<2>4. CASE e = ClaimEventRecord(w, "claim", token)
+<3>1. e[15] = NextEventSequence
+    BY DEF ClaimEventRecord
+<3>2. NextEventSequence \in Int
+    BY NextEventSequence \in Int
+<3>3. e[15] \in Int
+    BY <3>1, <3>2
+<3> QED
+    BY <3>3
+<2> QED
+    BY <2>2, <2>3, <2>4
+<1> QED
+    BY <1>14
 <1>15. \A e \in acceptedHistory' : e[20] \in Int
-    BY <1>3, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2>1. SUFFICES ASSUME NEW e \in acceptedHistory' PROVE e[20] \in Int
+<2>2. e \in acceptedHistory
+    BY <1>3
+<2>3. e[20] \in Int
+    BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+<2> QED
+    BY <2>2, <2>3
 <1>16. LifecycleEventSequenceTyped'
     BY <1>14, <1>15 DEF LifecycleEventSequenceTyped
 <1>17. LifecycleEventSetsFinite'
