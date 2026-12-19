@@ -118,7 +118,7 @@ THEOREM InitialClaimPreservesLifecycle ==
 <2>4. e[20] <= mutationCount
     BY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
 <2>5. e[20] <= mutationCount'
-    BY ONLY LeqAfterIncrement, <2>3, <2>4, <1>4
+    BY ONLY LeqAfterIncrement, <2>3, <2>4, <1>4, mutationCount \in Int
 <2> QED
     BY <2>2, <2>5
 <1>13. LifecycleEventSequenceBound'
