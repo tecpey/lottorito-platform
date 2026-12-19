@@ -98,7 +98,7 @@ THEOREM InitialClaimPreservesLifecycle ==
 <2>3. ClaimEventRecord(w, "claim", token)[15] \in Int
     BY <2>1, NextEventSequence \in Int
 <2>4. ClaimEventRecord(w, "claim", token)[15] <= mutationCount'
-    BY <2>1, <2>2
+    BY <2>1, <2>2, <2>3
 <2> QED
     BY <2>3, <2>4
 <1>11. \A e \in claimEvents' : e[15] <= mutationCount'
