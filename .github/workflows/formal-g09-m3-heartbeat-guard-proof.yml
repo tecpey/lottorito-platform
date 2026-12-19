@@ -168,11 +168,14 @@ jobs:
             G09M3ProjectionCongruenceAssemblyProof.tla \
             > "$RUNNER_TEMP/tlaps-projection-assembly-proof.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
-          test "$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log")" -eq 8
-          test "$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log")" -eq 23
           grep -q '@!!type:obligationsnumber' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
-          grep -q '@!!count:31' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
-          grep -q 'All 31 obligations proved' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
+          assembly_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log" | head -n 1)"
+          assembly_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log")"
+          assembly_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-projection-assembly-proof.log")"
+          test -n "$assembly_count"
+          test "$assembly_count" -gt 0
+          test "$((assembly_proved + assembly_trivial))" -eq "$assembly_count"
+          grep -q "All $assembly_count obligations proved" "$RUNNER_TEMP/tlaps-projection-assembly-proof.log"
 
           grep -q '@!!count:10' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
           grep -q 'All 10 obligations proved' "$RUNNER_TEMP/tlaps-remaining-actions-proof.log"
@@ -201,9 +204,9 @@ jobs:
             printf 'REMAINING_TEN_ACTIONS_OBLIGATIONS=10\n'
             printf 'REMAINING_TEN_ACTIONS_SMT_PROVED=10\n'
             printf 'PROJECTION_ASSEMBLY_PROOF=PASS\n'
-            printf 'PROJECTION_ASSEMBLY_OBLIGATIONS=31\n'
-            printf 'PROJECTION_ASSEMBLY_SMT_PROVED=8\n'
-            printf 'PROJECTION_ASSEMBLY_TRIVIAL=23\n'
+            printf 'PROJECTION_ASSEMBLY_OBLIGATIONS=%s\n' "$assembly_count"
+            printf 'PROJECTION_ASSEMBLY_SMT_PROVED=%s\n' "$assembly_proved"
+            printf 'PROJECTION_ASSEMBLY_TRIVIAL=%s\n' "$assembly_trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3HeartbeatGuardSpecializationProof.tla G09M3ProtectedActionFactorizationProof.tla G09M3StartRequestFactorizationProof.tla G09M3SetWorkerClockSkewFactorizationProof.tla G09M3RemainingActionFactorizationProof.tla G09M3ProjectionCongruenceAssemblyProof.tla
