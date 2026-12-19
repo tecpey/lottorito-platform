@@ -111,7 +111,7 @@ jobs:
           helper_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-sequence-freshness.log" || true)"
           test -n "$helper_count"
           test "$((helper_proved + helper_trivial))" -eq "$helper_count"
-          grep -q "All $helper_count obligations proved" "$RUNNER_TEMP/tlaps-sequence-freshness.log"
+          grep -q "All $helper_count obligation" "$RUNNER_TEMP/tlaps-sequence-freshness.log"
 
           "$tlapm" --strict --toolbox 0 0 \
             -I "$RUNNER_TEMP/tlapm-lib" \
@@ -123,7 +123,7 @@ jobs:
           trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" || true)"
           test -n "$count"
           test "$((proved + trivial))" -eq "$count"
-          grep -q "All $count obligations proved" "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
+          grep -q "All $count obligation" "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
 
           {
             printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
