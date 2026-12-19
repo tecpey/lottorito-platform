@@ -143,8 +143,6 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <3>3
 <2> QED
     BY <2>2, <2>3, <2>4
-<1> QED
-    BY <1>14
 <1>15. \A e \in acceptedHistory' : e[20] \in Int
 <2>1. SUFFICES ASSUME NEW e \in acceptedHistory' PROVE e[20] \in Int
 <2>2. e \in acceptedHistory
