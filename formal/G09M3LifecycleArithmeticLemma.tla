@@ -1,14 +1,14 @@
 ---------------- MODULE G09M3LifecycleArithmeticLemma ----------------
-EXTENDS Integers
+EXTENDS Integers, Naturals
 
 (*
   Small arithmetic facts used by the source-level lifecycle induction.
-  Keeping these as standalone theorems avoids expanding the full worker
-  transition relation inside arithmetic proof obligations.
+  Cardinalities are natural numbers; the counter is an integer.
 *)
 
 THEOREM IncrementedSumIdentity ==
-    \A a, b, n \in Int :
+    \A a, b \in Nat :
+      \A n \in Int :
         n = a + b => n + 1 = a + (b + 1)
 OBVIOUS
 
