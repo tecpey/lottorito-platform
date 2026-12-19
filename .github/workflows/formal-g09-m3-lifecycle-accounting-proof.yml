@@ -10,15 +10,6 @@ on:
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - '.github/workflows/formal-g09-m3-lifecycle-accounting-proof.yml'
-  pull_request:
-    branches:
-      - 'research/g09-m3-heartbeat-guard-proof'
-    paths:
-      - 'formal/G09M3LifecycleAccountingProof.tla'
-      - 'formal/G09M3SequenceFreshnessLemma.tla'
-      - 'formal/G09M3WorkerLeaseGeneration.tla'
-      - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
-      - '.github/workflows/formal-g09-m3-lifecycle-accounting-proof.yml'
   workflow_dispatch:
 
 permissions:
