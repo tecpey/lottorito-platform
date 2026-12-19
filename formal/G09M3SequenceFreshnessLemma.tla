@@ -1,4 +1,5 @@
 ---------------- MODULE G09M3SequenceFreshnessLemma ----------------
+EXTENDS Integers
 
 SequenceBound(S, n, k) ==
     \A e \in S : e[k] <= n
