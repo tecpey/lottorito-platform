@@ -241,18 +241,18 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
 <1>4. VisibleCoreTypeOK'
-    BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, InitialClaimProjected,
        PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
 <1>5. VisibleWorkerMapsTypeOK'
-    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, InitialClaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, InitialClaimProjected,
        MaxGeneration, NoToken
 <1>6. VisibleRequestTypeOK'
-    BY <1>1, <1>3 DEF VisibleRequestTypeOK, InitialClaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleRequestTypeOK, InitialClaimProjected,
        RequestStates, Ops, NoOwner, NoToken
 <1>7. VisibleLockTypeOK'
-    BY <1>1, <1>3 DEF VisibleLockTypeOK, InitialClaimProjected(w, token), NoOwner
+    BY <1>1, <1>3 DEF VisibleLockTypeOK, InitialClaimProjected, NoOwner
 <1>8. VisibleMutationTypeOK'
-    BY <1>1, <1>3 DEF VisibleMutationTypeOK, InitialClaimProjected(w, token)
+    BY <1>1, <1>3 DEF VisibleMutationTypeOK, InitialClaimProjected
 <1>9. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
        InitialClaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
@@ -286,18 +286,18 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
 <1>4. VisibleCoreTypeOK'
-    BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, ReclaimProjected,
        PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
 <1>5. VisibleWorkerMapsTypeOK'
-    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ReclaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ReclaimProjected,
        MaxGeneration, NoToken
 <1>6. VisibleRequestTypeOK'
-    BY <1>1, <1>3 DEF VisibleRequestTypeOK, ReclaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleRequestTypeOK, ReclaimProjected,
        RequestStates, Ops, NoOwner, NoToken
 <1>7. VisibleLockTypeOK'
-    BY <1>1, <1>3 DEF VisibleLockTypeOK, ReclaimProjected(w, token), NoOwner
+    BY <1>1, <1>3 DEF VisibleLockTypeOK, ReclaimProjected, NoOwner
 <1>8. VisibleMutationTypeOK'
-    BY <1>1, <1>3 DEF VisibleMutationTypeOK, ReclaimProjected(w, token)
+    BY <1>1, <1>3 DEF VisibleMutationTypeOK, ReclaimProjected
 <1>9. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
        ReclaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
@@ -331,18 +331,18 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
 <1>4. VisibleCoreTypeOK'
-    BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected,
        PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
 <1>5. VisibleWorkerMapsTypeOK'
-    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected,
        MaxGeneration, NoToken
 <1>6. VisibleRequestTypeOK'
-    BY <1>1, <1>3 DEF VisibleRequestTypeOK, CompetingReclaimProjected(w, token),
+    BY <1>1, <1>3 DEF VisibleRequestTypeOK, CompetingReclaimProjected,
        RequestStates, Ops, NoOwner, NoToken
 <1>7. VisibleLockTypeOK'
-    BY <1>1, <1>3 DEF VisibleLockTypeOK, CompetingReclaimProjected(w, token), NoOwner
+    BY <1>1, <1>3 DEF VisibleLockTypeOK, CompetingReclaimProjected, NoOwner
 <1>8. VisibleMutationTypeOK'
-    BY <1>1, <1>3 DEF VisibleMutationTypeOK, CompetingReclaimProjected(w, token)
+    BY <1>1, <1>3 DEF VisibleMutationTypeOK, CompetingReclaimProjected
 <1>9. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
        CompetingReclaimProjected(w, token), ClaimEventDomain, ProtectedMutationDomain
@@ -381,18 +381,18 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
 <1>6. VisibleCoreTypeOK'
-    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected(w),
+    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected,
        PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
 <1>7. VisibleWorkerMapsTypeOK'
-    BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected(w),
+    BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected,
        MaxGeneration, NoToken
 <1>8. VisibleRequestTypeOK'
-    BY <1>1, <1>5 DEF VisibleRequestTypeOK, ApplyProtectedTransitionProjected(w),
+    BY <1>1, <1>5 DEF VisibleRequestTypeOK, ApplyProtectedTransitionProjected,
        RequestStates, Ops, NoOwner, NoToken
 <1>9. VisibleLockTypeOK'
-    BY <1>1, <1>5 DEF VisibleLockTypeOK, ApplyProtectedTransitionProjected(w), NoOwner
+    BY <1>1, <1>5 DEF VisibleLockTypeOK, ApplyProtectedTransitionProjected, NoOwner
 <1>10. VisibleMutationTypeOK'
-    BY <1>1, <1>5 DEF VisibleMutationTypeOK, ApplyProtectedTransitionProjected(w)
+    BY <1>1, <1>5 DEF VisibleMutationTypeOK, ApplyProtectedTransitionProjected
 <1>11. VisibleEventCollectionsTypeOK'
     BY <1>1, <1>4, <1>5 DEF VisibleEventCollectionsTypeOK,
        ApplyProtectedTransitionProjected(w), ClaimEventDomain, ProtectedMutationDomain
