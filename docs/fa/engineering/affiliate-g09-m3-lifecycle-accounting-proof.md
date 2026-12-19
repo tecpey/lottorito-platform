@@ -141,3 +141,20 @@ ClaimEventAppend(w, kind, token) ==
 اجرای دقیق 50491874564 روی commit 1e4aa37ff709d57dc68538ddb7e42b5daef5afdb با موفقیت گذشت: هر ۲۰۱ تعهد استقرایی اثبات شدند (۷۰ مورد SMT و ۱۳۱ مورد بدیهی). Artifact نتیجه‌های Initialization/Freshness، حساب، Cardinality، تطبیق Checkout دقیق، Canonical A0 و کنترل منفی سخت‌گیرانه را نیز ثبت کرده است. کنترل منفی همچنان شکست مورد انتظار با Exit Code 10 را داشته است.
 
 این نتیجه سه Wrapper مربوط به Actionهای Claim را در برابر لم Append مشترک، تحت فرض‌های مبنا اثبات می‌کند؛ اما هنوز ثابت نمی‌کند که تمام انتقال‌ها این فرض‌ها را حفظ می‌کنند. تولیدکننده متمایز بعدی ApplyProtectedTransition است که به‌کمک رکورد ۲۰ فیلدی Protected Mutation به acceptedHistory اضافه می‌کند. برای آن باید لم Append مستقل Protected Mutation ساخته شود؛ نباید آن را به‌زور در قرارداد Claim Event قرار داد.
+
+## اثبات Append برای Protected Mutation — اجرای Head دقیق 50492184431
+
+قرارداد Append دوم برای رکورد متمایز Protected Mutation اضافه شد:
+
+```tla
+ProtectedMutationAppend(w) ==
+  /\ acceptedHistory' = acceptedHistory \cup {ProtectedMutationRecord(w)}
+  /\ claimEvents' = claimEvents
+  /\ mutationCount' = mutationCount + 1
+```
+
+قضیه عمومی Protected Mutation Append، حفظ حسابداری چرخه عمر، کران توالی، نوع‌مندی توالی و متناهی‌بودن مجموعه‌ها را اثبات می‌کند. Wrapper سطح منبع ثابت می‌کند که ApplyProtectedTransition این قرارداد را رعایت می‌کند. این اثبات عمداً رکورد ۲۰ فیلدی Protected Mutation و فیلد توالی در اندیس ۲۰ را از رویداد ۱۵ فیلدی Claim و اندیس ۱۵ جدا نگه می‌دارد.
+
+اجرای دقیق 50492184431 روی commit b4a97a4193ea97f1020ec7b10ae9b96be8cba9b3 با موفقیت گذشت: هر ۳۶۲ تعهد استقرایی اثبات شدند (۱۲۷ مورد SMT و ۲۳۵ مورد بدیهی). Manifest به‌صورت صریح هر چهار Wrapper تولیدکننده رویداد را ثبت می‌کند: InitialClaim، Reclaim، CompetingReclaim و ApplyProtectedTransition. کنترل منفی همچنان شکست مورد انتظار با Exit Code 10 را حفظ کرد؛ بررسی Checkout دقیق و Blob منبع Canonical A0 نیز موفق بود.
+
+اکنون هر چهار Action تولیدکننده رویداد با دو قرارداد Append متمایز پوشش داده شده‌اند، اما ناوردای استقرایی کامل هنوز اثبات نشده است. واحد اثبات بعدی، قرارداد مشترک Stuttering برای هر ده Action غیرتولیدکننده تحت Mutation = "none" است. پس از آن باید حفظ فرض‌های دامنه و نوعی لازم اثبات و روابط Init => Inv و Inv /\ Next => Inv' مونتاژ شوند. TLC بعداً به‌عنوان بررسی مستقل اجرا می‌شود؛ VIEW تا اثبات Projection Congruence برای خانواده‌های Action ممنوع است.
