@@ -1,0 +1,63 @@
+---------------- MODULE G09M3LifecycleTypeOKPreservation ----------------
+EXTENDS G09M3LifecycleAccountingInduction,
+        G09M3ProjectionCongruenceAssemblyProof
+
+(*
+  Visible TypeOK preservation for the lifecycle-producing transitions.
+  This module reuses the base PR's TypeOK decomposition and exact A0 action
+  factorizations. The hidden TypeOK conjunct is handled by
+  NextPreservesHiddenTypeOK in G09M3ProjectionCongruenceAssemblyProof.
+*)
+
+ClaimEventDomain ==
+    (0..MaxGeneration) \X (1..MaxGeneration) \X Workers \X
+    {"worker-service"} \X ({NoToken} \cup TokenValues) \X TokenValues \X
+    (0..MaxTime) \X (0..(MaxTime + LeaseDuration)) \X
+    (1..(MaxTime + LeaseDuration)) \X (0..1) \X WorkStates \X
+    {"tenant-A"} \X {"installation-A"} \X {"claim", "reclaim"} \X (1..12)
+
+ProtectedMutationDomain ==
+    Workers \X {"worker-service"} \X (0..MaxGeneration) \X
+    ({NoToken} \cup TokenValues) \X (0..MaxTime) \X
+    (0..(MaxTime + LeaseDuration)) \X (0..1) \X (0..MaxGeneration) \X
+    ({NoToken} \cup TokenValues) \X (0..1) \X {"ready", "claimed"} \X
+    WorkStates \X {"tenant-A", "tenant-B"} \X
+    {"installation-A", "installation-B"} \X (0..MaxTime) \X
+    (0..MaxTime) \X ProtectedOps \X (0..MaxGeneration) \X (1..10) \X
+    (1..12)
+
+THEOREM ClaimEventRecordWellTyped ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        NEW CONSTANT kind \in {"claim", "reclaim"},
+        NEW CONSTANT token \in FreshTokenValues,
+        LeaseDuration = 2,
+        Mutation = "none",
+        TypeOK,
+        LifecycleAccounting,
+        mutationCount < 10,
+        claimGeneration < MaxGeneration
+    PROVE ClaimEventRecord(w, kind, token) \in ClaimEventDomain
+BY NextEventSequenceAboveMutation,
+   DEF ClaimEventRecord, ClaimEventDomain, TypeOK, LifecycleAccounting,
+      NextEventSequence, FreshTokenValues, UsedClaimTokens, TokenValues,
+      PrincipalOf, TenantID, InstallationID, MaxGeneration, MaxTime,
+      WorkStates, NoToken, LeaseDuration
+
+THEOREM ProtectedMutationRecordWellTyped ==
+    ASSUME
+        NEW CONSTANT w \in Workers,
+        LeaseDuration = 2,
+        Mutation = "none",
+        TypeOK,
+        LifecycleAccounting,
+        mutationCount < 10,
+        requestOp \in ProtectedOps
+    PROVE ProtectedMutationRecord(w) \in ProtectedMutationDomain
+BY NextEventSequenceAboveMutation,
+   DEF ProtectedMutationRecord, ProtectedMutationDomain, TypeOK,
+      LifecycleAccounting, NextEventSequence, PrincipalOf, NoOwner,
+      NoToken, MaxGeneration, MaxTime, WorkStates, RequestStates,
+      TenantID, InstallationID, ProtectedOps, LeaseDuration
+
+=============================================================================
