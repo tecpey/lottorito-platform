@@ -6,6 +6,7 @@ on:
       - 'research/g09-m3-lifecycle-accounting'
     paths:
       - 'formal/G09M3LifecycleAccountingProof.tla'
+      - 'formal/G09M3SequenceFreshnessLemma.tla'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - '.github/workflows/formal-g09-m3-lifecycle-accounting-proof.yml'
@@ -14,6 +15,7 @@ on:
       - 'research/g09-m3-heartbeat-guard-proof'
     paths:
       - 'formal/G09M3LifecycleAccountingProof.tla'
+      - 'formal/G09M3SequenceFreshnessLemma.tla'
       - 'formal/G09M3WorkerLeaseGeneration.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
       - '.github/workflows/formal-g09-m3-lifecycle-accounting-proof.yml'
@@ -80,7 +82,7 @@ jobs:
           "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
           "$RUNNER_TEMP/tlapm/bin/tlapm" --config | tee "$RUNNER_TEMP/tlapm-config.txt"
 
-      - name: Prove lifecycle accounting initialization and event freshness
+      - name: Prove generic freshness lemma, lifecycle accounting, and strict negative control
         shell: bash
         run: |
           set -euo pipefail
@@ -101,6 +103,18 @@ jobs:
 
           "$tlapm" --strict --toolbox 0 0 \
             -I "$RUNNER_TEMP/tlapm-lib" \
+            G09M3SequenceFreshnessLemma.tla \
+            > "$RUNNER_TEMP/tlaps-sequence-freshness.log" 2>&1
+          ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-sequence-freshness.log"
+          helper_count="$(sed -n 's/^@!!count://p' "$RUNNER_TEMP/tlaps-sequence-freshness.log" | head -n 1)"
+          helper_proved="$(grep -c '@!!status:proved' "$RUNNER_TEMP/tlaps-sequence-freshness.log" || true)"
+          helper_trivial="$(grep -c '@!!status:trivial' "$RUNNER_TEMP/tlaps-sequence-freshness.log" || true)"
+          test -n "$helper_count"
+          test "$((helper_proved + helper_trivial))" -eq "$helper_count"
+          grep -q "All $helper_count obligations proved" "$RUNNER_TEMP/tlaps-sequence-freshness.log"
+
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" \
             G09M3LifecycleAccountingProof.tla \
             > "$RUNNER_TEMP/tlaps-lifecycle-accounting.log" 2>&1
           ! grep -q '@!!status:failed' "$RUNNER_TEMP/tlaps-lifecycle-accounting.log"
@@ -113,13 +127,13 @@ jobs:
 
           {
             printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
+            printf 'GENERIC_SEQUENCE_FRESHNESS_PROOF=PASS\n'
+            printf 'GENERIC_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$helper_count" "$helper_proved" "$helper_trivial"
             printf 'LIFECYCLE_ACCOUNTING_PROOF=PASS\n'
-            printf 'POSITIVE_OBLIGATIONS=%s\n' "$count"
-            printf 'SMT_PROVED=%s\n' "$proved"
-            printf 'TRIVIAL=%s\n' "$trivial"
+            printf 'LIFECYCLE_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$count" "$proved" "$trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
-            sha256sum G09M3WorkerLeaseGeneration.tla G09M3LifecycleAccountingProof.tla
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3SequenceFreshnessLemma.tla G09M3LifecycleAccountingProof.tla
           } > "$RUNNER_TEMP/lifecycle-accounting-manifest.txt"
 
       - name: Preserve proof logs and manifest
@@ -132,6 +146,7 @@ jobs:
             ${{ runner.temp }}/tlapm-version.txt
             ${{ runner.temp }}/tlapm-config.txt
             ${{ runner.temp }}/tlaps-negative-control.log
+            ${{ runner.temp }}/tlaps-sequence-freshness.log
             ${{ runner.temp }}/tlaps-lifecycle-accounting.log
             ${{ runner.temp }}/lifecycle-accounting-manifest.txt
           if-no-files-found: warn
