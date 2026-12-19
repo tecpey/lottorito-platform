@@ -58,7 +58,7 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 \
             https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
             --output "$jar"
-          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20b1f967702e39734a0" "$jar" | sha256sum --check -
+          printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
           mkdir -p "$RUNNER_TEMP/tlapm-lib"
           entry="$(jar tf "$jar" | grep -E '(^|/)TLC\.tla$' | head -n 1)"
           test -n "$entry"
@@ -74,7 +74,7 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 \
             https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz \
             --output "$archive"
-          echo "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7  $archive" | sha256sum --check -
+          printf '%s  %s\n' "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7" "$archive" | sha256sum --check -
           tar -xzf "$archive" -C "$RUNNER_TEMP"
           test -x "$RUNNER_TEMP/tlapm/bin/tlapm"
           "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
