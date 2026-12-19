@@ -17,7 +17,7 @@ ClaimEventDomain ==
     {"tenant-A"} \X {"installation-A"} \X {"claim", "reclaim"} \X (1..12)
 
 ProtectedMutationDomain ==
-    Workers \X {"none", "worker-service"} \X (0..MaxGeneration) \X
+    Workers \X {"worker-service"} \X (0..MaxGeneration) \X
     ({NoToken} \cup TokenValues) \X (0..MaxTime) \X
     (0..(MaxTime + LeaseDuration)) \X (0..1) \X (0..MaxGeneration) \X
     ({NoToken} \cup TokenValues) \X (0..1) \X {"ready", "claimed"} \X
@@ -117,7 +117,8 @@ THEOREM ProtectedMutationRecordWellTyped ==
         TypeOK,
         LifecycleAccounting,
         mutationCount < 10,
-        requestOp \in ProtectedOps
+        requestOp \in ProtectedOps,
+        claimOwner = PrincipalOf(w)
     PROVE ProtectedMutationRecord(w) \in ProtectedMutationDomain
 BY NextEventSequenceAboveMutation
    DEF ProtectedMutationRecord, ProtectedMutationDomain, TypeOK,
@@ -361,8 +362,12 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
     PROVE VisibleTypeOK'
 <1>1. ApplyProtectedTransitionProjected(w)
     BY ApplyProtectedTransitionFactorization, ApplyProtectedTransition(w)
-<1>2. ProtectedMutationRecord(w) \in ProtectedMutationDomain
-    BY ProtectedMutationRecordWellTyped, <1>1,
+<1>2. claimOwner = PrincipalOf(w)
+    BY ProtectedTransitionGuardSpecialization, <1>1, Mutation = "none"
+       DEF ProtectedTransitionGuardVisible, HeartbeatGuardVisible,
+           CompleteGuard, ScheduleRetryGuard, WorkerParkGuard, OwnerGuard
+<1>3. ProtectedMutationRecord(w) \in ProtectedMutationDomain
+    BY ProtectedMutationRecordWellTyped, <1>1, <1>2,
        LeaseDuration = 2, Mutation = "none", TypeOK, LifecycleAccounting,
        w \in Workers
        DEF ApplyProtectedTransitionProjected
