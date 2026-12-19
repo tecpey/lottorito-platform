@@ -215,10 +215,11 @@ BY DEF TypeOK, SetWorkerClockSkewHiddenExtensionAt
 
 THEOREM ProjectedNextCharacterization ==
     TypeOK => (ProjectedNextFromFull = ProjectedNext)
-BY HiddenStutterExtensionTotal,
+BY TypeOKDecomposition,
+   HiddenStutterExtensionTotal,
    StartRequestHiddenExtensionTotal,
    SetWorkerClockSkewHiddenExtensionTotal
-   DEF ProjectedNextFromFull, FactorizedNextAt, ProjectedNext,
+   DEF TypeOK, HiddenTypeOK, ProjectedNextFromFull, FactorizedNextAt, ProjectedNext,
        HiddenStutterAt, StartRequestHiddenExtensionAt,
        SetWorkerClockSkewHiddenExtensionAt
 
