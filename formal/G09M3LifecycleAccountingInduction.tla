@@ -69,10 +69,10 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>5
 <1>9d. mutationCount = Cardinality(acceptedHistory) + Cardinality(claimEvents)
     BY LifecycleAccounting DEF LifecycleAccounting
-<1>9e. Cardinality(acceptedHistory) \in Int
-    BY LifecycleEventSetsFinite DEF Cardinality
-<1>9f. Cardinality(claimEvents) \in Int
-    BY LifecycleEventSetsFinite DEF Cardinality
+<1>9e. Cardinality(acceptedHistory) \in Nat
+    BY FS_CardinalityType, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
+<1>9f. Cardinality(claimEvents) \in Nat
+    BY FS_CardinalityType, LifecycleEventSetsFinite DEF LifecycleEventSetsFinite
 <1>9g. mutationCount \in Int
     BY mutationCount \in Int
 <1>9. mutationCount' = Cardinality(acceptedHistory') + Cardinality(claimEvents')
@@ -114,9 +114,9 @@ THEOREM InitialClaimPreservesLifecycle ==
 <2>2. e \in acceptedHistory
     BY <1>3
 <2>3. e[20] \in Int
-    BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+    BY <2>2, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
 <2>4. e[20] <= mutationCount
-    BY LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
+    BY <2>2, LifecycleEventSequenceBound DEF LifecycleEventSequenceBound
 <2>5. e[20] <= mutationCount'
     BY ONLY LeqAfterIncrement, <2>3, <2>4, <1>4, mutationCount \in Int
 <2> QED
@@ -129,12 +129,12 @@ THEOREM InitialClaimPreservesLifecycle ==
     BY <1>2
 <2>3. CASE e \in claimEvents
 <3>1. e[15] \in Int
-    BY LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
+    BY <2>3, LifecycleEventSequenceTyped DEF LifecycleEventSequenceTyped
 <3> QED
     BY <3>1
 <2>4. CASE e = ClaimEventRecord(w, "claim", token)
 <3>1. e[15] = NextEventSequence
-    BY DEF ClaimEventRecord
+    BY <2>4 DEF ClaimEventRecord
 <3>2. NextEventSequence \in Int
     BY NextEventSequence \in Int
 <3>3. e[15] \in Int
