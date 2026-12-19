@@ -302,7 +302,7 @@ THEOREM ClockSkewGroupCharacterization ==
     <2>2. ProjectedClockSkewNext => ClockSkewLiftedNext
       <3>1. ASSUME ProjectedClockSkewNext
             PROVE ClockSkewLiftedNext
-        <4>1. HAVE \E w \in Workers :
+        <4>1. \E w \in Workers :
                      \E skew \in (-1)..1 : SetWorkerClockSkewProjected(w, skew)
               BY DEF ProjectedClockSkewNext
         <4>2. PICK w \in Workers :
