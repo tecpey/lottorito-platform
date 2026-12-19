@@ -76,8 +76,13 @@ THEOREM ReleaseSerializationPointPreservesVisibleTypeOK ==
         TypeOK,
         ReleaseSerializationPoint(w)
     PROVE VisibleTypeOK'
-BY DEF VisibleTypeOK, TypeOK, ReleaseSerializationPoint,
+<1>1. ReleaseSerializationPointProjected(w)
+    BY ReleaseSerializationPointFactorization, ReleaseSerializationPoint(w)
+<1>2. VisibleTypeOK'
+    BY DEF VisibleTypeOK, TypeOK, ReleaseSerializationPointProjected,
        RequestStates, NoOwner
+<1> QED
+    BY <1>2
 
 THEOREM RejectClaimPreservesVisibleTypeOK ==
     ASSUME
