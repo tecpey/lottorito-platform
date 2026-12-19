@@ -362,41 +362,43 @@ THEOREM ApplyProtectedTransitionPreservesVisibleTypeOK ==
     PROVE VisibleTypeOK'
 <1>1. ApplyProtectedTransitionProjected(w)
     BY ApplyProtectedTransitionFactorization, ApplyProtectedTransition(w)
-<1>2. claimOwner = PrincipalOf(w)
-    BY ProtectedTransitionGuardSpecialization, <1>1, Mutation = "none"
+<1>2. ProtectedTransitionGuardVisible(w)
+    BY <1>1 DEF ApplyProtectedTransitionProjected
+<1>3. claimOwner = PrincipalOf(w)
+    BY <1>2
        DEF ProtectedTransitionGuardVisible, HeartbeatGuardVisible,
            CompleteGuard, ScheduleRetryGuard, WorkerParkGuard, OwnerGuard
-<1>3. ProtectedMutationRecord(w) \in ProtectedMutationDomain
-    BY ProtectedMutationRecordWellTyped, <1>1, <1>2,
+<1>4. ProtectedMutationRecord(w) \in ProtectedMutationDomain
+    BY ProtectedMutationRecordWellTyped, <1>1, <1>3,
        LeaseDuration = 2, Mutation = "none", TypeOK, LifecycleAccounting,
        w \in Workers
        DEF ApplyProtectedTransitionProjected
-<1>3. /\ VisibleCoreTypeOK
+<1>5. /\ VisibleCoreTypeOK
       /\ VisibleWorkerMapsTypeOK
       /\ VisibleRequestTypeOK
       /\ VisibleLockTypeOK
       /\ VisibleMutationTypeOK
       /\ VisibleEventCollectionsTypeOK
     BY TypeOKImpliesVisibleGroups, TypeOK
-<1>4. VisibleCoreTypeOK'
-    BY <1>1, <1>3 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected(w),
+<1>6. VisibleCoreTypeOK'
+    BY <1>1, <1>5 DEF VisibleCoreTypeOK, ApplyProtectedTransitionProjected(w),
        PrincipalOf, NoOwner, NoToken, WorkStates, MaxGeneration, MaxTime
-<1>5. VisibleWorkerMapsTypeOK'
-    BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected(w),
+<1>7. VisibleWorkerMapsTypeOK'
+    BY <1>1, <1>5 DEF VisibleWorkerMapsTypeOK, ApplyProtectedTransitionProjected(w),
        MaxGeneration, NoToken
-<1>6. VisibleRequestTypeOK'
-    BY <1>1, <1>3 DEF VisibleRequestTypeOK, ApplyProtectedTransitionProjected(w),
+<1>8. VisibleRequestTypeOK'
+    BY <1>1, <1>5 DEF VisibleRequestTypeOK, ApplyProtectedTransitionProjected(w),
        RequestStates, Ops, NoOwner, NoToken
-<1>7. VisibleLockTypeOK'
-    BY <1>1, <1>3 DEF VisibleLockTypeOK, ApplyProtectedTransitionProjected(w), NoOwner
-<1>8. VisibleMutationTypeOK'
-    BY <1>1, <1>3 DEF VisibleMutationTypeOK, ApplyProtectedTransitionProjected(w)
-<1>9. VisibleEventCollectionsTypeOK'
-    BY <1>1, <1>2, <1>3 DEF VisibleEventCollectionsTypeOK,
+<1>9. VisibleLockTypeOK'
+    BY <1>1, <1>5 DEF VisibleLockTypeOK, ApplyProtectedTransitionProjected(w), NoOwner
+<1>10. VisibleMutationTypeOK'
+    BY <1>1, <1>5 DEF VisibleMutationTypeOK, ApplyProtectedTransitionProjected(w)
+<1>11. VisibleEventCollectionsTypeOK'
+    BY <1>1, <1>4, <1>5 DEF VisibleEventCollectionsTypeOK,
        ApplyProtectedTransitionProjected(w), ClaimEventDomain, ProtectedMutationDomain
-<1>10. VisibleTypeOK'
-    BY <1>4, <1>5, <1>6, <1>7, <1>8, <1>9
+<1>12. VisibleTypeOK'
+    BY <1>6, <1>7, <1>8, <1>9, <1>10, <1>11
        DEF VisibleTypeOKGroupDecomposition
 <1> QED
-    BY <1>10
+    BY <1>12
 =============================================================================
