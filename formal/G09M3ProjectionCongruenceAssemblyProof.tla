@@ -185,10 +185,35 @@ FactorizedNextAt(clockNext, preLockNext) ==
     \/ StutterNextAt(clockNext, preLockNext)
     \/ ClockSkewNextAt(clockNext, preLockNext)
 
-ProjectedNextFromFull ==
+ProjectedNextFromFullRaw ==
     \E clockNext \in [Workers -> ((-1)..1)] :
       \E preLockNext \in BOOLEAN :
         FactorizedNextAt(clockNext, preLockNext)
+
+StartRequestLiftedNext ==
+    \E w \in Workers : \E op \in Ops \ {"none"} :
+      StartRequestProjected(w, op)
+      /\ (\E clockNext \in [Workers -> ((-1)..1)] :
+            \E preLockNext \in BOOLEAN :
+              StartRequestHiddenExtensionAt(w, clockNext, preLockNext))
+
+StutterLiftedNext ==
+    ProjectedStutterNext
+    /\ (\E clockNext \in [Workers -> ((-1)..1)] :
+          \E preLockNext \in BOOLEAN :
+            HiddenStutterAt(clockNext, preLockNext))
+
+ClockSkewLiftedNext ==
+    \E w \in Workers : \E skew \in (-1)..1 :
+      SetWorkerClockSkewProjected(w, skew)
+      /\ (\E clockNext \in [Workers -> ((-1)..1)] :
+            \E preLockNext \in BOOLEAN :
+              SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext))
+
+ProjectedNextFromFull ==
+    \/ StartRequestLiftedNext
+    \/ StutterLiftedNext
+    \/ ClockSkewLiftedNext
 
 THEOREM HiddenStutterExtensionTotal ==
     HiddenTypeOK =>
@@ -213,39 +238,39 @@ THEOREM SetWorkerClockSkewHiddenExtensionTotal ==
             SetWorkerClockSkewHiddenExtensionAt(w, skew, clockNext, preLockNext)
 BY DEF TypeOK, SetWorkerClockSkewHiddenExtensionAt
 
+THEOREM TypeOKImpliesHiddenTypeOK ==
+    TypeOK => HiddenTypeOK
+BY TypeOKDecomposition
+
 THEOREM StartRequestGroupCharacterization ==
-    TypeOK =>
-      ((\E clockNext \in [Workers -> ((-1)..1)] :
-          \E preLockNext \in BOOLEAN :
-            StartRequestNextAt(clockNext, preLockNext))
-       = ProjectedStartRequestNext)
+    TypeOK => (StartRequestLiftedNext = ProjectedStartRequestNext)
 BY StartRequestHiddenExtensionTotal
-   DEF StartRequestNextAt
+   DEF StartRequestLiftedNext
 
 THEOREM StutterGroupCharacterization ==
-    TypeOK =>
-      ((\E clockNext \in [Workers -> ((-1)..1)] :
-          \E preLockNext \in BOOLEAN :
-            StutterNextAt(clockNext, preLockNext))
-       = ProjectedStutterNext)
-BY TypeOKDecomposition, HiddenStutterExtensionTotal
-   DEF TypeOK, HiddenTypeOK, StutterNextAt, HiddenStutterAt
+    TypeOK => (StutterLiftedNext = ProjectedStutterNext)
+BY TypeOKImpliesHiddenTypeOK, HiddenStutterExtensionTotal
+   DEF StutterLiftedNext, HiddenStutterAt
 
 THEOREM ClockSkewGroupCharacterization ==
-    TypeOK =>
-      ((\E clockNext \in [Workers -> ((-1)..1)] :
-          \E preLockNext \in BOOLEAN :
-            ClockSkewNextAt(clockNext, preLockNext))
-       = ProjectedClockSkewNext)
+    TypeOK => (ClockSkewLiftedNext = ProjectedClockSkewNext)
 BY SetWorkerClockSkewHiddenExtensionTotal
-   DEF ClockSkewNextAt
+   DEF ClockSkewLiftedNext
+
+THEOREM ProjectedNextExistentialDistribution ==
+    ProjectedNextFromFullRaw = ProjectedNextFromFull
+BY DEF ProjectedNextFromFullRaw, ProjectedNextFromFull,
+       FactorizedNextAt, StartRequestNextAt, StutterNextAt,
+       ClockSkewNextAt, StartRequestLiftedNext, StutterLiftedNext,
+       ClockSkewLiftedNext
 
 THEOREM ProjectedNextCharacterization ==
     TypeOK => (ProjectedNextFromFull = ProjectedNext)
-BY StartRequestGroupCharacterization,
+BY ProjectedNextExistentialDistribution,
+   StartRequestGroupCharacterization,
    StutterGroupCharacterization,
    ClockSkewGroupCharacterization
-   DEF ProjectedNextFromFull, FactorizedNextAt, ProjectedNext
+   DEF ProjectedNextFromFull, ProjectedNext
 
 THEOREM ProjectedStepCharacterization ==
     TypeOK /\ VisibleTypeOK' /\ ProjectedNextFromFull
