@@ -1,7 +1,7 @@
 # اعتبارسنجی نمادین محدود Apalache برای G09 M3
 
 **شناسه سند:** LOT-G09-M3-APALACHE-CROSSCHECK
-**نسخه:** 0.2.2
+**نسخه:** 0.2.3
 **وضعیت:** بررسی محدود تکمیل شد؛ شواهد صرفاً محدود
 
 ## هدف
@@ -115,6 +115,12 @@ Workflow روی Branch مستقل research/g09-m3-apalache-crosscheck قرار �
 Documentation Governance برای نسخه همگام‌شده 0.2.2 در [اجرای Push شماره 50640011191](https://github.com/tecpey/lottorito-platform/actions/runs/50640011191) و [اجرای PR شماره 50640013418](https://github.com/tecpey/lottorito-platform/actions/runs/50640013418) موفق شد.
 
 مراجع رسمی: [قابلیت‌های پشتیبانی‌شده Apalache](https://apalache-mc.org/docs/apalache/features.html)، [راهنمای Type Annotation](https://apalache-mc.org/docs/HOWTOs/howto-write-type-annotations.html) و [مرور Bounded Checking](https://apalache-mc.org/docs/apalache/index.html).
+
+## گسترش کنترل‌شده کران پایه به طول ۱۰ — اجرا در انتظار
+
+پس از موفقیت Governance نسخه 0.8.2 در PR #110 و بازبینی مستندات رسمی Apalache، آزمایش بعدی روی همین Branch مستقل تعریف شد: اجرای دوبارهٔ هر دو مدل Canonical و Reduced با `Mutation="none"` و همان Wrapperها، ثابت‌ها، invariantها، نسخه ابزار و SMT backend، اما با `--length=10` به‌جای ۶. سقف زمانی هر مورد ۱۰ دقیقه باقی می‌ماند. دو کنترل منفی `worker_clock` در طول ۱۰ بدون تغییر می‌مانند.
+
+این اجرا فقط کران bounded را گسترش می‌دهد؛ عمق ۱۰ اثبات نامحدود نیست. اگر هر مورد Timeout شود، نتیجه INCONCLUSIVE است. اگر خطای Solver/Tool رخ دهد، باید از ضدنمونه واقعی تفکیک و طبقه‌بندی شود. هیچ invariant حذف یا ساده نمی‌شود و فایل Canonical یا Reduced transition relation تغییر نمی‌کند. نتیجهٔ جدید تا پایان Workflow و بررسی artifactها ثبت نخواهد شد.
 
 ## وضعیت فعلی
 
