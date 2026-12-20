@@ -14,13 +14,6 @@ LifecycleInvariant ==
     /\ LifecycleEventSequenceTyped
     /\ LifecycleEventSetsFinite
 
-VisibleLifecycleInvariant ==
-    /\ VisibleTypeOK
-    /\ LifecycleAccounting
-    /\ LifecycleEventSequenceBound
-    /\ LifecycleEventSequenceTyped
-    /\ LifecycleEventSetsFinite
-
 THEOREM LifecycleNumericDomains ==
     ASSUME
         TypeOK,

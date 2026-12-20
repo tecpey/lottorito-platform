@@ -1,5 +1,5 @@
 ---------------- MODULE G09M3LifecycleAccountingProof ----------------
-EXTENDS G09M3WorkerLeaseGeneration, G09M3SequenceFreshnessLemma
+EXTENDS G09M3LifecycleModelPredicates, G09M3SequenceFreshnessLemma
 
 (*
   Proof candidate for the pinned baseline Mutation = "none".
@@ -9,18 +9,6 @@ EXTENDS G09M3WorkerLeaseGeneration, G09M3SequenceFreshnessLemma
   independently recorded event sets. LifecycleEventSequenceBound captures
   the ordering needed to prove freshness of the next event record.
 *)
-
-LifecycleAccounting ==
-    mutationCount =
-      Cardinality(acceptedHistory) + Cardinality(claimEvents)
-
-LifecycleEventSequenceBound ==
-    /\ \A e \in claimEvents : e[15] <= mutationCount
-    /\ \A e \in acceptedHistory : e[20] <= mutationCount
-
-LifecycleEventSequenceTyped ==
-    /\ \A e \in claimEvents : e[15] \in Int
-    /\ \A e \in acceptedHistory : e[20] \in Int
 
 THEOREM EmptySetCardinality ==
     Cardinality({}) = 0
