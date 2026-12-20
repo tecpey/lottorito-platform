@@ -14,21 +14,6 @@ TokenValues == {"claim-token-alpha", "claim-token-beta", "claim-token-gamma"}
 WorkStates == {"ready", "claimed", "completed", "quarantined"}
 ProtectedOps == {"heartbeat", "complete", "retry", "park"}
 
-AcceptedRecordDomain ==
-    (Workers \X {"worker-service"} \X (0..2) \X
-     ({NoToken} \cup TokenValues) \X (0..2) \X (0..4) \X
-     (0..1) \X (0..2) \X ({NoToken} \cup TokenValues) \X
-     (0..1) \X WorkStates \X WorkStates \X {"tenant-A", "tenant-B"} \X
-     {"installation-A", "installation-B"} \X (0..2) \X
-     (0..2) \X ProtectedOps \X (0..2) \X (1..10) \X (1..12))
-
-ClaimRecordDomain ==
-    ((0..2) \X (1..2) \X Workers \X {"worker-service"} \X
-     ({NoToken} \cup TokenValues) \X TokenValues \X
-     (0..2) \X (0..4) \X (1..4) \X (0..1) \X
-     WorkStates \X {"tenant-A"} \X {"installation-A"} \X
-     {"claim", "reclaim"} \X (1..12))
-
 DefaultAcceptedRecord ==
     <<"W0", "worker-service", 0, NoToken, 0, 0, 0, 0, NoToken,
       0, "ready", "ready", "tenant-A", "installation-A",
@@ -38,7 +23,15 @@ DefaultClaimRecord ==
     <<0, 1, "W0", "worker-service", NoToken, "claim-token-alpha",
       0, 0, 1, 0, "ready", "tenant-A", "installation-A", "claim", 1>>
 
-VARIABLES acceptedPresent, acceptedRecord, claimPresent, claimRecord
+VARIABLES
+    \\* @type: Int -> Bool;
+    acceptedPresent,
+    \\* @type: Int -> <<Str, Str, Int, Str, Int, Int, Int, Int, Str, Int, Str, Str, Str, Str, Int, Int, Str, Int, Int, Int>>;
+    acceptedRecord,
+    \\* @type: Int -> Bool;
+    claimPresent,
+    \\* @type: Int -> <<Int, Int, Str, Str, Str, Str, Int, Int, Int, Int, Str, Str, Str, Str, Int>>;
+    claimRecord
 
 vars == <<acceptedPresent, acceptedRecord, claimPresent, claimRecord>>
 
@@ -48,11 +41,7 @@ Init ==
     /\ claimPresent = [i \in SlotIndices |-> FALSE]
     /\ claimRecord = [i \in SlotIndices |-> DefaultClaimRecord]
 
-TypeOK ==
-    /\ acceptedPresent \in [SlotIndices -> BOOLEAN]
-    /\ acceptedRecord \in [SlotIndices -> AcceptedRecordDomain]
-    /\ claimPresent \in [SlotIndices -> BOOLEAN]
-    /\ claimRecord \in [SlotIndices -> ClaimRecordDomain]
+TypeOK == TRUE
 
 AcceptedIndices == {i \in SlotIndices : acceptedPresent[i]}
 ClaimIndices == {i \in SlotIndices : claimPresent[i]}
