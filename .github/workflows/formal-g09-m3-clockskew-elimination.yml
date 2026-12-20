@@ -6,6 +6,7 @@ on:
       - 'research/g09-m3-clockskew-elimination'
     paths:
       - 'formal/G09M3ClockSkewEliminationProof.tla'
+      - 'formal/G09M3ClockSkewReducedTLC.tla'
       - '.github/workflows/formal-g09-m3-clockskew-elimination.yml'
   workflow_dispatch:
 
@@ -100,6 +101,7 @@ jobs:
               "$EXPECTED_CHECKOUT_SHA" "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla \
               G09M3LifecycleModelPredicates.tla \
+              G09M3ClockSkewReducedTLC.tla \
               G09M3ProjectionCongruenceAssemblyProof.tla \
               G09M3ClockSkewEliminationProof.tla
           } | tee "$RUNNER_TEMP/clockskew-elimination-manifest.txt"
