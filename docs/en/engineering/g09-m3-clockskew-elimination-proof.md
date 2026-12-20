@@ -73,3 +73,7 @@ This research becomes an accepted optimization only after all of the following:
 ## Next diagnostic run
 
 The paired workflow runs canonical VIEW and reduced VIEW sequentially on the same runner, using the same TLA+ Tools, two workers, 4 GiB heap, fixed seed, and a 10-minute budget per case. A timeout is recorded as INCONCLUSIVE; this initial diagnostic is not final performance acceptance evidence.
+
+## Scope negative controls
+
+Separate configurations now cover `Mutation = "worker_clock"` and `Mutation = "prelock_time"`. For each mode, the canonical run must reproduce the expected invariant violation; the reduced run records whether it still detects that violation. If Reduced misses it, that is evidence the action elimination must not be generalized to that Mutation mode. If a run times out, the control is INCONCLUSIVE and no safety conclusion is inferred.
