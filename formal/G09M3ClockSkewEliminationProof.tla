@@ -69,21 +69,21 @@ THEOREM ReducedNextPreservesHiddenTypeOK ==
 BY ReducedNextImpliesCanonicalNext,
    NextPreservesHiddenTypeOK
 
-THEOREM ProjectedClockSkewIsExactlyVisibleStutter ==
-    ProjectedClockSkewNext = UNCHANGED VisibleVars
+THEOREM ProjectedClockSkewIsVisibleStutter ==
+    ProjectedClockSkewNext => UNCHANGED VisibleVars
 BY DEF ProjectedClockSkewNext, SetWorkerClockSkewProjected,
        VisibleVars
 
-THEOREM ProjectedNextWithClockSkewDecomposition ==
-    ProjectedNext =
+THEOREM ProjectedNextWithClockSkewStutteringClosure ==
+    (ProjectedNext \/ UNCHANGED VisibleVars) =
       (ProjectedNextWithoutClockSkew \/ UNCHANGED VisibleVars)
-BY ProjectedClockSkewIsExactlyVisibleStutter
+BY ProjectedClockSkewIsVisibleStutter
    DEF ProjectedNext, ProjectedNextWithoutClockSkew
 
 THEOREM ProjectedStutteringClosureIsUnchanged ==
     [ProjectedNext]_VisibleVars =
       [ProjectedNextWithoutClockSkew]_VisibleVars
-BY ProjectedNextWithClockSkewDecomposition
+BY ProjectedNextWithClockSkewStutteringClosure
    DEF ProjectedNext, ProjectedNextWithoutClockSkew
 
 THEOREM ReducedNextFactorizedAtIdentity ==
