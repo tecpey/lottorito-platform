@@ -210,3 +210,15 @@ Workflow `.github/workflows/formal-g09-m3-apalache-assignment-isolation.yml` ه�
 گیت بعدی اجرای نسخهٔ اصلاح‌شده روی همان toolchain پین‌شدهٔ Apalache 0.63.0 با SHA-256 برابر `a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df` و Java 21 است. موفقیت این آزمایش محدود فقط نشان می‌دهد این نمایش کوچک Fixed-Slot با toolchain مشخص قابل پردازش است؛ هم‌ارزی معنایی با تاریخچه‌های Canonical را اثبات نمی‌کند. هر شکست باید بر اساس مرحله و log دقیق طبقه‌بندی شود، نه به‌عنوان ضدنمونهٔ مدل.
 
 کران‌های cardinality استخراج‌شده از invariantها (حداکثر ۲ رویداد claim و ۱۰ رویداد accepted history و حداکثر ۱۲ جایگاه توالی مشترک) مشروط به برقرار بودن invariantهای چرخهٔ عمر هستند. این کران‌ها نباید به‌عنوان فرض مستقل و بدون شرط در TypeOK وارد شوند. Adapter نهایی باید یکتایی sequence ID و خاصیت complete-prefix را حفظ کند و برای هر خانوادهٔ action، هم‌ارزی enabledness و successorهای فرافکنی‌شده بررسی شود.
+
+
+### تکرار Bounded Cross-Check با منبع دقیق — Run 50645100341
+
+- Checkout دقیق: `90d6b2a2f2e365eec9e7336b027f89bcc4763f02`؛ هویت منبع Canonical A0 و parity تمام mirrorهای بررسی‌شده در gateهای Workflow تأیید شد.
+- Apalache 0.63.0 با SHA-256 آرشیو `a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df`؛ Java 21.0.13.1؛ Z3.
+- Canonical با `Mutation="none"`: نتیجهٔ `NoError` تا طول ۱۰ (حدود ۳۷٫۵ ثانیه).
+- Reduced با `Mutation="none"`: نتیجهٔ `NoError` تا طول ۱۰ (حدود ۳۵٫۵ ثانیه).
+- کنترل منفی Canonical با `worker_clock`: ضدنمونهٔ مورد انتظار یافت شد (exit 12). کنترل منفی Reduced با `worker_clock`: نتیجهٔ `NoError` تا طول ۱۰. این‌ها صرفاً بررسی محدود هستند و ایمنی نامحدود یا هم‌ارزی را اثبات نمی‌کنند.
+- Artifact ID برابر 17373676966؛ digest برابر `sha256:e3b023fbe43ccc6252ed00d05a3d21a6540c6f21fa1a55e9f542a1867727c055`.
+
+این Run یک تکرار Bounded Check از transition systemهای Canonical و Reduced بدون تغییر، روی checkout تحقیقاتی جدیدتر است. این نتیجه مانع assignment extraction در IndNext را حل نمی‌کند و prototype مربوط به Fixed-Slot را نیز اعتبارسنجی نمی‌کند. بررسی Fixed-Slot روی revision اصلاح‌شده و دقیق همچنان در انتظار اجراست.
