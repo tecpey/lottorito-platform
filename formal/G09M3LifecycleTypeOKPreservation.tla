@@ -254,7 +254,7 @@ THEOREM SuccessorWithinGenerationBound ==
         NEW CONSTANT n \in 0..MaxGeneration,
         n < MaxGeneration
     PROVE n + 1 \in 0..MaxGeneration
-OBVIOUS
+BY DEF MaxGeneration
 
 THEOREM ClaimEventRecordWellTyped ==
     ASSUME
