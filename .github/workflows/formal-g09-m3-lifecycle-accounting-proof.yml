@@ -238,31 +238,21 @@ jobs:
             | tee -a "$RUNNER_TEMP/projection-proof-manifest.txt"
 
           {
-            printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
-            printf 'GENERIC_SEQUENCE_FRESHNESS_PROOF=PASS\n'
-            printf 'GENERIC_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$helper_count" "$helper_proved" "$helper_trivial"
-            printf 'FRESH_SINGLETON_UNION_CARDINALITY_PROOF=PASS\n'
-            printf 'SET_CARDINALITY_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$set_count" "$set_proved" "$set_trivial"
-            printf 'LIFECYCLE_ACCOUNTING_PROOF=PASS\n'
-            printf 'LIFECYCLE_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$count" "$proved" "$trivial"
-            printf 'LIFECYCLE_ARITHMETIC_LEMMAS=PASS\n'
-            printf 'ARITHMETIC_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$arithmetic_count" "$arithmetic_proved" "$arithmetic_trivial"
-            printf 'CLAIM_EVENT_APPEND_GENERIC_PRESERVATION=PASS\n'
-            printf 'INITIAL_CLAIM_ACTION_PRESERVATION=PASS\n'
-            printf 'RECLAIM_ACTION_PRESERVATION=PASS\n'
-            printf 'COMPETING_RECLAIM_ACTION_PRESERVATION=PASS\n'
-            printf 'CLAIM_EVENT_APPEND_ACTIONS=3/3 PASS\n'
-            printf 'PROTECTED_MUTATION_APPEND_GENERIC_PRESERVATION=PASS\n'
-            printf 'APPLY_PROTECTED_TRANSITION_PRESERVATION=PASS\n'
-            printf 'PROTECTED_MUTATION_APPEND_ACTIONS=1/1 PASS\n'
-            printf 'LIFECYCLE_STUTTER_GENERIC_PRESERVATION=PASS\n'
-            printf 'NON_PRODUCING_ACTIONS_PRESERVATION=10/10 PASS\n'
-            printf 'INDUCTION_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$induction_count" "$induction_proved" "$induction_trivial"
-            printf 'TYPEOK_RECORD_WELLTYPEDNESS=PASS\n'
-            printf 'TYPEOK_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$typeok_count" "$typeok_proved" "$typeok_trivial"
-            printf 'LIFECYCLE_INVARIANT_ASSEMBLY=PASS\n'
-            printf 'SPEC_IMPLIES_ALWAYS_LIFECYCLE_INVARIANT=PASS\n'
-            printf 'INVARIANT_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$invariant_count" "$invariant_proved" "$invariant_trivial"
+            printf 'STRICT_NEGATIVE_CONTROL=PASS (prior step validated expected exit=10 and false marker)\n'
+            printf 'LIFECYCLE_ACCOUNTING_STAGE=PASS (prior proof step completed successfully)\n'
+            for proof_log in \
+              tlaps-sequence-freshness.log \
+              tlaps-set-cardinality.log \
+              tlaps-lifecycle-accounting.log \
+              tlaps-lifecycle-arithmetic.log \
+              tlaps-lifecycle-induction.log \
+              tlaps-lifecycle-typeok.log \
+              tlaps-lifecycle-invariant.log
+            do
+              summary="$(grep -E '\\[INFO\\]: All [0-9]+ obligations? proved\\.' "$RUNNER_TEMP/$proof_log" | tail -n 1)"
+              test -n "$summary"
+              printf '%s: %s\n' "$proof_log" "$summary"
+            done
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3SequenceFreshnessLemma.tla G09M3LifecycleAccountingProof.tla
