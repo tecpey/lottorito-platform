@@ -1,5 +1,5 @@
 ---------------- MODULE G09M3LifecycleInvariantAssembly ----------------
-EXTENDS G09M3LifecycleTypeOKPreservation
+EXTENDS G09M3LifecycleTypeOKPreservation, TLAPS
 
 (*
   Assemble the independently proved lifecycle accounting and TypeOK
@@ -165,5 +165,23 @@ THEOREM LifecycleInvariantPreservation ==
     BY <1>6, <1>7 DEF LifecycleInvariant
 <1> QED
     BY <1>8
+
+
+THEOREM LifecycleInvariantIsInvariant ==
+    ASSUME
+        Mutation = "none",
+        LeaseDuration = 2
+    PROVE Spec => []LifecycleInvariant
+<1>1. Init => LifecycleInvariant
+    BY LifecycleInvariantInitialization, Mutation = "none", LeaseDuration = 2
+<1>2. LifecycleInvariant /\ [Next]_vars => LifecycleInvariant'
+<2>1. CASE Next
+    BY LifecycleInvariantPreservation, Mutation = "none", LeaseDuration = 2
+<2>2. CASE UNCHANGED vars
+    BY LifecycleInvariant DEF LifecycleInvariant, vars
+<2> QED
+    BY <2>1, <2>2 DEF Next
+<1> QED
+    BY PTL, <1>1, <1>2 DEF Spec
 
 =============================================================================
