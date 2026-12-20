@@ -12,7 +12,7 @@
 - SHA منبع Canonical: `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`
 - TLAPS: **PASS، هر ۲۷ تعهد اثبات‌شده** در اجرای exact-head با ابزار pin‌شده؛ ۸ اثبات SMT و ۱۹ تعهد trivial.
 - کنترل‌های منفی Mutation: Canonical حساسیت مورد انتظار را نشان داد؛ Reduced در دو کنترل مرتبط با clock نتیجهٔ قطعی نداد یا رفتار متفاوتی نشان داد؛ جزئیات پایین‌تر.
-- Benchmark جفت‌شدهٔ Canonical VIEW در برابر Reduced VIEW: هنوز در حال اجرا؛ هیچ نتیجهٔ Performance صادر نشده است.
+- Benchmark جفت‌شدهٔ Canonical VIEW در برابر Reduced VIEW: اجرای نخست تکمیل شده، اما هر دو مدل در سقف ۱۰ دقیقه timeout شده‌اند؛ داده‌ها نشانهٔ اولیهٔ امیدوارکننده دارند، نه اثبات Performance.
 
 ## پرسش و محدوده
 
@@ -76,9 +76,22 @@
 
 ## Benchmark جفت‌شده و معیار Performance
 
-[Paired TLC run 50633588815](https://github.com/tecpey/lottorito-platform/actions/runs/50633588815) مدل Canonical VIEW و Reduced VIEW را ترتیبی روی یک runner اجرا می‌کند؛ ابزار، نسخه، منابع، worker count، heap، GC، seed و fingerprint index یکسان و برای هر مورد سقف ۱۰ دقیقه است.
+[Paired TLC run 50633588815](https://github.com/tecpey/lottorito-platform/actions/runs/50633588815) روی یک runner، Canonical VIEW و سپس Reduced VIEW را با TLA+ Tools v1.7.4، JAR hash ثابت، Java 17، دو worker، heap برابر 4 GiB، Parallel GC، seed=1، fp=0 و سقف ۱۰ دقیقه برای هر مورد اجرا کرد. هر دو مورد timeout شدند؛ بنابراین هیچ‌کدام TLC PASS نیستند.
 
-ماژول‌ها و پیکربندی‌های Canonical/Reduced در checkout اجرای benchmark با نسخهٔ فعلی branch مقایسه شدند و محتوای هر شش فایل مدل/پیکربندی دقیقاً یکسان است. بااین‌حال، اجرای paired هنوز artifact نهایی منتشر نکرده و هیچ نتیجه‌ای دربارهٔ Performance صادر نمی‌شود.
+آخرین نمونهٔ پیشرفت هر مورد دقیقاً پس از حدود ۹ دقیقه و ۳ ثانیه ثبت شده است:
+
+| شاخص | Canonical VIEW | Reduced VIEW |
+|---|---:|---:|
+| Generated | 161,536,637 | 112,547,360 |
+| Distinct | 23,142,996 | 36,289,220 |
+| Queue | 7,867,777 | 11,708,151 |
+| Depth | 23 | 24 |
+| Generated/min | 17.85M | 12.44M |
+| Distinct/min | 2.56M | 4.01M |
+
+در این snapshot، Reduced حدود ۳۰.۳٪ تولید کمتر، ۵۶.۸٪ حالت متمایز بیشتر، و یک سطح عمق بیشتر داشته است. این الگو با حذف enumeration تکراری ناشی از Action پنهان سازگار است؛ اما به‌علت timeout، ترتیب ثابت Canonical-first، تفاوت frontier/queue و تنها یک seed، هنوز شاهد کافی برای ادعای بهبود elapsed-time یا Performance پایدار نیست.
+
+شش فایل مدل و پیکربندی در checkout benchmark با branch فعلی byte-for-byte مقایسه شدند و یکسان بودند. گام بعدی، تکرار جفت‌شده با ترتیب معکوس (Reduced-first) است؛ اگر جهت اثر حفظ شد، آزمایش چند seed و ترتیب متناوب اجرا می‌شود.
 
 برای پذیرش Performance:
 1. هر دو اجرای اولیه باید وضعیت و شواهد قابل‌مقایسه داشته باشند.
@@ -93,7 +106,7 @@
 - اثبات TLAPS با ابزار pin‌شده PASS باشد؛ **انجام شده**.
 - محدودیت Mutationها و نتایج کنترل منفی مستند باشند؛ **مستند شده؛ کنترل هدفمند worker_clock همچنان INCONCLUSIVE است**.
 - Reduced TLC با همان invariantها بررسی شود؛ **در حال ارزیابی؛ کنترل‌های clock-dependent نتیجهٔ قطعی ندارند**.
-- benchmark جفت‌شده و تکرارهای کنترل‌شده، بهبود واقعی زمان/throughput را نشان دهند؛ **انجام نشده**.
+- اجرای جفت‌شدهٔ نخست انجام شده اما هر دو timeout شدند؛ دادهٔ اولیه امیدوارکننده است. تکرار معکوس و چند seed برای ارزیابی زمان/throughput پایدار هنوز **انجام نشده**.
 
 ## محدودیت‌های غیرقابل‌مذاکره
 
