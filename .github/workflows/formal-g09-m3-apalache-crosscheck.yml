@@ -5,8 +5,7 @@ on:
     branches:
       - 'research/g09-m3-apalache-crosscheck'
     paths:
-      - 'formal/G09M3ApalacheCanonicalPreflight.tla'
-      - 'formal/G09M3ApalacheReducedPreflight.tla'
+      - 'formal/apalache/**'
       - 'formal/G09M3LifecycleAccountingTLC.tla'
       - 'formal/G09M3ClockSkewReducedTLC.tla'
       - 'formal/G09M3LifecycleModelPredicates.tla'
@@ -53,6 +52,22 @@ jobs:
           source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
           test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
           printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("formal")
+          canonical = (root / "G09M3WorkerLeaseGeneration.tla").read_text()
+          mirror = (root / "apalache/G09M3WorkerLeaseGeneration.tla").read_text()
+          normalized = "\n".join(
+              line for line in mirror.splitlines()
+              if not line.lstrip().startswith(r"\\* @type:")
+          ) + "\n"
+          assert normalized == canonical, "Apalache mirror differs beyond type annotations"
+          for name in ("G09M3LifecycleModelPredicates.tla",
+                       "G09M3LifecycleAccountingTLC.tla",
+                       "G09M3ClockSkewReducedTLC.tla"):
+              assert (root / "apalache" / name).read_bytes() == (root / name).read_bytes(), name
+          print("APALACHE_MIRROR_PARITY=PASS (only @type comments added)")
+          PY
 
       - name: Download and verify pinned Apalache release
         shell: bash
@@ -86,7 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           apalache_bin="$(cat "$RUNNER_TEMP/apalache-bin-path.txt")"
-          cd formal
+          cd formal/apalache
           "$apalache_bin" parse G09M3ApalacheCanonicalPreflight.tla 2>&1 | tee "$RUNNER_TEMP/parse-canonical.log"
           "$apalache_bin" parse G09M3ApalacheReducedPreflight.tla 2>&1 | tee "$RUNNER_TEMP/parse-reduced.log"
 
@@ -97,7 +112,7 @@ jobs:
           apalache_bin="$(cat "$RUNNER_TEMP/apalache-bin-path.txt")"
           root="$RUNNER_TEMP/apalache-crosscheck"
           mkdir -p "$root"
-          cd formal
+          cd formal/apalache
 
           run_case() {
             local label="$1" module="$2" next="$3"
@@ -136,7 +151,7 @@ jobs:
 
           {
             printf '\n===== SOURCE HASHES =====\n'
-            sha256sum G09M3WorkerLeaseGeneration.tla G09M3LifecycleModelPredicates.tla G09M3LifecycleAccountingTLC.tla G09M3ClockSkewReducedTLC.tla G09M3ApalacheCanonicalPreflight.tla G09M3ApalacheReducedPreflight.tla
+            sha256sum ../G09M3WorkerLeaseGeneration.tla ../G09M3LifecycleModelPredicates.tla ../G09M3LifecycleAccountingTLC.tla ../G09M3ClockSkewReducedTLC.tla G09M3WorkerLeaseGeneration.tla G09M3LifecycleModelPredicates.tla G09M3LifecycleAccountingTLC.tla G09M3ClockSkewReducedTLC.tla G09M3ApalacheCanonicalPreflight.tla G09M3ApalacheReducedPreflight.tla
             printf '\n===== TOOLCHAIN =====\n'
             cat "$RUNNER_TEMP/toolchain.txt"
             cat "$RUNNER_TEMP/java-version.txt"
