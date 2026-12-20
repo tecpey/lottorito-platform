@@ -169,15 +169,15 @@ jobs:
                 "$module" 2>&1 | tee "$log"
             status=${PIPESTATUS[0]}
             set -e
-            printf 'CASE=%s\\nEXIT_CODE=%s\\n' "$label" "$status" | tee -a "$root/manifest.txt"
+            printf 'CASE=%s\nEXIT_CODE=%s\n' "$label" "$status" | tee -a "$root/manifest.txt"
             if [ "$status" -eq 124 ]; then
-              printf 'CASE_STATUS=INCONCLUSIVE_TIMEOUT\\n' | tee -a "$root/manifest.txt"
+              printf 'CASE_STATUS=INCONCLUSIVE_TIMEOUT\n' | tee -a "$root/manifest.txt"
             elif [ "$status" -eq 0 ]; then
-              printf 'CASE_STATUS=NO_COUNTEREXAMPLE_WITHIN_BOUND\\n' | tee -a "$root/manifest.txt"
+              printf 'CASE_STATUS=NO_COUNTEREXAMPLE_WITHIN_BOUND\n' | tee -a "$root/manifest.txt"
             elif grep -q 'The outcome is: Error' "$log" || grep -qi 'counterexample' "$log"; then
-              printf 'CASE_STATUS=COUNTEREXAMPLE_FOUND_REQUIRES_TRACE_CLASSIFICATION\\n' | tee -a "$root/manifest.txt"
+              printf 'CASE_STATUS=COUNTEREXAMPLE_FOUND_REQUIRES_TRACE_CLASSIFICATION\n' | tee -a "$root/manifest.txt"
             else
-              printf 'CASE_STATUS=TOOL_ERROR_REQUIRES_CLASSIFICATION\\n' | tee -a "$root/manifest.txt"
+              printf 'CASE_STATUS=TOOL_ERROR_REQUIRES_CLASSIFICATION\n' | tee -a "$root/manifest.txt"
               return 1
             fi
             cat "$timing" >> "$root/manifest.txt"
@@ -185,12 +185,12 @@ jobs:
 
           run_negative_case canonical_worker_clock G09M3ApalacheCanonicalPreflight.tla Next
           run_negative_case reduced_worker_clock G09M3ApalacheReducedPreflight.tla ReducedNext
-          canonical_control="$(grep 'CASE_STATUS=' "$root/manifest.txt" | grep -A0 -B0 'COUNTEREXAMPLE_FOUND' | head -1 || true)"
-          reduced_control="$(grep 'CASE_STATUS=' "$root/manifest.txt" | tail -1 || true)"
-          if grep -q 'CASE_STATUS=COUNTEREXAMPLE_FOUND' "$root/manifest.txt" && grep -q 'CASE_STATUS=NO_COUNTEREXAMPLE_WITHIN_BOUND' "$root/manifest.txt"; then
-            printf 'WORKER_CLOCK_CONTROL=EXPECTED_DIVERGENCE_OBSERVED\\n' | tee -a "$root/manifest.txt"
+          canonical_control="$(awk '/CASE=canonical_worker_clock/{found=1;next} found && /CASE_STATUS=/{print;exit}' "$root/manifest.txt")"
+          reduced_control="$(awk '/CASE=reduced_worker_clock/{found=1;next} found && /CASE_STATUS=/{print;exit}' "$root/manifest.txt")"
+          if [ "$canonical_control" = "CASE_STATUS=COUNTEREXAMPLE_FOUND_REQUIRES_TRACE_CLASSIFICATION" ] && [ "$reduced_control" = "CASE_STATUS=NO_COUNTEREXAMPLE_WITHIN_BOUND" ]; then
+            printf 'WORKER_CLOCK_CONTROL=EXPECTED_DIVERGENCE_OBSERVED\n' | tee -a "$root/manifest.txt"
           else
-            printf 'WORKER_CLOCK_CONTROL=INCONCLUSIVE_OR_UNEXPECTED; inspect per-case results\\n' | tee -a "$root/manifest.txt"
+            printf 'WORKER_CLOCK_CONTROL=INCONCLUSIVE_OR_UNEXPECTED; inspect per-case results\n' | tee -a "$root/manifest.txt"
           fi
 
           {
