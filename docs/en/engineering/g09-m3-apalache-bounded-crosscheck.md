@@ -1,7 +1,7 @@
 # G09 M3 Apalache Bounded Cross-Check
 
 **Document ID:** LOT-G09-M3-APALACHE-CROSSCHECK
-**Version:** 0.2.2
+**Version:** 0.2.3
 **Status:** Bounded cross-check completed; limited evidence only
 
 ## Purpose
@@ -115,6 +115,12 @@ The workflow is isolated on branch research/g09-m3-apalache-crosscheck. It does 
 Documentation Governance passed for synchronized version 0.2.2 in [push run 50640011191](https://github.com/tecpey/lottorito-platform/actions/runs/50640011191) and [PR run 50640013418](https://github.com/tecpey/lottorito-platform/actions/runs/50640013418).
 
 Official references: [Apalache supported features](https://apalache-mc.org/docs/apalache/features.html), [type annotations HOWTO](https://apalache-mc.org/docs/HOWTOs/howto-write-type-annotations.html), and [Apalache bounded-checking overview](https://apalache-mc.org/docs/apalache/index.html).
+
+## Controlled extension of baseline bound to length 10 — pending run
+
+After Documentation Governance passed for PR #110 v0.8.2 and a review of the official Apalache documentation, the next experiment is defined on this isolated branch: rerun both Canonical and Reduced with `Mutation="none"` and the same wrappers, constants, invariant conjunction, tool version, and SMT backend, changing only `--length=6` to `--length=10`. The per-case timeout cap remains 10 minutes. The two `worker_clock` negative controls remain unchanged at length 10.
+
+This only extends the bounded-checking horizon; length 10 is not an unbounded proof. A timeout is INCONCLUSIVE. Solver/tool errors must be classified separately from genuine counterexamples. No invariant is removed or weakened, and neither the canonical model nor the Reduced transition relation is changed. No new result will be recorded until the workflow and artifacts have been inspected.
 
 ## Current status
 
