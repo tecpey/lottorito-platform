@@ -196,3 +196,17 @@ Workflow `.github/workflows/formal-g09-m3-apalache-assignment-isolation.yml` run
 Action families are tested separately for Canonical and Reduced; only Canonical includes `SetWorkerClockSkew`. The tool version and SHA remain pinned. Logs, timings, and intermediate artifacts are retained for every case. No result will be recorded until artifacts are inspected.
 
 The goal is to find the smallest action family that reproduces the `acceptedHistory'` error. If every action passes TransitionFinder individually but the combined `Next` fails, the next hypothesis is an interaction/order issue in symbolic-transition construction; that remains a hypothesis until test output confirms it. No Canonical model, ReducedNext, or invariant was changed.
+
+
+## Fixed-slot encoding investigation — diagnostic status
+
+A separate prototype, `formal/apalache/G09M3HistorySlotsEncodingProbe.tla`, explores whether the two history sets can be represented as fixed-domain functions over slots 1..12, with explicit presence flags and structurally typed tuple payloads. This is an isolated encoding experiment; it does not replace or modify the canonical model, ReducedNext, or their invariants.
+
+- First toolchain attempt, run [50644987468](https://github.com/tecpey/lottorito-platform/actions/runs/50644987468), failed in the shell checksum command because a literal escaped newline was passed as part of the archive path. The model was not parsed; this run says nothing about the encoding.
+- Corrected harness run [50645100414](https://github.com/tecpey/lottorito-platform/actions/runs/50645100414), exact checkout `90d6b2a2f2e365eec9e7336b027f89bcc4763f02`: toolchain verification and TLA+ parse passed. The check then stopped in Apalache's type-input stage with `Expected a type annotation for VARIABLE claimRecord` (exit 255). It did not reach BoundedChecker or SMT solving. This is a prototype annotation defect, not a counterexample and not evidence against function encoding.
+- The probe was then revised to use explicit structural tuple annotations for all four slot functions and to avoid constructing the enormous Cartesian-product record domains in TypeOK. The current diagnostic TypeOK constrains each function's domain to exactly SlotIndices; the tuple shapes are carried by Apalache annotations. Latest research commit: `8bbedbfb60db20e4e45b1828486c5026cbb42c90`.
+- No exact-head CI result has yet been obtained for that corrected revision. Therefore symbolic feasibility remains unverified. No Bijection, invariant-preservation, action-family factorization, or refinement proof has been attempted or claimed.
+
+The next gate is to run the corrected exact-head probe with the pinned Apalache 0.63.0 archive (SHA-256 `a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df`) and Java 21. A successful bounded probe would establish only that this small fixed-slot encoding is processable by the pinned toolchain; it would not prove semantic equivalence to the canonical histories. A failure must be classified from the exact phase and log, not treated as a model counterexample.
+
+The invariant-derived cardinality limits (at most 2 claim events and at most 10 accepted-history events, with at most 12 combined sequence positions) are conditional on the existing lifecycle invariants. They must not be used as unconditional TypeOK assumptions. The final adapter must preserve the sequence-ID uniqueness and complete-prefix properties, and every action family must be checked for enabledness and projected-successor preservation.
