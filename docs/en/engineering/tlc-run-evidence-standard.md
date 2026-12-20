@@ -1,5 +1,9 @@
 # TLC Run Evidence Standard — G09 M3
 
+**Document ID:** LOT-ENG-TLC-RUN-EVIDENCE
+**Version:** 1.0.0
+**Status:** Proposed; acceptance pending CI validation and inspection of real VIEW and Full-State artifacts.
+
 ## Purpose
 
 This document defines the evidence-capture contract for G09 M3 lifecycle TLC experiments. The goal is to make each run reproducible and auditable, especially when TLC times out or exits unsuccessfully.
@@ -45,4 +49,4 @@ This is not an absolute guarantee under complete runner loss or forced workflow 
 
 ## Status
 
-This document is the acceptance contract for an isolated evidence-capture change. Final acceptance requires CI on this branch and inspection of real artifacts from both execution modes.
+This is a proposed evidence standard. Acceptance requires successful CI validation and inspection of real artifacts from both execution modes.
