@@ -1,7 +1,7 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
 **Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**Version:** 0.4.0
+**Version:** 0.5.0
 **Status:** Research — in progress
 
 ## Current evidence status
@@ -91,7 +91,9 @@ The last progress sample for each case was recorded after approximately 9 minute
 
 At this snapshot, Reduced had 30.3% fewer generated states, 56.8% more distinct states, and one additional level of depth. This pattern is consistent with removing redundant enumeration associated with the hidden action. However, due to both timeouts, fixed Canonical-first order, different queue/frontier positions, and a single seed, it is not sufficient evidence for elapsed-time improvement or stable performance gain.
 
-The six model/configuration files in the benchmark checkout were compared byte-for-byte with the current branch and were identical. The next step is a reversed-order pair (Reduced-first); if the direction persists, proceed to alternating-order multi-seed repetitions.
+The six model/configuration files in the benchmark checkout were compared byte-for-byte with the current branch and were identical. The next step is a reversed-order pair (Reduced-first), followed by multiple independent repetitions with alternating order.
+
+**Methodological note:** the official TLC documentation defines `-seed` for the pseudo-random generator used in simulation. These experiments use BFS model checking, so changing `-seed` is not treated as meaningful randomization of BFS. Independent repetitions and order reversal are used to control execution-order and runner variance. [TLA+ current tools](https://github.com/tlaplus/tlaplus/blob/master/general/docs/current-tools.md).
 
 Performance acceptance requires:
 1. Both initial runs to produce comparable, classifiable evidence.
