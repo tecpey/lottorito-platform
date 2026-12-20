@@ -78,36 +78,36 @@ FactorizedNext ==
   group is factored only after the individual action factorizations.
 *)
 StartRequestFactorizedGroup ==
-    \\E w \\in Workers : \\E op \\in Ops \\ {"none"} :
-      StartRequestProjected(w, op) /\\ StartRequestHiddenExtension(w)
+    \E w \in Workers : \E op \in Ops \ {"none"} :
+      StartRequestProjected(w, op) /\ StartRequestHiddenExtension(w)
 
 StutterFactorizedGroup ==
-    ProjectedStutterNext /\\ HiddenStutter
+    ProjectedStutterNext /\ HiddenStutter
 
 ClockSkewFactorizedGroup ==
-    \\E w \\in Workers : \\E skew \\in (-1)..1 :
+    \E w \in Workers : \E skew \in (-1)..1 :
       SetWorkerClockSkewProjected(w, skew)
-      /\\ SetWorkerClockSkewHiddenExtension(w, skew)
+      /\ SetWorkerClockSkewHiddenExtension(w, skew)
 
 FactorizedNextGrouped ==
-    \\/ StartRequestFactorizedGroup
-    \\/ StutterFactorizedGroup
-    \\/ ClockSkewFactorizedGroup
+    \/ StartRequestFactorizedGroup
+    \/ StutterFactorizedGroup
+    \/ ClockSkewFactorizedGroup
 
 THEOREM StutterFactorizedGroupCharacterization ==
     StutterFactorizedGroup =
-      (\\E w \\in Workers : AcquireSerializationPointProjected(w) /\\ HiddenStutter)
-      \\/ (\\E w \\in Workers : ReleaseSerializationPointProjected(w) /\\ HiddenStutter)
-      \\/ (\\E w \\in Workers : \\E token \\in FreshTokenValues : InitialClaimProjected(w, token) /\\ HiddenStutter)
-      \\/ (\\E w \\in Workers : \\E token \\in FreshTokenValues : ReclaimProjected(w, token) /\\ HiddenStutter)
-      \\/ (\\E w \\in Workers : RejectClaimProjected(w) /\\ HiddenStutter)
-      \\/ (\\E w \\in Workers : \\E token \\in FreshTokenValues : CompetingReclaimProjected(w, token) /\\ HiddenStutter)
-      \\/ (\\E w \\in Workers : ApplyProtectedTransitionProjected(w) /\\ HiddenStutter)
-      \\/ (\\E w \\in Workers : RejectProtectedTransitionProjected(w) /\\ HiddenStutter)
-      \\/ (AcquireSerializationBlockerProjected /\\ HiddenStutter)
-      \\/ (ReleaseSerializationBlockerProjected /\\ HiddenStutter)
-      \\/ (AdvancePersistenceTimeProjected /\\ HiddenStutter)
-      \\/ (AdvanceLifecycleVersionProjected /\\ HiddenStutter)
+      (\E w \in Workers : AcquireSerializationPointProjected(w) /\ HiddenStutter)
+      \/ (\E w \in Workers : ReleaseSerializationPointProjected(w) /\ HiddenStutter)
+      \/ (\E w \in Workers : \E token \in FreshTokenValues : InitialClaimProjected(w, token) /\ HiddenStutter)
+      \/ (\E w \in Workers : \E token \in FreshTokenValues : ReclaimProjected(w, token) /\ HiddenStutter)
+      \/ (\E w \in Workers : RejectClaimProjected(w) /\ HiddenStutter)
+      \/ (\E w \in Workers : \E token \in FreshTokenValues : CompetingReclaimProjected(w, token) /\ HiddenStutter)
+      \/ (\E w \in Workers : ApplyProtectedTransitionProjected(w) /\ HiddenStutter)
+      \/ (\E w \in Workers : RejectProtectedTransitionProjected(w) /\ HiddenStutter)
+      \/ (AcquireSerializationBlockerProjected /\ HiddenStutter)
+      \/ (ReleaseSerializationBlockerProjected /\ HiddenStutter)
+      \/ (AdvancePersistenceTimeProjected /\ HiddenStutter)
+      \/ (AdvanceLifecycleVersionProjected /\ HiddenStutter)
 BY DEF StutterFactorizedGroup, ProjectedStutterNext, HiddenStutter
 
 THEOREM FactorizedNextGroupedCharacterization ==
