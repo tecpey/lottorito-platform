@@ -181,20 +181,30 @@ THEOREM LifecycleInvariantIsInvariant ==
     BY LifecycleInvariantPreservation, LifecycleInvariant, Next,
        Mutation = "none", LeaseDuration = 2
 <2>2. CASE UNCHANGED vars
-    <3>1. UNCHANGED <<workState, claimGeneration, generationHighWater, claimOwner,
-      claimToken, leaseExpiry, lifecycleVersion, persistenceTime,
-      workerClock, workerGeneration, workerToken, workerLifecycle,
-      requestState, requestWorker, requestOp, requestGeneration,
-      requestToken, requestLifecycle, requestExpectedState, requestTenant,
-      requestInstallation, requestStartTime, requestPreLockValid,
-      lockAcquireTime, lockOwner, blockerAvailable, mutationCount,
-      lastGuardFailed, lastFailureMutationCount, acceptedHistory,
-      claimEvents>>
-        BY <2>2 DEF vars
-    <3>2. LifecycleInvariant'
-        BY <3>1, <2>1 DEF LifecycleInvariant
+    <3>1. TypeOK
+        BY LifecycleInvariant DEF LifecycleInvariant
+    <3>2. LifecycleAccounting
+        BY LifecycleInvariant DEF LifecycleInvariant
+    <3>3. LifecycleEventSequenceBound
+        BY LifecycleInvariant DEF LifecycleInvariant
+    <3>4. LifecycleEventSequenceTyped
+        BY LifecycleInvariant DEF LifecycleInvariant
+    <3>5. LifecycleEventSetsFinite
+        BY LifecycleInvariant DEF LifecycleInvariant
+    <3>6. TypeOK'
+        BY <3>1, <2>2 DEF TypeOK, vars
+    <3>7. LifecycleAccounting'
+        BY <3>2, <2>2 DEF LifecycleAccounting, vars
+    <3>8. LifecycleEventSequenceBound'
+        BY <3>3, <2>2 DEF LifecycleEventSequenceBound, vars
+    <3>9. LifecycleEventSequenceTyped'
+        BY <3>4, <2>2 DEF LifecycleEventSequenceTyped, vars
+    <3>10. LifecycleEventSetsFinite'
+        BY <3>5, <2>2 DEF LifecycleEventSetsFinite, vars
+    <3>11. LifecycleInvariant'
+        BY <3>6, <3>7, <3>8, <3>9, <3>10 DEF LifecycleInvariant
     <3> QED
-        BY <3>2
+        BY <3>11
 <2> QED
     BY <2>1, <2>2 DEF Next
 <1> QED
