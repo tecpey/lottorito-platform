@@ -11,6 +11,14 @@ ApalacheConstInit ==
     /\ LeaseDuration = 2
     /\ Mutation \in Mutations
 
+(* Equivalent bounded-check form of LifecycleEventSequenceComplete.
+   Avoids Apalache's unsupported dynamic integer range 1..N. *)
+LifecycleEventSequenceCompleteApalache ==
+    LET n == Cardinality(claimEvents) + Cardinality(acceptedHistory)
+    IN
+        /\ Cardinality(LifecycleEventSequences) = n
+        /\ \A s \in LifecycleEventSequences : s >= 1 /\ s <= n
+
 ApalacheInvariant ==
     /\ TypeOK
     /\ VisibleLifecycleInvariant
@@ -27,7 +35,7 @@ ApalacheInvariant ==
     /\ ClaimTokenNeverReused
     /\ ClaimEventCountMatchesGeneration
     /\ LifecycleEventSequenceUnique
-    /\ LifecycleEventSequenceComplete
+    /\ LifecycleEventSequenceCompleteApalache
     /\ ClaimTokenIsLatest
     /\ NewClaimHasCurrentOwnerAndToken
 
