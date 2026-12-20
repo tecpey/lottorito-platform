@@ -1,9 +1,8 @@
 # اثبات حذف آزمایشی SetWorkerClockSkew از Projection در G09 M3
 
 **شناسه سند:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**نسخه:** 0.2.0
+**نسخه:** 0.3.0
 **وضعیت:** پژوهشی — در حال تکمیل
-
 
 ## وضعیت فعلی شواهد
 
@@ -12,7 +11,7 @@
 - مدل مرجع: `G09M3WorkerLeaseGeneration.tla`
 - SHA منبع Canonical: `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`
 - TLAPS: **PASS، هر ۲۷ تعهد اثبات‌شده** در اجرای exact-head با ابزار pin‌شده؛ ۸ اثبات SMT و ۱۹ تعهد trivial.
-- کنترل منفی Mutation: اجرا کامل شده، اما یک مورد INCONCLUSIVE است؛ جزئیات پایین‌تر.
+- کنترل‌های منفی Mutation: Canonical حساسیت مورد انتظار را نشان داد؛ Reduced در دو کنترل مرتبط با clock نتیجهٔ قطعی نداد یا رفتار متفاوتی نشان داد؛ جزئیات پایین‌تر.
 - Benchmark جفت‌شدهٔ Canonical VIEW در برابر Reduced VIEW: هنوز در حال اجرا؛ هیچ نتیجهٔ Performance صادر نشده است.
 
 ## پرسش و محدوده
@@ -55,17 +54,31 @@
 | `worker_clock` | نقض `EveryAcceptedMutationWasAuthorized` را پیدا کرد | پس از ۴ دقیقه timeout | INCONCLUSIVE؛ نه PASS و نه شاهد عدم نقض |
 | `prelock_time` | همان نقض را پیدا کرد | همان نقض را پیدا کرد | حذف Action، این ضدنمونه را در این اجرا پنهان نکرد |
 
-بنابراین:
-- مدل Canonical در هر دو حالت، حساسیت مورد انتظار را نشان داد.
-- اجرای Reduced در `prelock_time` نقض را همچنان آشکار کرد.
-- اجرای Reduced در `worker_clock` به علت timeout نتیجهٔ قطعی ندارد.
-- هیچ‌یک از این دو حالت به دامنهٔ مجاز کاهش اضافه نمی‌شوند. برای `worker_clock` باید کنترل محدودتر/هدفمندتر طراحی شود؛ timeout را نباید به‌عنوان اثبات شکست یا موفقیت تفسیر کرد.
+### پیگیری هدفمند worker_clock
+
+[اجرای هدفمند 50634890644](https://github.com/tecpey/lottorito-platform/actions/runs/50634890644) دامنهٔ ثابت دو Worker را حفظ کرد و با یک State Constraint، فعالیت مؤثر را به حداکثر یک Worker محدود کرد. این یک مدل یک‌Worker نیست و فرض `Cardinality(Workers)=2` را تغییر نمی‌دهد.
+
+نتیجه با checkout دقیق `c42ba03b43dcdd96408575e9e294f9e4a971f59c`، TLA+ Tools v1.7.4، JAR hash ثابت، Java 17، دو worker TLC، heap برابر 4 GiB، seed=1 و fp=0:
+
+- Canonical: ضدنمونهٔ `EveryAcceptedMutationWasAuthorized` را در حدود ۲ ثانیه و عمق ۱۰ پیدا کرد؛ 94,336 حالت تولیدشده و 19,558 حالت متمایز.
+- Trace Canonical شامل `SetWorkerClockSkew` برای W0 با تغییر ساعت از 0 به -1 و سپس `ApplyProtectedTransition` است. در حالت نهایی، `persistenceTime=2`، `workerClock[W0]=-1`، `requestPreLockValid=TRUE` و یک رویداد heartbeat در `acceptedHistory` ثبت شده است که invariant مجوزدهی را نقض می‌کند.
+- Reduced: در سقف ۶ دقیقه timeout شد؛ آخرین پیشرفت ثبت‌شده 45,249,949 حالت تولیدشده، 15,613,832 حالت متمایز، 4,601,513 حالت در صف و عمق ۲۴ بود.
+- نتیجهٔ Reduced همچنان **INCONCLUSIVE** است؛ timeout اثبات نمی‌کند که ضدنمونه در Reduced وجود ندارد. بااین‌حال، این آزمایش نشان می‌دهد Canonical ضدنمونه را در زیرمجموعهٔ هدفمند سریع پیدا می‌کند، در حالی که Reduced در همان بودجه آن را پیدا نکرد.
+
+این شاهد، تعمیم حذف به `Mutation="worker_clock"` را ناموجه می‌کند. برای این حالت، Action حذف‌شده فقط یک stutter بی‌اثر در رفتار قابل‌مشاهده نیست؛ تغییر متغیر پنهان، Guard انتقال قابل‌مشاهدهٔ بعدی را تحت تأثیر قرار می‌دهد. اثبات موفق موجود فقط برای `Mutation="none"` است.
+
+### جمع‌بندی کنترل‌ها
+
+- Canonical در هر دو حالت clock-dependent، حساسیت مورد انتظار را نشان داد.
+- Reduced در `prelock_time` نقض را همچنان آشکار کرد.
+- Reduced در `worker_clock` در هر دو کنترل timeout شد؛ هیچ PASS یا عدم‌نقضی اثبات نشده است.
+- هر دو حالت `worker_clock` و `prelock_time` خارج از دامنهٔ مجاز کاهش باقی می‌مانند.
 
 ## Benchmark جفت‌شده و معیار Performance
 
 [Paired TLC run 50633588815](https://github.com/tecpey/lottorito-platform/actions/runs/50633588815) مدل Canonical VIEW و Reduced VIEW را ترتیبی روی یک runner اجرا می‌کند؛ ابزار، نسخه، منابع، worker count، heap، GC، seed و fingerprint index یکسان و برای هر مورد سقف ۱۰ دقیقه است.
 
-تا زمان ثبت این نسخه، اجرای paired هنوز کامل نشده و artifact نهایی در دسترس نیست. هیچ ادعایی دربارهٔ بهبود زمان یا throughput مجاز نیست.
+ماژول‌ها و پیکربندی‌های Canonical/Reduced در checkout اجرای benchmark با نسخهٔ فعلی branch مقایسه شدند و محتوای هر شش فایل مدل/پیکربندی دقیقاً یکسان است. بااین‌حال، اجرای paired هنوز artifact نهایی منتشر نکرده و هیچ نتیجه‌ای دربارهٔ Performance صادر نمی‌شود.
 
 برای پذیرش Performance:
 1. هر دو اجرای اولیه باید وضعیت و شواهد قابل‌مقایسه داشته باشند.
@@ -78,8 +91,8 @@
 
 این تحقیق فقط زمانی می‌تواند به‌عنوان بهینه‌سازی محدود پذیرفته شود که:
 - اثبات TLAPS با ابزار pin‌شده PASS باشد؛ **انجام شده**.
-- محدودیت Mutationها و نتایج کنترل منفی مستند باشند؛ **مستند شده، با یک مورد INCONCLUSIVE**.
-- Reduced TLC با همان invariantها بررسی شود؛ **در حال اجرا/ارزیابی**.
+- محدودیت Mutationها و نتایج کنترل منفی مستند باشند؛ **مستند شده؛ کنترل هدفمند worker_clock همچنان INCONCLUSIVE است**.
+- Reduced TLC با همان invariantها بررسی شود؛ **در حال ارزیابی؛ کنترل‌های clock-dependent نتیجهٔ قطعی ندارند**.
 - benchmark جفت‌شده و تکرارهای کنترل‌شده، بهبود واقعی زمان/throughput را نشان دهند؛ **انجام نشده**.
 
 ## محدودیت‌های غیرقابل‌مذاکره
@@ -89,6 +102,7 @@
 - TLAPS success معادل TLC PASS نیست.
 - timeout در TLC نتیجهٔ INCONCLUSIVE است.
 - کاهش شمار state به‌تنهایی اثبات Performance improvement نیست.
+- State Constraint هدفمند فقط برای بازتولید witness است؛ نتیجهٔ آن معادل بررسی exhaustive مدل بدون constraint نیست.
 - این تحقیق هیچ ادعایی دربارهٔ صحت Runtime، Integration یا Production Readiness ایجاد نمی‌کند.
 
 ## خروجی‌ها
@@ -99,4 +113,3 @@
 - اسناد فارسی و انگلیسی هم‌محتوا
 - پیکربندی‌های جداگانهٔ Canonical/Reduced و کنترل‌های منفی
 - benchmark جفت‌شده، بدون تغییر در مدل Canonical
-
