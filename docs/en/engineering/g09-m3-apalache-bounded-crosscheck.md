@@ -1,7 +1,7 @@
 # G09 M3 Apalache Bounded Cross-Check
 
 **Document ID:** LOT-G09-M3-APALACHE-CROSSCHECK
-**Version:** 0.2.5
+**Version:** 0.2.6
 **Status:** Bounded cross-check completed; limited evidence only
 
 ## Purpose
@@ -182,3 +182,17 @@ This inductiveness check is independent of the length-10 BMC result. If the full
 Before changing any model, isolate assignment extraction by action family: run each action family independently with the same pinned toolchain and a neutral invariant, solely to identify which action or action composition causes the premature use of `acceptedHistory'`. Then investigate assignment ordering or annotations only in a diagnostic wrapper while preserving the transition relation's semantics. The original Canonical and Reduced models remain unchanged until semantic preservation is established.
 
 No invariant is removed or weakened. Successful IndInit checks only discharge the initial-state obligation and do not replace IndNext.
+
+
+## Action-family isolation for assignment extraction
+
+To localize the IndNext assignment error, two independent diagnostic wrappers were added:
+
+- `G09M3ApalacheCanonicalAssignmentIsolation.tla`
+- `G09M3ApalacheReducedAssignmentIsolation.tla`
+
+Workflow `.github/workflows/formal-g09-m3-apalache-assignment-isolation.yml` runs each action family independently with `Init`, the same fixed constants, `ApalacheNoInvariant == TRUE`, and length 1. The neutral invariant is intentional: this stage diagnoses only assignment extraction and symbolic-transition construction; it makes no Safety or Inductiveness claim.
+
+Action families are tested separately for Canonical and Reduced; only Canonical includes `SetWorkerClockSkew`. The tool version and SHA remain pinned. Logs, timings, and intermediate artifacts are retained for every case. No result will be recorded until artifacts are inspected.
+
+The goal is to find the smallest action family that reproduces the `acceptedHistory'` error. If every action passes TransitionFinder individually but the combined `Next` fails, the next hypothesis is an interaction/order issue in symbolic-transition construction; that remains a hypothesis until test output confirms it. No Canonical model, ReducedNext, or invariant was changed.
