@@ -1,5 +1,10 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
+**Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION-EN
+**Version:** 0.2.0
+**Status:** Research — in progress
+
+
 ## Current evidence status
 
 - Type: research and formal proof; canonical model unchanged
