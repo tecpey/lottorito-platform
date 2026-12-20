@@ -2,7 +2,7 @@
 
 **Document ID:** LOT-ENG-G09-M3-LIFECYCLE-ACCOUNTING  
 **Version:** 0.5.0  
-**Status:** Exact-head TLAPS proof complete for the declared baseline scope. Candidate evidence only; not M3 acceptance.
+**Status:** Lifecycle accounting and action-family factorization proofs passed on exact head `336ac156628ea338c46d0f7d86fd053bbd69fa36`; the candidate VIEW TLC run on that head timed out. The explicit existential-elimination theorem was added in a subsequent commit and is currently undergoing exact-head validation. Candidate research evidence only; not M3 acceptance.
 
 ## Scope and source boundary
 
@@ -58,19 +58,11 @@ No corresponding Full-State baseline has yet been run and preserved with the sam
 
 ## Remaining gates
 
-1. Run `VisibleNextExistentialProjection` in strict TLAPS on the exact current head and retain its log/manifest; until then the theorem remains pending.
+1. Complete strict TLAPS validation of `VisibleNextExistentialProjection` on the exact current head and retain its log/manifest.
 2. Independently audit that `ProjectedNext` has no dependency on hidden current-state variables and that every action family has a total, well-typed hidden extension.
 3. Run a corresponding Full-State baseline with the same source, constants, tool version, JVM, worker count, and time budget; compare generated/distinct/queued states, elapsed time, memory, and fingerprints.
 4. Investigate visible-state cardinality and model-checking bottlenecks separately. The current timeout shows that removing two hidden variables alone was not enough to complete TLC within 25 minutes.
 5. Obtain independent review of the complete proof, documentation, and artifacts before deciding the next M3 gate.
-
-
-
-1. Run all six factorization/projection modules in strict mode on the exact head; record per-module obligation counts and preserve logs and manifest. A failed proof or missing artifact blocks progression.
-2. Run candidate TLC with the pinned TLA+ Tools artifact and retain state counts, fingerprints, elapsed time, and full logs. A timeout or incomplete run is not a pass.
-3. Run a corresponding Full-State baseline with the same source, constants, tool version, JVM, worker count, and time budget. Do not report a state-space reduction or speedup percentage before this comparison.
-4. Obtain independent review of factorization, lifecycle proof, assumptions, documentation, and artifacts.
-5. Only then assess whether the evidence is sufficient for the next M3 acceptance gate.
 
 ## Explicit non-claims
 
