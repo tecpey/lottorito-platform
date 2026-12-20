@@ -1,7 +1,7 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
 **Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**Version:** 0.8.1
+**Version:** 0.8.2
 **Status:** Research — in progress
 
 ## Current evidence status
@@ -108,7 +108,7 @@ The workflow used command-line seed labels 2 and 3 to identify the repetitions. 
 | B — Canonical | 21 | 57,366,692 | 8,700,684 | 3,303,663 |
 | B — Reduced | 22 | 36,876,978 | 12,740,615 | 4,780,444 |
 
-At the equal 6-minute budget, Reduced reached one additional depth level in both orderings. Pairwise, it generated 32.1% and 35.7% fewer states (mean reduction 33.9%), while recording 53.5% and 46.4% more distinct states (mean increase 50.0%) and 49.0% and 44.7% more queued states (mean increase 46.9%).
+At the last recorded progress sample (about 5:03 after each case started; each case had a 6-minute timeout cap), Reduced had reached one additional depth level in both orderings. Pairwise, it had generated 32.1% and 35.7% fewer states (mean reduction 33.9%), while recording 53.5% and 46.4% more distinct states (mean increase 50.0%) and 49.0% and 44.7% more queued states (mean increase 46.9%). These are the last logged progress samples, not exact final counts at timeout.
 
 Resource measurements do **not** show lower CPU or memory use:
 - User CPU time was about 0.5% and 1.1% higher for Reduced (mean +0.8%).
