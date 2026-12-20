@@ -37,6 +37,13 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
+      - name: Set up pinned Java 21 runtime
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21.0.13.1+2'
+          architecture: x64
+
       - name: Verify checkout and canonical source identity
         shell: bash
         run: |
@@ -59,7 +66,12 @@ jobs:
           java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
           java_major="$(java -version 2>&1 | sed -n '1s/.*version "\([0-9]*\).*/\1/p')"
           test -n "$java_major"
-          test "$java_major" -ge 17
+          test "$java_major" -eq 21
+          java_version="$(java -version 2>&1 | sed -n '1s/.*version "\([^"]*\)".*/\1/p')"
+          case "$java_version" in
+            21.0.13.1*) ;;
+            *) echo "Unexpected Java version: $java_version" >&2; exit 1 ;;
+          esac
           mkdir -p "$RUNNER_TEMP/apalache-dist"
           tar -xzf "$archive" -C "$RUNNER_TEMP/apalache-dist"
           apalache_bin="$(find "$RUNNER_TEMP/apalache-dist" -type f -name apalache-mc -print -quit)"
@@ -67,7 +79,7 @@ jobs:
           chmod +x "$apalache_bin"
           "$apalache_bin" --help > "$RUNNER_TEMP/apalache-help.txt"
           printf '%s\n' "$apalache_bin" > "$RUNNER_TEMP/apalache-bin-path.txt"
-          printf 'APALACHE_VERSION=%s\nAPALACHE_SHA256=%s\nJAVA_MAJOR=%s\n' "$APALACHE_VERSION" "$APALACHE_SHA256" "$java_major" | tee "$RUNNER_TEMP/toolchain.txt"
+          printf 'APALACHE_VERSION=%s\nAPALACHE_SHA256=%s\nJAVA_MAJOR=%s\nJAVA_VERSION=%s\n' "$APALACHE_VERSION" "$APALACHE_SHA256" "$java_major" "$java_version" | tee "$RUNNER_TEMP/toolchain.txt"
 
       - name: Parse canonical and reduced wrappers
         shell: bash
