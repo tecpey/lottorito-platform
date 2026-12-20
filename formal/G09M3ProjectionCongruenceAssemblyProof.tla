@@ -340,7 +340,7 @@ THEOREM VisibleNextExistentialProjection ==
 BY StartRequestExistentialProjection,
    StutterExistentialProjection,
    ClockSkewExistentialProjection,
-   ProjectedNextGroupAssembly
+   ProjectedNextCharacterization
    DEF FactorizedNextAt, StartRequestNextAt, StutterNextAt,
        ClockSkewNextAt, ProjectedNext, ProjectedNextFromFull
 
