@@ -1,0 +1,165 @@
+name: G09 M3 Apalache Assignment Isolation
+# v1: isolate every transition family without claiming safety or inductiveness.
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-apalache-crosscheck'
+    paths:
+      - 'formal/apalache/G09M3ApalacheCanonicalAssignmentIsolation.tla'
+      - 'formal/apalache/G09M3ApalacheReducedAssignmentIsolation.tla'
+      - 'formal/apalache/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/apalache/G09M3LifecycleAccountingTLC.tla'
+      - 'formal/apalache/G09M3ClockSkewReducedTLC.tla'
+      - '.github/workflows/formal-g09-m3-apalache-assignment-isolation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-apalache-assignment-isolation-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  isolate:
+    name: Per-action assignment extraction diagnostics
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
+      APALACHE_VERSION: 0.63.0
+      APALACHE_SHA256: a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df
+    steps:
+      - name: Check out exact research commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up pinned Java 21 runtime
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '21.0.13'
+          architecture: x64
+
+      - name: Verify source identity and wrapper parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CHECKOUT_SHA"
+          test "$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("formal")
+          for name in ("G09M3WorkerLeaseGeneration.tla",
+                       "G09M3LifecycleModelPredicates.tla",
+                       "G09M3LifecycleAccountingTLC.tla",
+                       "G09M3ClockSkewReducedTLC.tla"):
+              canonical = (root / name).read_bytes()
+              mirror = (root / "apalache" / name).read_bytes()
+              if name == "G09M3WorkerLeaseGeneration.tla":
+                  lines = mirror.decode().splitlines()
+                  normalized = ("\n".join(line for line in lines
+                      if not line.lstrip().startswith(r"\* @type:")) + "\n").encode()
+                  assert normalized == canonical, "Worker model mirror mismatch"
+              else:
+                  assert mirror == canonical, f"{name} mirror mismatch"
+          print("SOURCE_AND_MIRROR_PARITY=PASS")
+          PY
+
+      - name: Download and verify pinned Apalache
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/apalache.tgz"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://github.com/apalache-mc/apalache/releases/download/v${APALACHE_VERSION}/apalache-${APALACHE_VERSION}.tgz" -o "$archive"
+          printf '%s  %s\n' "$APALACHE_SHA256" "$archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/apalache"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/apalache"
+          find "$RUNNER_TEMP/apalache" -type f -name apalache-mc -print -quit > "$RUNNER_TEMP/apalache-bin"
+          test -s "$RUNNER_TEMP/apalache-bin"
+          chmod +x "$(cat "$RUNNER_TEMP/apalache-bin")"
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+
+      - name: Parse diagnostic wrappers
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$(cat "$RUNNER_TEMP/apalache-bin")"
+          cd formal/apalache
+          "$bin" parse G09M3ApalacheCanonicalAssignmentIsolation.tla 2>&1 | tee "$RUNNER_TEMP/parse-canonical.log"
+          "$bin" parse G09M3ApalacheReducedAssignmentIsolation.tla 2>&1 | tee "$RUNNER_TEMP/parse-reduced.log"
+
+      - name: Isolate assignment extraction by action family
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$(cat "$RUNNER_TEMP/apalache-bin")"
+          root="$RUNNER_TEMP/apalache-assignment-isolation"
+          mkdir -p "$root"
+          cd formal/apalache
+          overall=0
+          run_case() {
+            local label="$1" module="$2" next="$3"
+            local log="$root/$label.log" timing="$root/$label.time.txt" out="$root/out-$label"
+            local status=0
+            printf '\n===== CASE=%s MODULE=%s NEXT=%s INIT=Init INV=ApalacheNoInvariant LENGTH=1 =====\n' "$label" "$module" "$next" | tee -a "$root/manifest.txt"
+            set +e
+            /usr/bin/time -v -o "$timing" timeout --signal=TERM --kill-after=20s 2m \
+              "$bin" check --smt-solver=z3 --cinit=ApalacheConstInit \
+              --init=Init --next="$next" --inv=ApalacheNoInvariant --length=1 \
+              --write-intermediate=true --out-dir="$out" "$module" 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            printf 'CASE=%s\nEXIT_CODE=%s\n' "$label" "$status" | tee -a "$root/manifest.txt"
+            if [ "$status" -eq 0 ]; then
+              echo 'CASE_STATUS=ASSIGNMENT_EXTRACTION_AND_NEUTRAL_CHECK_OK' | tee -a "$root/manifest.txt"
+            elif [ "$status" -eq 124 ]; then
+              echo 'CASE_STATUS=INCONCLUSIVE_TIMEOUT' | tee -a "$root/manifest.txt"
+              overall=1
+            else
+              echo 'CASE_STATUS=NONZERO_REQUIRES_CLASSIFICATION' | tee -a "$root/manifest.txt"
+              overall=1
+            fi
+            cat "$timing" >> "$root/manifest.txt"
+          }
+
+          canonical=G09M3ApalacheCanonicalAssignmentIsolation.tla
+          reduced=G09M3ApalacheReducedAssignmentIsolation.tla
+          for action in StartRequest AcquireSerializationPoint ReleaseSerializationPoint InitialClaim Reclaim RejectClaim CompetingReclaim ApplyProtectedTransition RejectProtectedTransition AcquireSerializationBlocker ReleaseSerializationBlocker AdvancePersistenceTime SetWorkerClockSkew AdvanceLifecycleVersion; do
+            run_case "canonical_${action}" "$canonical" "Diag_${action}"
+          done
+          for action in StartRequest AcquireSerializationPoint ReleaseSerializationPoint InitialClaim Reclaim RejectClaim CompetingReclaim ApplyProtectedTransition RejectProtectedTransition AcquireSerializationBlocker ReleaseSerializationBlocker AdvancePersistenceTime AdvanceLifecycleVersion; do
+            run_case "reduced_${action}" "$reduced" "Diag_${action}"
+          done
+
+          {
+            echo '===== IDENTITY ====='
+            echo "EXPECTED_CHECKOUT_SHA=$EXPECTED_CHECKOUT_SHA"
+            git rev-parse HEAD
+            git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla
+            sha256sum G09M3ApalacheCanonicalAssignmentIsolation.tla G09M3ApalacheReducedAssignmentIsolation.tla G09M3WorkerLeaseGeneration.tla G09M3LifecycleAccountingTLC.tla G09M3ClockSkewReducedTLC.tla
+            echo "APALACHE_VERSION=$APALACHE_VERSION"
+            echo "APALACHE_SHA256=$APALACHE_SHA256"
+            echo 'SMT_SOLVER=z3'
+            echo 'INIT=Init'
+            echo 'INVARIANT=ApalacheNoInvariant'
+            echo 'LENGTH=1'
+          } >> "$root/manifest.txt"
+          cat "$root/manifest.txt"
+          exit "$overall"
+
+      - name: Preserve logs, timings, and intermediate artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-apalache-assignment-isolation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/java-version.txt
+            ${{ runner.temp }}/parse-*.log
+            ${{ runner.temp }}/apalache-assignment-isolation/
+          if-no-files-found: warn
+          retention-days: 90

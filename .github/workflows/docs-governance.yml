@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - docs/agent-ready-foundation-v1
+      - research/g09-m3-apalache-crosscheck
   pull_request:
     paths:
       - "docs/**"
