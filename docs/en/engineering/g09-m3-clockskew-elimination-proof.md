@@ -69,3 +69,7 @@ This research becomes an accepted optimization only after all of the following:
 - Independently traceable TLAPS run
 - Synchronized Persian and English documents
 - After proof: experimental TLC model/configuration and A/B benchmark
+
+## Next diagnostic run
+
+The paired workflow runs canonical VIEW and reduced VIEW sequentially on the same runner, using the same TLA+ Tools, two workers, 4 GiB heap, fixed seed, and a 10-minute budget per case. A timeout is recorded as INCONCLUSIVE; this initial diagnostic is not final performance acceptance evidence.
