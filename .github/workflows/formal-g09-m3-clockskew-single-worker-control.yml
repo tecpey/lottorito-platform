@@ -7,7 +7,7 @@ on:
     paths:
       - 'formal/G09M3CanonicalClockSkewTargetedControl.cfg'
       - 'formal/G09M3ReducedClockSkewTargetedControl.cfg'
-      - '.github/workflows/formal-g09-m3-clockskew-w0-only-control.yml'
+      - '.github/workflows/formal-g09-m3-clockskew-single-worker-control.yml'
   workflow_dispatch:
 
 permissions:
