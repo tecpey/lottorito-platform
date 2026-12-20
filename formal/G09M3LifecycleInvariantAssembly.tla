@@ -177,6 +177,7 @@ THEOREM LifecycleInvariantIsInvariant ==
 <1>2. LifecycleInvariant /\ [Next]_vars => LifecycleInvariant'
 <2> SUFFICES ASSUME LifecycleInvariant, [Next]_vars
         PROVE LifecycleInvariant'
+    OBVIOUS
 <2>1. CASE Next
     BY LifecycleInvariantPreservation, LifecycleInvariant, Next,
        Mutation = "none", LeaseDuration = 2
