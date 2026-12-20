@@ -1,83 +1,97 @@
 # اثبات حذف آزمایشی SetWorkerClockSkew از Projection در G09 M3
 
-## وضعیت
+## وضعیت فعلی شواهد
 
-- نوع: تحقیق و اثبات رسمی، بدون تغییر مدل Canonical
-- دامنه: فقط پیکربندی \`Mutation = "none"\`
-- مدل مرجع: \`G09M3WorkerLeaseGeneration.tla\`
-- SHA منبع Canonical مورد انتظار: \`6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a\`
-- وضعیت پذیرش: در انتظار نتیجهٔ TLAPS، کنترل منفی و Benchmark جفت‌شده
+- نوع: تحقیق و اثبات رسمی؛ مدل Canonical بدون تغییر
+- دامنهٔ مجاز: فقط پیکربندی `Mutation = "none"`
+- مدل مرجع: `G09M3WorkerLeaseGeneration.tla`
+- SHA منبع Canonical: `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`
+- TLAPS: **PASS، هر ۲۷ تعهد اثبات‌شده** در اجرای exact-head با ابزار pin‌شده؛ ۸ اثبات SMT و ۱۹ تعهد trivial.
+- کنترل منفی Mutation: اجرا کامل شده، اما یک مورد INCONCLUSIVE است؛ جزئیات پایین‌تر.
+- Benchmark جفت‌شدهٔ Canonical VIEW در برابر Reduced VIEW: هنوز در حال اجرا؛ هیچ نتیجهٔ Performance صادر نشده است.
 
-## پرسش
+## پرسش و محدوده
 
-آیا می‌توان Action مربوط به تغییر \`workerClock\` را از یک مدل آزمایشی VIEW حذف کرد، بدون آنکه مجموعهٔ رفتارهای قابل‌مشاهده تغییر کند؟
+آیا می‌توان Action مربوط به تغییر `workerClock` را از یک مدل آزمایشی VIEW حذف کرد، بدون آنکه مجموعهٔ رفتارهای قابل‌مشاهده در پیکربندی محدودشده تغییر کند؟
 
-این تصمیم فقط برای \`Mutation = "none"\` بررسی می‌شود. در حالت‌های \`prelock_time\` و \`worker_clock\`، متغیرهای پنهان ممکن است بر Guardهای انتقال‌های بعدی اثر بگذارند؛ بنابراین تعمیم حذف به آن حالت‌ها مجاز نیست.
+این تصمیم فقط برای `Mutation = "none"` بررسی می‌شود. در حالت‌های `prelock_time` و `worker_clock`، متغیرهای پنهان ممکن است بر Guardهای انتقال‌های بعدی اثر بگذارند؛ بنابراین تعمیم حذف به آن حالت‌ها مجاز نیست.
 
-## شواهد منبع
+## شواهد منبع و صورت‌بندی
 
-- \`VisibleVars\` شامل \`workerClock\` و \`requestPreLockValid\` نیست.
-- \`SetWorkerClockSkew\` فقط \`workerClock\` را تغییر می‌دهد.
-- \`SetWorkerClockSkewProjected\` دقیقاً \`UNCHANGED VisibleVars\` را تعریف می‌کند.
-- در \`Mutation = "none"\`، شاخه‌های Guard وابسته به \`workerClock\` و \`requestPreLockValid\` فعال نیستند.
-- \`StartRequest\` مقدار \`requestPreLockValid\` را از \`workerClock\` محاسبه می‌کند، اما در این Mutation مقدار مذکور در Guard قابل‌مشاهدهٔ انتقال‌های بعدی استفاده نمی‌شود.
+- `VisibleVars` شامل `workerClock` و `requestPreLockValid` نیست.
+- `SetWorkerClockSkew` فقط `workerClock` را تغییر می‌دهد.
+- `SetWorkerClockSkewProjected` دقیقاً `UNCHANGED VisibleVars` را تعریف می‌کند.
+- در `Mutation = "none"`، شاخه‌های Guard وابسته به `workerClock` و `requestPreLockValid` فعال نیستند.
+- `StartRequest` مقدار `requestPreLockValid` را از `workerClock` محاسبه می‌کند، اما در این Mutation مقدار مذکور در Guard قابل‌مشاهدهٔ انتقال‌های بعدی استفاده نمی‌شود.
 
-## صورت‌بندی
+مدل مشترک TLC-safe، `ReducedNext` را با حذف فقط `SetWorkerClockSkew` تعریف می‌کند؛ ماژول اثبات همان تعریف را import می‌کند تا مدل و قضیه از دو تعریف جداگانه drift نکنند.
 
-رابطهٔ کاهش‌یافته فقط Actionهای زیر را نگه می‌دارد:
+قضیهٔ اصلی در سطح مشاهده‌پذیر، برابری stuttering closure است:
 
-\`ReducedNext = StartRequest \/ OtherProjectedActionFamilies\`
+`[ProjectedNext]_VisibleVars = [ProjectedNextWithoutClockSkew]_VisibleVars`
 
-و \`SetWorkerClockSkew\` را از رابطهٔ Full-State آزمایشی حذف می‌کند.
+## نتیجهٔ اثبات رسمی
 
-در سطح Projection:
+اجرای [TLAPS run 50633549193](https://github.com/tecpey/lottorito-platform/actions/runs/50633549193) روی checkout دقیق، با TLA+ Tools v1.7.4 و JAR hash pin‌شده، موفق شد:
 
-\`ProjectedClockSkewNext = UNCHANGED VisibleVars\`
+- `PROOF_STATUS=PASS`
+- `OBLIGATIONS=27`
+- `PROVED=8`
+- `TRIVIAL=19`
 
-در نتیجه باید ثابت شود:
+این نتیجه از factorization سیزده Action باقی‌مانده، شمول ReducedNext در Next مرجع، حفظ HiddenTypeOK، وجود hidden extension برای Projection کاهش‌یافته و برابری stuttering closure مشاهده‌پذیر پشتیبانی می‌کند. این اثبات، به‌تنهایی جایگزین TLC model checking یا benchmark نیست.
 
-\`[ProjectedNext]_VisibleVars = [ProjectedNextWithoutClockSkew]_VisibleVars\`
+## نتایج کنترل منفی Mutation
 
-همچنین باید اثبات شود که \`ReducedNext\` از Actionهای منبع دقیقاً به گروه‌های Factorized موجود تجزیه می‌شود و برای انتقال‌های مجاز، hidden extension معتبر وجود دارد.
+اجرای [negative-control run 50633762142](https://github.com/tecpey/lottorito-platform/actions/runs/50633762142) با checkout و JAR hash تأییدشده تکمیل شد:
 
-## الزامات اثبات
+| حالت | Canonical | Reduced | تفسیر |
+|---|---|---|---|
+| `worker_clock` | نقض `EveryAcceptedMutationWasAuthorized` را پیدا کرد | پس از ۴ دقیقه timeout | INCONCLUSIVE؛ نه PASS و نه شاهد عدم نقض |
+| `prelock_time` | همان نقض را پیدا کرد | همان نقض را پیدا کرد | حذف Action، این ضدنمونه را در این اجرا پنهان نکرد |
 
-1. Factorization تمام ۱۳ Action باقی‌مانده.
-2. شمول \`ReducedNext => Next\` نسبت به مدل Canonical.
-3. حفظ \`HiddenTypeOK\` در پیکربندی محدودشده.
-4. برابری Projection رابطهٔ کاهش‌یافته با \`ProjectedNextWithoutClockSkew\`.
-5. برابری stuttering closure رابطهٔ قابل‌مشاهدهٔ کامل و کاهش‌یافته.
-6. اجرای کنترل منفی برای Mutationهای وابسته به ساعت و pre-lock؛ این کنترل باید نشان دهد نتیجه به Mutationهای دیگر قابل‌تعمیم نیست.
+بنابراین:
+- مدل Canonical در هر دو حالت، حساسیت مورد انتظار را نشان داد.
+- اجرای Reduced در `prelock_time` نقض را همچنان آشکار کرد.
+- اجرای Reduced در `worker_clock` به علت timeout نتیجهٔ قطعی ندارد.
+- هیچ‌یک از این دو حالت به دامنهٔ مجاز کاهش اضافه نمی‌شوند. برای `worker_clock` باید کنترل محدودتر/هدفمندتر طراحی شود؛ timeout را نباید به‌عنوان اثبات شکست یا موفقیت تفسیر کرد.
+
+## Benchmark جفت‌شده و معیار Performance
+
+[Paired TLC run 50633588815](https://github.com/tecpey/lottorito-platform/actions/runs/50633588815) مدل Canonical VIEW و Reduced VIEW را ترتیبی روی یک runner اجرا می‌کند؛ ابزار، نسخه، منابع، worker count، heap، GC، seed و fingerprint index یکسان و برای هر مورد سقف ۱۰ دقیقه است.
+
+تا زمان ثبت این نسخه، اجرای paired هنوز کامل نشده و artifact نهایی در دسترس نیست. هیچ ادعایی دربارهٔ بهبود زمان یا throughput مجاز نیست.
+
+برای پذیرش Performance:
+1. هر دو اجرای اولیه باید وضعیت و شواهد قابل‌مقایسه داشته باشند.
+2. اجرای چندباره با ترتیب متناوب Canonical/Reduced و چند seed، روی runner class کنترل‌شده انجام شود.
+3. source SHA، config hash، JAR hash، Java، heap، GC، workers، seed، fp index، runner و elapsed time ثبت شوند.
+4. زمان واقعی و throughput، نه صرفاً شمار state، معیار تصمیم باشد.
+5. اگر هر طرف timeout شود، آن جفت برای ادعای برتری Performance ناکافی است.
 
 ## معیارهای پذیرش
 
-این تحقیق فقط پس از تحقق تمام موارد زیر می‌تواند به بهینه‌سازی معتبر تبدیل شود:
-
-- TLAPS تمام تعهدهای جدید را با نسخه و کتابخانهٔ pin‌شده اثبات کند.
-- کنترل منفی، حساسیت روش را نشان دهد.
-- TLC مدل آزمایشی کاهش‌یافته را با همان invariantها بررسی کند.
-- Benchmark جفت‌شده با منبع، نسخهٔ ابزار، منابع، seed، تنظیمات و runner کنترل‌شده تکرار شود.
-- بهبود در throughput و زمان واقعی دیده شود؛ کاهش شمار حالت به‌تنهایی کافی نیست.
+این تحقیق فقط زمانی می‌تواند به‌عنوان بهینه‌سازی محدود پذیرفته شود که:
+- اثبات TLAPS با ابزار pin‌شده PASS باشد؛ **انجام شده**.
+- محدودیت Mutationها و نتایج کنترل منفی مستند باشند؛ **مستند شده، با یک مورد INCONCLUSIVE**.
+- Reduced TLC با همان invariantها بررسی شود؛ **در حال اجرا/ارزیابی**.
+- benchmark جفت‌شده و تکرارهای کنترل‌شده، بهبود واقعی زمان/throughput را نشان دهند؛ **انجام نشده**.
 
 ## محدودیت‌های غیرقابل‌مذاکره
 
-- فایل Canonical، ثابت‌ها، Actionهای اصلی و invariantها در این مرحله تغییر نمی‌کنند.
-- \`Mutation = "worker_clock"\` و \`Mutation = "prelock_time"\` از دامنهٔ حذف خارج‌اند.
-- نتیجهٔ TLAPS به‌تنهایی معادل PASS در TLC نیست.
+- فایل Canonical، ثابت‌ها، Actionهای اصلی و invariantها در این تحقیق تغییر نمی‌کنند.
+- `Mutation = "worker_clock"` و `Mutation = "prelock_time"` خارج از دامنهٔ حذف هستند.
+- TLAPS success معادل TLC PASS نیست.
 - timeout در TLC نتیجهٔ INCONCLUSIVE است.
-- هیچ ادعای Production Readiness از این تحقیق به‌دست نمی‌آید.
+- کاهش شمار state به‌تنهایی اثبات Performance improvement نیست.
+- این تحقیق هیچ ادعایی دربارهٔ صحت Runtime، Integration یا Production Readiness ایجاد نمی‌کند.
 
-## خروجی‌های مورد انتظار
+## خروجی‌ها
 
-- ماژول مستقل \`G09M3ClockSkewEliminationProof.tla\`
+- ماژول مستقل `G09M3ClockSkewEliminationProof.tla`
+- مدل مشترک `G09M3ClockSkewReducedTLC.tla` برای proof و TLC
 - اجرای مستقل و قابل‌ردیابی TLAPS
 - اسناد فارسی و انگلیسی هم‌محتوا
-- پس از اثبات: مدل و پیکربندی TLC آزمایشی و Benchmark A/B
+- پیکربندی‌های جداگانهٔ Canonical/Reduced و کنترل‌های منفی
+- benchmark جفت‌شده، بدون تغییر در مدل Canonical
 
-## اجرای تشخیصی بعدی
-
-Workflow جفت‌شده، مدل Canonical VIEW و مدل Reduced VIEW را به‌صورت ترتیبی روی یک runner، با TLA+ Tools یکسان، دو worker، Heap برابر 4 GiB، seed ثابت و بودجهٔ ۱۰ دقیقه برای هر اجرا بررسی می‌کند. timeout با برچسب INCONCLUSIVE ثبت می‌شود؛ این آزمایش اولیه معیار پذیرش نهایی Performance نیست.
-
-## کنترل‌های منفی دامنه
-
-دو پیکربندی جداگانه برای `Mutation = "worker_clock"` و `Mutation = "prelock_time"` ساخته شده‌اند. برای هر حالت، اجرای Canonical باید نقض invariant مورد انتظار را بازتولید کند؛ سپس اجرای Reduced ثبت می‌کند که آیا همان نقض را می‌بیند یا خیر. اگر مدل Reduced نقض را نبیند، این شاهدی است که حذف Action به آن Mutation قابل‌تعمیم نیست. اگر نتیجه timeout شود، کنترل INCONCLUSIVE است و هیچ نتیجهٔ ایمنی از آن استنباط نمی‌شود.
