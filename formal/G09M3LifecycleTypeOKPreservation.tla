@@ -425,9 +425,7 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
 <2>3. workerLifecycle' \in [Workers -> (0..1)]
         BY FunctionOverridePreservesRange, <1>1, <1>3
            DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, VisibleCoreTypeOK
-           DEF VisibleWorkerMapsTypeOK, ReclaimProjected, VisibleCoreTypeOK
-           DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, VisibleCoreTypeOK
-    <2> QED
+     <2> QED
         BY <2>1, <2>2, <2>3
 <1>6. VisibleRequestTypeOK'
     BY <1>1, <1>3 DEF VisibleRequestTypeOK, InitialClaimProjected, RequestStates, Ops, NoOwner, NoToken
