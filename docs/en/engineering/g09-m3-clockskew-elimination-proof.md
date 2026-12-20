@@ -1,7 +1,7 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
 **Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**Version:** 0.5.0
+**Version:** 0.6.0
 **Status:** Research — in progress
 
 ## Current evidence status
@@ -88,6 +88,8 @@ The last progress sample for each case was recorded after approximately 9 minute
 | Depth | 23 | 24 |
 | Generated/min | 17.85M | 12.44M |
 | Distinct/min | 2.56M | 4.01M |
+
+This observation is directionally consistent with the earlier Action Coverage diagnostic: in [run 50631302697](https://github.com/tecpey/lottorito-platform/actions/runs/50631302697), `SetWorkerClockSkew` had a count of zero and a cost of 32,242,542. Per the [TLC Coverage definition](https://www.docs.tlapl.us/using%3Acoverage), count is the number of distinct states discovered after an action, while cost is the number of operations used to enumerate sets; cost is not elapsed time or CPU-seconds.
 
 At this snapshot, Reduced had 30.3% fewer generated states, 56.8% more distinct states, and one additional level of depth. This pattern is consistent with removing redundant enumeration associated with the hidden action. However, due to both timeouts, fixed Canonical-first order, different queue/frontier positions, and a single seed, it is not sufficient evidence for elapsed-time improvement or stable performance gain.
 
