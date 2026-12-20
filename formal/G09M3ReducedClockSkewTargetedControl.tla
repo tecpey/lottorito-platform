@@ -1,15 +1,19 @@
 ---------------- MODULE G09M3ReducedClockSkewTargetedControl ----------------
 EXTENDS G09M3ClockSkewReducedTLC
 
-(* Same W0-only state constraint as the canonical targeted control. *)
-NoW1Activity ==
-    /\ workerGeneration["W1"] = 0
-    /\ workerToken["W1"] = NoToken
-    /\ workerLifecycle["W1"] = 0
-    /\ workerClock["W1"] = 0
-    /\ requestWorker # "W1"
-    /\ lockOwner # "W1"
-    /\ \A e \in claimEvents : e[3] # "W1"
-    /\ \A e \in acceptedHistory : e[1] # "W1"
+(* Identical state constraint to the canonical targeted control. *)
+ActiveWorkers ==
+    {w \in Workers :
+        workerGeneration[w] > 0
+        \/ workerToken[w] # NoToken
+        \/ workerLifecycle[w] > 0
+        \/ workerClock[w] # 0}
+    \cup {e[3] : e \in claimEvents}
+    \cup {e[1] : e \in acceptedHistory}
+
+NoOtherWorkerActivity ==
+    /\ Cardinality(ActiveWorkers) <= 1
+    /\ (requestWorker = NoOwner \/ ActiveWorkers = {} \/ requestWorker \in ActiveWorkers)
+    /\ (lockOwner \in {NoOwner, "external"} \/ ActiveWorkers = {} \/ lockOwner \in ActiveWorkers)
 
 =============================================================================
