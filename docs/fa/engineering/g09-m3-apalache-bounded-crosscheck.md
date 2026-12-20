@@ -112,7 +112,7 @@ Workflow موارد زیر را ثبت می‌کند:
 
 Workflow روی Branch مستقل research/g09-m3-apalache-crosscheck قرار دارد. این کار PR شماره ۱۱۰، مدل Canonical، کد Production یا وضعیت Deployment را تغییر نمی‌دهد.
 
-Documentation Governance برای این Branch در [اجرای Push شماره 50639375141](https://github.com/tecpey/lottorito-platform/actions/runs/50639375141) و [اجرای PR شماره 50639379316](https://github.com/tecpey/lottorito-platform/actions/runs/50639379316) موفق شد.
+Documentation Governance برای نسخه همگام‌شده 0.2.2 در [اجرای Push شماره 50640011191](https://github.com/tecpey/lottorito-platform/actions/runs/50640011191) و [اجرای PR شماره 50640013418](https://github.com/tecpey/lottorito-platform/actions/runs/50640013418) موفق شد.
 
 مراجع رسمی: [قابلیت‌های پشتیبانی‌شده Apalache](https://apalache-mc.org/docs/apalache/features.html)، [راهنمای Type Annotation](https://apalache-mc.org/docs/HOWTOs/howto-write-type-annotations.html) و [مرور Bounded Checking](https://apalache-mc.org/docs/apalache/index.html).
 
