@@ -5,6 +5,8 @@ CONSTANTS Workers
 
 ASSUME Cardinality(Workers) = 2
 
+ConstInit == Workers = {"W0", "W1"}
+
 SlotIndices == 1..12
 NoOwner == "none"
 NoToken == "no-token"
