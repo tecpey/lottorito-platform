@@ -345,6 +345,11 @@ jobs:
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             printf 'CONFIG_PATH=%s\n' "$config"
+            printf 'TLA_TOOLS_RELEASE=v1.7.4\n'
+            printf 'GITHUB_RUN_ID=%s\nGITHUB_RUN_ATTEMPT=%s\nGITHUB_JOB=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB"
+            printf 'RUNNER_OS=%s\nRUNNER_ARCH=%s\n' "$RUNNER_OS" "$RUNNER_ARCH"
+            printf 'GIT_STATUS_PORCELAIN\n'
+            git status --porcelain
             printf 'JAVA_VERSION\n'
             java -version 2>&1
             printf 'JVM_OPTIONS=-XX:+UseParallelGC -Xmx4g\n'
@@ -353,6 +358,8 @@ jobs:
             uname -a
             printf 'RUNNER_CPU_COUNT='
             nproc
+            printf 'RUNNER_CPU_DETAILS\n'
+            lscpu || true
             printf 'RUNNER_MEMORY\n'
             free -h
             printf 'SOURCE_AND_TOOL_SHA256\n'
