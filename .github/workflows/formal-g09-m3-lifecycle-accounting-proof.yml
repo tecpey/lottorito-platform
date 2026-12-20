@@ -249,7 +249,7 @@ jobs:
               tlaps-lifecycle-typeok.log \
               tlaps-lifecycle-invariant.log
             do
-              summary="$(grep -E '\\[INFO\\]: All [0-9]+ obligations? proved\\.' "$RUNNER_TEMP/$proof_log" | tail -n 1)"
+              summary="$(grep -E '\[INFO\]: All [0-9]+ obligations? proved\.' "$RUNNER_TEMP/$proof_log" | tail -n 1)"
               test -n "$summary"
               printf '%s: %s\n' "$proof_log" "$summary"
             done
