@@ -1,18 +1,17 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
 **Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**Version:** 0.2.0
+**Version:** 0.3.0
 **Status:** Research — in progress
-
 
 ## Current evidence status
 
 - Type: research and formal proof; canonical model unchanged
 - Permitted scope: only `Mutation = "none"`
 - Reference model: `G09M3WorkerLeaseGeneration.tla`
-- Canonical source SHA: `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`
+- Canonical source SHA: `6aef3090e7a428c4e3bffa29a43d060cd5a69c81`
 - TLAPS: **PASS, all 27 obligations proved** in an exact-head run using pinned tools; 8 SMT-proved and 19 trivial.
-- Mutation negative controls: completed, with one INCONCLUSIVE case; details below.
+- Mutation negative controls: Canonical showed the expected sensitivity; Reduced did not produce a conclusive result in the two clock-related controls; details below.
 - Paired Canonical VIEW versus Reduced VIEW benchmark: still running; no performance conclusion has been made.
 
 ## Question and scope
@@ -55,17 +54,31 @@ This supports factorization of the 13 remaining actions, inclusion of ReducedNex
 | `worker_clock` | Detected violation of `EveryAcceptedMutationWasAuthorized` | Timed out after 4 minutes | INCONCLUSIVE; neither PASS nor evidence of absence of a violation |
 | `prelock_time` | Detected the same violation | Detected the same violation | The reduced run did not hide this counterexample |
 
-Therefore:
-- Canonical reproduced the expected sensitivity in both modes.
-- Reduced still exposed the violation in `prelock_time`.
-- Reduced `worker_clock` has no conclusive result because it timed out.
-- Neither mode is admitted into the reduction's permitted scope. A more targeted control is needed for `worker_clock`; timeout must not be interpreted as proof of failure or success.
+### Targeted worker_clock follow-up
+
+[Targeted run 50634890644](https://github.com/tecpey/lottorito-platform/actions/runs/50634890644) preserved the required two-worker constant domain and used a state constraint to limit effective activity to at most one worker. This is not a one-worker model and does not change the source assumption `Cardinality(Workers)=2`.
+
+Result, with exact checkout `c42ba03b43dcdd96408575e9e294f9e4a971f59c`, TLA+ Tools v1.7.4, pinned JAR hash, Java 17, two TLC workers, 4 GiB heap, seed=1, and fp=0:
+
+- Canonical: found the `EveryAcceptedMutationWasAuthorized` counterexample in about 2 seconds at depth 10; 94,336 generated states and 19,558 distinct states.
+- The Canonical trace includes `SetWorkerClockSkew` for W0, changing its clock from 0 to -1, followed by `ApplyProtectedTransition`. In the final state, `persistenceTime=2`, `workerClock[W0]=-1`, `requestPreLockValid=TRUE`, and a heartbeat event is recorded in `acceptedHistory`, violating the authorization invariant.
+- Reduced: timed out at the 6-minute cap; the last recorded progress was 45,249,949 generated states, 15,613,832 distinct states, 4,601,513 queued states, and depth 24.
+- The Reduced result remains **INCONCLUSIVE**; timeout does not prove that the counterexample is absent from Reduced. However, this experiment shows Canonical finds the counterexample quickly within the targeted subset, while Reduced did not find it within the same budget.
+
+This evidence makes extending elimination to `Mutation="worker_clock"` unjustified. In that mode, the removed action is not merely an inert stutter with respect to future observable behavior: changing the hidden variable affects a later observable transition guard. The successful proof remains restricted to `Mutation="none"`.
+
+### Negative-control conclusion
+
+- Canonical showed the expected sensitivity in both clock-dependent modes.
+- Reduced continued to expose the violation in `prelock_time`.
+- Reduced `worker_clock` timed out in both controls; no PASS or absence of violation has been proved.
+- Both `worker_clock` and `prelock_time` remain outside the permitted reduction scope.
 
 ## Paired benchmark and performance criteria
 
 [Paired TLC run 50633588815](https://github.com/tecpey/lottorito-platform/actions/runs/50633588815) runs Canonical VIEW and Reduced VIEW sequentially on the same runner, with identical tool version, resources, worker count, heap, GC, seed, and fingerprint index, and a 10-minute cap per case.
 
-At the time of this revision, the paired run has not completed and its final artifact is not yet available. No claim of elapsed-time or throughput improvement is justified.
+The Canonical/Reduced model and configuration files in the benchmark checkout were compared with the current branch; all six files are byte-for-byte identical. However, the paired run has not yet published its final artifact, and no performance conclusion is made.
 
 Performance acceptance requires:
 1. Both initial runs to produce comparable, classifiable evidence.
@@ -78,8 +91,8 @@ Performance acceptance requires:
 
 This research may be accepted as a restricted optimization only when:
 - TLAPS passes with pinned tools; **complete**.
-- Mutation scope and negative-control results are documented; **documented, with one INCONCLUSIVE case**.
-- Reduced TLC is checked with the same invariants; **under evaluation**.
+- Mutation scope and negative-control results are documented; **documented; targeted worker_clock control remains INCONCLUSIVE**.
+- Reduced TLC is checked with the same invariants; **under evaluation; clock-dependent controls are inconclusive**.
 - Paired and controlled repeated benchmarks demonstrate real elapsed-time/throughput improvement; **not yet complete**.
 
 ## Non-negotiable boundaries
@@ -89,6 +102,7 @@ This research may be accepted as a restricted optimization only when:
 - TLAPS success is not TLC PASS.
 - A TLC timeout is INCONCLUSIVE.
 - Fewer states alone do not prove a performance improvement.
+- The targeted state constraint is only for witness reproduction; its result is not equivalent to exhaustive checking of the unconstrained model.
 - This research does not establish runtime correctness, integration correctness, or production readiness.
 
 ## Outputs
@@ -99,4 +113,3 @@ This research may be accepted as a restricted optimization only when:
 - Synchronized Persian and English documentation
 - Separate Canonical/Reduced configurations and negative controls
 - Paired benchmark, with no changes to the canonical model
-
