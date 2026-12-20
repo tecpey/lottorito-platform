@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   slots-probe:
-    name: Test symbolic fixed-slot function domains
+    name: Test symbolic fixed-slot function domains (structural types)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
