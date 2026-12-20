@@ -288,4 +288,24 @@ THEOREM ProjectedStepCharacterization ==
 BY NextFactorization, FactorizedNextAtPrimedIdentity,
    ProjectedNextCharacterization
 
+
+(*
+  Explicit existential elimination of the two hidden primed variables.
+  This is the auditable action-level statement needed for the VIEW
+  congruence argument: every visible step has a legal hidden extension,
+  and no hidden current-state value changes the projected successor
+  relation. Scope remains Mutation = "none".
+*)
+THEOREM VisibleNextExistentialProjection ==
+    ASSUME Mutation = "none", TypeOK
+    PROVE (\\E workerClock', requestPreLockValid' : Next) = ProjectedNext
+BY NextFactorization,
+   FactorizedNextAtPrimedIdentity,
+   ProjectedNextCharacterization,
+   HiddenStutterExtensionTotal,
+   StartRequestHiddenExtensionTotal,
+   SetWorkerClockSkewHiddenExtensionTotal
+   DEF Next, FactorizedNextAt, ProjectedNext
+
+
 =============================================================================
