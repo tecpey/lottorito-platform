@@ -181,7 +181,20 @@ THEOREM LifecycleInvariantIsInvariant ==
     BY LifecycleInvariantPreservation, LifecycleInvariant, Next,
        Mutation = "none", LeaseDuration = 2
 <2>2. CASE UNCHANGED vars
-    BY LifecycleInvariant, UNCHANGED vars DEF LifecycleInvariant, vars
+    <3>1. UNCHANGED <<workState, claimGeneration, generationHighWater, claimOwner,
+      claimToken, leaseExpiry, lifecycleVersion, persistenceTime,
+      workerClock, workerGeneration, workerToken, workerLifecycle,
+      requestState, requestWorker, requestOp, requestGeneration,
+      requestToken, requestLifecycle, requestExpectedState, requestTenant,
+      requestInstallation, requestStartTime, requestPreLockValid,
+      lockAcquireTime, lockOwner, blockerAvailable, mutationCount,
+      lastGuardFailed, lastFailureMutationCount, acceptedHistory,
+      claimEvents>>
+        BY <2>2 DEF vars
+    <3>2. LifecycleInvariant'
+        BY <3>1, <2>1 DEF LifecycleInvariant
+    <3> QED
+        BY <3>2
 <2> QED
     BY <2>1, <2>2 DEF Next
 <1> QED
