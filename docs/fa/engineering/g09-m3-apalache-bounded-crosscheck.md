@@ -1,7 +1,7 @@
 # اعتبارسنجی نمادین محدود Apalache برای G09 M3
 
 **شناسه سند:** LOT-G09-M3-APALACHE-CROSSCHECK
-**نسخه:** 0.2.0
+**نسخه:** 0.2.1
 **وضعیت:** بررسی محدود تکمیل شد؛ شواهد صرفاً محدود
 
 ## هدف
@@ -93,6 +93,8 @@ Workflow موارد زیر را ثبت می‌کند:
 - زمان اجرا، معیارهای CPU/RSS، لاگ‌ها و خروجی میانی Apalache.
 
 Workflow روی Branch مستقل research/g09-m3-apalache-crosscheck قرار دارد. این کار PR شماره ۱۱۰، مدل Canonical، کد Production یا وضعیت Deployment را تغییر نمی‌دهد.
+
+Documentation Governance برای این Branch در [اجرای Push شماره 50639375141](https://github.com/tecpey/lottorito-platform/actions/runs/50639375141) و [اجرای PR شماره 50639379316](https://github.com/tecpey/lottorito-platform/actions/runs/50639379316) موفق شد.
 
 مراجع رسمی: [قابلیت‌های پشتیبانی‌شده Apalache](https://apalache-mc.org/docs/apalache/features.html)، [راهنمای Type Annotation](https://apalache-mc.org/docs/HOWTOs/howto-write-type-annotations.html) و [مرور Bounded Checking](https://apalache-mc.org/docs/apalache/index.html).
 
