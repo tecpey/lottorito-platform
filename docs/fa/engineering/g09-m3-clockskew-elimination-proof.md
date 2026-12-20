@@ -91,7 +91,9 @@
 
 در این snapshot، Reduced حدود ۳۰.۳٪ تولید کمتر، ۵۶.۸٪ حالت متمایز بیشتر، و یک سطح عمق بیشتر داشته است. این الگو با حذف enumeration تکراری ناشی از Action پنهان سازگار است؛ اما به‌علت timeout، ترتیب ثابت Canonical-first، تفاوت frontier/queue و تنها یک seed، هنوز شاهد کافی برای ادعای بهبود elapsed-time یا Performance پایدار نیست.
 
-شش فایل مدل و پیکربندی در checkout benchmark با branch فعلی byte-for-byte مقایسه شدند و یکسان بودند. گام بعدی، تکرار جفت‌شده با ترتیب معکوس (Reduced-first) است؛ اگر جهت اثر حفظ شد، آزمایش چند seed و ترتیب متناوب اجرا می‌شود.
+شش فایل مدل و پیکربندی در checkout benchmark با branch فعلی byte-for-byte مقایسه شدند و یکسان بودند. گام بعدی، تکرار جفت‌شده با ترتیب معکوس (Reduced-first) و سپس چند تکرار مستقل با ترتیب متناوب است.
+
+**نکتهٔ روش‌شناختی:** مستندات رسمی TLC، گزینهٔ `-seed` را برای مولد شبه‌تصادفی در حالت simulation تعریف می‌کنند؛ این آزمایش‌ها BFS model checking هستند. بنابراین تغییر مقدار `-seed` را تنوع تصادفی مؤثر در BFS تلقی نمی‌کنیم. تکرارهای مستقل و جابه‌جایی ترتیب اجرا، ابزار کنترل اثر ترتیب و نوسان Runner هستند. [TLA+ current tools](https://github.com/tlaplus/tlaplus/blob/master/general/docs/current-tools.md).
 
 برای پذیرش Performance:
 1. هر دو اجرای اولیه باید وضعیت و شواهد قابل‌مقایسه داشته باشند.
