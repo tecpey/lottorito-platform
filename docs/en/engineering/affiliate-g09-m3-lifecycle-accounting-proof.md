@@ -1,5 +1,7 @@
 # G09 M3 Lifecycle Accounting Proof — Candidate
 
+**Document ID:** LOT-ENG-G09-M3-LIFECYCLE-ACCOUNTING-EN
+**Version:** 0.1.0
 **Status:** Research candidate; not accepted as an inductive invariant or M3 evidence.
 
 ## Scope and source boundary
