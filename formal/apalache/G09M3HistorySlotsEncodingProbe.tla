@@ -78,3 +78,5 @@ AddClaim ==
 Next == AddAccepted \/ AddClaim \/ UNCHANGED vars
 
 =============================================================================
+
+\* Probe harness uses pinned Apalache 0.63.0; diagnostic-only.
