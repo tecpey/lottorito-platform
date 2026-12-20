@@ -296,25 +296,53 @@ BY NextFactorization, FactorizedNextAtPrimedIdentity,
   and no hidden current-state value changes the projected successor
   relation. Scope remains Mutation = "none".
 *)
+THEOREM StartRequestExistentialProjection ==
+    ASSUME TypeOK
+    PROVE
+      (\E clockNext \in [Workers -> ((-1)..1)] :
+         \E preLockNext \in BOOLEAN :
+           StartRequestNextAt(clockNext, preLockNext))
+        = ProjectedStartRequestNext
+BY TypeOKImpliesHiddenTypeOK,
+   StartRequestHiddenExtensionTotal
+   DEF StartRequestNextAt, StartRequestHiddenExtensionAt,
+       ProjectedStartRequestNext
+
+THEOREM StutterExistentialProjection ==
+    ASSUME TypeOK
+    PROVE
+      (\E clockNext \in [Workers -> ((-1)..1)] :
+         \E preLockNext \in BOOLEAN :
+           StutterNextAt(clockNext, preLockNext))
+        = ProjectedStutterNext
+BY TypeOKImpliesHiddenTypeOK,
+   HiddenStutterExtensionTotal
+   DEF StutterNextAt, HiddenStutterAt, ProjectedStutterNext
+
+THEOREM ClockSkewExistentialProjection ==
+    ASSUME TypeOK
+    PROVE
+      (\E clockNext \in [Workers -> ((-1)..1)] :
+         \E preLockNext \in BOOLEAN :
+           ClockSkewNextAt(clockNext, preLockNext))
+        = ProjectedClockSkewNext
+BY ClockSkewDeterministicWitnessTyped,
+   SetWorkerClockSkewHiddenExtensionTotal
+   DEF ClockSkewNextAt, SetWorkerClockSkewHiddenExtensionAt,
+       ProjectedClockSkewNext
+
 THEOREM VisibleNextExistentialProjection ==
     ASSUME Mutation = "none", TypeOK
     PROVE
       (\E clockNext \in [Workers -> ((-1)..1)] :
          \E preLockNext \in BOOLEAN :
            FactorizedNextAt(clockNext, preLockNext)) = ProjectedNext
-BY NextFactorization,
-   FactorizedNextAtPrimedIdentity,
-   ProjectedNextCharacterization,
-   StartRequestGroupCharacterization,
-   StutterGroupCharacterization,
-   ClockSkewGroupCharacterization,
-   TypeOKImpliesHiddenTypeOK,
-   StartRequestHiddenExtensionTotal,
-   HiddenStutterExtensionTotal,
-   SetWorkerClockSkewHiddenExtensionTotal
-   DEF Next, FactorizedNextAt, StartRequestNextAt,
-       StutterNextAt, ClockSkewNextAt, ProjectedNextFromFull,
-       ProjectedNext
+BY StartRequestExistentialProjection,
+   StutterExistentialProjection,
+   ClockSkewExistentialProjection,
+   ProjectedNextGroupAssembly
+   DEF FactorizedNextAt, StartRequestNextAt, StutterNextAt,
+       ClockSkewNextAt, ProjectedNext, ProjectedNextFromFull
 
 
 =============================================================================
