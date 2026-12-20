@@ -424,7 +424,7 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
        BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
 <2>3. workerLifecycle' \in [Workers -> (0..1)]
         BY FunctionOverridePreservesRange, <1>1, <1>3
-           DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, VisibleCoreTypeOK
+           DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, VisibleCoreTypeOK
      <2> QED
         BY <2>1, <2>2, <2>3
 <1>6. VisibleRequestTypeOK'
@@ -490,7 +490,8 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
 <2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
        BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, ReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
 <2>3. workerLifecycle' \in [Workers -> (0..1)]
-       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ReclaimProjected
+        BY FunctionOverridePreservesRange, <1>1, <1>3
+           DEF VisibleWorkerMapsTypeOK, ReclaimProjected, VisibleCoreTypeOK
     <2> QED
         BY <2>1, <2>2, <2>3
 <1>6. VisibleRequestTypeOK'
@@ -556,7 +557,8 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
 <2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
        BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
 <2>3. workerLifecycle' \in [Workers -> (0..1)]
-       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected
+        BY FunctionOverridePreservesRange, <1>1, <1>3
+           DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, VisibleCoreTypeOK
     <2> QED
         BY <2>1, <2>2, <2>3
 <1>6. VisibleRequestTypeOK'
