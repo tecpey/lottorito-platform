@@ -1,7 +1,7 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
 **Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**Version:** 0.7.0
+**Version:** 0.8.0
 **Status:** Research — in progress
 
 ## Current evidence status
@@ -12,7 +12,7 @@
 - Canonical source SHA: `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`
 - TLAPS: **PASS, all 27 obligations proved** in an exact-head run using pinned tools; 8 SMT-proved and 19 trivial.
 - Mutation negative controls: Canonical showed the expected sensitivity; Reduced did not produce a conclusive result in the two clock-related controls; details below.
-- Paired Canonical VIEW versus Reduced VIEW benchmark: the first pair completed, but both cases timed out at the 10-minute cap; the data is an encouraging initial signal, not a performance proof.
+- Paired Canonical VIEW versus Reduced VIEW benchmark: initial, reversed-order, and two balanced-order repetitions completed; all eight TLC cases timed out. Reduced consistently reached one additional depth under the equal time budget and generated fewer total states, but CPU/RSS were essentially unchanged. This is a search-progress signal, not proof of elapsed-time speedup or exhaustive completion.
 
 ## Question and scope
 
@@ -74,47 +74,56 @@ This evidence makes extending elimination to `Mutation="worker_clock"` unjustifi
 - Reduced `worker_clock` timed out in both controls; no PASS or absence of violation has been proved.
 - Both `worker_clock` and `prelock_time` remain outside the permitted reduction scope.
 
-## Paired benchmark and performance criteria
+## Paired benchmark and performance interpretation
 
-[Paired TLC run 50633588815](https://github.com/tecpey/lottorito-platform/actions/runs/50633588815) ran Canonical VIEW and then Reduced VIEW on the same runner, using TLA+ Tools v1.7.4, the pinned JAR hash, Java 17, two workers, 4 GiB heap, Parallel GC, seed=1, fp=0, and a 10-minute cap per case. Both cases timed out; neither is a TLC PASS.
+The follow-up experiments are now complete. All cases below used the same canonical A0 source blob, TLA+ Tools v1.7.4/JAR SHA, Java 17, two TLC workers, 4 GiB heap, Parallel GC, fp=0, and the same Canonical/Reduced VIEW configurations. Every TLC process reached its time cap; **all results are INCONCLUSIVE, not TLC PASS**.
 
-The last progress sample for each case was recorded after approximately 9 minutes and 3 seconds:
+### Order-reversal pair
 
-| Metric | Canonical VIEW | Reduced VIEW |
+[Reversed-order run 50635828998](https://github.com/tecpey/lottorito-platform/actions/runs/50635828998) ran Reduced first, then Canonical, with a 10-minute cap per case.
+
+At the first observed sample at depth 22:
+
+| Metric | Reduced VIEW | Canonical VIEW |
 |---|---:|---:|
-| Generated | 161,536,637 | 112,547,360 |
-| Distinct | 23,142,996 | 36,289,220 |
-| Queue | 7,867,777 | 11,708,151 |
-| Depth | 23 | 24 |
-| Generated/min | 17.85M | 12.44M |
-| Distinct/min | 2.56M | 4.01M |
+| Elapsed at sample | 4:04 | 7:03 |
+| Generated | 40,274,118 | 99,701,308 |
+| Distinct | 13,770,519 | 14,568,303 |
+| Queue | 4,996,031 | 5,094,760 |
 
-This observation is directionally consistent with the earlier Action Coverage diagnostic: in [run 50631302697](https://github.com/tecpey/lottorito-platform/actions/runs/50631302697), `SetWorkerClockSkew` had a count of zero and a cost of 32,242,542. Per the [TLC Coverage definition](https://www.docs.tlapl.us/using%3Acoverage), count is the number of distinct states discovered after an action, while cost is the number of operations used to enumerate sets; cost is not elapsed time or CPU-seconds.
+The first observed depth-22 sample appeared about three minutes earlier for Reduced, with 59.6% fewer generated states, 5.5% fewer distinct states, and 1.9% fewer queued states. TLC reports progress at one-minute intervals, so these are sample times, not exact depth-arrival times. Both cases timed out at 10 minutes.
 
-At the same-time snapshot (~9:03), Reduced had 30.3% fewer generated states, 56.8% more distinct states, and one additional depth level. We also compared the first progress sample at which each run had reached the same depth, 23:
+### Two repeated pairs with balanced order
 
-| Metric at first observed depth-23 sample | Canonical VIEW | Reduced VIEW |
-|---|---:|---:|
-| Progress sample elapsed time | 8:03 | 5:03 |
-| Generated | 143,885,420 | 63,915,105 |
-| Distinct | 20,583,733 | 21,252,542 |
-| Queue | 6,895,661 | 7,150,820 |
+[Balanced-order run 50635927294](https://github.com/tecpey/lottorito-platform/actions/runs/50635927294) executed two 6-minute pairs on one runner:
+- Pair A: Reduced then Canonical.
+- Pair B: Canonical then Reduced.
 
-At this same-depth comparison, Reduced reached the first observed depth-23 sample about three minutes earlier, with 55.6% fewer generated states and 3.2% more distinct states. TLC reports progress at one-minute intervals, so the exact time of reaching that depth is not known; the samples only bound it to an interval.
+The workflow used command-line seed labels 2 and 3 to identify the repetitions. Per the official TLC documentation, the -seed option controls simulation randomness; it is **not** treated as randomization of BFS model checking. These are repeated same-configuration pairs with balanced execution order, not independent random BFS samples.
 
-This pattern is consistent with removing redundant enumeration associated with the hidden action. However, both runs timed out, Canonical always ran first, queue/frontier positions differed, and only one pair is available; this is not yet proof of elapsed-time improvement or stable performance gain.
+| Pair / model | Depth | Generated | Distinct | Queue |
+|---|---:|---:|---:|---:|
+| A — Reduced | 22 | 38,425,837 | 13,210,721 | 4,900,105 |
+| A — Canonical | 21 | 56,574,408 | 8,606,882 | 3,288,046 |
+| B — Canonical | 21 | 57,366,692 | 8,700,684 | 3,303,663 |
+| B — Reduced | 22 | 36,876,978 | 12,740,615 | 4,780,444 |
 
-The six model/configuration files in the benchmark checkout were compared byte-for-byte with the current branch and were identical. The next step is a reversed-order pair (Reduced-first), followed by multiple independent repetitions with alternating order.
+At the equal 6-minute budget, Reduced reached one additional depth level in both orderings. Pairwise, it generated 32.1% and 35.7% fewer states (mean reduction 33.9%), while recording 53.5% and 46.4% more distinct states (mean increase 50.0%) and 49.0% and 44.7% more queued states (mean increase 46.9%).
 
-**Methodological note:** the official TLC documentation defines `-seed` for the pseudo-random generator used in simulation. These experiments use BFS model checking, so changing `-seed` is not treated as meaningful randomization of BFS. Independent repetitions and order reversal are used to control execution-order and runner variance. [TLA+ current tools](https://github.com/tlaplus/tlaplus/blob/master/general/docs/current-tools.md).
+Resource measurements do **not** show lower CPU or memory use:
+- User CPU time was about 0.5% and 1.1% higher for Reduced (mean +0.8%).
+- Maximum RSS was about 0.1% and 0.2% higher (mean +0.2%).
+- Each case consumed approximately 6 minutes of wall time by design.
 
-Performance acceptance requires:
-1. Both initial runs to produce comparable, classifiable evidence.
-2. Multiple independent repetitions with alternating Canonical/Reduced order on a controlled runner class. Do not treat `-seed` variation as BFS randomization; TLC documents it for simulation.
-3. Recording source SHA, config hash, JAR hash, Java, heap, GC, workers, seed, fp index, runner, and elapsed time.
-4. Actual elapsed time and throughput—not state counts alone—as decision metrics.
-5. If either side times out, that pair is insufficient to claim a performance advantage.
+### Interpretation
 
+Across the initial pair, reversed-order pair, and two order-balanced repetitions, the signal is consistent: Reduced produces fewer total states and reaches one additional BFS depth level under the same time budget. The same-depth reversed-order sample also shows substantially fewer generated states for Reduced.
+
+This is evidence of improved search-progress efficiency / reduced enumeration, **not** evidence of lower elapsed time, CPU consumption, memory use, or a completed exhaustive check. The higher distinct-state and queue counts are material and must remain visible in the interpretation. Profiler cost is set-enumeration operations, not CPU-seconds or wall time; it cannot substitute for the resource measurements above.
+
+The initial pair, reversed pair, and both repeated pairs all timed out. No TLC PASS is claimed. The next performance step, if needed, is a longer-cap, order-balanced comparison with completion as the primary outcome and CPU/RSS as secondary outcomes—not more seed variation or tuning the existing conditions.
+
+**Methodological note:** the official [TLC current-tools documentation](https://github.com/tlaplus/tlaplus/blob/master/general/docs/current-tools.md) defines -seed for simulation. We therefore use order reversal and repeated pairs to control order effects; we do not claim that changing -seed randomizes BFS. The [TLC Coverage definition](https://www.docs.tlapl.us/using%3Acoverage) defines count as distinct states discovered after an action and cost as set-enumeration operations, not time.
 ## Acceptance criteria
 
 This research may be accepted as a restricted optimization only when:
