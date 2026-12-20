@@ -175,10 +175,13 @@ THEOREM LifecycleInvariantIsInvariant ==
 <1>1. Init => LifecycleInvariant
     BY LifecycleInvariantInitialization, Mutation = "none", LeaseDuration = 2
 <1>2. LifecycleInvariant /\ [Next]_vars => LifecycleInvariant'
+<2> SUFFICES ASSUME LifecycleInvariant, [Next]_vars
+        PROVE LifecycleInvariant'
 <2>1. CASE Next
-    BY LifecycleInvariantPreservation, Mutation = "none", LeaseDuration = 2
+    BY LifecycleInvariantPreservation, LifecycleInvariant, Next,
+       Mutation = "none", LeaseDuration = 2
 <2>2. CASE UNCHANGED vars
-    BY LifecycleInvariant DEF LifecycleInvariant, vars
+    BY LifecycleInvariant, UNCHANGED vars DEF LifecycleInvariant, vars
 <2> QED
     BY <2>1, <2>2 DEF Next
 <1> QED
