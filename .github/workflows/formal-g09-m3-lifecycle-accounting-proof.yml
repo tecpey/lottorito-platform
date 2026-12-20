@@ -332,6 +332,34 @@ jobs:
             --output "$jar"
           printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
 
+      - name: Capture reproducible TLC experiment identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd formal
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          config="${{ matrix.config }}"
+          manifest="$RUNNER_TEMP/tlc-${TLC_MODE}-manifest.txt"
+          {
+            printf 'EXPERIMENT_MODE=%s\n' "$TLC_MODE"
+            printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
+            printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
+            printf 'CONFIG_PATH=%s\n' "$config"
+            printf 'JAVA_VERSION\n'
+            java -version 2>&1
+            printf 'JVM_OPTIONS=-XX:+UseParallelGC -Xmx4g\n'
+            printf 'TLC_WORKERS=2\nTLC_TIMEOUT_SECONDS=1500\n'
+            printf 'RUNNER_KERNEL\n'
+            uname -a
+            printf 'RUNNER_CPU_COUNT='
+            nproc
+            printf 'RUNNER_MEMORY\n'
+            free -h
+            printf 'SOURCE_AND_TOOL_SHA256\n'
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3LifecycleModelPredicates.tla G09M3LifecycleAccountingTLC.tla "$config" "$jar"
+          } > "$manifest"
+          cat "$manifest"
+
       - name: Run TLC (${{ matrix.mode }})
         shell: bash
         run: |
@@ -339,6 +367,7 @@ jobs:
           cd formal
           jar="$RUNNER_TEMP/tla2tools.jar"
           log="$RUNNER_TEMP/tlc-${TLC_MODE}.log"
+          manifest="$RUNNER_TEMP/tlc-${TLC_MODE}-manifest.txt"
           mkdir -p "$RUNNER_TEMP/tlc-${TLC_MODE}-metadir"
           set +e
           timeout --signal=TERM --kill-after=30s 25m \
@@ -348,6 +377,11 @@ jobs:
               G09M3LifecycleAccountingTLC.tla > "$log" 2>&1
           tlc_rc=$?
           set -e
+          {
+            printf '\nTLC_EXIT_CODE=%s\n' "$tlc_rc"
+            printf 'TLC_PROGRESS_TAIL\n'
+            grep -E 'states generated|distinct states found|Finished|Progress' "$log" | tail -n 25 || true
+          } >> "$manifest"
           printf 'TLC_MODE=%s\nTLC_EXIT_CODE=%s\n' "$TLC_MODE" "$tlc_rc" | tee "$RUNNER_TEMP/tlc-${TLC_MODE}-result.txt"
           if [ "$tlc_rc" -ne 0 ]; then
             cat "$log"
@@ -365,6 +399,7 @@ jobs:
           path: |
             ${{ runner.temp }}/tlc-checkout-identity.txt
             ${{ runner.temp }}/tlc-${{ matrix.mode }}-result.txt
+            ${{ runner.temp }}/tlc-${{ matrix.mode }}-manifest.txt
             ${{ runner.temp }}/tlc-${{ matrix.mode }}.log
             ${{ runner.temp }}/tlc-${{ matrix.mode }}-source-sha256.txt
           if-no-files-found: warn
