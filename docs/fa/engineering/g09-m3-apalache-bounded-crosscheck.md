@@ -1,7 +1,7 @@
 # اعتبارسنجی نمادین محدود Apalache برای G09 M3
 
 **شناسه سند:** LOT-G09-M3-APALACHE-CROSSCHECK
-**نسخه:** 0.2.1
+**نسخه:** 0.2.2
 **وضعیت:** بررسی محدود تکمیل شد؛ شواهد صرفاً محدود
 
 ## هدف
@@ -57,20 +57,38 @@ Invariant اصلی LifecycleEventSequenceComplete از بازه عددی پوی�
 
 طول ۶ انتخاب شده، چون یک مسیر نماینده کوتاه می‌تواند Claim را انجام دهد، درخواست محافظت‌شده را شروع کند، قفل Serialization را بگیرد و Mutation محافظت‌شده پذیرفته‌شده را ثبت کند. بااین‌حال، این فقط یک کران محدود است: پیدا نشدن ضدنمونه تا شش انتقال، اثبات ایمنی نامحدود یا هم‌ارزی نیست.
 
-## اجرای تأییدشده
+## اجرای تأییدشده و کنترل‌های منفی
 
-- Workflow run: 50638817854
-- Checkout دقیق: 2c361706354e01e6dccdcb047e9c257b58fbc66d
+[اجرای نهایی Workflow شماره 50639629007](https://github.com/tecpey/lottorito-platform/actions/runs/50639629007) از موارد زیر استفاده کرد:
+- Checkout دقیق: 5dc7763e3f671a5f07d499d0184b7c0b1be72f2b
 - Canonical A0 source blob: 6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a
-- Artifact ID: 17371226246
-- SHA-256 فایل Artifact: f2f354e31371454857bcb0fc1fa65ff27ec9ab76646ee6ddc0502bc4258ba92b
-- Canonical: خروجی 0؛ NoError تا طول محاسباتی ۶؛ زمان 7.98 ثانیه؛ حداکثر RSS برابر 545,764 KiB.
-- Reduced: خروجی 0؛ NoError تا طول محاسباتی ۶؛ زمان 8.07 ثانیه؛ حداکثر RSS برابر 568,444 KiB.
-- هر دو اجرا Type-check را گذراندند و ۱۰۵ Verification Condition تولید کردند.
+- Artifact ID: 17371162633
+- SHA-256 فایل Artifact: 64122c551e47c292fb3579fba17c7e0ee763b7d2a04a38ee92794422f9d82cba
+- Apalache v0.63.0، با SHA-256 انتشار a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df
+- Eclipse Temurin Java 21.0.13.1؛ setup-java نسخه v5.0.0 با commit ثابت.
 
-این‌ها دو بررسی محدود موفق هستند، نه اثبات نامحدود. زمان‌های ثبت‌شده صرفاً تشخیصی‌اند و نباید به‌عنوان مقایسه عملکرد Canonical و Reduced تفسیر شوند.
+### حالت پایه: Mutation = none، طول ۶
+
+| مورد | نتیجه | زمان | حداکثر RSS |
+|---|---|---:|---:|
+| Canonical Next | NoError تا طول ۶ | 11.45s | 545,132 KiB |
+| ReducedNext | NoError تا طول ۶ | 11.10s | 557,276 KiB |
+
+هر دو Parse و Type-check را گذراندند و هرکدام ۱۰۵ Verification Condition تولید کردند. این نتایج محدود هستند؛ نه اثبات نامحدود و نه مقایسه عملکرد.
+
+### کنترل منفی: Mutation = worker_clock، طول ۱۰
+
+| مورد | نتیجه | زمان | حداکثر RSS |
+|---|---|---:|---:|
+| Canonical Next | ضدنمونه پیدا شد (خروجی ۱۲) | 31.75s | 505,136 KiB |
+| ReducedNext | NoError تا طول ۱۰ | 59.70s | 588,692 KiB |
+
+ضدنمونه Canonical ساعت Worker شماره W1 را از صفر به منفی یک تغییر می‌دهد؛ سپس زمان Persistence را به ۲ می‌رساند، درحالی‌که انقضای Lease نیز ۲ است؛ در ادامه Heartbeat پذیرفته می‌شود. رکورد acceptedHistory زمان پذیرش ۲ و زمان انقضای Lease برابر ۲ دارد؛ بنابراین شرط strict یعنی acceptanceTime < leaseExpiry برقرار نیست. این وضعیت بندهای اعتبار Lease در EveryAcceptedMutationWasAuthorized و LeaseNeverRenewedAfterExpiry را نقض می‌کند.
+
+اجرای محدود Reduced این witness را پیدا نمی‌کند، چون ReducedNext کنش SetWorkerClockSkew را حذف کرده است. نتیجه NoError فقط تا طول ۱۰ معتبر است و نبود ضدنمونه در عمق‌های بیشتر را ثابت نمی‌کند. این واگرایی موردانتظار در کنترل منفی، دلیل مستقلی برای خارج نگه‌داشتن worker_clock از محدوده کاهش است.
 
 ## قواعد تفسیر نتایج
+
 
 - شکست Parse یا Type-check: ناسازگاری ابزار یا مشخصات؛ باید نخستین Pass شکست‌خورده طبقه‌بندی شود.
 - Counterexample: Trace کامل بررسی و توالی Action آن با شواهد TLC و TLAPS مقایسه می‌شود. خطای Solver یا Tool نباید خودکار به‌عنوان نقص منطقی تفسیر شود.
@@ -100,4 +118,4 @@ Documentation Governance برای این Branch در [اجرای Push شماره
 
 ## وضعیت فعلی
 
-تلاش‌های اولیه سه ناسازگاری را آشکار و اصلاح کردند: باینری Apalache به Java 21 نیاز داشت؛ Apalache به Type Annotation صریح نیاز داشت؛ و بازه عددی پویا در منبع به بازنویسی معادل مخصوص Wrapper نیاز داشت. اجرای نهایی کنترل برابری Mirror، Parse، Type-check و هر دو بررسی محدود را با موفقیت گذراند. برای هیچ‌یک از دو مدل تا طول ۶ ضدنمونه‌ای پیدا نشد. این شواهد همچنان محدود هستند.
+تلاش‌های اولیه سه ناسازگاری را آشکار و اصلاح کردند: باینری Apalache به Java 21 نیاز داشت؛ Apalache به Type Annotation صریح نیاز داشت؛ و بازه عددی پویا در منبع به بازنویسی معادل مخصوص Wrapper نیاز داشت. اجرای نهایی کنترل برابری Mirror، Parse، Type-check، دو بررسی پایه و دو کنترل منفی را با موفقیت طبقه‌بندی کرد. در حالت worker_clock، Canonical ضدنمونه را یافت و Reduced تا طول ۱۰ آن را نیافت؛ این نتیجه، محدودبودن دامنه مجاز کاهش را تأیید می‌کند و اثبات نامحدود نیست.
