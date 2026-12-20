@@ -1,7 +1,7 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
 **Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**Version:** 0.3.0
+**Version:** 0.4.0
 **Status:** Research — in progress
 
 ## Current evidence status
@@ -12,7 +12,7 @@
 - Canonical source SHA: `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`
 - TLAPS: **PASS, all 27 obligations proved** in an exact-head run using pinned tools; 8 SMT-proved and 19 trivial.
 - Mutation negative controls: Canonical showed the expected sensitivity; Reduced did not produce a conclusive result in the two clock-related controls; details below.
-- Paired Canonical VIEW versus Reduced VIEW benchmark: still running; no performance conclusion has been made.
+- Paired Canonical VIEW versus Reduced VIEW benchmark: the first pair completed, but both cases timed out at the 10-minute cap; the data is an encouraging initial signal, not a performance proof.
 
 ## Question and scope
 
@@ -76,9 +76,22 @@ This evidence makes extending elimination to `Mutation="worker_clock"` unjustifi
 
 ## Paired benchmark and performance criteria
 
-[Paired TLC run 50633588815](https://github.com/tecpey/lottorito-platform/actions/runs/50633588815) runs Canonical VIEW and Reduced VIEW sequentially on the same runner, with identical tool version, resources, worker count, heap, GC, seed, and fingerprint index, and a 10-minute cap per case.
+[Paired TLC run 50633588815](https://github.com/tecpey/lottorito-platform/actions/runs/50633588815) ran Canonical VIEW and then Reduced VIEW on the same runner, using TLA+ Tools v1.7.4, the pinned JAR hash, Java 17, two workers, 4 GiB heap, Parallel GC, seed=1, fp=0, and a 10-minute cap per case. Both cases timed out; neither is a TLC PASS.
 
-The Canonical/Reduced model and configuration files in the benchmark checkout were compared with the current branch; all six files are byte-for-byte identical. However, the paired run has not yet published its final artifact, and no performance conclusion is made.
+The last progress sample for each case was recorded after approximately 9 minutes and 3 seconds:
+
+| Metric | Canonical VIEW | Reduced VIEW |
+|---|---:|---:|
+| Generated | 161,536,637 | 112,547,360 |
+| Distinct | 23,142,996 | 36,289,220 |
+| Queue | 7,867,777 | 11,708,151 |
+| Depth | 23 | 24 |
+| Generated/min | 17.85M | 12.44M |
+| Distinct/min | 2.56M | 4.01M |
+
+At this snapshot, Reduced had 30.3% fewer generated states, 56.8% more distinct states, and one additional level of depth. This pattern is consistent with removing redundant enumeration associated with the hidden action. However, due to both timeouts, fixed Canonical-first order, different queue/frontier positions, and a single seed, it is not sufficient evidence for elapsed-time improvement or stable performance gain.
+
+The six model/configuration files in the benchmark checkout were compared byte-for-byte with the current branch and were identical. The next step is a reversed-order pair (Reduced-first); if the direction persists, proceed to alternating-order multi-seed repetitions.
 
 Performance acceptance requires:
 1. Both initial runs to produce comparable, classifiable evidence.
@@ -93,7 +106,7 @@ This research may be accepted as a restricted optimization only when:
 - TLAPS passes with pinned tools; **complete**.
 - Mutation scope and negative-control results are documented; **documented; targeted worker_clock control remains INCONCLUSIVE**.
 - Reduced TLC is checked with the same invariants; **under evaluation; clock-dependent controls are inconclusive**.
-- Paired and controlled repeated benchmarks demonstrate real elapsed-time/throughput improvement; **not yet complete**.
+- The first paired run is complete but both cases timed out; its initial signal is encouraging. Reversed-order and multi-seed repetitions needed to establish stable elapsed-time/throughput improvement are **not yet complete**.
 
 ## Non-negotiable boundaries
 
