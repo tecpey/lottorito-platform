@@ -89,6 +89,8 @@
 | Generated/min | 17.85M | 12.44M |
 | Distinct/min | 2.56M | 4.01M |
 
+این مشاهده با Action Coverage قبلی هم‌جهت است: در [run 50631302697](https://github.com/tecpey/lottorito-platform/actions/runs/50631302697)، برای `SetWorkerClockSkew` مقدار count برابر صفر و cost برابر 32,242,542 ثبت شده بود. طبق [تعریف رسمی TLC Coverage](https://www.docs.tlapl.us/using%3Acoverage)، count تعداد حالت‌های متمایز حاصل از Action و cost تعداد عملیات enumeration برای ارزیابی مجموعه‌هاست؛ cost واحد زمان یا CPU-second نیست.
+
 در این snapshot، Reduced حدود ۳۰.۳٪ تولید کمتر، ۵۶.۸٪ حالت متمایز بیشتر، و یک سطح عمق بیشتر داشته است. این الگو با حذف enumeration تکراری ناشی از Action پنهان سازگار است؛ اما به‌علت timeout، ترتیب ثابت Canonical-first، تفاوت frontier/queue و تنها یک seed، هنوز شاهد کافی برای ادعای بهبود elapsed-time یا Performance پایدار نیست.
 
 شش فایل مدل و پیکربندی در checkout benchmark با branch فعلی byte-for-byte مقایسه شدند و یکسان بودند. گام بعدی، تکرار جفت‌شده با ترتیب معکوس (Reduced-first) و سپس چند تکرار مستقل با ترتیب متناوب است.
