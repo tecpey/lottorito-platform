@@ -87,8 +87,8 @@ Artifact نگهداری‌شده: g09-m3-lifecycle-accounting-50592807249-1 با
 
 ## آخرین شواهد exact-head — ۲۰ دسامبر ۲۰۲۶
 
-- Head بررسی‌شده: `dab9f6f84abd6287f887d16fc39811e345b90877`؛ Checkout دقیق و Git Blob مدل Canonical A0 تأیید شدند.
+- شواهد مبنای پیش از اصلاح: Head `dab9f6f84abd6287f887d16fc39811e345b90877`؛ Checkout دقیق و Git Blob مدل Canonical A0 تأیید شدند.
 - Workflow شماره **50594522835**: Job اثبات چرخه عمر موفق شد؛ Artifact شماره **17353545588** شامل Manifest و لاگ‌هاست. نتیجه مونتاژ ناوردا **۱۶۹/۱۶۹** (۴۷ SMT و ۱۲۲ بدیهی)، استقرای Actionها **۴۶۳/۴۶۳** و TypeOK **۵۷۸/۵۷۸** است.
 - Job TLC نامزد با کد **124** در سقف ۲۵ دقیقه متوقف شد. این Timeout است؛ نه PASS و نه counterexample.
-- Workflow در همین Head هنوز شش ماژول Projection را اجرا نکرده بود. اصلاح Workflow برای افزودن این دروازه و نگهداری Artifact، موضوع commit بعدی است.
+- اصلاح Workflow اکنون در شاخه PR اعمال شده است: شش ماژول Factorization/Projection در حالت strict، به ترتیب وابستگی اجرا و Log/Manifest هرکدام در Artifact نگهداری می‌شوند. نتیجه این دروازه فقط پس از تکمیل اجرای جدید روی Head اصلاح‌شده قابل اعلام است.
 

@@ -219,7 +219,7 @@ jobs:
             G09M3RemainingActionFactorizationProof.tla \
             G09M3ProjectionCongruenceAssemblyProof.tla
           do
-            log="$RUNNER_TEMP/\${module%.tla}.log"
+            log="$RUNNER_TEMP/${module%.tla}.log"
             "$tlapm" --strict --toolbox 0 0 \
               -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
               "$module" > "$log" 2>&1

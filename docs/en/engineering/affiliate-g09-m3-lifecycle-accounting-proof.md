@@ -79,8 +79,8 @@ This candidate does not establish production/runtime correctness, A0-to-A2 refin
 
 ## Latest exact-head evidence — 20 December 2026
 
-- Reviewed head: `dab9f6f84abd6287f887d16fc39811e345b90877`; exact checkout and canonical A0 Git blob were verified.
+- Pre-correction evidence head: `dab9f6f84abd6287f887d16fc39811e345b90877`; exact checkout and canonical A0 Git blob were verified.
 - Workflow **50594522835**: the lifecycle proof job passed; artifact **17353545588** contains the manifest and logs. Invariant assembly: **169/169** (47 SMT, 122 trivial); action induction: **463/463**; TypeOK: **578/578**.
 - The candidate TLC job exited with code **124** at the 25-minute limit. This is a timeout, not PASS and not a counterexample.
-- The workflow on this head did not execute the six projection proof modules. The next corrective commit adds this gate and preserves its artifacts.
+- The workflow correction is now committed to the PR branch: all six factorization/projection modules run in strict mode in dependency order, with per-module logs and a manifest retained in the artifact. This gate can only be reported after the new run on the corrected head completes.
 
