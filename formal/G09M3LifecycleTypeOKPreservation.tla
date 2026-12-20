@@ -20,7 +20,7 @@ ProtectedMutationDomain ==
     Workers \X {"worker-service"} \X (0..MaxGeneration) \X
     ({NoToken} \cup TokenValues) \X (0..MaxTime) \X
     (0..(MaxTime + LeaseDuration)) \X (0..1) \X (0..MaxGeneration) \X
-    ({NoToken} \cup TokenValues) \X (0..1) \X {"ready", "claimed"} \X
+    ({NoToken} \cup TokenValues) \X (0..1) \X WorkStates \X
     WorkStates \X {"tenant-A", "tenant-B"} \X
     {"installation-A", "installation-B"} \X (0..MaxTime) \X
     (0..MaxTime) \X ProtectedOps \X (0..MaxGeneration) \X (1..10) \X
@@ -239,6 +239,16 @@ THEOREM VisibleGroupsPrimeImpliesTypeOKPrime ==
 <1> QED
     BY <1>30
 
+THEOREM FunctionOverridePreservesRange ==
+    ASSUME
+        NEW CONSTANT D,
+        NEW CONSTANT R,
+        NEW CONSTANT f \in [D -> R],
+        NEW CONSTANT x \in D,
+        NEW CONSTANT y \in R
+    PROVE [f EXCEPT ![x] = y] \in [D -> R]
+BY DEF DOMAIN
+
 THEOREM ClaimEventRecordWellTyped ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -413,7 +423,10 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
 <2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
        BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
 <2>3. workerLifecycle' \in [Workers -> (0..1)]
-       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, InitialClaimProjected
+        BY FunctionOverridePreservesRange, <1>1, <1>3
+           DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, VisibleCoreTypeOK
+           DEF VisibleWorkerMapsTypeOK, ReclaimProjected, VisibleCoreTypeOK
+           DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, VisibleCoreTypeOK
     <2> QED
         BY <2>1, <2>2, <2>3
 <1>6. VisibleRequestTypeOK'
