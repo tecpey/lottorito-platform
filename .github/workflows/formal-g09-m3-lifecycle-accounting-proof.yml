@@ -82,7 +82,7 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 \
             https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz \
             --output "$archive"
-          printf '%s  %s\n' "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7" "$archive" | sha256sum --check -
+          echo "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7  $archive" | sha256sum --check -
           tar -xzf "$archive" -C "$RUNNER_TEMP"
           test -x "$RUNNER_TEMP/tlapm/bin/tlapm"
           "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
@@ -293,7 +293,7 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 \
             https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz \
             --output "$archive"
-          printf '%s  %s\\n' "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7" "$archive" | sha256sum --check -
+          echo "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7  $archive" | sha256sum --check -
           tar -xzf "$archive" -C "$RUNNER_TEMP"
           tlaps_module="$(find "$RUNNER_TEMP/tlapm" -type f -name TLAPS.tla -print -quit)"
           finite_set_theorems="$(find "$RUNNER_TEMP/tlapm" -type f -name FiniteSetTheorems.tla -print -quit)"
@@ -301,7 +301,7 @@ jobs:
           test -n "$finite_set_theorems"
           tlaps_lib="$(dirname "$tlaps_module")"
           finite_lib="$(dirname "$finite_set_theorems")"
-          printf '%s:%s\\n' "$tlaps_lib" "$finite_lib" | tee "$RUNNER_TEMP/tlaps-module-library.txt"
+          echo "$tlaps_lib:$finite_lib" | tee "$RUNNER_TEMP/tlaps-module-library.txt"
 
       - name: Run TLC with the proved visible projection
         shell: bash
