@@ -200,6 +200,43 @@ jobs:
           test "$((invariant_proved + invariant_trivial))" -eq "$invariant_count"
           grep -q "All $invariant_count obligation" "$RUNNER_TEMP/tlaps-lifecycle-invariant.log"
 
+      - name: Prove every action-family factorization and projection assembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          tlapm="$RUNNER_TEMP/tlapm/bin/tlapm"
+          finite_set_theorems="$(find "$RUNNER_TEMP/tlapm" -type f -name FiniteSetTheorems.tla -print -quit)"
+          test -n "$finite_set_theorems"
+          tlaps_library="$(dirname "$finite_set_theorems")"
+          cd formal
+
+          : > "$RUNNER_TEMP/projection-proof-manifest.txt"
+          for module in \
+            G09M3HeartbeatGuardSpecializationProof.tla \
+            G09M3ProtectedActionFactorizationProof.tla \
+            G09M3StartRequestFactorizationProof.tla \
+            G09M3SetWorkerClockSkewFactorizationProof.tla \
+            G09M3RemainingActionFactorizationProof.tla \
+            G09M3ProjectionCongruenceAssemblyProof.tla
+          do
+            log="$RUNNER_TEMP/\${module%.tla}.log"
+            "$tlapm" --strict --toolbox 0 0 \
+              -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+              "$module" > "$log" 2>&1
+            ! grep -q '@!!status:failed' "$log"
+            count="$(sed -n 's/^@!!count://p' "$log" | head -n 1)"
+            proved="$(grep -c '@!!status:proved' "$log" || true)"
+            trivial="$(grep -c '@!!status:trivial' "$log" || true)"
+            test -n "$count"
+            test "$((proved + trivial))" -eq "$count"
+            grep -q "All $count obligation" "$log"
+            printf '%s=PASS obligations=%s SMT=%s trivial=%s\n' \
+              "$module" "$count" "$proved" "$trivial" \
+              | tee -a "$RUNNER_TEMP/projection-proof-manifest.txt"
+          done
+          printf 'PROJECTION_CONGRUENCE_ALL_MODULES=PASS\n' \
+            | tee -a "$RUNNER_TEMP/projection-proof-manifest.txt"
+
           {
             printf 'STRICT_NEGATIVE_CONTROL=PASS (exit=%s, expected=10)\n' "$negative_rc"
             printf 'GENERIC_SEQUENCE_FRESHNESS_PROOF=PASS\n'
@@ -230,6 +267,7 @@ jobs:
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
             sha256sum G09M3WorkerLeaseGeneration.tla G09M3SequenceFreshnessLemma.tla G09M3LifecycleAccountingProof.tla
           } > "$RUNNER_TEMP/lifecycle-accounting-manifest.txt"
+          cat "$RUNNER_TEMP/projection-proof-manifest.txt" >> "$RUNNER_TEMP/lifecycle-accounting-manifest.txt"
 
       - name: Preserve proof logs and manifest
         if: always()
@@ -249,6 +287,13 @@ jobs:
             ${{ runner.temp }}/tlaps-lifecycle-induction.log
             ${{ runner.temp }}/tlaps-lifecycle-typeok.log
             ${{ runner.temp }}/tlaps-lifecycle-invariant.log
+            ${{ runner.temp }}/G09M3HeartbeatGuardSpecializationProof.log
+            ${{ runner.temp }}/G09M3ProtectedActionFactorizationProof.log
+            ${{ runner.temp }}/G09M3StartRequestFactorizationProof.log
+            ${{ runner.temp }}/G09M3SetWorkerClockSkewFactorizationProof.log
+            ${{ runner.temp }}/G09M3RemainingActionFactorizationProof.log
+            ${{ runner.temp }}/G09M3ProjectionCongruenceAssemblyProof.log
+            ${{ runner.temp }}/projection-proof-manifest.txt
             ${{ runner.temp }}/lifecycle-accounting-manifest.txt
           if-no-files-found: warn
           retention-days: 90

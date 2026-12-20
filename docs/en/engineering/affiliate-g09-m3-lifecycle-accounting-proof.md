@@ -1,7 +1,7 @@
 # G09 M3 Lifecycle Accounting Proof — Candidate
 
 **Document ID:** LOT-ENG-G09-M3-LIFECYCLE-ACCOUNTING  
-**Version:** 0.3.0  
+**Version:** 0.4.0  
 **Status:** Exact-head TLAPS proof complete for the declared baseline scope. Candidate evidence only; not M3 acceptance.
 
 ## Scope and source boundary
@@ -46,20 +46,25 @@ The strict negative control is expected to fail: its single obligation fails, th
 
 ## Projection-congruence evidence and VIEW boundary
 
-The stacked base branch contains source-pinned factorizations for all 14 Next action families. Exact-head workflow run **50440234704**, commit 7e4a3f2b4263a350bcb26605b173eebe2cc026ff, completed successfully with **52/52** projection-assembly obligations proved (19 SMT, 33 trivial). Its artifact is g09-m3-hidden-state-action-proofs-50440234704-1 (artifact ID 17289887192). A Git comparison from that proof commit to base head ce11b12aaf40b7710d7638530474ac84c0f304b1 shows only documentation commits; the factorization source remained unchanged.
+A prior CI run, **50440234704** on commit `7e4a3f2b4263a350bcb26605b173eebe2cc026ff`, passed the projection assembly with **52/52 obligations** (19 SMT, 33 trivial); its artifact is `17289887192`. This is historical evidence for the earlier module layout.
 
-The assembly proves the full Next relation factors into each action's visible projection and its hidden-state extension, and proves the projected-step characterization under Mutation = "none". Hidden extensions are explicit and total for the StartRequest, stutter, and worker-clock-skew families. This is not generalized to negative Mutation modes.
+This PR refactors shared `VisibleVars` and TypeOK definitions into `G09M3LifecycleModelPredicates.tla` and changes the factorization modules' EXTENDS chain. The current workflow does not yet execute the six projection proof modules on the current head; therefore the historical 52/52 result is not exact-head evidence for the current SHA. This corrective commit adds strict, per-module execution and artifact retention for all six modules in dependency order.
+
+The proof structure covers all 14 action families: each action factors into a visible relation and a hidden-state extension; hidden extensions are explicit and total for StartRequest, stuttering, and worker-clock-skew families. `ProjectedStepCharacterization` assembles this relation under `Mutation = "none"`. The claim does not generalize to negative Mutation modes. Acceptance requires the new strict run on the exact head and inspection of its logs and artifact.
 
 A source audit confirms that the full state tuple has 31 variables: 29 in VisibleVars, with exactly two hidden variables, workerClock and requestPreLockValid. The 16 non-TypeOK invariants in the canonical config reference only visible state. TypeOK itself also covers the two hidden variables, so a VIEW-based TLC candidate must check VisibleTypeOK (not silently treat full TypeOK as view-invariant); hidden TypeOK is covered by the formal proof.
 
-**VIEW is eligible only for a separately identified candidate TLC configuration with the exact baseline constants and visible-only properties.** The canonical TLC configuration remains unchanged. The candidate VIEW config and its TLC run have not yet been created or validated.
+**A separate candidate VIEW configuration has been created; however, its TLC run (workflow 50594522835 on the current SHA) ended by timeout, not PASS and not an invariant violation.** At the 25-minute cutoff TLC reported 257,794,214 generated states, 35,844,780 distinct states, and 11,420,447 states left on the queue. Artifact 17354610089 preserves the log. These are intermediate counts at timeout, not an estimate of the complete state space.
+
+The canonical TLC configuration remains unchanged. VIEW can only be evaluated for the isolated candidate after exact-head projection-congruence proofs are confirmed. The current run is not VIEW acceptance evidence because the projection proof modules were not executed on that same head.
 
 ## Remaining gates
 
-1. Create a separate candidate TLC module/configuration using VisibleVars and visible-only invariants; preserve the canonical config unchanged.
-2. Run TLC with the pinned TLA+ Tools artifact and retain full state counts, fingerprints, and logs. A timeout or incomplete run is not a pass.
-3. Obtain independent review of the full factorization, lifecycle proof, assumptions, and artifacts.
-4. Only then assess whether the evidence is sufficient for the next M3 acceptance gate.
+1. Run all six factorization/projection modules in strict mode on the exact head; record per-module obligation counts and preserve logs and manifest. A failed proof or missing artifact blocks progression.
+2. Run candidate TLC with the pinned TLA+ Tools artifact and retain state counts, fingerprints, elapsed time, and full logs. A timeout or incomplete run is not a pass.
+3. Run a corresponding Full-State baseline with the same source, constants, tool version, JVM, worker count, and time budget. Do not report a state-space reduction or speedup percentage before this comparison.
+4. Obtain independent review of factorization, lifecycle proof, assumptions, documentation, and artifacts.
+5. Only then assess whether the evidence is sufficient for the next M3 acceptance gate.
 
 ## Explicit non-claims
 
@@ -70,3 +75,12 @@ This candidate does not establish production/runtime correctness, A0-to-A2 refin
 - [TLAPS hierarchical proofs tutorial](https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/Hierarchical_proofs.html)
 - [Lamport — Proving Safety Properties](https://lamport.azurewebsites.net/tla/proving-safety.pdf)
 - [TLAPS advanced options and strict exit codes](https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/Advanced_options.html)
+
+
+## Latest exact-head evidence — 20 December 2026
+
+- Reviewed head: `dab9f6f84abd6287f887d16fc39811e345b90877`; exact checkout and canonical A0 Git blob were verified.
+- Workflow **50594522835**: the lifecycle proof job passed; artifact **17353545588** contains the manifest and logs. Invariant assembly: **169/169** (47 SMT, 122 trivial); action induction: **463/463**; TypeOK: **578/578**.
+- The candidate TLC job exited with code **124** at the 25-minute limit. This is a timeout, not PASS and not a counterexample.
+- The workflow on this head did not execute the six projection proof modules. The next corrective commit adds this gate and preserves its artifacts.
+
