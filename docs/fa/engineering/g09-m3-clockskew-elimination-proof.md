@@ -1,6 +1,6 @@
 # اثبات حذف آزمایشی SetWorkerClockSkew از Projection در G09 M3
 
-**شناسه سند:** LOT-G09-M3-CLOCKSKEW-ELIMINATION-FA
+**شناسه سند:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
 **نسخه:** 0.2.0
 **وضعیت:** پژوهشی — در حال تکمیل
 
