@@ -247,7 +247,7 @@ THEOREM FunctionOverridePreservesRange ==
         NEW CONSTANT x \in D,
         NEW CONSTANT y \in R
     PROVE [f EXCEPT ![x] = y] \in [D -> R]
-BY DEF DOMAIN
+OBVIOUS
 
 THEOREM ClaimEventRecordWellTyped ==
     ASSUME
