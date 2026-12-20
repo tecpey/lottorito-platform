@@ -112,7 +112,7 @@ The workflow records:
 
 The workflow is isolated on branch research/g09-m3-apalache-crosscheck. It does not change PR #110, the Canonical model, production code, or deployment state.
 
-Documentation Governance passed for version 0.2.1; version 0.2.2 is being revalidated after the negative-control results were added.
+Documentation Governance passed for synchronized version 0.2.2 in [push run 50640011191](https://github.com/tecpey/lottorito-platform/actions/runs/50640011191) and [PR run 50640013418](https://github.com/tecpey/lottorito-platform/actions/runs/50640013418).
 
 Official references: [Apalache supported features](https://apalache-mc.org/docs/apalache/features.html), [type annotations HOWTO](https://apalache-mc.org/docs/HOWTOs/howto-write-type-annotations.html), and [Apalache bounded-checking overview](https://apalache-mc.org/docs/apalache/index.html).
 
