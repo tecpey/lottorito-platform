@@ -1,7 +1,7 @@
 # اعتبارسنجی نمادین محدود Apalache برای G09 M3
 
 **شناسه سند:** LOT-G09-M3-APALACHE-CROSSCHECK
-**نسخه:** 0.2.4
+**نسخه:** 0.2.5
 **وضعیت:** بررسی محدود تکمیل شد؛ شواهد صرفاً محدود
 
 ## هدف
@@ -149,3 +149,36 @@ Documentation Governance برای نسخه همگام‌شده 0.2.2 در [اج�
 - Timeout یا خطای ابزار/solver: INCONCLUSIVE یا نیازمند طبقه‌بندی؛ نه PASS و نه counterexample تا وقتی trace واقعی تأیید نشده باشد.
 
 این بررسی القایی، مستقل از نتیجهٔ BMC طول ۱۰ است. اگر مجموعهٔ کامل القایی نباشد، هیچ invariant حذف نمی‌شود؛ ابتدا trace و conjunct شکست‌خورده تحلیل می‌شوند و سپس فقط یک strengthening مستدل و traceable پیشنهاد می‌شود.
+
+
+## نتایج اجرای BMC طول ۱۰ و طبقه‌بندی اجرای Inductiveness
+
+### BMC پایه — Run 50642291671
+
+- Commit دقیق: `9d3c76ab34c9c6f40f8c829a3303087939155b15`
+- Canonical، `Mutation="none"`: خروجی `NoError` تا طول ۱۰؛ زمان ۶۴٫۵۰ ثانیه؛ حداکثر RSS برابر ۵۹۲٬۷۰۸ KiB.
+- Reduced، `Mutation="none"`: خروجی `NoError` تا طول ۱۰؛ زمان ۵۹٫۴۹ ثانیه؛ حداکثر RSS برابر ۵۵۵٬۷۸۰ KiB.
+- این دو نتیجه صرفاً Bounded Safety تا طول ۱۰ هستند؛ اثبات نامحدود یا اثبات هم‌ارزی دو مدل نیستند.
+
+### کنترل منفی worker_clock — همان Run
+
+- Canonical با `Mutation="worker_clock"`: ضدنمونه واقعی در State 9؛ invariant مربوط به عدم تمدید heartbeat پس از انقضای lease نقض شد.
+- در trace، ساعت W0 به `-1` تغییر می‌کند؛ سپس heartbeat در `persistenceTime=2` پذیرفته می‌شود، درحالی‌که lease قبلی نیز در `leaseExpiry=2` منقضی شده است. رکورد پذیرفته‌شده شرط strict `persistenceTime < leaseExpiry` را نقض می‌کند.
+- Reduced با همان Mutation و طول ۱۰: `NoError` تا طول ۱۰. این فقط نشان می‌دهد این رفتار در Reduced محدودشده یافت نشده است؛ نبود ضدنمونه در کران محدود، اثبات ایمنی نیست.
+- نتیجه: کنترل منفی واگرایی مورد انتظار را نشان داد و دلیل دیگری است که حذف `SetWorkerClockSkew` فقط در دامنهٔ `Mutation="none"` مجاز بماند.
+
+### Inductiveness diagnostic — Run 50642534611
+
+- Commit دقیق: `ef9de19df97af597a5aa2504011e70fc79bcc59b`
+- Canonical IndInit: `NoError`، حدود ۵٫۳۸ ثانیه.
+- Reduced IndInit: `NoError`، حدود ۵٫۶۲ ثانیه.
+- Canonical IndNext و Reduced IndNext هر دو پیش از تولید تعهدهای SMT در `TransitionFinderPass` متوقف شدند:
+  `Assignment error: G09M3WorkerLeaseGeneration.tla:610:8-610:22: acceptedHistory' is used before it is assigned.`
+- این خطا از نوع assignment extraction / مدل‌سازی Apalache است؛ نه ضدنمونهٔ منطقی invariant، نه Timeout و نه شکست Z3. هیچ نتیجه‌ای دربارهٔ القایی بودن یا نبودن مجموعهٔ invariantها از این دو مورد نمی‌توان گرفت.
+- artifact شامل logs، timing و intermediate files است. در این اجرا IndNext برای هر دو مدل حدود ۴٫۶ ثانیه تا خطا متوقف شد؛ هیچ مرحلهٔ SMT حل‌کننده اجرا نشده است.
+
+### اقدام اصلاحی بعدی
+
+پیش از هر تغییر در مدل، باید assignment extraction را به‌صورت action-family isolation بررسی کنیم: اجرای هر action family به‌صورت مستقل با همان toolchain و یک invariant خنثی، فقط برای تشخیص اینکه کدام action یا نحوهٔ ترکیب actionها موجب استفادهٔ زودهنگام از `acceptedHistory'` می‌شود. سپس تنها در یک wrapper تشخیصی و با حفظ معنای رابطهٔ انتقال، ترتیب یا annotationهای assignment بررسی می‌شود. Canonical و Reduced اصلی تا زمان اثبات حفظ معنای انتقال بدون تغییر می‌مانند.
+
+هیچ invariant حذف یا تضعیف نمی‌شود. نتیجهٔ IndInit موفق، به‌تنهایی فقط تعهد آغازین را پوشش می‌دهد و جای IndNext را نمی‌گیرد.
