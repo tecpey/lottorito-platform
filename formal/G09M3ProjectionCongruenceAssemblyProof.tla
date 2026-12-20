@@ -188,7 +188,38 @@ StartRequestNextAt(clockNext, preLockNext) ==
       /\ StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
 
 StutterNextAt(clockNext, preLockNext) ==
-    ProjectedStutterNext /\ HiddenStutterAt(clockNext, preLockNext)
+    \/ \E w \in Workers :
+         (AcquireSerializationPointProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (ReleaseSerializationPointProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (InitialClaimProjected(w, token)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (ReclaimProjected(w, token)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (RejectClaimProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (CompetingReclaimProjected(w, token)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (ApplyProtectedTransitionProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (RejectProtectedTransitionProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AcquireSerializationBlockerProjected
+         /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (ReleaseSerializationBlockerProjected
+         /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AdvancePersistenceTimeProjected
+         /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AdvanceLifecycleVersionProjected
+         /\ HiddenStutterAt(clockNext, preLockNext))
 
 ClockSkewNextAt(clockNext, preLockNext) ==
     \E w \in Workers : \E skew \in (-1)..1 :
