@@ -1,0 +1,137 @@
+name: G09 M3 Targeted Single-Worker Clock Mutation Control
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-clockskew-elimination'
+    paths:
+      - 'formal/G09M3MutantWorkerClockSingleWorker.cfg'
+      - 'formal/G09M3ClockSkewReducedMutantWorkerClockSingleWorker.cfg'
+      - '.github/workflows/formal-g09-m3-clockskew-single-worker-control.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-clockskew-single-worker-control-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  targeted-control:
+    name: Canonical versus reduced single-worker clock mutant
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
+    steps:
+      - name: Check out exact research head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify checkout and immutable canonical A0 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\\nACTUAL_CHECKOUT_SHA=%s\\nA0_SOURCE_GIT_BLOB_SHA=%s\\n' \\
+            "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
+
+      - name: Download and verify pinned TLA+ Tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \\
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \\
+            --output "$jar"
+          printf '%s  %s\\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+
+      - name: Run targeted canonical and reduced single-worker controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          mkdir -p "$RUNNER_TEMP/tlc-single-worker"
+          cd formal
+
+          run_case() {
+            local label="$1" module="$2" config="$3" expectation="$4"
+            local log="$RUNNER_TEMP/tlc-single-worker/$label.log"
+            local meta="$RUNNER_TEMP/tlc-single-worker/meta-$label"
+            local status=0
+            rm -rf "$meta"
+            mkdir -p "$meta"
+            printf '\\n===== CASE=%s MODULE=%s CONFIG=%s =====\\n' "$label" "$module" "$config" \\
+              | tee -a "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+            set +e
+            timeout --signal=TERM --kill-after=30s 6m \\
+              java -XX:+UseParallelGC -Xmx4g -cp "$jar" tlc2.TLC \\
+                -workers 2 -seed 1 -fp 0 \\
+                -metadir "$meta" -config "$config" "$module" \\
+                2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            printf 'CASE=%s\\nTLC_EXIT_CODE=%s\\n' "$label" "$status" \\
+              | tee -a "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+
+            if [ "$expectation" = "canonical" ]; then
+              if [ "$status" -eq 12 ] && grep -Fq 'Invariant EveryAcceptedMutationWasAuthorized is violated.' "$log"; then
+                printf 'CASE_STATUS=EXPECTED_COUNTEREXAMPLE\\n' | tee -a "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+              else
+                printf 'CASE_STATUS=CANONICAL_CONTROL_FAILED\\n' | tee -a "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+                return 1
+              fi
+            elif [ "$status" -eq 124 ]; then
+              printf 'CASE_STATUS=INCONCLUSIVE_TIMEOUT\\n' | tee -a "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+            elif [ "$status" -eq 12 ] && grep -Fq 'Invariant EveryAcceptedMutationWasAuthorized is violated.' "$log"; then
+              printf 'CASE_STATUS=VIOLATION_STILL_DETECTED\\n' | tee -a "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+            elif [ "$status" -eq 0 ] && grep -Fq 'Model checking completed. No error has been found.' "$log"; then
+              printf 'CASE_STATUS=EXHAUSTIVE_NO_VIOLATION\\n' | tee -a "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+            else
+              printf 'CASE_STATUS=OTHER_ERROR\\n' | tee -a "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+              return 1
+            fi
+            grep -E 'states generated|distinct states found|Model checking completed|Progress\\(' "$log" \\
+              | tail -n 12 >> "$RUNNER_TEMP/tlc-single-worker/manifest.txt" || true
+            rm -rf "$meta"
+          }
+
+          run_case canonical-single-worker G09M3LifecycleAccountingTLC.tla G09M3MutantWorkerClockSingleWorker.cfg canonical
+          run_case reduced-single-worker G09M3ClockSkewReducedTLC.tla G09M3ClockSkewReducedMutantWorkerClockSingleWorker.cfg reduced
+
+          {
+            printf '\\n===== SOURCE HASHES =====\\n'
+            sha256sum G09M3WorkerLeaseGeneration.tla \\
+              G09M3LifecycleModelPredicates.tla \\
+              G09M3LifecycleAccountingTLC.tla \\
+              G09M3MutantWorkerClockSingleWorker.cfg \\
+              G09M3ClockSkewReducedTLC.tla \\
+              G09M3ClockSkewReducedMutantWorkerClockSingleWorker.cfg
+            printf '\\n===== RUNTIME =====\\n'
+            cat "$RUNNER_TEMP/java-version.txt"
+            printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\\n'
+            printf 'WORKERS=2\\nHEAP=4g\\nGC=ParallelGC\\nSEED=1\\nFP_INDEX=0\\nPER_CASE_BUDGET=6m\\n'
+            printf 'EXPECTED_CHECKOUT_SHA=%s\\nACTUAL_CHECKOUT_SHA=%s\\n' \\
+              "$EXPECTED_CHECKOUT_SHA" "$(git rev-parse HEAD)"
+          } >> "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+          cat "$RUNNER_TEMP/tlc-single-worker/manifest.txt"
+
+      - name: Preserve targeted TLC logs and manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-clockskew-single-worker-control-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/checkout-identity.txt
+            ${{ runner.temp }}/java-version.txt
+            ${{ runner.temp }}/tlc-single-worker/*.log
+            ${{ runner.temp }}/tlc-single-worker/manifest.txt
+          if-no-files-found: warn
+          retention-days: 90
