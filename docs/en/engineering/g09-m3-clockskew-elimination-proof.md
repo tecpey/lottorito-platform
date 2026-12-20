@@ -1,7 +1,7 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
 **Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**Version:** 0.8.0
+**Version:** 0.8.1
 **Status:** Research — in progress
 
 ## Current evidence status
@@ -129,8 +129,8 @@ The initial pair, reversed pair, and both repeated pairs all timed out. No TLC P
 This research may be accepted as a restricted optimization only when:
 - TLAPS passes with pinned tools; **complete**.
 - Mutation scope and negative-control results are documented; **documented; targeted worker_clock control remains INCONCLUSIVE**.
-- Reduced TLC is checked with the same invariants; **under evaluation; clock-dependent controls are inconclusive**.
-- The first paired run is complete but both cases timed out; its initial signal is encouraging. Reversed-order and repeated-run evidence needed to establish stable elapsed-time/throughput improvement is **not yet complete**.
+- Reduced TLC is checked with the same invariants; **benchmark cases all timed out and remain INCONCLUSIVE; clock-dependent controls are also inconclusive**.
+- The initial pair, reversed-order pair, and two balanced-order repeated pairs are complete; all eight TLC cases timed out. Search-progress evidence is consistent, but elapsed-time/throughput superiority and exhaustive completion are **not proved**.
 
 ## Non-negotiable boundaries
 
