@@ -72,51 +72,52 @@ FactorizedNext ==
           /\ SetWorkerClockSkewHiddenExtension(w, skew))
     \/ (AdvanceLifecycleVersionProjected /\ HiddenStutter)
 
-VisibleTypeOK ==
-    /\ workState \in WorkStates
-    /\ claimGeneration \in (0..MaxGeneration)
-    /\ generationHighWater \in (0..MaxGeneration)
-    /\ claimOwner \in {NoOwner, "worker-service"}
-    /\ claimToken \in ({NoToken} \cup TokenValues)
-    /\ leaseExpiry \in (0..(MaxTime + LeaseDuration))
-    /\ lifecycleVersion \in (0..1)
-    /\ persistenceTime \in (0..MaxTime)
-    /\ workerGeneration \in [Workers -> (0..MaxGeneration)]
-    /\ workerToken \in [Workers -> ({NoToken} \cup TokenValues)]
-    /\ workerLifecycle \in [Workers -> (0..1)]
-    /\ requestState \in RequestStates
-    /\ requestWorker \in (Workers \cup {NoOwner})
-    /\ requestOp \in Ops
-    /\ requestGeneration \in (0..MaxGeneration)
-    /\ requestToken \in ({NoToken} \cup TokenValues)
-    /\ requestLifecycle \in (0..1)
-    /\ requestExpectedState \in {"ready", "claimed"}
-    /\ requestTenant \in {"tenant-A", "tenant-B"}
-    /\ requestInstallation \in {"installation-A", "installation-B"}
-    /\ requestStartTime \in (0..MaxTime)
-    /\ lockAcquireTime \in (0..MaxTime)
-    /\ lockOwner \in (Workers \cup {NoOwner, "external"})
-    /\ blockerAvailable \in BOOLEAN
-    /\ mutationCount \in (0..10)
-    /\ lastGuardFailed \in BOOLEAN
-    /\ lastFailureMutationCount \in (0..10)
-    /\ acceptedHistory \subseteq
-       (Workers \X {"worker-service"} \X (0..MaxGeneration) \X
-        ({NoToken} \cup TokenValues) \X (0..MaxTime) \X (0..(MaxTime + LeaseDuration)) \X
-        (0..1) \X (0..MaxGeneration) \X ({NoToken} \cup TokenValues) \X
-        (0..1) \X WorkStates \X WorkStates \X {"tenant-A", "tenant-B"} \X
-        {"installation-A", "installation-B"} \X (0..MaxTime) \X
-        (0..MaxTime) \X ProtectedOps \X (0..MaxGeneration) \X (1..10) \X (1..12))
-    /\ claimEvents \subseteq
-       ((0..MaxGeneration) \X (1..MaxGeneration) \X Workers \X
-        {"worker-service"} \X ({NoToken} \cup TokenValues) \X TokenValues \X
-        (0..MaxTime) \X (0..(MaxTime + LeaseDuration)) \X
-        (1..(MaxTime + LeaseDuration)) \X (0..1) \X WorkStates \X
-        {"tenant-A"} \X {"installation-A"} \X {"claim", "reclaim"} \X (1..12))
+(*
+  Preserve the source-pinned 14-family relation while exposing the same
+  three hidden-extension groups used by FactorizedNextAt.  The stutter
+  group is factored only after the individual action factorizations.
+*)
+StartRequestFactorizedGroup ==
+    \E w \in Workers : \E op \in Ops \ {"none"} :
+      StartRequestProjected(w, op) /\ StartRequestHiddenExtension(w)
 
-HiddenTypeOK ==
-    /\ workerClock \in [Workers -> ((-1)..1)]
-    /\ requestPreLockValid \in BOOLEAN
+StutterFactorizedGroup ==
+    \/ \E w \in Workers :
+         (AcquireSerializationPointProjected(w) /\ HiddenStutter)
+    \/ \E w \in Workers :
+         (ReleaseSerializationPointProjected(w) /\ HiddenStutter)
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (InitialClaimProjected(w, token) /\ HiddenStutter)
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (ReclaimProjected(w, token) /\ HiddenStutter)
+    \/ \E w \in Workers :
+         (RejectClaimProjected(w) /\ HiddenStutter)
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (CompetingReclaimProjected(w, token) /\ HiddenStutter)
+    \/ \E w \in Workers :
+         (ApplyProtectedTransitionProjected(w) /\ HiddenStutter)
+    \/ \E w \in Workers :
+         (RejectProtectedTransitionProjected(w) /\ HiddenStutter)
+    \/ (AcquireSerializationBlockerProjected /\ HiddenStutter)
+    \/ (ReleaseSerializationBlockerProjected /\ HiddenStutter)
+    \/ (AdvancePersistenceTimeProjected /\ HiddenStutter)
+    \/ (AdvanceLifecycleVersionProjected /\ HiddenStutter)
+
+ClockSkewFactorizedGroup ==
+    \E w \in Workers : \E skew \in (-1)..1 :
+      SetWorkerClockSkewProjected(w, skew)
+      /\ SetWorkerClockSkewHiddenExtension(w, skew)
+
+FactorizedNextGrouped ==
+    \/ StartRequestFactorizedGroup
+    \/ StutterFactorizedGroup
+    \/ ClockSkewFactorizedGroup
+
+THEOREM FactorizedNextGroupedCharacterization ==
+    FactorizedNextGrouped = FactorizedNext
+BY DEF FactorizedNextGrouped, FactorizedNext,
+       StartRequestFactorizedGroup, StutterFactorizedGroup,
+       ClockSkewFactorizedGroup
 
 THEOREM TypeOKDecomposition ==
     TypeOK = (VisibleTypeOK /\ HiddenTypeOK)
@@ -187,7 +188,38 @@ StartRequestNextAt(clockNext, preLockNext) ==
       /\ StartRequestHiddenExtensionAt(w, clockNext, preLockNext)
 
 StutterNextAt(clockNext, preLockNext) ==
-    ProjectedStutterNext /\ HiddenStutterAt(clockNext, preLockNext)
+    \/ \E w \in Workers :
+         (AcquireSerializationPointProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (ReleaseSerializationPointProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (InitialClaimProjected(w, token)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (ReclaimProjected(w, token)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (RejectClaimProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers : \E token \in FreshTokenValues :
+         (CompetingReclaimProjected(w, token)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (ApplyProtectedTransitionProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ \E w \in Workers :
+         (RejectProtectedTransitionProjected(w)
+          /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AcquireSerializationBlockerProjected
+         /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (ReleaseSerializationBlockerProjected
+         /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AdvancePersistenceTimeProjected
+         /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ (AdvanceLifecycleVersionProjected
+         /\ HiddenStutterAt(clockNext, preLockNext))
 
 ClockSkewNextAt(clockNext, preLockNext) ==
     \E w \in Workers : \E skew \in (-1)..1 :
@@ -196,27 +228,8 @@ ClockSkewNextAt(clockNext, preLockNext) ==
 
 FactorizedNextAt(clockNext, preLockNext) ==
     \/ StartRequestNextAt(clockNext, preLockNext)
-    \/ \E w \in Workers :
-         (AcquireSerializationPointProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ \E w \in Workers :
-         (ReleaseSerializationPointProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ \E w \in Workers : \E token \in FreshTokenValues :
-         (InitialClaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ \E w \in Workers : \E token \in FreshTokenValues :
-         (ReclaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ \E w \in Workers :
-         (RejectClaimProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ \E w \in Workers : \E token \in FreshTokenValues :
-         (CompetingReclaimProjected(w, token) /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ \E w \in Workers :
-         (ApplyProtectedTransitionProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ \E w \in Workers :
-         (RejectProtectedTransitionProjected(w) /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ (AcquireSerializationBlockerProjected /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ (ReleaseSerializationBlockerProjected /\ HiddenStutterAt(clockNext, preLockNext))
-    \/ (AdvancePersistenceTimeProjected /\ HiddenStutterAt(clockNext, preLockNext))
+    \/ StutterNextAt(clockNext, preLockNext)
     \/ ClockSkewNextAt(clockNext, preLockNext)
-    \/ (AdvanceLifecycleVersionProjected /\ HiddenStutterAt(clockNext, preLockNext))
 
 StartRequestLiftedNext ==
     \E w \in Workers : \E op \in Ops \ {"none"} :
@@ -318,13 +331,20 @@ BY ProjectedNextGroupAssembly,
    ClockSkewGroupCharacterization
    DEF ProjectedNextFromFull, ProjectedNext
 
-THEOREM FactorizedNextAtPrimedIdentity ==
-    FactorizedNextAt(workerClock', requestPreLockValid') = FactorizedNext
-BY DEF FactorizedNextAt, FactorizedNext, StartRequestNextAt,
-       StutterNextAt, ClockSkewNextAt, StartRequestHiddenExtensionAt,
+THEOREM FactorizedNextAtPrimedGroupedIdentity ==
+    FactorizedNextAt(workerClock', requestPreLockValid') = FactorizedNextGrouped
+BY DEF FactorizedNextAt, FactorizedNextGrouped,
+       StartRequestNextAt, StutterNextAt, ClockSkewNextAt,
+       StartRequestFactorizedGroup, StutterFactorizedGroup,
+       ClockSkewFactorizedGroup, StartRequestHiddenExtensionAt,
        HiddenStutterAt, SetWorkerClockSkewHiddenExtensionAt,
        StartRequestHiddenExtension, HiddenStutter,
        SetWorkerClockSkewHiddenExtension
+
+THEOREM FactorizedNextAtPrimedIdentity ==
+    FactorizedNextAt(workerClock', requestPreLockValid') = FactorizedNext
+BY FactorizedNextAtPrimedGroupedIdentity,
+   FactorizedNextGroupedCharacterization
 
 THEOREM ProjectedStepCharacterization ==
     ASSUME Mutation = "none", TypeOK
@@ -333,5 +353,88 @@ THEOREM ProjectedStepCharacterization ==
       /\ ProjectedNextFromFull = ProjectedNext
 BY NextFactorization, FactorizedNextAtPrimedIdentity,
    ProjectedNextCharacterization
+
+
+(*
+  Explicit existential elimination of the two hidden primed variables.
+  This is the auditable action-level statement needed for the VIEW
+  congruence argument: every visible step has a legal hidden extension,
+  and no hidden current-state value changes the projected successor
+  relation. Scope remains Mutation = "none".
+*)
+THEOREM StartRequestExistentialProjection ==
+    ASSUME TypeOK
+    PROVE
+      (\E clockNext \in [Workers -> ((-1)..1)] :
+         \E preLockNext \in BOOLEAN :
+           StartRequestNextAt(clockNext, preLockNext))
+        = ProjectedStartRequestNext
+BY TypeOKImpliesHiddenTypeOK,
+   StartRequestHiddenExtensionTotal
+   DEF StartRequestNextAt, StartRequestHiddenExtensionAt,
+       ProjectedStartRequestNext
+
+THEOREM StutterExistentialProjection ==
+    ASSUME TypeOK
+    PROVE
+      (\E clockNext \in [Workers -> ((-1)..1)] :
+         \E preLockNext \in BOOLEAN :
+           StutterNextAt(clockNext, preLockNext))
+        = ProjectedStutterNext
+BY TypeOKImpliesHiddenTypeOK,
+   HiddenStutterExtensionTotal
+   DEF StutterNextAt, HiddenStutterAt, ProjectedStutterNext
+
+THEOREM ClockSkewExistentialProjection ==
+    ASSUME TypeOK
+    PROVE
+      (\E clockNext \in [Workers -> ((-1)..1)] :
+         \E preLockNext \in BOOLEAN :
+           ClockSkewNextAt(clockNext, preLockNext))
+        = ProjectedClockSkewNext
+BY ClockSkewDeterministicWitnessTyped,
+   SetWorkerClockSkewHiddenExtensionTotal
+   DEF ClockSkewNextAt, SetWorkerClockSkewHiddenExtensionAt,
+       ProjectedClockSkewNext
+
+THEOREM FactorizedNextAtGroupCharacterization ==
+    \A clockNext \in [Workers -> ((-1)..1)] :
+      \A preLockNext \in BOOLEAN :
+        FactorizedNextAt(clockNext, preLockNext) =
+          (StartRequestNextAt(clockNext, preLockNext)
+           \/ StutterNextAt(clockNext, preLockNext)
+           \/ ClockSkewNextAt(clockNext, preLockNext))
+BY DEF FactorizedNextAt
+
+THEOREM ExistentialFactorizedNextAtDistribution ==
+    (\E clockNext \in [Workers -> ((-1)..1)] :
+       \E preLockNext \in BOOLEAN :
+         FactorizedNextAt(clockNext, preLockNext))
+      =
+    ((\E clockNext \in [Workers -> ((-1)..1)] :
+        \E preLockNext \in BOOLEAN :
+          StartRequestNextAt(clockNext, preLockNext))
+     \/ (\E clockNext \in [Workers -> ((-1)..1)] :
+        \E preLockNext \in BOOLEAN :
+          StutterNextAt(clockNext, preLockNext))
+     \/ (\E clockNext \in [Workers -> ((-1)..1)] :
+        \E preLockNext \in BOOLEAN :
+          ClockSkewNextAt(clockNext, preLockNext)))
+BY FactorizedNextAtGroupCharacterization
+   DEF FactorizedNextAt
+
+THEOREM VisibleNextExistentialProjection ==
+    ASSUME Mutation = "none", TypeOK
+    PROVE
+      (\E clockNext \in [Workers -> ((-1)..1)] :
+         \E preLockNext \in BOOLEAN :
+           FactorizedNextAt(clockNext, preLockNext)) = ProjectedNext
+BY ExistentialFactorizedNextAtDistribution,
+   StartRequestExistentialProjection,
+   StutterExistentialProjection,
+   ClockSkewExistentialProjection,
+   ProjectedNextCharacterization
+   DEF ProjectedNext, ProjectedNextFromFull
+
 
 =============================================================================

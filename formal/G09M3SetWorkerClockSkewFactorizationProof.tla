@@ -1,19 +1,10 @@
 ---------------- MODULE G09M3SetWorkerClockSkewFactorizationProof ----------------
-EXTENDS G09M3StartRequestFactorizationProof
+EXTENDS G09M3StartRequestFactorizationProof, G09M3LifecycleModelPredicates
 
 (*
   SetWorkerClockSkew changes only the hidden workerClock component.
   Its projection over the 29 visible variables is a stuttering action.
 *)
-
-VisibleVars ==
-    <<workState, claimGeneration, generationHighWater, claimOwner, claimToken,
-      leaseExpiry, lifecycleVersion, persistenceTime, workerGeneration,
-      workerToken, workerLifecycle, requestState, requestWorker, requestOp,
-      requestGeneration, requestToken, requestLifecycle, requestExpectedState,
-      requestTenant, requestInstallation, requestStartTime, lockAcquireTime,
-      lockOwner, blockerAvailable, mutationCount, lastGuardFailed,
-      lastFailureMutationCount, acceptedHistory, claimEvents>>
 
 SetWorkerClockSkewProjected(w, skew) ==
     /\ w \in Workers
