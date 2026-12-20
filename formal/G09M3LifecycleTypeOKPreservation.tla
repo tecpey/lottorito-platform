@@ -249,6 +249,13 @@ THEOREM FunctionOverridePreservesRange ==
     PROVE [f EXCEPT ![x] = y] \in [D -> R]
 OBVIOUS
 
+THEOREM SuccessorWithinGenerationBound ==
+    ASSUME
+        NEW CONSTANT n \in 0..MaxGeneration,
+        n < MaxGeneration
+    PROVE n + 1 \in 0..MaxGeneration
+OBVIOUS
+
 THEOREM ClaimEventRecordWellTyped ==
     ASSUME
         NEW CONSTANT w \in Workers,
@@ -418,11 +425,15 @@ THEOREM InitialClaimPreservesVisibleTypeOK ==
     <2> QED
         BY <2>1, <2>2, <2>3, <2>4, <2>5, <2>6, <2>7, <2>8
 <1>5. VisibleWorkerMapsTypeOK'
-<2>1. workerGeneration' \in [Workers -> (0..MaxGeneration)]
-       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, InitialClaimGuard, MaxGeneration
-<2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
+<2>1. claimGeneration + 1 \in 0..MaxGeneration
+        BY SuccessorWithinGenerationBound, <1>1, <1>3
+           DEF VisibleCoreTypeOK, InitialClaimProjected, InitialClaimGuard, MaxGeneration
+<2>2. workerGeneration' \in [Workers -> (0..MaxGeneration)]
+        BY FunctionOverridePreservesRange, <1>1, <1>3, <2>1
+           DEF VisibleWorkerMapsTypeOK, InitialClaimProjected
+<2>3. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
        BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
-<2>3. workerLifecycle' \in [Workers -> (0..1)]
+<2>4. workerLifecycle' \in [Workers -> (0..1)]
         BY FunctionOverridePreservesRange, <1>1, <1>3
            DEF VisibleWorkerMapsTypeOK, InitialClaimProjected, VisibleCoreTypeOK
      <2> QED
@@ -485,8 +496,12 @@ THEOREM ReclaimPreservesVisibleTypeOK ==
     <2> QED
         BY <2>1, <2>2, <2>3, <2>4, <2>5, <2>6, <2>7, <2>8
 <1>5. VisibleWorkerMapsTypeOK'
-<2>1. workerGeneration' \in [Workers -> (0..MaxGeneration)]
-       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, ReclaimProjected, ReclaimGuard, MaxGeneration
+<2>1. claimGeneration + 1 \in 0..MaxGeneration
+        BY SuccessorWithinGenerationBound, <1>1, <1>3
+           DEF VisibleCoreTypeOK, ReclaimProjected, ReclaimGuard, MaxGeneration
+<2>2. workerGeneration' \in [Workers -> (0..MaxGeneration)]
+        BY FunctionOverridePreservesRange, <1>1, <1>3, <2>1
+           DEF VisibleWorkerMapsTypeOK, ReclaimProjected
 <2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
        BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, ReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
 <2>3. workerLifecycle' \in [Workers -> (0..1)]
@@ -552,8 +567,12 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
     <2> QED
         BY <2>1, <2>2, <2>3, <2>4, <2>5, <2>6, <2>7, <2>8
 <1>5. VisibleWorkerMapsTypeOK'
-<2>1. workerGeneration' \in [Workers -> (0..MaxGeneration)]
-       BY <1>1, <1>3 DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, CompetingReclaimProjected, MaxGeneration
+<2>1. claimGeneration + 1 \in 0..MaxGeneration
+        BY SuccessorWithinGenerationBound, <1>1, <1>3
+           DEF VisibleCoreTypeOK, CompetingReclaimProjected, CompetingReclaimGuard, MaxGeneration
+<2>2. workerGeneration' \in [Workers -> (0..MaxGeneration)]
+        BY FunctionOverridePreservesRange, <1>1, <1>3, <2>1
+           DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected
 <2>2. workerToken' \in [Workers -> ({NoToken} \cup TokenValues)]
        BY <1>1, <1>3, token \in FreshTokenValues DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected, FreshTokenValues, UsedClaimTokens, NoToken
 <2>3. workerLifecycle' \in [Workers -> (0..1)]
