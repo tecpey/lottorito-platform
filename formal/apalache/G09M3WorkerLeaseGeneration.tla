@@ -2,11 +2,11 @@
 EXTENDS Naturals, Integers, FiniteSets, TLC
 
 CONSTANTS
-    \\* @type: Set(Str);
+    \* @type: Set(Str);
     Workers,
-    \\* @type: Int;
+    \* @type: Int;
     LeaseDuration,
-    \\* @type: Str;
+    \* @type: Str;
     Mutation
 
 Ops == {"none", "initial_claim", "reclaim", "heartbeat",
@@ -38,37 +38,68 @@ ProtectedOps == {"heartbeat", "complete", "retry", "park"}
 WorkerPermutations == Permutations(Workers)
 
 VARIABLES
-    \\* @type: Str;\n    workState,
-    \\* @type: Int;\n    claimGeneration,
-    \\* @type: Int;\n    generationHighWater,
-    \\* @type: Str;\n    claimOwner,
-    \\* @type: Str;\n    claimToken,
-    \\* @type: Int;\n    leaseExpiry,
-    \\* @type: Int;\n    lifecycleVersion,
-    \\* @type: Int;\n    persistenceTime,
-    \\* @type: Str -> Int;\n    workerClock,
-    \\* @type: Str -> Int;\n    workerGeneration,
-    \\* @type: Str -> Str;\n    workerToken,
-    \\* @type: Str -> Int;\n    workerLifecycle,
-    \\* @type: Str;\n    requestState,
-    \\* @type: Str;\n    requestWorker,
-    \\* @type: Str;\n    requestOp,
-    \\* @type: Int;\n    requestGeneration,
-    \\* @type: Str;\n    requestToken,
-    \\* @type: Int;\n    requestLifecycle,
-    \\* @type: Str;\n    requestExpectedState,
-    \\* @type: Str;\n    requestTenant,
-    \\* @type: Str;\n    requestInstallation,
-    \\* @type: Int;\n    requestStartTime,
-    \\* @type: Bool;\n    requestPreLockValid,
-    \\* @type: Int;\n    lockAcquireTime,
-    \\* @type: Str;\n    lockOwner,
-    \\* @type: Bool;\n    blockerAvailable,
-    \\* @type: Int;\n    mutationCount,
-    \\* @type: Bool;\n    lastGuardFailed,
-    \\* @type: Int;\n    lastFailureMutationCount,
-    \\* @type: Set(<<Str, Str, Int, Str, Int, Int, Int, Int, Str, Int, Str, Str, Str, Str, Int, Int, Str, Int, Int, Int>>);\n    acceptedHistory,
-    \\* @type: Set(<<Int, Int, Str, Str, Str, Str, Int, Int, Int, Int, Str, Str, Str, Str, Int>>);\n    claimEvents
+    \* @type: Str;
+    workState,
+    \* @type: Int;
+    claimGeneration,
+    \* @type: Int;
+    generationHighWater,
+    \* @type: Str;
+    claimOwner,
+    \* @type: Str;
+    claimToken,
+    \* @type: Int;
+    leaseExpiry,
+    \* @type: Int;
+    lifecycleVersion,
+    \* @type: Int;
+    persistenceTime,
+    \* @type: Str -> Int;
+    workerClock,
+    \* @type: Str -> Int;
+    workerGeneration,
+    \* @type: Str -> Str;
+    workerToken,
+    \* @type: Str -> Int;
+    workerLifecycle,
+    \* @type: Str;
+    requestState,
+    \* @type: Str;
+    requestWorker,
+    \* @type: Str;
+    requestOp,
+    \* @type: Int;
+    requestGeneration,
+    \* @type: Str;
+    requestToken,
+    \* @type: Int;
+    requestLifecycle,
+    \* @type: Str;
+    requestExpectedState,
+    \* @type: Str;
+    requestTenant,
+    \* @type: Str;
+    requestInstallation,
+    \* @type: Int;
+    requestStartTime,
+    \* @type: Bool;
+    requestPreLockValid,
+    \* @type: Int;
+    lockAcquireTime,
+    \* @type: Str;
+    lockOwner,
+    \* @type: Bool;
+    blockerAvailable,
+    \* @type: Int;
+    mutationCount,
+    \* @type: Bool;
+    lastGuardFailed,
+    \* @type: Int;
+    lastFailureMutationCount,
+    \* @type: Set(<<Str, Str, Int, Str, Int, Int, Int, Int, Str, Int, Str, Str, Str, Str, Int, Int, Str, Int, Int, Int>>);
+    acceptedHistory,
+    \* @type: Set(<<Int, Int, Str, Str, Str, Str, Int, Int, Int, Int, Str, Str, Str, Str, Int>>);
+    claimEvents
 
 vars ==
     <<workState, claimGeneration, generationHighWater, claimOwner, claimToken,
