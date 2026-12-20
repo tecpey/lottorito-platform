@@ -1,8 +1,8 @@
 # G09 M3 Apalache Bounded Cross-Check
 
 **Document ID:** LOT-G09-M3-APALACHE-CROSSCHECK
-**Version:** 0.1.0
-**Status:** Experimental research — execution pending
+**Version:** 0.2.0
+**Status:** Bounded cross-check completed; limited evidence only
 
 ## Purpose
 
@@ -13,7 +13,8 @@ Run an independent symbolic bounded-safety check against the same G09 M3 Canonic
 - Apalache release: v0.63.0
 - Release asset: apalache-0.63.0.tgz
 - SHA-256: a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df
-- Runtime: Ubuntu 24.04 runner; Java major version must be at least 17 and the exact version is recorded.
+- Runtime: Ubuntu 24.04 runner; Eclipse Temurin Java 21.0.13.1 (exact version recorded).
+- Runtime installer: actions/setup-java v5.0.0 pinned to commit dded0888837ed1f317902acf8a20df0ad188d165.
 - SMT backend: Apalache default Z3 backend; no experimental encoding override.
 - Source of release identity: official Apalache GitHub release metadata.
 
@@ -39,6 +40,8 @@ The two isolated wrapper modules define ApalacheConstInit explicitly:
 
 The source model and its ASSUME clause remain unchanged. The explicit constant initializer is used only by Apalache.
 
+Apalache requires explicit type annotations for state variables. To preserve the canonical model byte-for-byte, the workflow uses an isolated mirror under formal/apalache. The worker model mirror adds only Apalache @type comments; CI removes those annotation lines and byte-compares the result with the canonical source. The other three imported modules are byte-for-byte copies, checked by CI. The canonical source Git blob remains 6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a.
+
 ## What is checked
 
 Both wrappers use the same combined invariant predicate, ApalacheInvariant, containing:
@@ -50,7 +53,22 @@ Both wrappers use the same combined invariant predicate, ApalacheInvariant, cont
 
 The Canonical wrapper checks Next; the Reduced wrapper checks ReducedNext. Both use the same constants, invariant conjunction, bounded length (6), Apalache version, and SMT backend.
 
+The source invariant LifecycleEventSequenceComplete uses a dynamic integer range 1..N, which Apalache v0.63.0 currently rejects. The Apalache-only wrapper uses an equivalent characterization: for N equal to the sum of the two event-set cardinalities, the set of sequence IDs has cardinality N and every ID satisfies 1 <= id <= N. A set of N integers contained in {1,...,N} must equal that full range. The original canonical predicate is retained unchanged; the rewrite exists only in the Apalache wrappers.
+
 Length 6 is selected because a shortest representative path can perform a claim, start a protected request, acquire serialization, and record an accepted protected mutation. It is still a finite bound: absence of a counterexample up to six transitions does not prove unbounded safety or equivalence.
+
+## Verified run
+
+- Workflow run: 50638817854
+- Exact checkout: 2c361706354e01e6dccdcb047e9c257b58fbc66d
+- Canonical A0 source blob: 6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a
+- Artifact ID: 17371226246
+- Artifact SHA-256: f2f354e31371454857bcb0fc1fa65ff27ec9ab76646ee6ddc0502bc4258ba92b
+- Canonical: exit 0; NoError through computation length 6; 7.98s elapsed; peak RSS 545,764 KiB.
+- Reduced: exit 0; NoError through computation length 6; 8.07s elapsed; peak RSS 568,444 KiB.
+- Both runs completed type checking and generated 105 verification conditions.
+
+These are two successful bounded checks, not an unbounded proof. The reported runtimes are diagnostic and should not be interpreted as a performance comparison between Canonical and Reduced.
 
 ## Interpretation rules
 
@@ -76,6 +94,8 @@ The workflow records:
 
 The workflow is isolated on branch research/g09-m3-apalache-crosscheck. It does not change PR #110, the Canonical model, production code, or deployment state.
 
+Official references: [Apalache supported features](https://apalache-mc.org/docs/apalache/features.html), [type annotations HOWTO](https://apalache-mc.org/docs/HOWTOs/howto-write-type-annotations.html), and [Apalache bounded-checking overview](https://apalache-mc.org/docs/apalache/index.html).
+
 ## Current status
 
-The first two CI attempts stopped before parsing or type checking: Apalache v0.63.0 requires Java 21 bytecode support, while the runner initially provided Java 17. The first runtime-install attempt also rejected a four-component SemVer string. The workflow has since been corrected to use a SHA-pinned setup-java v5.0.0 action and the SemVer-compatible Temurin 21.0.13 selector. The corrected run is pending. No model result is claimed until parsing, type checking, bounded checks, and artifact hash verification complete.
+The first attempts exposed and corrected three compatibility issues: Java 21 was required by the Apalache binary; Apalache needed explicit type annotations; and the source's dynamic integer range required an equivalent Apalache-only wrapper formulation. The final run passed mirror parity, parsing, type checking, and both bounded checks. It found no counterexample for either model up to length 6. This remains bounded evidence only.
