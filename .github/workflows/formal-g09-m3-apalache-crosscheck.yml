@@ -59,7 +59,7 @@ jobs:
           mirror = (root / "apalache/G09M3WorkerLeaseGeneration.tla").read_text()
           normalized = "\n".join(
               line for line in mirror.splitlines()
-              if not line.lstrip().startswith(r"\\* @type:")
+              if not line.lstrip().startswith(r"\* @type:")
           ) + "\n"
           assert normalized == canonical, "Apalache mirror differs beyond type annotations"
           for name in ("G09M3LifecycleModelPredicates.tla",
