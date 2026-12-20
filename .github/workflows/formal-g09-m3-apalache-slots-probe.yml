@@ -48,14 +48,14 @@ jobs:
           archive="$RUNNER_TEMP/apalache.tgz"
           curl --fail --location --silent --show-error --retry 3 \
             "https://github.com/apalache-mc/apalache/releases/download/v${APALACHE_VERSION}/apalache-${APALACHE_VERSION}.tgz" -o "$archive"
-          printf '%s  %s\\n' "$APALACHE_SHA256" "$archive" | sha256sum --check -
+          printf '%s  %s\n' "$APALACHE_SHA256" "$archive" | sha256sum --check -
           mkdir -p "$RUNNER_TEMP/apalache"
           tar -xzf "$archive" -C "$RUNNER_TEMP/apalache"
           find "$RUNNER_TEMP/apalache" -type f -name apalache-mc -print -quit > "$RUNNER_TEMP/apalache-bin"
           test -s "$RUNNER_TEMP/apalache-bin"
           chmod +x "$(cat "$RUNNER_TEMP/apalache-bin")"
           java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
-          printf 'CHECKOUT_SHA=%s\\nAPALACHE_VERSION=%s\\nAPALACHE_SHA256=%s\\n' \
+          printf 'CHECKOUT_SHA=%s\nAPALACHE_VERSION=%s\nAPALACHE_SHA256=%s\n' \
             "$(git rev-parse HEAD)" "$APALACHE_VERSION" "$APALACHE_SHA256" | tee "$RUNNER_TEMP/manifest.txt"
 
       - name: Parse isolated fixed-slot model
@@ -80,7 +80,7 @@ jobs:
               2>&1 | tee "$RUNNER_TEMP/check.log"
           status=${PIPESTATUS[0]}
           set -e
-          printf 'EXIT_CODE=%s\\n' "$status" | tee -a "$RUNNER_TEMP/manifest.txt"
+          printf 'EXIT_CODE=%s\n' "$status" | tee -a "$RUNNER_TEMP/manifest.txt"
           cat "$RUNNER_TEMP/check.time.txt" >> "$RUNNER_TEMP/manifest.txt"
           if grep -Fq "Too many elements to enumerate" "$RUNNER_TEMP/check.log"; then
             echo "RESULT=POWSET_OR_DOMAIN_ENUMERATION_BLOCK" | tee -a "$RUNNER_TEMP/manifest.txt"
