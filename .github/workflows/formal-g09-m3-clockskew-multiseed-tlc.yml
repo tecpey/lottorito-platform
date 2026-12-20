@@ -1,0 +1,136 @@
+name: G09 M3 ClockSkew VIEW Multi-Seed Paired Benchmark
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-clockskew-elimination'
+    paths:
+      - 'formal/G09M3ClockSkewReducedTLC.tla'
+      - 'formal/G09M3ClockSkewReducedView.cfg'
+      - 'formal/G09M3LifecycleAccountingTLC.tla'
+      - 'formal/G09M3LifecycleAccountingView.cfg'
+      - '.github/workflows/formal-g09-m3-clockskew-multiseed-tlc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-clockskew-multiseed-tlc-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  multiseed-paired-benchmark:
+    name: Two seeds, balanced order, resource capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
+    steps:
+      - name: Check out exact research head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify checkout and immutable canonical A0 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
+
+      - name: Download and verify pinned TLA+ Tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar --output "$jar"
+          printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+          {
+            printf '\n===== RUNNER =====\n'
+            uname -a
+            lscpu
+            free -h
+            df -h "$RUNNER_TEMP"
+          } > "$RUNNER_TEMP/runner-profile.txt"
+
+      - name: Run balanced-order multi-seed paired cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          root="$RUNNER_TEMP/tlc-multiseed"
+          mkdir -p "$root"
+          cd formal
+
+          run_case() {
+            local label="$1" seed="$2" module="$3" config="$4"
+            local log="$root/$label.log"
+            local timing="$root/$label.time.txt"
+            local meta="$root/meta-$label"
+            local status=0
+            rm -rf "$meta"
+            mkdir -p "$meta"
+            printf '\n===== CASE=%s SEED=%s MODULE=%s CONFIG=%s =====\n' "$label" "$seed" "$module" "$config" | tee -a "$root/manifest.txt"
+            set +e
+            /usr/bin/time -v -o "$timing" timeout --signal=TERM --kill-after=30s 6m \
+              java -XX:+UseParallelGC -Xmx4g -cp "$jar" tlc2.TLC \
+                -workers 2 -seed "$seed" -fp 0 \
+                -metadir "$meta" -config "$config" "$module" \
+                2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            printf 'CASE=%s\nSEED=%s\nTLC_EXIT_CODE=%s\n' "$label" "$seed" "$status" | tee -a "$root/manifest.txt"
+            if [ "$status" -eq 124 ]; then
+              printf 'CASE_STATUS=INCONCLUSIVE_TIMEOUT\n' | tee -a "$root/manifest.txt"
+            elif [ "$status" -eq 0 ] && grep -Fq 'Model checking completed. No error has been found.' "$log"; then
+              printf 'CASE_STATUS=PASS\n' | tee -a "$root/manifest.txt"
+            else
+              printf 'CASE_STATUS=ERROR_OR_COUNTEREXAMPLE\n' | tee -a "$root/manifest.txt"
+              return 1
+            fi
+            grep -E 'states generated|distinct states found|Model checking completed|Progress\(' "$log" | tail -n 12 >> "$root/manifest.txt" || true
+            cat "$timing" >> "$root/manifest.txt"
+            rm -rf "$meta"
+          }
+
+          # Seed 2: Reduced first, then Canonical.
+          run_case seed2-reduced 2 G09M3ClockSkewReducedTLC.tla G09M3ClockSkewReducedView.cfg
+          run_case seed2-canonical 2 G09M3LifecycleAccountingTLC.tla G09M3LifecycleAccountingView.cfg
+
+          # Seed 3: Canonical first, then Reduced (balances order across pairs).
+          run_case seed3-canonical 3 G09M3LifecycleAccountingTLC.tla G09M3LifecycleAccountingView.cfg
+          run_case seed3-reduced 3 G09M3ClockSkewReducedTLC.tla G09M3ClockSkewReducedView.cfg
+
+          {
+            printf '\n===== SOURCE HASHES =====\n'
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3LifecycleModelPredicates.tla G09M3LifecycleAccountingTLC.tla G09M3LifecycleAccountingView.cfg G09M3ClockSkewReducedTLC.tla G09M3ClockSkewReducedView.cfg
+            printf '\n===== RUNTIME =====\n'
+            cat "$RUNNER_TEMP/java-version.txt"
+            cat "$RUNNER_TEMP/runner-profile.txt"
+            printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n'
+            printf 'WORKERS=2\nHEAP=4g\nGC=ParallelGC\nFP_INDEX=0\nPER_CASE_BUDGET=6m\n'
+            printf 'ORDER_SEED2=REDUCED_THEN_CANONICAL\nORDER_SEED3=CANONICAL_THEN_REDUCED\n'
+            printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$(git rev-parse HEAD)"
+          } >> "$root/manifest.txt"
+          cat "$root/manifest.txt"
+
+      - name: Preserve multi-seed logs, resource metrics, and manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-clockskew-multiseed-view-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/checkout-identity.txt
+            ${{ runner.temp }}/java-version.txt
+            ${{ runner.temp }}/runner-profile.txt
+            ${{ runner.temp }}/tlc-multiseed/*.log
+            ${{ runner.temp }}/tlc-multiseed/*.time.txt
+            ${{ runner.temp }}/tlc-multiseed/manifest.txt
+          if-no-files-found: warn
+          retention-days: 90
