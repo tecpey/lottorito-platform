@@ -1,7 +1,7 @@
 # G09 M3 Apalache Bounded Cross-Check
 
 **Document ID:** LOT-G09-M3-APALACHE-CROSSCHECK
-**Version:** 0.2.1
+**Version:** 0.2.2
 **Status:** Bounded cross-check completed; limited evidence only
 
 ## Purpose
@@ -57,20 +57,38 @@ The source invariant LifecycleEventSequenceComplete uses a dynamic integer range
 
 Length 6 is selected because a shortest representative path can perform a claim, start a protected request, acquire serialization, and record an accepted protected mutation. It is still a finite bound: absence of a counterexample up to six transitions does not prove unbounded safety or equivalence.
 
-## Verified run
+## Verified run and negative controls
 
-- Workflow run: 50638817854
-- Exact checkout: 2c361706354e01e6dccdcb047e9c257b58fbc66d
+[Final workflow run 50639629007](https://github.com/tecpey/lottorito-platform/actions/runs/50639629007) used:
+- Exact checkout: 5dc7763e3f671a5f07d499d0184b7c0b1be72f2b
 - Canonical A0 source blob: 6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a
-- Artifact ID: 17371226246
-- Artifact SHA-256: f2f354e31371454857bcb0fc1fa65ff27ec9ab76646ee6ddc0502bc4258ba92b
-- Canonical: exit 0; NoError through computation length 6; 7.98s elapsed; peak RSS 545,764 KiB.
-- Reduced: exit 0; NoError through computation length 6; 8.07s elapsed; peak RSS 568,444 KiB.
-- Both runs completed type checking and generated 105 verification conditions.
+- Artifact ID: 17371162633
+- Artifact SHA-256: 64122c551e47c292fb3579fba17c7e0ee763b7d2a04a38ee92794422f9d82cba
+- Apalache v0.63.0, archive SHA-256 a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df
+- Eclipse Temurin Java 21.0.13.1; setup-java v5.0.0 pinned by commit.
 
-These are two successful bounded checks, not an unbounded proof. The reported runtimes are diagnostic and should not be interpreted as a performance comparison between Canonical and Reduced.
+### Baseline: Mutation = none, length 6
+
+| Case | Outcome | Elapsed | Peak RSS |
+|---|---|---:|---:|
+| Canonical Next | NoError through length 6 | 11.45s | 545,132 KiB |
+| ReducedNext | NoError through length 6 | 11.10s | 557,276 KiB |
+
+Both passed parsing and type checking; each generated 105 verification conditions. These are bounded results only, not an unbounded proof or a performance comparison.
+
+### Negative control: Mutation = worker_clock, length 10
+
+| Case | Outcome | Elapsed | Peak RSS |
+|---|---|---:|---:|
+| Canonical Next | Counterexample found (exit 12) | 31.75s | 505,136 KiB |
+| ReducedNext | NoError through length 10 | 59.70s | 588,692 KiB |
+
+The Canonical counterexample changes worker W1's clock from 0 to -1, advances persistence time to 2 while the lease expires at 2, then accepts a heartbeat. The accepted-history record has acceptance time 2 and recorded lease expiry 2, so the strict condition acceptanceTime < leaseExpiry is false. This violates the lease-validity clauses in EveryAcceptedMutationWasAuthorized and LeaseNeverRenewedAfterExpiry.
+
+The Reduced bounded run does not find this witness because ReducedNext omits SetWorkerClockSkew. Its NoError result is limited to length 10; it does not prove unbounded absence. The paired divergence is the expected negative-control result and independently supports keeping worker_clock outside the reduction scope.
 
 ## Interpretation rules
+
 
 - Parse/type-check failure: toolchain or specification compatibility failure; classify the first failing pass.
 - Counterexample: inspect the complete trace and compare the action sequence with TLC and TLAPS evidence. Do not automatically label a solver/tool error as a logical defect.
@@ -94,10 +112,10 @@ The workflow records:
 
 The workflow is isolated on branch research/g09-m3-apalache-crosscheck. It does not change PR #110, the Canonical model, production code, or deployment state.
 
-Documentation Governance passed for this branch in [push run 50639375141](https://github.com/tecpey/lottorito-platform/actions/runs/50639375141) and [PR run 50639379316](https://github.com/tecpey/lottorito-platform/actions/runs/50639379316).
+Documentation Governance passed for version 0.2.1; version 0.2.2 is being revalidated after the negative-control results were added.
 
 Official references: [Apalache supported features](https://apalache-mc.org/docs/apalache/features.html), [type annotations HOWTO](https://apalache-mc.org/docs/HOWTOs/howto-write-type-annotations.html), and [Apalache bounded-checking overview](https://apalache-mc.org/docs/apalache/index.html).
 
 ## Current status
 
-The first attempts exposed and corrected three compatibility issues: Java 21 was required by the Apalache binary; Apalache needed explicit type annotations; and the source's dynamic integer range required an equivalent Apalache-only wrapper formulation. The final run passed mirror parity, parsing, type checking, and both bounded checks. It found no counterexample for either model up to length 6. This remains bounded evidence only.
+The first attempts exposed and corrected three compatibility issues: Java 21 was required by the Apalache binary; Apalache needed explicit type annotations; and the source's dynamic integer range required an equivalent Apalache-only wrapper formulation. The final run passed mirror parity, parsing, type checking, both baseline checks, and both negative controls. Under worker_clock, Canonical found the counterexample while Reduced did not find it through length 10; this supports the restricted reduction scope but is not an unbounded proof.
