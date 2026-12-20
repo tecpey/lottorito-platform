@@ -1,7 +1,7 @@
 # G09 M3 Apalache Bounded Cross-Check
 
 **Document ID:** LOT-G09-M3-APALACHE-CROSSCHECK
-**Version:** 0.2.3
+**Version:** 0.2.4
 **Status:** Bounded cross-check completed; limited evidence only
 
 ## Purpose
@@ -125,3 +125,27 @@ This only extends the bounded-checking horizon; length 10 is not an unbounded pr
 ## Current status
 
 The first attempts exposed and corrected three compatibility issues: Java 21 was required by the Apalache binary; Apalache needed explicit type annotations; and the source's dynamic integer range required an equivalent Apalache-only wrapper formulation. The final run passed mirror parity, parsing, type checking, both baseline checks, and both negative controls. Under worker_clock, Canonical found the counterexample while Reduced did not find it through length 10; this supports the restricted reduction scope but is not an unbounded proof.
+
+
+## Next step: inductiveness check for the complete invariant conjunction
+
+After the length-10 BMC run, the next independent step checks inductiveness. For both Canonical and Reduced, the existing `ApalacheInvariant` operator (including TypeOK and every current invariant) is used as the candidate inductive invariant. No conjunct is removed or weakened.
+
+Four independent obligations are run:
+
+| Model | Obligation | Configuration |
+|---|---|---|
+| Canonical | IndInit | `Init => ApalacheInvariant`, length 0 |
+| Canonical | IndNext | `ApalacheInvariant /\ Next => ApalacheInvariant'`, length 1 |
+| Reduced | IndInit | `Init => ApalacheInvariant`, length 0 |
+| Reduced | IndNext | `ApalacheInvariant /\ ReducedNext => ApalacheInvariant'`, length 1 |
+
+All cases use `ApalacheConstInit` to fix Mutation=none, two Workers, and LeaseDuration=2. Apalache 0.63.0, Java 21.0.13, and Z3 are pinned. Each obligation has a 10-minute cap; logs, timing, intermediate artifacts, and source hashes are retained.
+
+Interpretation:
+- NoError on all four obligations: the complete `ApalacheInvariant` conjunction is inductive for both models under the fixed finite constants above.
+- IndInit failure: the initial condition does not imply the candidate; identify the failing conjunct and trace.
+- IndNext failure: the candidate is not closed over all states satisfying itself; classify the trace by failing conjunct and action family. This alone does not establish a safety violation from a reachable state.
+- Timeout or solver/tool failure: INCONCLUSIVE or requires classification; neither PASS nor a counterexample until a genuine trace is validated.
+
+This inductiveness check is independent of the length-10 BMC result. If the full conjunction is not inductive, no invariant is removed; first analyze the trace and failed conjunct, then propose only a justified, traceable strengthening.
