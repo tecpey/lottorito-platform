@@ -11,6 +11,14 @@ ApalacheConstInit ==
     /\ LeaseDuration = 2
     /\ Mutation \in Mutations
 
+ApalacheWorkerClockConstInit ==
+    /\ Workers = {"W0", "W1"}
+    /\ LeaseDuration = 2
+    /\ Mutation = "worker_clock"
+    /\ Cardinality(Workers) = 2
+    /\ LeaseDuration = 2
+    /\ Mutation \in Mutations
+
 (* Equivalent bounded-check form of LifecycleEventSequenceComplete.
    Avoids Apalache's unsupported dynamic integer range 1..N. *)
 LifecycleEventSequenceCompleteApalache ==
