@@ -146,8 +146,8 @@ jobs:
             cat "$timing" >> "$root/manifest.txt"
           }
 
-          run_case canonical G09M3ApalacheCanonicalPreflight.tla Next ApalacheConstInit 6 10m
-          run_case reduced G09M3ApalacheReducedPreflight.tla ReducedNext ApalacheConstInit 6 10m
+          run_case canonical G09M3ApalacheCanonicalPreflight.tla Next ApalacheConstInit 10 10m
+          run_case reduced G09M3ApalacheReducedPreflight.tla ReducedNext ApalacheConstInit 10 10m
 
           run_negative_case() {
             local label="$1" module="$2" next="$3"
@@ -200,7 +200,7 @@ jobs:
             cat "$RUNNER_TEMP/toolchain.txt"
             cat "$RUNNER_TEMP/java-version.txt"
             printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$(git rev-parse HEAD)"
-            printf 'BOUNDED_LENGTH_BASELINE=6\nNEGATIVE_CONTROL_LENGTH=10\nSMT_SOLVER=Z3_DEFAULT\nBASELINE_MUTATION=none\nNEGATIVE_CONTROL_MUTATION=worker_clock\n'
+            printf 'BOUNDED_LENGTH_BASELINE=10\nNEGATIVE_CONTROL_LENGTH=10\nSMT_SOLVER=Z3_DEFAULT\nBASELINE_MUTATION=none\nNEGATIVE_CONTROL_MUTATION=worker_clock\n'
           } >> "$root/manifest.txt"
           cat "$root/manifest.txt"
 
