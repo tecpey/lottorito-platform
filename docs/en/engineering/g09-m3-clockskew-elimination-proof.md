@@ -1,7 +1,7 @@
 # G09 M3: Proof of Experimental SetWorkerClockSkew Elimination from the Projection
 
 **Document ID:** LOT-G09-M3-CLOCKSKEW-ELIMINATION
-**Version:** 0.6.0
+**Version:** 0.7.0
 **Status:** Research — in progress
 
 ## Current evidence status
@@ -91,7 +91,18 @@ The last progress sample for each case was recorded after approximately 9 minute
 
 This observation is directionally consistent with the earlier Action Coverage diagnostic: in [run 50631302697](https://github.com/tecpey/lottorito-platform/actions/runs/50631302697), `SetWorkerClockSkew` had a count of zero and a cost of 32,242,542. Per the [TLC Coverage definition](https://www.docs.tlapl.us/using%3Acoverage), count is the number of distinct states discovered after an action, while cost is the number of operations used to enumerate sets; cost is not elapsed time or CPU-seconds.
 
-At this snapshot, Reduced had 30.3% fewer generated states, 56.8% more distinct states, and one additional level of depth. This pattern is consistent with removing redundant enumeration associated with the hidden action. However, due to both timeouts, fixed Canonical-first order, different queue/frontier positions, and a single seed, it is not sufficient evidence for elapsed-time improvement or stable performance gain.
+At the same-time snapshot (~9:03), Reduced had 30.3% fewer generated states, 56.8% more distinct states, and one additional depth level. We also compared the first progress sample at which each run had reached the same depth, 23:
+
+| Metric at first observed depth-23 sample | Canonical VIEW | Reduced VIEW |
+|---|---:|---:|
+| Progress sample elapsed time | 8:03 | 5:03 |
+| Generated | 143,885,420 | 63,915,105 |
+| Distinct | 20,583,733 | 21,252,542 |
+| Queue | 6,895,661 | 7,150,820 |
+
+At this same-depth comparison, Reduced reached the first observed depth-23 sample about three minutes earlier, with 55.6% fewer generated states and 3.2% more distinct states. TLC reports progress at one-minute intervals, so the exact time of reaching that depth is not known; the samples only bound it to an interval.
+
+This pattern is consistent with removing redundant enumeration associated with the hidden action. However, both runs timed out, Canonical always ran first, queue/frontier positions differed, and only one pair is available; this is not yet proof of elapsed-time improvement or stable performance gain.
 
 The six model/configuration files in the benchmark checkout were compared byte-for-byte with the current branch and were identical. The next step is a reversed-order pair (Reduced-first), followed by multiple independent repetitions with alternating order.
 
@@ -99,7 +110,7 @@ The six model/configuration files in the benchmark checkout were compared byte-f
 
 Performance acceptance requires:
 1. Both initial runs to produce comparable, classifiable evidence.
-2. Multiple repetitions with alternating Canonical/Reduced order and multiple seeds on a controlled runner class.
+2. Multiple independent repetitions with alternating Canonical/Reduced order on a controlled runner class. Do not treat `-seed` variation as BFS randomization; TLC documents it for simulation.
 3. Recording source SHA, config hash, JAR hash, Java, heap, GC, workers, seed, fp index, runner, and elapsed time.
 4. Actual elapsed time and throughput—not state counts alone—as decision metrics.
 5. If either side times out, that pair is insufficient to claim a performance advantage.
@@ -110,7 +121,7 @@ This research may be accepted as a restricted optimization only when:
 - TLAPS passes with pinned tools; **complete**.
 - Mutation scope and negative-control results are documented; **documented; targeted worker_clock control remains INCONCLUSIVE**.
 - Reduced TLC is checked with the same invariants; **under evaluation; clock-dependent controls are inconclusive**.
-- The first paired run is complete but both cases timed out; its initial signal is encouraging. Reversed-order and multi-seed repetitions needed to establish stable elapsed-time/throughput improvement are **not yet complete**.
+- The first paired run is complete but both cases timed out; its initial signal is encouraging. Reversed-order and repeated-run evidence needed to establish stable elapsed-time/throughput improvement is **not yet complete**.
 
 ## Non-negotiable boundaries
 
