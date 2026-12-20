@@ -215,6 +215,7 @@ jobs:
             printf 'TYPEOK_RECORD_WELLTYPEDNESS=PASS\n'
             printf 'TYPEOK_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$typeok_count" "$typeok_proved" "$typeok_trivial"
             printf 'LIFECYCLE_INVARIANT_ASSEMBLY=PASS\n'
+            printf 'SPEC_IMPLIES_ALWAYS_LIFECYCLE_INVARIANT=PASS\n'
             printf 'INVARIANT_OBLIGATIONS=%s (SMT=%s, trivial=%s)\n' "$invariant_count" "$invariant_proved" "$invariant_trivial"
             printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
             printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
