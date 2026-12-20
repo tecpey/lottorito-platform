@@ -72,6 +72,51 @@ FactorizedNext ==
           /\ SetWorkerClockSkewHiddenExtension(w, skew))
     \/ (AdvanceLifecycleVersionProjected /\ HiddenStutter)
 
+(*
+  Preserve the source-pinned 14-family relation while exposing the same
+  three hidden-extension groups used by FactorizedNextAt.  The stutter
+  group is factored only after the individual action factorizations.
+*)
+StartRequestFactorizedGroup ==
+    \\E w \\in Workers : \\E op \\in Ops \\ {"none"} :
+      StartRequestProjected(w, op) /\\ StartRequestHiddenExtension(w)
+
+StutterFactorizedGroup ==
+    ProjectedStutterNext /\\ HiddenStutter
+
+ClockSkewFactorizedGroup ==
+    \\E w \\in Workers : \\E skew \\in (-1)..1 :
+      SetWorkerClockSkewProjected(w, skew)
+      /\\ SetWorkerClockSkewHiddenExtension(w, skew)
+
+FactorizedNextGrouped ==
+    \\/ StartRequestFactorizedGroup
+    \\/ StutterFactorizedGroup
+    \\/ ClockSkewFactorizedGroup
+
+THEOREM StutterFactorizedGroupCharacterization ==
+    StutterFactorizedGroup =
+      (\\E w \\in Workers : AcquireSerializationPointProjected(w) /\\ HiddenStutter)
+      \\/ (\\E w \\in Workers : ReleaseSerializationPointProjected(w) /\\ HiddenStutter)
+      \\/ (\\E w \\in Workers : \\E token \\in FreshTokenValues : InitialClaimProjected(w, token) /\\ HiddenStutter)
+      \\/ (\\E w \\in Workers : \\E token \\in FreshTokenValues : ReclaimProjected(w, token) /\\ HiddenStutter)
+      \\/ (\\E w \\in Workers : RejectClaimProjected(w) /\\ HiddenStutter)
+      \\/ (\\E w \\in Workers : \\E token \\in FreshTokenValues : CompetingReclaimProjected(w, token) /\\ HiddenStutter)
+      \\/ (\\E w \\in Workers : ApplyProtectedTransitionProjected(w) /\\ HiddenStutter)
+      \\/ (\\E w \\in Workers : RejectProtectedTransitionProjected(w) /\\ HiddenStutter)
+      \\/ (AcquireSerializationBlockerProjected /\\ HiddenStutter)
+      \\/ (ReleaseSerializationBlockerProjected /\\ HiddenStutter)
+      \\/ (AdvancePersistenceTimeProjected /\\ HiddenStutter)
+      \\/ (AdvanceLifecycleVersionProjected /\\ HiddenStutter)
+BY DEF StutterFactorizedGroup, ProjectedStutterNext, HiddenStutter
+
+THEOREM FactorizedNextGroupedCharacterization ==
+    FactorizedNextGrouped = FactorizedNext
+BY StutterFactorizedGroupCharacterization
+   DEF FactorizedNextGrouped, FactorizedNext,
+       StartRequestFactorizedGroup, StutterFactorizedGroup,
+       ClockSkewFactorizedGroup
+
 THEOREM TypeOKDecomposition ==
     TypeOK = (VisibleTypeOK /\ HiddenTypeOK)
 BY DEF TypeOK, VisibleTypeOK, HiddenTypeOK
@@ -253,13 +298,20 @@ BY ProjectedNextGroupAssembly,
    ClockSkewGroupCharacterization
    DEF ProjectedNextFromFull, ProjectedNext
 
-THEOREM FactorizedNextAtPrimedIdentity ==
-    FactorizedNextAt(workerClock', requestPreLockValid') = FactorizedNext
-BY DEF FactorizedNextAt, FactorizedNext, StartRequestNextAt,
-       StutterNextAt, ClockSkewNextAt, StartRequestHiddenExtensionAt,
+THEOREM FactorizedNextAtPrimedGroupedIdentity ==
+    FactorizedNextAt(workerClock', requestPreLockValid') = FactorizedNextGrouped
+BY DEF FactorizedNextAt, FactorizedNextGrouped,
+       StartRequestNextAt, StutterNextAt, ClockSkewNextAt,
+       StartRequestFactorizedGroup, StutterFactorizedGroup,
+       ClockSkewFactorizedGroup, StartRequestHiddenExtensionAt,
        HiddenStutterAt, SetWorkerClockSkewHiddenExtensionAt,
        StartRequestHiddenExtension, HiddenStutter,
        SetWorkerClockSkewHiddenExtension
+
+THEOREM FactorizedNextAtPrimedIdentity ==
+    FactorizedNextAt(workerClock', requestPreLockValid') = FactorizedNext
+BY FactorizedNextAtPrimedGroupedIdentity,
+   FactorizedNextGroupedCharacterization
 
 THEOREM ProjectedStepCharacterization ==
     ASSUME Mutation = "none", TypeOK
