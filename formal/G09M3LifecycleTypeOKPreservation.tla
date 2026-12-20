@@ -541,7 +541,7 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
     BY ClaimEventRecordWellTyped, <1>1,
        LeaseDuration = 2, Mutation = "none", TypeOK, LifecycleAccounting,
        w \in Workers, token \in FreshTokenValues
-       DEF CompetingReclaimProjected, CompetingReclaimProjected
+       DEF CompetingReclaimProjected
 <1>3. /\ VisibleCoreTypeOK
       /\ VisibleWorkerMapsTypeOK
       /\ VisibleRequestTypeOK
