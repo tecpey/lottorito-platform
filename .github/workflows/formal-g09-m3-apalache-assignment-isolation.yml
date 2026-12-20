@@ -1,4 +1,5 @@
 name: G09 M3 Apalache Assignment Isolation
+# v1: isolate every transition family without claiming safety or inductiveness.
 
 on:
   push:
