@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: g09-m3-clockskew-elimination-\${{ github.sha }}
+  group: g09-m3-clockskew-elimination-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -22,12 +22,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      EXPECTED_CHECKOUT_SHA: \${{ github.sha }}
+      EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
     steps:
       - name: Check out exact research head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Verify exact checkout and immutable canonical source
@@ -108,12 +108,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: g09-m3-clockskew-elimination-\${{ github.run_id }}-\${{ github.run_attempt }}
+          name: g09-m3-clockskew-elimination-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            \${{ runner.temp }}/checkout-identity.txt
-            \${{ runner.temp }}/tlapm-version.txt
-            \${{ runner.temp }}/tlaps-library-identity.txt
-            \${{ runner.temp }}/G09M3ClockSkewEliminationProof.log
-            \${{ runner.temp }}/clockskew-elimination-manifest.txt
+            ${{ runner.temp }}/checkout-identity.txt
+            ${{ runner.temp }}/tlapm-version.txt
+            ${{ runner.temp }}/tlaps-library-identity.txt
+            ${{ runner.temp }}/G09M3ClockSkewEliminationProof.log
+            ${{ runner.temp }}/clockskew-elimination-manifest.txt
           if-no-files-found: warn
           retention-days: 90
