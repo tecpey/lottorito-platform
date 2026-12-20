@@ -1,7 +1,7 @@
 # اعتبارسنجی نمادین محدود Apalache برای G09 M3
 
 **شناسه سند:** LOT-G09-M3-APALACHE-CROSSCHECK
-**نسخه:** 0.2.3
+**نسخه:** 0.2.4
 **وضعیت:** بررسی محدود تکمیل شد؛ شواهد صرفاً محدود
 
 ## هدف
@@ -125,3 +125,27 @@ Documentation Governance برای نسخه همگام‌شده 0.2.2 در [اج�
 ## وضعیت فعلی
 
 تلاش‌های اولیه سه ناسازگاری را آشکار و اصلاح کردند: باینری Apalache به Java 21 نیاز داشت؛ Apalache به Type Annotation صریح نیاز داشت؛ و بازه عددی پویا در منبع به بازنویسی معادل مخصوص Wrapper نیاز داشت. اجرای نهایی کنترل برابری Mirror، Parse، Type-check، دو بررسی پایه و دو کنترل منفی را با موفقیت طبقه‌بندی کرد. در حالت worker_clock، Canonical ضدنمونه را یافت و Reduced تا طول ۱۰ آن را نیافت؛ این نتیجه، محدودبودن دامنه مجاز کاهش را تأیید می‌کند و اثبات نامحدود نیست.
+
+
+## گام بعدی: آزمون القایی مجموعهٔ کامل invariantها
+
+پس از اجرای BMC طول ۱۰، گام مستقل بعدی بررسی القایی است. برای هر دو مدل Canonical و Reduced، همان عملگر `ApalacheInvariant` (شامل TypeOK و تمام invariantهای موجود) به‌عنوان نامزد invariant القایی آزموده می‌شود؛ هیچ conjunctی حذف یا تضعیف نمی‌شود.
+
+چهار تعهد مستقل اجرا می‌شوند:
+
+| مدل | تعهد | تنظیم |
+|---|---|---|
+| Canonical | IndInit | `Init => ApalacheInvariant`، طول ۰ |
+| Canonical | IndNext | `ApalacheInvariant /\ Next => ApalacheInvariant'`، طول ۱ |
+| Reduced | IndInit | `Init => ApalacheInvariant`، طول ۰ |
+| Reduced | IndNext | `ApalacheInvariant /\ ReducedNext => ApalacheInvariant'`، طول ۱ |
+
+در همهٔ موارد `ApalacheConstInit` ثابت‌های Mutation=none، دو Worker و LeaseDuration=2 را تثبیت می‌کند. نسخهٔ Apalache 0.63.0، Java 21.0.13 و Z3 حفظ می‌شوند. هر تعهد سقف ۱۰ دقیقه دارد و logs، timing، intermediate artifacts و SHAها ذخیره می‌شوند.
+
+تفسیر:
+- هر چهار تعهد با خروجی NoError: مجموعهٔ کامل `ApalacheInvariant` برای هر دو مدل، با ثابت‌های محدود فوق، القایی است.
+- شکست IndInit: ناسازگاری حالت آغازین با نامزد invariant؛ باید conjunct و trace دقیق شناسایی شود.
+- شکست IndNext: نامزد در کل فضای حالت‌های تعریف‌شده توسط خودش بسته نیست؛ trace باید به conjunct ناقض و action family نسبت داده شود. این شکست به‌تنهایی نقض safety در حالت‌های reachable را اثبات نمی‌کند.
+- Timeout یا خطای ابزار/solver: INCONCLUSIVE یا نیازمند طبقه‌بندی؛ نه PASS و نه counterexample تا وقتی trace واقعی تأیید نشده باشد.
+
+این بررسی القایی، مستقل از نتیجهٔ BMC طول ۱۰ است. اگر مجموعهٔ کامل القایی نباشد، هیچ invariant حذف نمی‌شود؛ ابتدا trace و conjunct شکست‌خورده تحلیل می‌شوند و سپس فقط یک strengthening مستدل و traceable پیشنهاد می‌شود.
