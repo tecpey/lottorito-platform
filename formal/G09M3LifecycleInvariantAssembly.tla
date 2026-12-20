@@ -14,6 +14,13 @@ LifecycleInvariant ==
     /\ LifecycleEventSequenceTyped
     /\ LifecycleEventSetsFinite
 
+VisibleLifecycleInvariant ==
+    /\ VisibleTypeOK
+    /\ LifecycleAccounting
+    /\ LifecycleEventSequenceBound
+    /\ LifecycleEventSequenceTyped
+    /\ LifecycleEventSetsFinite
+
 THEOREM LifecycleNumericDomains ==
     ASSUME
         TypeOK,
@@ -166,6 +173,15 @@ THEOREM LifecycleInvariantPreservation ==
 <1> QED
     BY <1>8
 
+
+THEOREM LifecycleInvariantImpliesVisibleLifecycleInvariant ==
+    LifecycleInvariant => VisibleLifecycleInvariant
+<1>1. TypeOK => VisibleTypeOK
+    BY TypeOKDecomposition DEF TypeOK, VisibleTypeOK, HiddenTypeOK
+<1>2. LifecycleInvariant => VisibleLifecycleInvariant
+    BY <1>1 DEF LifecycleInvariant, VisibleLifecycleInvariant
+<1> QED
+    BY <1>2
 
 THEOREM LifecycleInvariantIsInvariant ==
     ASSUME
