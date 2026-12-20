@@ -1,7 +1,7 @@
 # اعتبارسنجی نمادین محدود Apalache برای G09 M3
 
 **شناسه سند:** LOT-G09-M3-APALACHE-CROSSCHECK
-**نسخه:** 0.2.5
+**نسخه:** 0.2.6
 **وضعیت:** بررسی محدود تکمیل شد؛ شواهد صرفاً محدود
 
 ## هدف
@@ -182,3 +182,17 @@ Documentation Governance برای نسخه همگام‌شده 0.2.2 در [اج�
 پیش از هر تغییر در مدل، باید assignment extraction را به‌صورت action-family isolation بررسی کنیم: اجرای هر action family به‌صورت مستقل با همان toolchain و یک invariant خنثی، فقط برای تشخیص اینکه کدام action یا نحوهٔ ترکیب actionها موجب استفادهٔ زودهنگام از `acceptedHistory'` می‌شود. سپس تنها در یک wrapper تشخیصی و با حفظ معنای رابطهٔ انتقال، ترتیب یا annotationهای assignment بررسی می‌شود. Canonical و Reduced اصلی تا زمان اثبات حفظ معنای انتقال بدون تغییر می‌مانند.
 
 هیچ invariant حذف یا تضعیف نمی‌شود. نتیجهٔ IndInit موفق، به‌تنهایی فقط تعهد آغازین را پوشش می‌دهد و جای IndNext را نمی‌گیرد.
+
+
+## جداسازی Assignment Extraction بر اساس Action Family
+
+برای تشخیص دقیق خطای IndNext، دو Wrapper تشخیصی مستقل اضافه شده‌اند:
+
+- `G09M3ApalacheCanonicalAssignmentIsolation.tla`
+- `G09M3ApalacheReducedAssignmentIsolation.tla`
+
+Workflow `.github/workflows/formal-g09-m3-apalache-assignment-isolation.yml` هر Action Family را جداگانه با `Init`، ثابت‌های یکسان، `ApalacheNoInvariant == TRUE` و طول ۱ اجرا می‌کند. این انتخاب عمداً invariant را خنثی می‌کند تا این مرحله فقط Assignment Extraction و امکان ساخت symbolic transition را تشخیص دهد؛ خروجی این Workflow هیچ ادعای Safety یا Inductiveness ندارد.
+
+خانواده‌ها در Canonical و Reduced جداگانه آزمایش می‌شوند؛ تنها Canonical شامل `SetWorkerClockSkew` است. نسخه و SHA ابزار ثابت است. برای هر مورد log، timing و intermediate artifact نگهداری می‌شود. نتیجهٔ نهایی تا بررسی artifactها ثبت نمی‌شود.
+
+هدف، یافتن کوچک‌ترین action familyای است که خطای `acceptedHistory'` را بازتولید می‌کند. اگر همهٔ actionها به‌تنهایی از TransitionFinder عبور کنند اما ترکیب `Next` شکست بخورد، فرضیهٔ بعدی تعامل/ترتیب ساخت symbolic transitionهاست؛ این فرضیه تا مشاهدهٔ خروجی آزمایش تأییدشده محسوب نمی‌شود. هیچ تغییر در مدل Canonical، ReducedNext یا invariantها انجام نشده است.
