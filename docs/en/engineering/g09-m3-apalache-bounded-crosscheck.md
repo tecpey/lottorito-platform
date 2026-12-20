@@ -210,3 +210,15 @@ A separate prototype, `formal/apalache/G09M3HistorySlotsEncodingProbe.tla`, expl
 The next gate is to run the corrected exact-head probe with the pinned Apalache 0.63.0 archive (SHA-256 `a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df`) and Java 21. A successful bounded probe would establish only that this small fixed-slot encoding is processable by the pinned toolchain; it would not prove semantic equivalence to the canonical histories. A failure must be classified from the exact phase and log, not treated as a model counterexample.
 
 The invariant-derived cardinality limits (at most 2 claim events and at most 10 accepted-history events, with at most 12 combined sequence positions) are conditional on the existing lifecycle invariants. They must not be used as unconditional TypeOK assumptions. The final adapter must preserve the sequence-ID uniqueness and complete-prefix properties, and every action family must be checked for enabledness and projected-successor preservation.
+
+
+### Repeated exact-source bounded cross-check — Run 50645100341
+
+- Exact checkout: `90d6b2a2f2e365eec9e7336b027f89bcc4763f02`; Canonical A0 source blob and all checked mirrors passed the workflow's identity/parity gates.
+- Pinned Apalache 0.63.0 archive SHA-256: `a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df`; Java 21.0.13.1; Z3.
+- Canonical `Mutation="none"`: `NoError` through length 10 (about 37.5 s).
+- Reduced `Mutation="none"`: `NoError` through length 10 (about 35.5 s).
+- Canonical `worker_clock` negative control: expected counterexample found (exit 12). Reduced `worker_clock`: `NoError` through length 10. These are bounded checks only and do not establish unbounded safety or equivalence.
+- Artifact ID 17373676966; digest `sha256:e3b023fbe43ccc6252ed00d05a3d21a6540c6f21fa1a55e9f542a1867727c055`.
+
+This is a repeat bounded check of the unchanged Canonical/Reduced transition systems on a later research checkout. It does not resolve the IndNext assignment-extraction block or validate the fixed-slot prototype. The fixed-slot exact-head check remains pending on the corrected structural-annotation revision.
