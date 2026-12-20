@@ -553,9 +553,9 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
 <2>1. workState' \in WorkStates
     BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, WorkStates
 <2>2. claimGeneration' \in 0..MaxGeneration
-    BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, CompetingReclaimGuard, MaxGeneration
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, MaxGeneration
 <2>3. generationHighWater' \in 0..MaxGeneration
-    BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, CompetingReclaimGuard, MaxGeneration
+    BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, MaxGeneration
 <2>4. claimOwner' \in {NoOwner, "worker-service"}
     BY <1>1, <1>3 DEF VisibleCoreTypeOK, CompetingReclaimProjected, PrincipalOf, NoOwner
 <2>5. claimToken' \in ({NoToken} \cup TokenValues)
@@ -571,7 +571,7 @@ THEOREM CompetingReclaimPreservesVisibleTypeOK ==
 <1>5. VisibleWorkerMapsTypeOK'
 <2>1. claimGeneration + 1 \in 0..MaxGeneration
     BY SuccessorWithinGenerationBound, <1>1, <1>3
-       DEF VisibleCoreTypeOK, CompetingReclaimProjected, CompetingReclaimGuard, MaxGeneration
+       DEF VisibleCoreTypeOK, CompetingReclaimProjected, MaxGeneration
 <2>2. workerGeneration' \in [Workers -> (0..MaxGeneration)]
     BY FunctionOverridePreservesRange, <1>1, <1>3, <2>1
        DEF VisibleWorkerMapsTypeOK, CompetingReclaimProjected
