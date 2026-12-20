@@ -1,7 +1,7 @@
 # G09 M3 Apalache Bounded Cross-Check
 
 **Document ID:** LOT-G09-M3-APALACHE-CROSSCHECK
-**Version:** 0.2.4
+**Version:** 0.2.5
 **Status:** Bounded cross-check completed; limited evidence only
 
 ## Purpose
@@ -149,3 +149,36 @@ Interpretation:
 - Timeout or solver/tool failure: INCONCLUSIVE or requires classification; neither PASS nor a counterexample until a genuine trace is validated.
 
 This inductiveness check is independent of the length-10 BMC result. If the full conjunction is not inductive, no invariant is removed; first analyze the trace and failed conjunct, then propose only a justified, traceable strengthening.
+
+
+## Length-10 BMC results and Inductiveness run classification
+
+### Baseline BMC — Run 50642291671
+
+- Exact commit: `9d3c76ab34c9c6f40f8c829a3303087939155b15`
+- Canonical, `Mutation="none"`: `NoError` through length 10; 64.50 seconds elapsed; maximum RSS 592,708 KiB.
+- Reduced, `Mutation="none"`: `NoError` through length 10; 59.49 seconds elapsed; maximum RSS 555,780 KiB.
+- These are bounded-safety results through length 10 only; they are neither unbounded proofs nor proofs of equivalence between the two models.
+
+### worker_clock negative control — same run
+
+- Canonical with `Mutation="worker_clock"`: a genuine counterexample at State 9; the invariant forbidding heartbeat renewal after lease expiry is violated.
+- In the trace, W0's clock changes to `-1`; a heartbeat is then accepted at `persistenceTime=2`, while the previous lease has already expired at `leaseExpiry=2`. The accepted record violates the strict condition `persistenceTime < leaseExpiry`.
+- Reduced with the same Mutation and length 10: `NoError` through length 10. This only shows that the behavior was not found in the bounded Reduced model; absence of a bounded counterexample is not an unbounded safety proof.
+- Conclusion: the negative control exhibits the expected divergence and reinforces that omission of `SetWorkerClockSkew` must remain restricted to `Mutation="none"`.
+
+### Inductiveness diagnostic — Run 50642534611
+
+- Exact commit: `ef9de19df97af597a5aa2504011e70fc79bcc59b`
+- Canonical IndInit: `NoError`, approximately 5.38 seconds.
+- Reduced IndInit: `NoError`, approximately 5.62 seconds.
+- Both Canonical and Reduced IndNext stopped before SMT verification-condition solving, in `TransitionFinderPass`:
+  `Assignment error: G09M3WorkerLeaseGeneration.tla:610:8-610:22: acceptedHistory' is used before it is assigned.`
+- This is an Apalache assignment-extraction/modeling error; it is not a logical invariant counterexample, timeout, or Z3 failure. These two runs establish neither that the invariant conjunction is inductive nor that it is not.
+- The artifact preserves logs, timing, and intermediate files. Both IndNext attempts stopped after approximately 4.6 seconds; the SMT solving stage was not reached.
+
+### Next corrective action
+
+Before changing any model, isolate assignment extraction by action family: run each action family independently with the same pinned toolchain and a neutral invariant, solely to identify which action or action composition causes the premature use of `acceptedHistory'`. Then investigate assignment ordering or annotations only in a diagnostic wrapper while preserving the transition relation's semantics. The original Canonical and Reduced models remain unchanged until semantic preservation is established.
+
+No invariant is removed or weakened. Successful IndInit checks only discharge the initial-state obligation and do not replace IndNext.
