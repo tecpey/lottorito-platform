@@ -86,6 +86,15 @@ THEOREM ProjectedStutteringClosureIsUnchanged ==
 BY ProjectedNextWithClockSkewDecomposition
    DEF ProjectedNext, ProjectedNextWithoutClockSkew
 
+THEOREM ReducedNextFactorizedAtIdentity ==
+    ReducedFactorizedNext =
+      ReducedNextAt(workerClock', requestPreLockValid')
+BY DEF ReducedFactorizedNext, ReducedNextAt,
+       StartRequestFactorizedGroup, StutterFactorizedGroup,
+       StartRequestNextAt, StutterNextAt,
+       StartRequestHiddenExtensionAt, HiddenStutterAt,
+       StartRequestHiddenExtension, HiddenStutter
+
 THEOREM ReducedNextExistentialProjection ==
     ASSUME Mutation = "none", TypeOK
     PROVE
