@@ -9,7 +9,7 @@
 - Type: research and formal proof; canonical model unchanged
 - Permitted scope: only `Mutation = "none"`
 - Reference model: `G09M3WorkerLeaseGeneration.tla`
-- Canonical source SHA: `6aef3090e7a428c4e3bffa29a43d060cd5a69c81`
+- Canonical source SHA: `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`
 - TLAPS: **PASS, all 27 obligations proved** in an exact-head run using pinned tools; 8 SMT-proved and 19 trivial.
 - Mutation negative controls: Canonical showed the expected sensitivity; Reduced did not produce a conclusive result in the two clock-related controls; details below.
 - Paired Canonical VIEW versus Reduced VIEW benchmark: still running; no performance conclusion has been made.
