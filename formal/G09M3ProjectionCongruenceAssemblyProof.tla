@@ -298,7 +298,7 @@ BY NextFactorization, FactorizedNextAtPrimedIdentity,
 *)
 THEOREM VisibleNextExistentialProjection ==
     ASSUME Mutation = "none", TypeOK
-    PROVE (\\E workerClock', requestPreLockValid' : Next) = ProjectedNext
+    PROVE (\E workerClock', requestPreLockValid' : Next) = ProjectedNext
 BY NextFactorization,
    FactorizedNextAtPrimedIdentity,
    ProjectedNextCharacterization,
