@@ -196,3 +196,17 @@ Workflow `.github/workflows/formal-g09-m3-apalache-assignment-isolation.yml` ه�
 خانواده‌ها در Canonical و Reduced جداگانه آزمایش می‌شوند؛ تنها Canonical شامل `SetWorkerClockSkew` است. نسخه و SHA ابزار ثابت است. برای هر مورد log، timing و intermediate artifact نگهداری می‌شود. نتیجهٔ نهایی تا بررسی artifactها ثبت نمی‌شود.
 
 هدف، یافتن کوچک‌ترین action familyای است که خطای `acceptedHistory'` را بازتولید می‌کند. اگر همهٔ actionها به‌تنهایی از TransitionFinder عبور کنند اما ترکیب `Next` شکست بخورد، فرضیهٔ بعدی تعامل/ترتیب ساخت symbolic transitionهاست؛ این فرضیه تا مشاهدهٔ خروجی آزمایش تأییدشده محسوب نمی‌شود. هیچ تغییر در مدل Canonical، ReducedNext یا invariantها انجام نشده است.
+
+
+## بررسی نمایش Fixed-Slot — وضعیت تشخیصی
+
+یک prototype مستقل در فایل `formal/apalache/G09M3HistorySlotsEncodingProbe.tla` ساخته شده تا امکان نمایش دو مجموعهٔ تاریخچه به‌صورت تابع‌هایی با دامنهٔ ثابت slotهای ۱ تا ۱۲، همراه با presence flag و payloadهای tuple با نوع ساختاری، بررسی شود. این آزمایش صرفاً تشخیصی است و جایگزین مدل Canonical نیست؛ مدل اصلی، ReducedNext و invariantهای آن‌ها را تغییر نمی‌دهد.
+
+- نخستین تلاش toolchain در Run [50644987468](https://github.com/tecpey/lottorito-platform/actions/runs/50644987468) به‌دلیل خطای دستور checksum در shell متوقف شد: newline به‌صورت literal بخشی از مسیر آرشیو شده بود. مدل اصلاً Parse نشد؛ بنابراین این Run هیچ نتیجه‌ای دربارهٔ نمایش جدید نمی‌دهد.
+- اجرای اصلاح‌شدهٔ Harness در Run [50645100414](https://github.com/tecpey/lottorito-platform/actions/runs/50645100414)، با checkout دقیق `90d6b2a2f2e365eec9e7336b027f89bcc4763f02`: بررسی toolchain و Parse ماژول موفق بود؛ سپس Apalache در مرحلهٔ type-input با خطای `Expected a type annotation for VARIABLE claimRecord` و exit code 255 متوقف شد. اجرا به BoundedChecker یا حل SMT نرسید. این نقص annotation در prototype است، نه ضدنمونه و نه شاهدی علیه نمایش تابعی.
+- سپس prototype با annotationهای ساختاری صریح برای هر چهار تابع slot بازنویسی شد و ساخت دامنه‌های Cartesian عظیم رکوردها در TypeOK حذف شد. TypeOK تشخیصی فعلی دامنهٔ هر تابع را دقیقاً به SlotIndices محدود می‌کند؛ شکل tupleها از annotationهای Apalache می‌آید. آخرین commit تحقیق: `8bbedbfb60db20e4e45b1828486c5026cbb42c90`.
+- هنوز نتیجهٔ CI روی همین commit اصلاح‌شده به‌دست نیامده است. بنابراین قابلیت پردازش نمادین هنوز تأیید نشده. هیچ اثبات Bijection، حفظ invariant، factorization خانواده‌های action یا refinement انجام نشده و چنین ادعایی مطرح نیست.
+
+گیت بعدی اجرای نسخهٔ اصلاح‌شده روی همان toolchain پین‌شدهٔ Apalache 0.63.0 با SHA-256 برابر `a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df` و Java 21 است. موفقیت این آزمایش محدود فقط نشان می‌دهد این نمایش کوچک Fixed-Slot با toolchain مشخص قابل پردازش است؛ هم‌ارزی معنایی با تاریخچه‌های Canonical را اثبات نمی‌کند. هر شکست باید بر اساس مرحله و log دقیق طبقه‌بندی شود، نه به‌عنوان ضدنمونهٔ مدل.
+
+کران‌های cardinality استخراج‌شده از invariantها (حداکثر ۲ رویداد claim و ۱۰ رویداد accepted history و حداکثر ۱۲ جایگاه توالی مشترک) مشروط به برقرار بودن invariantهای چرخهٔ عمر هستند. این کران‌ها نباید به‌عنوان فرض مستقل و بدون شرط در TypeOK وارد شوند. Adapter نهایی باید یکتایی sequence ID و خاصیت complete-prefix را حفظ کند و برای هر خانوادهٔ action، هم‌ارزی enabledness و successorهای فرافکنی‌شده بررسی شود.
