@@ -78,4 +78,4 @@ The workflow is isolated on branch research/g09-m3-apalache-crosscheck. It does 
 
 ## Current status
 
-Execution has been initiated by the workflow commit. No Apalache result is claimed in this document until the workflow artifact is inspected and its source/tool hashes are verified.
+The first two CI attempts stopped before parsing or type checking: Apalache v0.63.0 requires Java 21 bytecode support, while the runner initially provided Java 17. The first runtime-install attempt also rejected a four-component SemVer string. The workflow has since been corrected to use a SHA-pinned setup-java v5.0.0 action and the SemVer-compatible Temurin 21.0.13 selector. The corrected run is pending. No model result is claimed until parsing, type checking, bounded checks, and artifact hash verification complete.
