@@ -41,7 +41,11 @@ Init ==
     /\ claimPresent = [i \in SlotIndices |-> FALSE]
     /\ claimRecord = [i \in SlotIndices |-> DefaultClaimRecord]
 
-TypeOK == TRUE
+TypeOK ==
+    /\ DOMAIN acceptedPresent = SlotIndices
+    /\ DOMAIN acceptedRecord = SlotIndices
+    /\ DOMAIN claimPresent = SlotIndices
+    /\ DOMAIN claimRecord = SlotIndices
 
 AcceptedIndices == {i \in SlotIndices : acceptedPresent[i]}
 ClaimIndices == {i \in SlotIndices : claimPresent[i]}
