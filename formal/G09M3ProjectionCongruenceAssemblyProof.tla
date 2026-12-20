@@ -298,14 +298,23 @@ BY NextFactorization, FactorizedNextAtPrimedIdentity,
 *)
 THEOREM VisibleNextExistentialProjection ==
     ASSUME Mutation = "none", TypeOK
-    PROVE (\E workerClock', requestPreLockValid' : Next) = ProjectedNext
+    PROVE
+      (\E clockNext \in [Workers -> ((-1)..1)] :
+         \E preLockNext \in BOOLEAN :
+           FactorizedNextAt(clockNext, preLockNext)) = ProjectedNext
 BY NextFactorization,
    FactorizedNextAtPrimedIdentity,
    ProjectedNextCharacterization,
-   HiddenStutterExtensionTotal,
+   StartRequestGroupCharacterization,
+   StutterGroupCharacterization,
+   ClockSkewGroupCharacterization,
+   TypeOKImpliesHiddenTypeOK,
    StartRequestHiddenExtensionTotal,
+   HiddenStutterExtensionTotal,
    SetWorkerClockSkewHiddenExtensionTotal
-   DEF Next, FactorizedNextAt, ProjectedNext
+   DEF Next, FactorizedNextAt, StartRequestNextAt,
+       StutterNextAt, ClockSkewNextAt, ProjectedNextFromFull,
+       ProjectedNext
 
 
 =============================================================================
