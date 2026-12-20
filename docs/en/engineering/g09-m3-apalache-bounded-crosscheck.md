@@ -1,7 +1,7 @@
 # G09 M3 Apalache Bounded Cross-Check
 
 **Document ID:** LOT-G09-M3-APALACHE-CROSSCHECK
-**Version:** 0.2.0
+**Version:** 0.2.1
 **Status:** Bounded cross-check completed; limited evidence only
 
 ## Purpose
@@ -93,6 +93,8 @@ The workflow records:
 - elapsed time, CPU/RSS metrics, logs, and intermediate Apalache output.
 
 The workflow is isolated on branch research/g09-m3-apalache-crosscheck. It does not change PR #110, the Canonical model, production code, or deployment state.
+
+Documentation Governance passed for this branch in [push run 50639375141](https://github.com/tecpey/lottorito-platform/actions/runs/50639375141) and [PR run 50639379316](https://github.com/tecpey/lottorito-platform/actions/runs/50639379316).
 
 Official references: [Apalache supported features](https://apalache-mc.org/docs/apalache/features.html), [type annotations HOWTO](https://apalache-mc.org/docs/HOWTOs/howto-write-type-annotations.html), and [Apalache bounded-checking overview](https://apalache-mc.org/docs/apalache/index.html).
 
