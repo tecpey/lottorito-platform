@@ -60,7 +60,7 @@ After run 50591048861, the assembly module was extended with `LifecycleInvariant
 Spec => []LifecycleInvariant
 ```
 
-It uses the initialization theorem, one-step preservation including stuttering, and TLAPS's PTL backend. The theorem is in current branch head `1b9835439a1020ef24856ed8946576342b316d5c`; it was **not** part of run 50591048861 and must not be reported as proven until the new exact-head workflow completes.
+It uses the initialization theorem, one-step preservation including stuttering, and TLAPS's PTL backend. The theorem was added in commit `1b9835439a1020ef24856ed8946576342b316d5c`; it was **not** part of run 50591048861 and must not be reported as proven until the new exact-head workflow completes.
 
 ## Remaining gates
 

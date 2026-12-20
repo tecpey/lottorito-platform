@@ -68,7 +68,7 @@ Artifact نگهداری‌شده با نام `g09-m3-lifecycle-accounting-505910
 Spec => []LifecycleInvariant
 ```
 
-این قضیه از قضیه Initialization، حفظ یک‌گامی همراه با Stuttering و Backend زمانی PTL در TLAPS استفاده می‌کند. این قضیه در Head فعلی شاخه با commit زیر قرار دارد:
+این قضیه از قضیه Initialization، حفظ یک‌گامی همراه با Stuttering و Backend زمانی PTL در TLAPS استفاده می‌کند. این قضیه در commit زیر اضافه شده است:
 
 `1b9835439a1020ef24856ed8946576342b316d5c`
 
