@@ -77,7 +77,7 @@ jobs:
           apalache_bin="$(find "$RUNNER_TEMP/apalache-dist" -type f -name apalache-mc -print -quit)"
           test -n "$apalache_bin"
           chmod +x "$apalache_bin"
-          "$apalache_bin" --help > "$RUNNER_TEMP/apalache-help.txt"
+          "$apalache_bin" --help > "$RUNNER_TEMP/apalache-help.txt" 2>&1 || true
           printf '%s\n' "$apalache_bin" > "$RUNNER_TEMP/apalache-bin-path.txt"
           printf 'APALACHE_VERSION=%s\nAPALACHE_SHA256=%s\nJAVA_MAJOR=%s\nJAVA_VERSION=%s\n' "$APALACHE_VERSION" "$APALACHE_SHA256" "$java_major" "$java_version" | tee "$RUNNER_TEMP/toolchain.txt"
 
