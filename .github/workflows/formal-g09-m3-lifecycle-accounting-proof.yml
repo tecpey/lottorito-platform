@@ -21,6 +21,7 @@ on:
       - 'formal/G09M3ProtectedActionFactorizationProof.tla'
       - 'formal/G09M3HeartbeatGuardSpecializationProof.tla'
       - 'formal/G09M3LifecycleAccountingView.cfg'
+      - 'formal/G09M3LifecycleAccountingFullState.cfg'
       - 'formal/G09M3LifecycleModelPredicates.tla'
       - 'formal/G09M3LifecycleAccountingTLC.tla'
       - 'formal/ci/TLAPSStrictExitCodeNegativeControl.tla'
@@ -289,12 +290,21 @@ jobs:
           retention-days: 90
   
   lifecycle-view-tlc:
-    name: TLC visible lifecycle projection candidate
+    name: TLC ${{ matrix.mode }} lifecycle exploration
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: view
+            config: G09M3LifecycleAccountingView.cfg
+          - mode: full-state
+            config: G09M3LifecycleAccountingFullState.cfg
     needs: lifecycle-accounting-proof
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
+      TLC_MODE: ${{ matrix.mode }}
     steps:
       - name: Check out exact proof head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -322,40 +332,40 @@ jobs:
             --output "$jar"
           printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
 
-      - name: Run TLC with the proved visible projection
+      - name: Run TLC (${{ matrix.mode }})
         shell: bash
         run: |
           set -euo pipefail
           cd formal
           jar="$RUNNER_TEMP/tla2tools.jar"
-          log="$RUNNER_TEMP/tlc-visible-projection.log"
-          mkdir -p "$RUNNER_TEMP/tlc-metadir"
+          log="$RUNNER_TEMP/tlc-${TLC_MODE}.log"
+          mkdir -p "$RUNNER_TEMP/tlc-${TLC_MODE}-metadir"
           set +e
           timeout --signal=TERM --kill-after=30s 25m \
             java -XX:+UseParallelGC -Xmx4g -cp "$jar" tlc2.TLC -workers 2 \
-              -config G09M3LifecycleAccountingView.cfg \
-              -metadir "$RUNNER_TEMP/tlc-metadir" \
+              -config "${{ matrix.config }}" \
+              -metadir "$RUNNER_TEMP/tlc-${TLC_MODE}-metadir" \
               G09M3LifecycleAccountingTLC.tla > "$log" 2>&1
           tlc_rc=$?
           set -e
-          printf 'TLC_EXIT_CODE=%s\n' "$tlc_rc" | tee "$RUNNER_TEMP/tlc-result.txt"
+          printf 'TLC_MODE=%s\nTLC_EXIT_CODE=%s\n' "$TLC_MODE" "$tlc_rc" | tee "$RUNNER_TEMP/tlc-${TLC_MODE}-result.txt"
           if [ "$tlc_rc" -ne 0 ]; then
             cat "$log"
             exit "$tlc_rc"
           fi
           grep -q 'Model checking completed. No error has been found.' "$log"
-          grep -E 'states generated|distinct states found|Model checking completed' "$log" | tee -a "$RUNNER_TEMP/tlc-result.txt"
-          sha256sum G09M3LifecycleModelPredicates.tla G09M3LifecycleAccountingTLC.tla G09M3LifecycleAccountingView.cfg | tee "$RUNNER_TEMP/tlc-source-sha256.txt"
+          grep -E 'states generated|distinct states found|Model checking completed' "$log" | tee -a "$RUNNER_TEMP/tlc-${TLC_MODE}-result.txt"
+          sha256sum G09M3LifecycleModelPredicates.tla G09M3LifecycleAccountingTLC.tla "${{ matrix.config }}" | tee "$RUNNER_TEMP/tlc-${TLC_MODE}-source-sha256.txt"
 
       - name: Preserve TLC logs and manifest
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: g09-m3-lifecycle-view-tlc-${{ github.run_id }}-${{ github.run_attempt }}
+          name: g09-m3-lifecycle-${{ matrix.mode }}-tlc-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/tlc-checkout-identity.txt
-            ${{ runner.temp }}/tlc-result.txt
-            ${{ runner.temp }}/tlc-visible-projection.log
-            ${{ runner.temp }}/tlc-source-sha256.txt
+            ${{ runner.temp }}/tlc-${{ matrix.mode }}-result.txt
+            ${{ runner.temp }}/tlc-${{ matrix.mode }}.log
+            ${{ runner.temp }}/tlc-${{ matrix.mode }}-source-sha256.txt
           if-no-files-found: warn
           retention-days: 90

@@ -1,8 +1,8 @@
 # G09 M3 Lifecycle Accounting Proof — Candidate
 
 **Document ID:** LOT-ENG-G09-M3-LIFECYCLE-ACCOUNTING  
-**Version:** 0.5.0  
-**Status:** Lifecycle accounting and action-family factorization proofs passed on exact head `336ac156628ea338c46d0f7d86fd053bbd69fa36`; the candidate VIEW TLC run on that head timed out. The explicit existential-elimination theorem was added in a subsequent commit and is currently undergoing exact-head validation. Candidate research evidence only; not M3 acceptance.
+**Version:** 0.6.0  
+**Status:** TLAPS lifecycle accounting and projection-congruence proofs passed on exact head `32061d6cbb4f3188e9baca29a43d060cd5a69c81`; the candidate VIEW TLC run timed out at 25 minutes (TIMEOUT / INCONCLUSIVE). A same-SHA paired VIEW versus Full-State benchmark is the next research gate. Candidate research evidence only; not M3 acceptance.
 
 ## Scope and source boundary
 
@@ -82,3 +82,12 @@ This candidate does not establish production/runtime correctness, A0-to-A2 refin
 - The candidate TLC job exited with code **124** at the 25-minute limit. This is a timeout, not PASS and not a counterexample.
 - The workflow correction is now committed to the PR branch: all six factorization/projection modules run in strict mode in dependency order, with per-module logs and a manifest retained in the artifact. This gate can only be reported after the new run on the corrected head completes.
 
+## Latest exact-run result — Run #152, 20 December 2026
+
+- Workflow: [Run #152](https://github.com/tecpey/lottorito-platform/actions/runs/50621676878), on exact head `32061d6cbb4f3188e9baca29a43d060cd5a69c81`.
+- TLAPS lifecycle and projection proof jobs completed successfully. The manifest records all six modules passing and the assembly module at 74/74 obligations. This is proof evidence only, not TLC completion.
+- The candidate VIEW TLC run exited with code **124** at the configured 25-minute timeout. The final progress line reported **399,185,009 generated states**, **53,614,336 distinct states**, and **15,445,742 states remaining in the queue** at depth 25. No counterexample or invariant violation was reported.
+- Official classification: **TIMEOUT / INCONCLUSIVE**. It is neither a TLC PASS nor evidence of a logical counterexample.
+- TLC artifact **17365277310**, `g09-m3-lifecycle-view-tlc-50621676878-1.zip`, SHA-256 `ef6705fdb53b430e2be5a0701f84e6f3c2d699217e21e3ba081d2ab36cb3f0f3`. The artifact checkout identity matches the exact head and canonical A0 Git blob.
+- The next gate is a controlled paired benchmark: run VIEW and Full-State with identical constants, invariants, TLA+ Tools/JVM settings, workers, and timeout on the same exact commit. The Full-State configuration must differ only by omission of `VIEW VisibleVars`; do not import the canonical config's `SYMMETRY WorkerPermutations`, because that would confound the comparison.
+- No state-space reduction percentage or speedup is claimed until both runs complete or produce comparable censored measurements. The 25-minute cutoff is a resource limit, not a semantic bound.
