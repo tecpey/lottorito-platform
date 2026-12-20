@@ -292,6 +292,7 @@ jobs:
           cd formal
           jar="$RUNNER_TEMP/tla2tools.jar"
           log="$RUNNER_TEMP/tlc-visible-projection.log"
+          mkdir -p "$RUNNER_TEMP/tlc-metadir"
           set +e
           timeout --signal=TERM --kill-after=30s 25m \
             java -Xmx4g -cp "$jar" tlc2.TLC -workers 2 \
