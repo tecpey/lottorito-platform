@@ -1,0 +1,127 @@
+name: G09 M3 TLC Coverage Diagnostic
+
+on:
+  pull_request:
+    branches:
+      - research/g09-m3-lifecycle-accounting
+    paths:
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/G09M3LifecycleModelPredicates.tla'
+      - 'formal/G09M3LifecycleAccountingTLC.tla'
+      - 'formal/G09M3LifecycleAccountingView.cfg'
+      - '.github/workflows/formal-g09-m3-tlc-coverage-diagnostic.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-tlc-coverage-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: false
+
+jobs:
+  view-coverage:
+    name: Non-gating TLC action coverage (VIEW)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Verify checkout and canonical A0 source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/coverage-checkout-identity.txt"
+
+      - name: Download and verify pinned TLA+ Tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
+
+      - name: Capture diagnostic identity before TLC
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd formal
+          {
+            printf 'DIAGNOSTIC_KIND=TLC_ACTION_COVERAGE\n'
+            printf 'DIAGNOSTIC_MODE=VIEW\n'
+            printf 'EXPECTED_CHECKOUT_SHA=%s\n' "$EXPECTED_CHECKOUT_SHA"
+            printf 'ACTUAL_CHECKOUT_SHA=%s\n' "$(git rev-parse HEAD)"
+            printf 'GITHUB_RUN_ID=%s\nGITHUB_RUN_ATTEMPT=%s\nGITHUB_JOB=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB"
+            printf 'TLA_TOOLS_RELEASE=v1.7.4\n'
+            printf 'TLC_WORKERS=2\nJVM_OPTIONS=-XX:+UseParallelGC -Xmx4g\n'
+            printf 'COVERAGE_INTERVAL_MINUTES=1\nTIME_BUDGET_SECONDS=600\n'
+            printf 'JAVA_VERSION\n'
+            java -version 2>&1
+            printf 'RUNNER_OS=%s\nRUNNER_ARCH=%s\n' "$RUNNER_OS" "$RUNNER_ARCH"
+            uname -a
+            printf 'CPU\n'
+            lscpu || true
+            printf 'MEMORY\n'
+            free -h
+            printf 'SOURCE_CONFIG_JAR_SHA256\n'
+            sha256sum G09M3WorkerLeaseGeneration.tla G09M3LifecycleModelPredicates.tla G09M3LifecycleAccountingTLC.tla G09M3LifecycleAccountingView.cfg "$RUNNER_TEMP/tla2tools.jar"
+          } > "$RUNNER_TEMP/tlc-coverage-manifest.txt"
+          cat "$RUNNER_TEMP/tlc-coverage-manifest.txt"
+
+      - name: Run bounded TLC action-coverage diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd formal
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          log="$RUNNER_TEMP/tlc-view-coverage.log"
+          mkdir -p "$RUNNER_TEMP/tlc-view-coverage-metadir"
+          set +e
+          timeout --signal=TERM --kill-after=30s 10m \
+            java -XX:+UseParallelGC -Xmx4g -cp "$jar" tlc2.TLC -workers 2 -coverage 1 \
+              -config G09M3LifecycleAccountingView.cfg \
+              -metadir "$RUNNER_TEMP/tlc-view-coverage-metadir" \
+              G09M3LifecycleAccountingTLC.tla > "$log" 2>&1
+          tlc_rc=$?
+          set -e
+          {
+            printf '\nTLC_EXIT_CODE=%s\n' "$tlc_rc"
+            if [ "$tlc_rc" -eq 0 ] && grep -q 'Model checking completed. No error has been found.' "$log"; then
+              printf 'DIAGNOSTIC_STATUS=COMPLETED_MODEL_CHECKING\n'
+            elif [ "$tlc_rc" -eq 124 ]; then
+              printf 'DIAGNOSTIC_STATUS=INCONCLUSIVE_TIMEOUT\n'
+            else
+              printf 'DIAGNOSTIC_STATUS=TOOL_OR_MODEL_ERROR\n'
+            fi
+            printf 'COVERAGE_AND_PROGRESS_TAIL\n'
+            grep -Ei 'coverage|states generated|distinct states found|progress|error|exception' "$log" | tail -n 100 || true
+          } >> "$RUNNER_TEMP/tlc-coverage-manifest.txt"
+          cat "$RUNNER_TEMP/tlc-coverage-manifest.txt"
+          # Non-gating diagnostic: job success means evidence capture completed,
+          # never that TLC completed or proved the model.
+          if [ "$tlc_rc" -ne 0 ] && [ "$tlc_rc" -ne 124 ]; then
+            exit "$tlc_rc"
+          fi
+
+      - name: Preserve coverage diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-tlc-view-coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/coverage-checkout-identity.txt
+            ${{ runner.temp }}/tlc-coverage-manifest.txt
+            ${{ runner.temp }}/tlc-view-coverage.log
+          if-no-files-found: warn
+          retention-days: 90
