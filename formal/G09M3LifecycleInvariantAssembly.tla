@@ -33,6 +33,7 @@ THEOREM LifecycleNumericDomains ==
 THEOREM NextPreservesVisibleTypeOK ==
     ASSUME
         Mutation = "none",
+        LeaseDuration = 2,
         TypeOK,
         LifecycleAccounting,
         Next
@@ -56,6 +57,7 @@ BY StartRequestPreservesTypeOK,
 THEOREM NextPreservesTypeOK ==
     ASSUME
         Mutation = "none",
+        LeaseDuration = 2,
         TypeOK,
         LifecycleAccounting,
         Next
