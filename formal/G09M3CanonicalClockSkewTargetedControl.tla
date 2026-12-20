@@ -1,16 +1,21 @@
 ---------------- MODULE G09M3CanonicalClockSkewTargetedControl ----------------
 EXTENDS G09M3LifecycleAccountingTLC
 
-(* Restrict the diagnostic to the W0-only counterexample shape while retaining
-   the source model's required two-worker constant domain. *)
-NoW1Activity ==
-    /\ workerGeneration["W1"] = 0
-    /\ workerToken["W1"] = NoToken
-    /\ workerLifecycle["W1"] = 0
-    /\ workerClock["W1"] = 0
-    /\ requestWorker # "W1"
-    /\ lockOwner # "W1"
-    /\ \A e \in claimEvents : e[3] # "W1"
-    /\ \A e \in acceptedHistory : e[1] # "W1"
+(* Restrict the diagnostic to the single-active-worker counterexample shape.
+   Keep the source-required two-worker domain and preserve either worker's
+   symmetric ability to realize the same witness. *)
+ActiveWorkers ==
+    {w \in Workers :
+        workerGeneration[w] > 0
+        \/ workerToken[w] # NoToken
+        \/ workerLifecycle[w] > 0
+        \/ workerClock[w] # 0}
+    \cup {e[3] : e \in claimEvents}
+    \cup {e[1] : e \in acceptedHistory}
+
+NoOtherWorkerActivity ==
+    /\ Cardinality(ActiveWorkers) <= 1
+    /\ (requestWorker = NoOwner \/ ActiveWorkers = {} \/ requestWorker \in ActiveWorkers)
+    /\ (lockOwner \in {NoOwner, "external"} \/ ActiveWorkers = {} \/ lockOwner \in ActiveWorkers)
 
 =============================================================================
