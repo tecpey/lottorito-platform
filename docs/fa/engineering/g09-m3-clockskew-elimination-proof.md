@@ -77,3 +77,7 @@
 ## اجرای تشخیصی بعدی
 
 Workflow جفت‌شده، مدل Canonical VIEW و مدل Reduced VIEW را به‌صورت ترتیبی روی یک runner، با TLA+ Tools یکسان، دو worker، Heap برابر 4 GiB، seed ثابت و بودجهٔ ۱۰ دقیقه برای هر اجرا بررسی می‌کند. timeout با برچسب INCONCLUSIVE ثبت می‌شود؛ این آزمایش اولیه معیار پذیرش نهایی Performance نیست.
+
+## کنترل‌های منفی دامنه
+
+دو پیکربندی جداگانه برای `Mutation = "worker_clock"` و `Mutation = "prelock_time"` ساخته شده‌اند. برای هر حالت، اجرای Canonical باید نقض invariant مورد انتظار را بازتولید کند؛ سپس اجرای Reduced ثبت می‌کند که آیا همان نقض را می‌بیند یا خیر. اگر مدل Reduced نقض را نبیند، این شاهدی است که حذف Action به آن Mutation قابل‌تعمیم نیست. اگر نتیجه timeout شود، کنترل INCONCLUSIVE است و هیچ نتیجهٔ ایمنی از آن استنباط نمی‌شود.
