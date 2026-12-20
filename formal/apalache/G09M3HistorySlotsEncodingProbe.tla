@@ -24,13 +24,13 @@ DefaultClaimRecord ==
       0, 0, 1, 0, "ready", "tenant-A", "installation-A", "claim", 1>>
 
 VARIABLES
-    \\* @type: Int -> Bool;
+    \* @type: Int -> Bool;
     acceptedPresent,
-    \\* @type: Int -> <<Str, Str, Int, Str, Int, Int, Int, Int, Str, Int, Str, Str, Str, Str, Int, Int, Str, Int, Int, Int>>;
+    \* @type: Int -> <<Str, Str, Int, Str, Int, Int, Int, Int, Str, Int, Str, Str, Str, Str, Int, Int, Str, Int, Int, Int>>;
     acceptedRecord,
-    \\* @type: Int -> Bool;
+    \* @type: Int -> Bool;
     claimPresent,
-    \\* @type: Int -> <<Int, Int, Str, Str, Str, Str, Int, Int, Int, Int, Str, Str, Str, Str, Int>>;
+    \* @type: Int -> <<Int, Int, Str, Str, Str, Str, Int, Int, Int, Int, Str, Str, Str, Str, Int>>;
     claimRecord
 
 vars == <<acceptedPresent, acceptedRecord, claimPresent, claimRecord>>
