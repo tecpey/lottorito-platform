@@ -1,5 +1,4 @@
 name: G09 M3 ClockSkew Scope Negative Control
-
 on:
   push:
     branches:
@@ -7,22 +6,21 @@ on:
     paths:
       - 'formal/G09M3MutantWorkerClock.cfg'
       - 'formal/G09M3ClockSkewReducedMutantWorkerClock.cfg'
+      - 'formal/G09M3MutantPreLockTime.cfg'
+      - 'formal/G09M3ClockSkewReducedMutantPreLockTime.cfg'
       - 'formal/G09M3ClockSkewReducedTLC.tla'
       - '.github/workflows/formal-g09-m3-clockskew-negative-control.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: g09-m3-clockskew-negative-control-${{ github.sha }}
   cancel-in-progress: false
-
 jobs:
-  worker-clock-negative-control:
-    name: Canonical versus reduced worker-clock mutant
+  mutation-scope-negative-controls:
+    name: Canonical versus reduced clock-dependent mutants
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 22
     env:
       EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
     steps:
@@ -31,7 +29,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-
       - name: Verify exact checkout and canonical source identity
         shell: bash
         run: |
@@ -42,7 +39,6 @@ jobs:
           test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
           printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' \
             "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
-
       - name: Download and verify pinned TLA+ Tools
         shell: bash
         run: |
@@ -53,15 +49,13 @@ jobs:
             --output "$jar"
           printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
           java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
-
-      - name: Run canonical and reduced worker-clock negative controls
+      - name: Run canonical and reduced clock-dependent negative controls
         shell: bash
         run: |
           set -euo pipefail
           jar="$RUNNER_TEMP/tla2tools.jar"
           mkdir -p "$RUNNER_TEMP/clockskew-negative"
           cd formal
-
           run_case() {
             local label="$1" module="$2" config="$3"
             local log="$RUNNER_TEMP/clockskew-negative/$label.log"
@@ -80,7 +74,7 @@ jobs:
             set -e
             printf 'CASE=%s\nTLC_EXIT_CODE=%s\n' "$label" "$status" \
               | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
-            if [ "$label" = "canonical-worker-clock" ]; then
+            if [[ "$label" == canonical-* ]]; then
               if [ "$status" -eq 12 ] && grep -Fq 'Error: Invariant EveryAcceptedMutationWasAuthorized is violated.' "$log"; then
                 printf 'CANONICAL_NEGATIVE_CONTROL=EXPECTED_COUNTEREXAMPLE\n' \
                   | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
@@ -108,17 +102,19 @@ jobs:
               | tail -n 12 >> "$RUNNER_TEMP/clockskew-negative/manifest.txt" || true
             rm -rf "$meta"
           }
-
           run_case canonical-worker-clock G09M3LifecycleAccountingTLC.tla G09M3MutantWorkerClock.cfg
           run_case reduced-worker-clock G09M3ClockSkewReducedTLC.tla G09M3ClockSkewReducedMutantWorkerClock.cfg
-
+          run_case canonical-prelock-time G09M3LifecycleAccountingTLC.tla G09M3MutantPreLockTime.cfg
+          run_case reduced-prelock-time G09M3ClockSkewReducedTLC.tla G09M3ClockSkewReducedMutantPreLockTime.cfg
           {
             printf '\n===== SOURCE HASHES =====\n'
             sha256sum G09M3WorkerLeaseGeneration.tla \
               G09M3LifecycleModelPredicates.tla \
               G09M3MutantWorkerClock.cfg \
+              G09M3ClockSkewReducedMutantWorkerClock.cfg \
+              G09M3MutantPreLockTime.cfg \
               G09M3ClockSkewReducedTLC.tla \
-              G09M3ClockSkewReducedMutantWorkerClock.cfg
+              G09M3ClockSkewReducedMutantPreLockTime.cfg
             printf '\n===== RUNTIME =====\n'
             cat "$RUNNER_TEMP/java-version.txt"
             printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n'
@@ -127,7 +123,6 @@ jobs:
               "$EXPECTED_CHECKOUT_SHA" "$(git rev-parse HEAD)"
           } >> "$RUNNER_TEMP/clockskew-negative/manifest.txt"
           cat "$RUNNER_TEMP/clockskew-negative/manifest.txt"
-
       - name: Preserve negative-control evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
