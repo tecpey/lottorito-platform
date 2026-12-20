@@ -1,0 +1,119 @@
+name: G09 M3 ClockSkew Elimination Proof
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-clockskew-elimination'
+    paths:
+      - 'formal/G09M3ClockSkewEliminationProof.tla'
+      - '.github/workflows/formal-g09-m3-clockskew-elimination.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-clockskew-elimination-\${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  clockskew-elimination-proof:
+    name: TLAPS projected stuttering and reduced-next proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EXPECTED_CHECKOUT_SHA: \${{ github.sha }}
+    steps:
+      - name: Check out exact research head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify exact checkout and immutable canonical source
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' \
+            "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
+
+      - name: Download and verify pinned TLA+ Tools module library
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/tlapm-lib"
+          entry="$(jar tf "$jar" | grep -E '(^|/)TLC\.tla$' | head -n 1)"
+          test -n "$entry"
+          unzip -p "$jar" "$entry" > "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+          test -s "$RUNNER_TEMP/tlapm-lib/TLC.tla"
+
+      - name: Download and verify pinned TLAPS build
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' "69f4850885ec9bbdb99c2e0947d945d2defccc0a26aef2d66ee73500188a37a7" "$archive" | sha256sum --check -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          test -x "$RUNNER_TEMP/tlapm/bin/tlapm"
+          "$RUNNER_TEMP/tlapm/bin/tlapm" --version | tee "$RUNNER_TEMP/tlapm-version.txt"
+          finite_set_theorems="$(find "$RUNNER_TEMP/tlapm" -type f -name FiniteSetTheorems.tla -print -quit)"
+          test -n "$finite_set_theorems"
+          tlaps_library="$(dirname "$finite_set_theorems")"
+          printf 'FINITE_SET_THEOREMS_PATH=%s\n' "$finite_set_theorems" | tee "$RUNNER_TEMP/tlaps-library-identity.txt"
+
+      - name: Prove reduced-next factorization and projected stuttering equivalence
+        shell: bash
+        run: |
+          set -euo pipefail
+          tlapm="$RUNNER_TEMP/tlapm/bin/tlapm"
+          finite_set_theorems="$(find "$RUNNER_TEMP/tlapm" -type f -name FiniteSetTheorems.tla -print -quit)"
+          test -n "$finite_set_theorems"
+          tlaps_library="$(dirname "$finite_set_theorems")"
+          cd formal
+          log="$RUNNER_TEMP/G09M3ClockSkewEliminationProof.log"
+          "$tlapm" --strict --toolbox 0 0 \
+            -I "$RUNNER_TEMP/tlapm-lib" -I "$tlaps_library" \
+            G09M3ClockSkewEliminationProof.tla > "$log" 2>&1
+          ! grep -q '@!!status:failed' "$log"
+          count="$(sed -n 's/^@!!count://p' "$log" | head -n 1)"
+          proved="$(grep -c '@!!status:proved' "$log" || true)"
+          trivial="$(grep -c '@!!status:trivial' "$log" || true)"
+          test -n "$count"
+          test "$((proved + trivial))" -eq "$count"
+          grep -q "All $count obligation" "$log"
+          {
+            printf 'PROOF_STATUS=PASS\n'
+            printf 'OBLIGATIONS=%s\nPROVED=%s\nTRIVIAL=%s\n' "$count" "$proved" "$trivial"
+            printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\n' \
+              "$EXPECTED_CHECKOUT_SHA" "$(git rev-parse HEAD)"
+            sha256sum G09M3WorkerLeaseGeneration.tla \
+              G09M3LifecycleModelPredicates.tla \
+              G09M3ProjectionCongruenceAssemblyProof.tla \
+              G09M3ClockSkewEliminationProof.tla
+          } | tee "$RUNNER_TEMP/clockskew-elimination-manifest.txt"
+
+      - name: Preserve proof evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-clockskew-elimination-\${{ github.run_id }}-\${{ github.run_attempt }}
+          path: |
+            \${{ runner.temp }}/checkout-identity.txt
+            \${{ runner.temp }}/tlapm-version.txt
+            \${{ runner.temp }}/tlaps-library-identity.txt
+            \${{ runner.temp }}/G09M3ClockSkewEliminationProof.log
+            \${{ runner.temp }}/clockskew-elimination-manifest.txt
+          if-no-files-found: warn
+          retention-days: 90
