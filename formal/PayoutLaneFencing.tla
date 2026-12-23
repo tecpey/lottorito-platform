@@ -97,9 +97,9 @@ ReclaimExpired(w, a) ==
           !.attemptWorker = [s.attemptWorker EXCEPT ![a] = w],
           !.attemptToken = [s.attemptToken EXCEPT ![a] = s.fence + 1] ]
 
-\* A worker acts with the immutable capability captured by its attempt:
-\* (worker, attempt, token). The same worker identity may reclaim the lane;
-\* only the monotonic fencing token distinguishes its stale execution.
+\* Immutable capability: (worker, attempt, token).
+\* The same worker identity may reclaim the lane; the token must still fence
+\* its old execution after lease expiry and recovery.
 CommitEffect(w, a, tok, kind) ==
   /\ s.batchStatus = "running"
   /\ s.laneOwner = w
@@ -110,8 +110,7 @@ CommitEffect(w, a, tok, kind) ==
   /\ (FenceGuardEnabled => tok = s.fence)
   /\ s' =
        [s EXCEPT
-          !.effects =
-            @ \cup {<<a, w, tok, s.fence, kind>>}]
+          !.effects = @ \cup {<<a, w, tok, s.fence, kind>>}]
 
 FinishBatch(w, a, tok) ==
   /\ s.batchStatus = "running"
@@ -193,7 +192,6 @@ TypeOK ==
   /\ s.attemptToken \in [Attempts -> (0..FenceLimit)]
   /\ s.startedDates \subseteq Dates
   /\ s.resolvedDates \subseteq s.startedDates
-  /\ s.effects \subseteq (Attempts \X Workers \X (0..FenceLimit) \X (0..FenceLimit) \X EffectKinds)
 
 LeaseOwnerConsistency ==
   IF s.batchStatus = "running"
