@@ -20,8 +20,15 @@ export interface TenantContext {
 
 const storage = new AsyncLocalStorage<TenantContext>();
 
-/** Run `fn` with the given tenant context bound for the whole async chain. */
-export function runWithTenant<T>(ctx: TenantContext, fn: () => Promise<T>): Promise<T> {
+/**
+ * Run a synchronous or asynchronous continuation with the given tenant
+ * context. Async resources created by fn inherit this context.
+ *
+ * For Fastify request propagation, invoke the lifecycle continuation (the
+ * callback-style hook's done function) from inside this scope. Wrapping only
+ * a short setup callback does not scope later Fastify lifecycle execution.
+ */
+export function runWithTenant<T>(ctx: TenantContext, fn: () => T): T {
   return storage.run(ctx, fn);
 }
 
