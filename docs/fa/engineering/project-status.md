@@ -3,6 +3,14 @@
 **شناسه:** LOT-OPS-001 | **نسخه:** ۱.۶۰.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
 
 
+## ادامه‌ی تأییدشده‌ی فعلی — Candidate یکپارچه LOT-PAYOUT-001 V11 (۲۰۲۶-۱۲-۲۳)
+
+- PR #140 شامل Migration دیتابیس V11 و Regression مربوط به مجوزهاست؛ اجرای دقیق DB Integration با Run 51425688318 روی SHA 0985702a69df4424e0526f611e78cbb73d6eb381 موفق شد (Node.js 26.13، PostgreSQL 18.7؛ PGlite شامل ۱۳۷ تست: ۱۳۲ موفق، صفر ناموفق، ۵ Skip؛ PostgreSQL واقعی ۵/۵ موفق).
+- PR #143 یک Candidate مستقل Draft برای یکپارچگی است که بر Head دیتابیس 2661a4e5b9b42967f96228b44c4be54cc3533cad ساخته شده و Runtime را از Head شماره 3959888bf8ee3ef875d6e2aba216d91b43bd1416 در PR #141 منتقل می‌کند. Head شاخه Candidate برابر 4fec2a8046bd9575aecc932bdec882d6ba66d0 بود.
+- اجرای دقیق یکپارچگی با Run 51426636696 روی Merge Checkout شماره 8195ac3758b6bf3c04b82c9c483cd160697c0cd0 موفق شد (والدها: DB با SHA 2661a4e5b9b42967f96228b44c4be54cc3533cad و Candidate با SHA 4fec2a8046bd9575aecc932bdec882d6ba66d0ea)؛ Node.js 26.13، PostgreSQL 18.7؛ PGlite شامل ۱۴۵ تست (۱۳۸ موفق، صفر ناموفق، ۷ Skip)؛ PostgreSQL واقعی چندنشستی ۷/۷ موفق، صفر ناموفق، صفر Skip.
+- هفت تست PostgreSQL واقعی شامل Recovery/Fencing قدیمی، دقت Bigint Token، سریال‌سازی Claim در دو Session، تکمیل Runtime و لینک دقیق Recon به Attempt، رد اثر Worker منقضی روی Payout/Journal/Outbox/Escalation، مسدودشدن Lane پس از Batch ناموفق و مجوزهای Executor برای توابع V10/V11 هستند.
+- این فقط شواهد CI برای کد یکپارچه است. PR #143 همچنان Draft است؛ هیچ Merge، فعال‌سازی Migration، فعال‌سازی Scheduler یا Deploy انجام نشده است. main تغییری نکرده است.
+- موانع باز: پیوستگی Due Occurrence و سیاست تقویم (Issue #142)؛ مرز اعتماد هویت Tenant مبتنی بر Shared Executor/Custom GUC (Issue #144)؛ اختیار Retry/Waiver؛ سیاست TTL/Heartbeat؛ تمرین Migration در محیط مشابه Production و Cutover. هیچ تضمینی درباره جلوگیری از حذف روزهای سررسید یا آمادگی Production ادعا نمی‌شود.
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
 
 - تصمیم‌های فناوری به‌صورت قبول‌شده فرود آمد (LOT-TECH-ADR-002 از طریق PR #118، رجیستر LDR-081، v2.10.0): مونولیت ماژولار + workerها؛ PostgreSQL 18.x مرجع حقیقت با RLS دفاع در عمق؛ فقط مرحله‌ی A با outbox تراکنشی؛ پایلوت کانتینر مدیریت‌شده بدون Kubernetes؛ Fastify v5 + TypeScript روی Node.js LTS (ماتریس وزن‌دار 4.55 در برابر NestJS 4.20). LOT-003 با شواهد بسته شد.
