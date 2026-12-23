@@ -66,6 +66,10 @@ ALTER TABLE public.payout_recon_runs
   ADD CONSTRAINT payout_recon_runs_attempt_identity_v11_uq
     UNIQUE (tenant_id, product_id, attempt_id, run_id);
 
+ALTER TABLE public.payout_batch_runs
+  ADD CONSTRAINT payout_batch_runs_lane_identity_v11_uq
+  UNIQUE (tenant_id, product_id, kind, batch_id);
+
 CREATE TABLE public.payout_batch_attempts (
   tenant_id uuid NOT NULL,
   product_id text NOT NULL CHECK (product_id IN ('affiliate_agent', 'lottery')),
@@ -88,9 +92,10 @@ CREATE TABLE public.payout_batch_attempts (
   PRIMARY KEY (tenant_id, product_id, attempt_id),
   UNIQUE (tenant_id, product_id, kind, batch_id, attempt_no),
   UNIQUE (tenant_id, product_id, batch_id, attempt_id),
+  UNIQUE (tenant_id, product_id, kind, batch_id, attempt_id),
   UNIQUE (tenant_id, product_id, kind, fencing_token),
-  FOREIGN KEY (tenant_id, product_id, batch_id)
-    REFERENCES public.payout_batch_runs (tenant_id, product_id, batch_id),
+  FOREIGN KEY (tenant_id, product_id, kind, batch_id)
+    REFERENCES public.payout_batch_runs (tenant_id, product_id, kind, batch_id),
   FOREIGN KEY (tenant_id, product_id, attempt_id, recon_run_id)
     REFERENCES public.payout_recon_runs (tenant_id, product_id, attempt_id, run_id),
   CHECK (
@@ -125,10 +130,10 @@ CREATE TABLE public.payout_execution_lanes (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY (tenant_id, product_id, kind),
-  FOREIGN KEY (tenant_id, product_id, active_batch_id)
-    REFERENCES public.payout_batch_runs (tenant_id, product_id, batch_id),
-  FOREIGN KEY (tenant_id, product_id, active_attempt_id)
-    REFERENCES public.payout_batch_attempts (tenant_id, product_id, attempt_id),
+  FOREIGN KEY (tenant_id, product_id, kind, active_batch_id)
+    REFERENCES public.payout_batch_runs (tenant_id, product_id, kind, batch_id),
+  FOREIGN KEY (tenant_id, product_id, kind, active_batch_id, active_attempt_id)
+    REFERENCES public.payout_batch_attempts (tenant_id, product_id, kind, batch_id, attempt_id),
   CHECK (
     (lane_state = 'idle'
       AND active_batch_id IS NULL
@@ -170,10 +175,10 @@ CREATE TABLE public.payout_execution_lane_events (
   detail jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY (tenant_id, product_id, event_id),
-  FOREIGN KEY (tenant_id, product_id, batch_id)
-    REFERENCES public.payout_batch_runs (tenant_id, product_id, batch_id),
-  FOREIGN KEY (tenant_id, product_id, attempt_id)
-    REFERENCES public.payout_batch_attempts (tenant_id, product_id, attempt_id),
+  FOREIGN KEY (tenant_id, product_id, kind, batch_id)
+    REFERENCES public.payout_batch_runs (tenant_id, product_id, kind, batch_id),
+  FOREIGN KEY (tenant_id, product_id, kind, batch_id, attempt_id)
+    REFERENCES public.payout_batch_attempts (tenant_id, product_id, kind, batch_id, attempt_id),
   CHECK (evidence_sha256 IS NULL OR evidence_sha256 ~ '^[0-9a-f]{64}$')
 );
 
