@@ -202,17 +202,19 @@ INSERT INTO public.payout_batch_attempts (
 )
 SELECT tenant_id, product_id, kind, batch_id, attempt_id, 1,
        'legacy:worker-identity-unknown', 0,
-       CASE WHEN status = 'running' THEN 'lease_expired' ELSE 'failed' END,
-       started_at, started_at, COALESCE(finished_at, clock_timestamp()),
+       CASE WHEN status = 'running' THEN 'running' ELSE 'failed' END,
+       started_at, started_at,
+       CASE WHEN status = 'running' THEN NULL ELSE COALESCE(finished_at, clock_timestamp()) END,
        CASE WHEN status = 'running'
-         THEN 'legacy_v10_cutover_expired'
+         THEN NULL
          ELSE 'legacy_v10_failed_backfill'
        END,
        jsonb_build_object(
          'source', 'V10_BACKFILL',
          'started_by', started_by,
          'worker_identity', 'unknown',
-         'old_worker_drain_required', true
+         'old_worker_drain_required', true,
+         'lease_expired_at_cutover', status = 'running'
        )
   FROM payout_v11_legacy_unresolved;
 
@@ -232,7 +234,7 @@ SELECT keys.tenant_id,
        unresolved.batch_id,
        unresolved.attempt_id,
        CASE WHEN unresolved.status = 'running'
-         THEN 'legacy:worker-drained-before-v11' ELSE NULL END,
+         THEN 'legacy:worker-identity-unknown' ELSE NULL END,
        CASE WHEN unresolved.status = 'running'
          THEN clock_timestamp() - interval '1 millisecond' ELSE NULL END,
        CASE WHEN unresolved.status = 'running'
