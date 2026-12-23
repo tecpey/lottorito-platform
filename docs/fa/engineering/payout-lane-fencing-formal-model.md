@@ -1,10 +1,10 @@
 # Fence کردن Lane پرداخت — مدل رسمی محدودشده
 
-**شناسه سند:** LOT-PAYOUT-001-FORMAL-001 | **نسخه:** ۰.۴.۰ | **وضعیت:** مدل محدودشده آزمایشی؛ نه اثبات Production
+**شناسه سند:** LOT-PAYOUT-001-FORMAL-001 | **نسخه:** ۰.۵.۰ | **وضعیت:** مدل محدودشده آزمایشی؛ نه اثبات Production
 
 ## هدف و مرز
 
-این مدل TLA+/TLC یک Execution Lane پرداخت، دو Worker، دو تاریخ مرتب‌شده کسب‌وکار و سه شناسه محدود Attempt را انتزاع می‌کند. سیاست‌های بررسی‌شده عبارت‌اند از: Batch روز جدید تا تعیین‌تکلیف Batch قبلی آغاز نشود؛ Lease منقضی‌شده برای همان تاریخ منطقی و با Fencing Token بزرگ‌تر بازیابی شود؛ و Attempt قدیمی پس از بازیابی نتواند اثر جانبی Commit کند.
+این مدل TLA+/TLC یک Execution Lane پرداخت، دو Worker، مجموعه‌ای متناهی و غیرتهی از سررسیدهای مرتب‌شده که Schedule معتبر تأمین می‌کند و سه شناسه محدود Attempt را انتزاع می‌کند. مجموعه سررسیدها ورودی صریح مدل است؛ این مدل آخرهفته، تعطیلات، ساعت برش محلی یا منطقه زمانی را محاسبه نمی‌کند. مدل بررسی می‌کند فقط قدیمی‌ترین سررسید حل‌نشده آغاز شود، سررسید بعدی نتواند از سررسید قبلیِ آغازنشده یا حل‌نشده عبور کند، Lease منقضی‌شده برای همان تاریخ منطقی با Fencing Token بزرگ‌تر بازیابی شود و Attempt قدیمی پس از بازیابی نتواند اثر جانبی Commit کند.
 
 این مدل، اثبات Refinement برای PostgreSQL، Schema نسخه V10، Migration آینده V11، Workerهای TypeScript، APIهای Provider یا دفترکل مالی نیست. همچنین Liveness، ایمنی Production، سیاست مجوزدهی، معنای تقویم یا Idempotency اثرات خارجی را اثبات نمی‌کند.
 
@@ -13,7 +13,7 @@
 هر Attempt یک Capability تغییرناپذیر دریافت می‌کند: هویت Worker، شناسه Attempt و Fencing Token. مدل عمداً اجازه می‌دهد همان هویت Worker، Lane منقضی‌شده را بازیابی کند. این نکته ضروری است؛ هویت مالک به‌تنهایی نباید اجرای قدیمی را پس از Recovery معتبر نگه دارد.
 
 گذارهای مدل‌شده:
-- شروع تاریخ جدید فقط پس از موفقیت یا Waiver صریح تاریخ قبلی؛
+- شروع فقط قدیمی‌ترین سررسید حل‌نشده در Schedule انتزاعی و فقط پس از موفقیت یا Waiver صریح تمام سررسیدهای قبلی؛
 - Heartbeat فقط برای Attempt و Token جاری و پیش از انقضای Lease؛
 - جلو بردن زمان انتزاعی؛
 - بازیابی Lease منقضی برای همان تاریخ منطقی، Expired کردن Attempt قبلی و افزایش Fence؛ یک Guard پارامتری به کنترل منفی اجازه می‌دهد تلاش کند تاریخ منطقی را جایگزین کند؛
@@ -28,6 +28,7 @@
 - `TypeOK`: حالت مدل در دامنه‌های متناهی تعریف‌شده باقی می‌ماند.
 - `LeaseOwnerConsistency`: Lane در وضعیت Running یک Attempt جاری و Running دارد که Owner و Token آن با Owner و Fence مربوط به Lane برابر است؛ Lane غیر Running مالک ندارد.
 - `NoUnresolvedBatchOverlap`: حداکثر یک تاریخ کسب‌وکار حل‌نشده وجود دارد و آن تاریخ، تاریخ جاری Lane است.
+- `NoDueDateSkipped`: برای هر سررسید آغازشده، تمام سررسیدهای زودتر در Schedule نیز باید آغاز شده باشند؛ Guard شروع علاوه بر آن، دقیقاً قدیمی‌ترین سررسید حل‌نشده را الزام می‌کند.
 - `NoStaleEffectAccepted`: Token ثبت‌شده برای هر اثر پذیرفته‌شده، در لحظه Commit با Fence جاری Lane برابر است.
 
 ## Projection و انضباط فضای حالت
@@ -36,13 +37,13 @@
 
 ## کنترل منفی
 
-Workflow در CI ابتدا مدل صحیح را با `FenceGuardEnabled = TRUE`، `PriorBatchGuardEnabled = TRUE` و `SameBatchRecoveryGuardEnabled = TRUE` اجرا می‌کند. سپس سه Mutant را می‌آزماید: ۱) غیرفعال‌کردن برابری Token که باید Invariant `NoStaleEffectAccepted` را نقض کند؛ ۲) غیرفعال‌کردن سریال‌سازی Batch قبلی که باید Invariant `NoUnresolvedBatchOverlap` را نقض کند؛ ۳) غیرفعال‌کردن حفظ همان Batch منطقی هنگام Recovery که باید همین Invariant را نقض کند. اگر مدل پایه Timeout شود، هر Mutant Timeout شود یا هر Mutant نقض دقیق Invariant مورد انتظار خود را تولید نکند، Workflow ناموفق خواهد بود.
+Workflow در CI ابتدا مدل صحیح را با فعال بودن هر چهار Guard اجرا می‌کند. سپس چهار Mutant تک‌عاملی را می‌آزماید: ۱) غیرفعال‌کردن برابری Token که باید Invariant `NoStaleEffectAccepted` را نقض کند؛ ۲) غیرفعال‌کردن سریال‌سازی Batch قبلی که باید Invariant `NoUnresolvedBatchOverlap` را نقض کند؛ ۳) غیرفعال‌کردن حفظ همان Batch منطقی هنگام Recovery که باید همین Invariant را نقض کند؛ ۴) غیرفعال‌کردن الزام قدیمی‌ترین سررسید که باید Invariant `NoDueDateSkipped` را نقض کند. اگر مدل پایه Timeout شود، هر Mutant Timeout شود یا هر Mutant نقض دقیق Invariant مورد انتظار خود را تولید نکند، Workflow ناموفق خواهد بود.
 
-PASS مدل پایه فقط نتیجه‌ای محدود به همین مدل، پیکربندی، Toolchain و Commit است. Timeout نتیجه INCONCLUSIVE است، نه PASS. این کنترل‌های منفی حساسیت مدل به حذف Guard مربوط به Token، Guard سریال‌سازی Batch قبلی و Guard حفظ همان Batch منطقی در Recovery را می‌سنجند؛ کامل بودن انتزاع را اثبات نمی‌کنند.
+PASS مدل پایه فقط نتیجه‌ای محدود به همین مدل، پیکربندی، Toolchain و Commit است. Timeout نتیجه INCONCLUSIVE است، نه PASS. این کنترل‌های منفی حساسیت مدل به حذف Guard مربوط به Token، Guard سریال‌سازی Batch قبلی، Guard حفظ همان Batch منطقی در Recovery و Guard توالی سررسیدها را می‌سنجند؛ کامل بودن انتزاع یا صحت مولد تقویم واقعی را اثبات نمی‌کنند.
 
 ## بازتولیدپذیری
 
-Workflow، Commit دقیق مورد آزمون را Checkout می‌کند، SHA-256 فایل JAR مربوط به TLA+ Tools 1.7.4 را بررسی می‌کند، Hash مدل/پیکربندی و نسخه Java را ثبت و Log مدل پایه، هر سه Mutant و Manifest نتیجه را نگهداری می‌کند.
+Workflow، Commit دقیق مورد آزمون را Checkout می‌کند، SHA-256 فایل JAR مربوط به TLA+ Tools 1.7.4 را بررسی می‌کند، Hash مدل/پیکربندی و نسخه Java را ثبت و Log مدل پایه، هر چهار Mutant و Manifest نتیجه را نگهداری می‌کند.
 
 ## تعهدات باقی‌مانده اثبات و پیاده‌سازی
 
@@ -51,6 +52,7 @@ Workflow، Commit دقیق مورد آزمون را Checkout می‌کند، SHA
 ۲. Actionهای انتزاعی با توابع SQL نسخه V11 تطبیق داده شوند و قفل واقعی Lane، ایجاد Attempt، کنترل Fence و اثرات جانبی در PostgreSQL با دو Session هم‌زمان آزموده شود؛
 ۳. اثبات شود هر مسیر اثرگذار، Fence را در همان تراکنش Mutation اعتبارسنجی می‌کند؛
 ۴. برای رد Token قدیمی در مسیرهای payout state، journal، outbox، reconciliation، escalation و finalization آزمون مستقل اضافه شود؛
-۵. مجوز اپراتور، شواهد Audit برای Retry/Waiver، Cutover همراه Drain کردن Workerهای قدیمی و زمان‌بندی Lease بر اساس داده اندازه‌گیری‌شده تعریف و آزموده شود.
+۵. مجوز اپراتور، شواهد Audit برای Retry/Waiver، Cutover همراه Drain کردن Workerهای قدیمی و زمان‌بندی Lease بر اساس داده اندازه‌گیری‌شده تعریف و آزموده شود؛
+۶. سیاست تقویم کسب‌وکار/منطقه زمانی با تأیید مالک تعریف و Materialization سررسیدها معتبر و مرجع شود؛ این مدل محدود فقط توالی را روی مجموعه صریح و متناهی سررسیدها بررسی می‌کند.
 
 این مدل به‌تنهایی مجوز Migration، تغییر Runtime، Merge یا Deploy نیست.
