@@ -155,6 +155,23 @@ CREATE TABLE public.payout_execution_lanes (
   )
 );
 
+CREATE FUNCTION private.payout_execution_lane_config_after_insert_v11()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $function$
+BEGIN
+  INSERT INTO public.payout_execution_lanes (tenant_id, product_id, kind)
+  VALUES (NEW.tenant_id, NEW.product_id, NEW.kind)
+  ON CONFLICT (tenant_id, product_id, kind) DO NOTHING;
+  RETURN NEW;
+END
+$function$;
+
+CREATE TRIGGER payout_execution_lane_config_after_insert_v11_tr
+  AFTER INSERT ON public.payout_execution_lane_config
+  FOR EACH ROW EXECUTE FUNCTION private.payout_execution_lane_config_after_insert_v11();
+
 CREATE FUNCTION private.payout_execution_lane_config_guard_v11()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -186,7 +203,10 @@ BEGIN
      FOR UPDATE;
   END IF;
 
-  IF FOUND AND v_lane_state <> 'idle' THEN
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'payout lane row must exist before lease configuration can change';
+  END IF;
+  IF v_lane_state <> 'idle' THEN
     RAISE EXCEPTION 'payout lane configuration cannot change while the lane is unresolved';
   END IF;
 
@@ -432,10 +452,12 @@ REVOKE ALL ON public.payout_execution_lane_config FROM PUBLIC, ledger_executor;
 REVOKE ALL ON public.payout_batch_attempts FROM PUBLIC, ledger_executor;
 REVOKE ALL ON public.payout_execution_lanes FROM PUBLIC, ledger_executor;
 REVOKE ALL ON public.payout_execution_lane_events FROM PUBLIC, ledger_executor;
+REVOKE ALL ON FUNCTION private.payout_execution_lane_config_after_insert_v11() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.payout_execution_lane_config_guard_v11() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.payout_batch_attempts_guard_v11() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.payout_lane_events_immutable_v11() FROM PUBLIC;
 
+ALTER FUNCTION private.payout_execution_lane_config_after_insert_v11() OWNER TO ledger_owner;
 ALTER FUNCTION private.payout_execution_lane_config_guard_v11() OWNER TO ledger_owner;
 ALTER FUNCTION private.payout_batch_attempts_guard_v11() OWNER TO ledger_owner;
 ALTER FUNCTION private.payout_lane_events_immutable_v11() OWNER TO ledger_owner;
