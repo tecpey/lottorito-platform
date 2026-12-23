@@ -524,7 +524,10 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
     `SELECT rolname,
             pg_catalog.pg_has_role(oid, 'ledger_executor', 'SET') AS can_set_executor,
             pg_catalog.pg_has_role(oid, 'ledger_executor', 'USAGE') AS inherits_executor,
+            pg_catalog.pg_has_role(oid, 'ledger_executor', 'MEMBER') AS is_executor_member,
             pg_catalog.pg_has_role(oid, 'ledger_owner', 'SET') AS can_set_owner,
+            pg_catalog.pg_has_role(oid, 'ledger_owner', 'USAGE') AS inherits_owner,
+            pg_catalog.pg_has_role(oid, 'ledger_owner', 'MEMBER') AS is_owner_member,
             pg_catalog.has_function_privilege(
               oid,
               'private.claim_payout_batch_v11(date,text,text)',
@@ -544,7 +547,10 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
   for (const principal of roleBoundary) {
     assert.equal(principal.can_set_executor, false, `${principal.rolname} must not SET ledger_executor`);
     assert.equal(principal.inherits_executor, false, `${principal.rolname} must not inherit ledger_executor`);
+    assert.equal(principal.is_executor_member, false, `${principal.rolname} must not be a member of ledger_executor`);
     assert.equal(principal.can_set_owner, false, `${principal.rolname} must not SET ledger_owner`);
+    assert.equal(principal.inherits_owner, false, `${principal.rolname} must not inherit ledger_owner`);
+    assert.equal(principal.is_owner_member, false, `${principal.rolname} must not be a member of ledger_owner`);
     assert.equal(principal.can_execute_claim, false, `${principal.rolname} must not execute V11 claim`);
     assert.equal(principal.can_execute_finish, false, `${principal.rolname} must not execute V11 finish`);
   }
