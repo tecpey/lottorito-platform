@@ -21,6 +21,8 @@ on:
       - 'platform/test/payout.lane.pg.test.ts'
       - 'platform/package.json'
       - 'platform/package-lock.json'
+      - 'docs/en/engineering/payout-batch-v11-lane-fencing.md'
+      - 'docs/fa/engineering/payout-batch-v11-lane-fencing.md'
       - '.github/workflows/platform-payout-v11.yml'
 
 permissions:
