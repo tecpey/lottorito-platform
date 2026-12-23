@@ -4,7 +4,7 @@
 
 ## Purpose and boundary
 
-This TLA+/TLC model abstracts one payout execution lane, two workers, a finite non-empty set of ordered due-date slots supplied by an authoritative schedule, and three bounded attempt identities. The due-date set is an explicit input; this model does not calculate weekends, holidays, local cutoffs, or time zones. It checks that only the earliest unresolved due-date slot can start, a later slot cannot leapfrog an unstarted or unresolved earlier slot, an expired lease is recovered for the same logical date with a strictly higher fencing token, and a stale attempt cannot commit an effect after recovery.
+This TLA+/TLC model abstracts one payout execution lane, two workers, a finite non-empty set of ordered due-date slots supplied by an authoritative schedule, and three bounded attempt identities. The due-date set is an explicit input; this model does not calculate weekends, holidays, local cutoffs, or time zones. It checks that only the earliest unstarted due-date slot can start; the separate prior-batch guard prevents it from leapfrogging an earlier unresolved slot, an expired lease is recovered for the same logical date with a strictly higher fencing token, and a stale attempt cannot commit an effect after recovery.
 
 It is not a refinement proof of PostgreSQL, the V10 schema, a future V11 migration, TypeScript workers, provider APIs, or the financial ledger. It does not establish liveness, production safety, authorization policy, calendar semantics, or external-effect idempotency.
 
@@ -13,7 +13,7 @@ It is not a refinement proof of PostgreSQL, the V10 schema, a future V11 migrati
 Each attempt receives an immutable capability tuple: worker identity, attempt identity, and fencing token. The model deliberately permits the same worker identity to reclaim an expired lane. This is important: owner identity alone must not make an old execution valid after recovery.
 
 The modeled transitions are:
-- start only the earliest unresolved due-date slot supplied by the abstract schedule, and only after every earlier slot is succeeded or explicitly waived;
+- start only the earliest unstarted due-date slot supplied by the abstract schedule; the separate prior-batch guard requires every earlier started slot to be succeeded or explicitly waived;
 - heartbeat only for the current attempt and fencing token before lease expiry;
 - advance abstract time;
 - reclaim an expired lease for the same logical date, mark the previous attempt expired, and increment the fence; a parameterized guard lets a negative control attempt to replace that logical date;
@@ -28,7 +28,7 @@ The modeled transitions are:
 - `TypeOK`: modeled state remains in its finite domains.
 - `LeaseOwnerConsistency`: a running lane has a current running attempt whose owner and attempt token match the lane owner and fence; non-running lanes have no owner.
 - `NoUnresolvedBatchOverlap`: at most one business date is unresolved, and it is the current lane date.
-- `NoDueDateSkipped`: every started due-date slot has every earlier slot in the supplied schedule already started; the start guard additionally requires the exact earliest unresolved slot.
+- `NoDueDateSkipped`: every started due-date slot has every earlier slot in the supplied schedule already started; the start guard additionally requires the exact earliest unstarted slot.
 - `NoStaleEffectAccepted`: every accepted effect records the presented token equal to the lane fence observed at commit.
 
 ## Projection and state-space discipline
