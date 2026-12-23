@@ -506,4 +506,46 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
     assert.equal(role.rolsuper, false, "role must remain NOSUPERUSER");
     assert.equal(role.rolbypassrls, false, "role must remain NOBYPASSRLS");
   }
+
+  // Verify the migration-created tenant/application/broker principals cannot
+  // inherit or SET the shared executor/owner roles, including through a
+  // transitive membership chain. This is a migration-state regression only;
+  // production login/secret distribution must still be verified separately.
+  const tenantRoleA = (await pool!.query<{ role_name: string }>(
+    "SELECT private_creds.provision_tenant_role($1::uuid,$2) AS role_name",
+    [TENANT_A, PRODUCT],
+  )).rows[0]!.role_name;
+  const tenantRoleB = (await pool!.query<{ role_name: string }>(
+    "SELECT private_creds.provision_tenant_role($1::uuid,$2) AS role_name",
+    [TENANT_B, PRODUCT],
+  )).rows[0]!.role_name;
+  const principals = [tenantRoleA, tenantRoleB, "lottorito_app", "creds_owner"];
+  const roleBoundary = (await pool!.query(
+    `SELECT rolname,
+            pg_catalog.pg_has_role(oid, 'ledger_executor', 'SET') AS can_set_executor,
+            pg_catalog.pg_has_role(oid, 'ledger_executor', 'USAGE') AS inherits_executor,
+            pg_catalog.pg_has_role(oid, 'ledger_owner', 'SET') AS can_set_owner,
+            pg_catalog.has_function_privilege(
+              oid,
+              'private.claim_payout_batch_v11(date,text,text)',
+              'EXECUTE'
+            ) AS can_execute_claim,
+            pg_catalog.has_function_privilege(
+              oid,
+              'private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)',
+              'EXECUTE'
+            ) AS can_execute_finish
+       FROM pg_catalog.pg_roles
+      WHERE rolname = ANY($1::text[])
+      ORDER BY rolname`,
+    [principals],
+  )).rows;
+  assert.equal(roleBoundary.length, principals.length);
+  for (const principal of roleBoundary) {
+    assert.equal(principal.can_set_executor, false, `${principal.rolname} must not SET ledger_executor`);
+    assert.equal(principal.inherits_executor, false, `${principal.rolname} must not inherit ledger_executor`);
+    assert.equal(principal.can_set_owner, false, `${principal.rolname} must not SET ledger_owner`);
+    assert.equal(principal.can_execute_claim, false, `${principal.rolname} must not execute V11 claim`);
+    assert.equal(principal.can_execute_finish, false, `${principal.rolname} must not execute V11 finish`);
+  }
 });
