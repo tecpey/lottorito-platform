@@ -128,7 +128,7 @@ The required control-flow rule is precise: `LeaseLost` is not a stage failure an
 
 ## 7.1 V11 database implementation slice — draft, not production-ready
 
-A separate stacked branch, `feat/payout-batch-v11-db-review`, now contains an additive V11 migration and focused tests. The migration is deliberately not yet wired into the TypeScript batch worker.
+A separate stacked DB branch, `feat/payout-batch-v11-db-review`, contains the additive V11 migration and focused tests; that DB-only branch does not itself wire the migration into the TypeScript batch worker. The separate integrated candidate and its exact CI evidence are recorded in Section 7.2.
 
 Implemented in this draft:
 - Lane configuration, execution-lane, attempt, and append-only lane-event tables.
@@ -148,6 +148,15 @@ PGlite migration/state tests and a PostgreSQL 18.7 two-session integration suite
 
 **Exact-head evidence (2026-12-23):** PostgreSQL Integration run `51425688318` and push run `51425673296` both completed successfully on `0985702a69df4424e0526f611e78cbb73d6eb381`. The job ran Node.js 26.13 and PostgreSQL 18.7. Build/compile passed; the PGlite-inclusive suite reported 137 tests (132 passed, 0 failed, 5 skipped); the real PostgreSQL multi-session suite reported 5 tests (5 passed, 0 failed, 0 skipped). The five real-PostgreSQL checks cover legacy-row recovery/stale-attempt fencing, bigint token precision, two-session concurrent first claims, blocking a later date behind a recorded failed batch, and the V10-to-V11 executor privilege boundary. This is database-slice CI evidence only: it is not a combined DB+Runtime candidate, schedule-continuity proof, production migration rehearsal, runtime cutover, or production-readiness approval.
 
+## 7.2 Integrated DB + Runtime candidate — Draft, CI-validated, not production-ready
+
+An isolated integration candidate is tracked in PR #143 (integration/payout-batch-v11-db-runtime-candidate). It is based on DB branch head 2661a4e5b9b42967f96228b44c4be54cc3533cad and ports Runtime source from PR #141 head 3959888bf8ee3ef875d6e2aba216d91b43bd1416. The candidate branch head used for CI was 4fec2a8046bd9575aecc932bdec882d6ba66d0ea.
+
+**Exact integration evidence:** PostgreSQL Integration run 51426636696 completed PASS. GitHub Actions checked out merge commit 8195ac3758b6bf3c04b82c9c483cd160697c0cd0, with parents 2661a4e5b9b42967f96228b44c4be54cc3533cad (DB branch) and 4fec2a8046bd9575aecc932bdec882d6ba66d0ea (candidate branch). Environment: Node.js 26.13 and PostgreSQL 18.7. Build/compile passed; PGlite-inclusive suite: 145 tests (138 passed, 0 failed, 7 skipped); real PostgreSQL multi-session suite: 7/7 passed, 0 failed, 0 skipped.
+
+The seven real-PostgreSQL tests cover legacy recovery/stale-attempt fencing, bigint fencing-token precision, simultaneous first claims on independent sessions, full Runtime completion with exact Recon-attempt linkage, stale-worker rejection across payout/journal/outbox/escalation effects, failed-lane blocking, and V10-to-V11 executor function privileges.
+
+**Scope limits:** This is a CI-validated integrated code candidate, not a production migration rehearsal or deployment. It does not prove due-occurrence continuity (D success / D+1 scheduled-but-unstarted / D+2 request), does not close the shared-executor/custom-GUC tenant-identity trust boundary (tracked in issue #144), and does not implement operator retry/waiver or production scheduler cutover. PR #143 remains Draft; no merge or deployment occurred.
 ## 8. Acceptance test matrix
 
 The decisive suite must run against real PostgreSQL using at least two independent connections (PGlite remains supplemental):
