@@ -1061,6 +1061,13 @@ REVOKE ALL ON FUNCTION private.run_payout_reconciliation_v11(uuid, integer, text
 REVOKE ALL ON FUNCTION private.heartbeat_payout_batch_v11(text, uuid, uuid, text, bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.finish_payout_batch_v11(text, uuid, uuid, text, bigint, text, jsonb, jsonb, jsonb, uuid) FROM PUBLIC;
 
+-- V10 batch entry points are no longer callable by the shared executor after
+-- the V11 cutover. V11 SECURITY DEFINER finish still invokes the V10 terminal
+-- writer as ledger_owner; old workers must be stopped and drained beforehand.
+REVOKE ALL ON FUNCTION private.start_payout_batch(date, text, text) FROM PUBLIC, ledger_executor;
+REVOKE ALL ON FUNCTION private.finish_payout_batch(uuid, text, jsonb, jsonb, jsonb) FROM PUBLIC, ledger_executor;
+REVOKE ALL ON FUNCTION private.record_payout_recon_run(uuid, uuid, integer, integer, integer, integer, integer) FROM PUBLIC, ledger_executor;
+
 GRANT EXECUTE ON FUNCTION private.claim_payout_batch_v11(date, text, text) TO ledger_executor;
 GRANT EXECUTE ON FUNCTION private.assert_payout_batch_fence_v11(text, uuid, uuid, text, bigint) TO ledger_executor;
 GRANT EXECUTE ON FUNCTION private.run_payout_reconciliation_v11(uuid, integer, text, uuid, uuid, text, bigint) TO ledger_executor;
