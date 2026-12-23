@@ -1,4 +1,5 @@
 name: Payout Lane Fencing Model
+# LOT-PAYOUT-001-FORMAL-001 v0.2.0: bounded baseline plus no-fence negative control.
 
 on:
   pull_request:
@@ -7,6 +8,8 @@ on:
       - 'formal/PayoutLaneFencing.tla'
       - 'formal/PayoutLaneFencing.cfg'
       - 'formal/PayoutLaneFencingNoFenceMutant.cfg'
+      - 'docs/en/engineering/payout-lane-fencing-formal-model.md'
+      - 'docs/fa/engineering/payout-lane-fencing-formal-model.md'
       - '.github/workflows/payout-lane-fencing-model.yml'
   push:
     branches:
