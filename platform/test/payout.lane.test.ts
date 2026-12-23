@@ -62,6 +62,17 @@ async function assertFence(tx: Tx, cap: { batchId: string; attemptId: string; wo
   );
 }
 
+async function runRecon(
+  tx: Tx,
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+  runId: string,
+): Promise<void> {
+  await tx.query(
+    "SELECT private.run_payout_reconciliation_v11($1::uuid,1,$2,$3::uuid,$4::uuid,$5,$6::bigint)",
+    [runId, KIND, cap.batchId, cap.attemptId, cap.workerId, cap.fencingToken],
+  );
+}
+
 async function finish(
   tx: Tx,
   cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
@@ -85,6 +96,7 @@ test("V11 migration rejects multiple unresolved V10 batches per lane", async () 
     [TENANT_A, PRODUCT, KIND],
   );
   await assert.rejects(db.exec(MIG("V11__payout_execution_lanes.sql")), /multiple unresolved payout batches exist/);
+  await db.exec("ROLLBACK").catch(() => undefined);
   const tables = await db.query<{ n: number }>(
     "SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public' AND table_name='payout_execution_lanes'",
   );
@@ -150,14 +162,11 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   );
 
   const reconRunId = "20000000-0000-4000-8000-000000000001";
-  await db.query(
-    "INSERT INTO public.payout_recon_runs (tenant_id,product_id,run_id,rule_version,scoped,matched,pending,breaks,equation_ok) VALUES ($1,$2,$3::uuid,1,0,0,0,0,true)",
-    [TENANT_A, PRODUCT, reconRunId],
-  );
   const recoveredCap = {
     batchId: String(recovered.batchId), attemptId: String(recovered.attemptId),
     workerId: "same-worker", fencingToken: Number(recovered.fencingToken),
   };
+  await asExecutor(db, TENANT_A, tx => runRecon(tx, recoveredCap, reconRunId));
   await asExecutor(db, TENANT_A, tx => finish(tx, recoveredCap, "succeeded", reconRunId));
 
   const linked = await db.query<{ recon_run_id: string; status: string }>(
