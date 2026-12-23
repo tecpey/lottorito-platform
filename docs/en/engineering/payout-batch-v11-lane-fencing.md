@@ -165,18 +165,51 @@ The decisive suite must run against real PostgreSQL using at least two independe
 
 Record exact PostgreSQL version, isolation level, schema/migration checksum, connection count, test command, CI run ID and tested commit SHA. A timeout, skipped integration test, or PGlite-only result is not a pass.
 
-## 9. Open decisions and explicit non-claims
+## 9. Due-occurrence continuity — required follow-up (not implemented in V11)
+
+The V11 lane serializes tracked batches and blocks a later date while a tracked prior batch is unresolved. It does **not** prove that every date that should have been due is represented. The current claim function accepts a requested date greater than `last_resolved_run_date`; if date D succeeded and no row was ever created for D+1, a caller can request D+2. The existing PostgreSQL test for a failed tracked batch does not cover this omission case.
+
+### Proposed database contract (design only)
+
+Treat a due occurrence as a first-class, immutable scheduling obligation, separate from a payout Batch and separate from a worker Attempt:
+
+- A versioned schedule definition belongs to exactly one Tenant/Product/Pipeline and records the approved calendar-policy version, IANA timezone identifier when local civil time is relevant, generator/build identity, and the effective date range.
+- A materialization record attests that a specific schedule version was completely evaluated over a bounded date range. It records the range, generator version, timezone-database release where applicable, source/input digest, output digest, and completion time. A mere maximum date is not a completeness proof.
+- Each materialized due occurrence has a stable ID, logical due date (and due instant/cutoff if the approved policy requires one), schedule-version reference, and lifecycle state. Batch and Attempt references are attached atomically when claimed; success or an authorized waiver resolves that occurrence. Failed or expired work remains unresolved.
+- Claim locks the Lane first, then the schedule coverage/occurrence records in one transaction. It may claim only the earliest eligible unstarted occurrence inside a verified materialization range. If coverage is absent, stale, discontinuous, or inconsistent, fail closed; do not accept a caller-supplied later date as authority.
+- A schedule-policy change must not rewrite claimed or historical occurrences. Future unclaimed occurrences require an explicit versioned supersession event with actor, reason, and evidence. Never infer historical missing occurrences from V10 Batch rows: those rows record starts, not obligations that were never started.
+
+The materializer is a trust boundary: a coverage manifest proves which generator/input produced the listed set, not that the calendar policy itself is correct. Its recurrence rules, holiday sources, exceptions, and change-control therefore need independent tests and owner approval. Do not silently equate “daily” with either every Gregorian date or business days.
+
+### Required PostgreSQL acceptance tests
+
+1. Materialize due slots D, D+1, D+2; complete D; request D+2 while D+1 is pending/unstarted. Claim must return a blocked/not-due outcome and create no Batch or Attempt for D+2.
+2. Missing or incomplete coverage must fail closed even if the caller supplies a later date.
+3. Duplicate materialization of the same version/range/digest is idempotent; conflicting output for the same immutable version/range is rejected and audited.
+4. A schedule-version change cannot mutate claimed, failed, succeeded, or waived occurrences; future unclaimed supersession is explicit and auditable.
+5. Lease expiry recovers the same occurrence and logical Batch with a higher fencing token; it does not create a replacement occurrence.
+6. Cross-tenant/product reads, materialization, claims, and supersession fail closed.
+7. Test local cutoff generation across DST gaps/folds and timezone-rule updates only after the owner has selected the calendar policy and IANA timezone semantics.
+
+### Calendar and timezone boundary
+
+The formal model's finite ordered due-slot set is an input, not a calendar algorithm. IANA's timezone database records civil-time transitions and notes that timezone rules and even offsets can change; a fixed UTC offset is therefore not a durable substitute for an IANA zone when local civil time matters. RFC 5545 provides a standard recurrence representation using DTSTART/RRULE/RDATE/EXDATE and TZID, but it does not choose this product's business-day or holiday policy. PostgreSQL uses IANA timezone data for named zones and documents the DST implications of fixed offsets. These sources inform implementation mechanics; they do not decide the owner policy.
+
+## 10. Open decisions and explicit non-claims
 
 Still open: lease TTL/heartbeat values; Worker identity source; operator role and four-eyes policy; retry/waiver evidence schema; business timezone/calendar and missed-date policy; supported PostgreSQL version and deployment cutover procedure.
 
 This design does not establish a production scheduler, production database, real payout rail, custody, jurisdictional approval, or production readiness.
 
-## 10. References
+## 11. References
 
 - PostgreSQL 18, `SELECT` locking clauses: https://www.postgresql.org/docs/current/sql-select.html
 - PostgreSQL 18, explicit row-level locking: https://www.postgresql.org/docs/18/explicit-locking.html
 - PostgreSQL date/time functions (`clock_timestamp` vs transaction timestamp): https://www.postgresql.org/docs/19/functions-datetime.html
 - PostgreSQL `CREATE FUNCTION`, safe `SECURITY DEFINER` search path and PUBLIC grants: https://www.postgresql.org/docs/current/sql-createfunction.html
 - Martin Kleppmann, “How to do distributed locking” (fencing tokens): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+- IANA Time Zone Database theory: https://data.iana.org/time-zones/theory.html
+- RFC 5545, iCalendar recurrence and timezone identifiers: https://www.rfc-editor.org/rfc/rfc5545.html
+- PostgreSQL date/time types and timezone handling: https://www.postgresql.org/docs/current/datatype-datetime.html
 
 
