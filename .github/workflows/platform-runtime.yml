@@ -5,6 +5,8 @@ on:
     paths:
       - "platform/**"
       - "db/migrations/**"
+      - "docs/en/engineering/project-status.md"
+      - "docs/fa/engineering/project-status.md"
       - ".github/workflows/platform-runtime.yml"
   push:
     branches:
