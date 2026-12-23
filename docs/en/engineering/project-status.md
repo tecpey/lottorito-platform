@@ -1,7 +1,16 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.180.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.181.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
 
+
+## P0 tenant-context repair — 2026-12-23
+
+- Independently reproduced the authenticated Fastify request-context defect: the previous hook ended the AsyncLocalStorage scope before downstream handlers and services executed.
+- Draft PR [#134](https://github.com/tecpey/lottorito-platform/pull/134), head `6fcde5b314b87bf1b3a0d7f82b3f1c4b10aeeb16`, changes the callback-style `onRequest` hook so Fastify's lifecycle continuation is invoked inside `AsyncLocalStorage.run()`. It does not use `enterWith()` or the previously rejected Promise/response-finish workaround.
+- The Payout HTTP test runner no longer re-binds ALS manually; it requires the request context. The test verifier also rejects unknown bearer tokens instead of mapping them to a valid maker session.
+- Added real Fastify HTTP regression tests for propagation across awaits, preHandler/onSend/onResponse/onError lifecycle hooks, forged tenant headers, and 24 interleaved requests across two tenants.
+- Added Platform Runtime CI. Run [51330969298](https://github.com/tecpey/lottorito-platform/actions/runs/51330969298) succeeded on the exact PR head: locked dependency install, strict TypeScript build, and the complete platform test command.
+- PR #134 remains open and in Draft for independent review. This does not close the release blocker, authorize merge, or establish production readiness. No deployment or production data was used.
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
 
@@ -19,7 +28,7 @@
 - Human break resolution with maker-checker landed via this PR (LOT-PAYOUT-001-RESOLVE v1.0.0): content-immutable resolution intents (guard trigger; a correction is a NEW row — the four-eyes checker sees the exact version that runs), DB-enforced maker-checker refusal, single-use consumption (approved -> consumed inside the locked transaction), approval expiry (positive TTL), and a partial one-open-resolution-per-break uniqueness; money decisions (settle/fail/return) pass through the SAME governed apply_payout_transition as any other actor — no side doors; a refused transition rolls back the whole resolution (fail-closed); journals compose on the same transaction with identical idempotency keys (posting_requests dedupe); dismiss resolves the break only; evidence mandatory on propose; the break row keeps the full decision record (maker/checker/operator); 11/11 resolve tests; 109/109 total suite green via PGlite.
 - Break resolution HTTP surface landed via this PR (LOT-PAYOUT-001-RESOLVE-API v1.0.0): five routes (propose/approve/apply/get/list) with full schemas, session-bound actor identity (maker/checker/operator come ONLY from the verified session — client fields ignored), a location header on propose, and precise 4xx error mapping (state conflicts/maker-checker/uniqueness -> 409; semantic rules -> 422; scope -> 403; schema -> 400 by the framework); contract-identical with the payout routes: same transactional runner, same scope requirements; 10/10 HTTP tests on PGlite with the real Fastify app; 119/119 total suite green.
 - Daily batch coordinator with freshness alerts landed via this PR (LOT-PAYOUT-001-BATCH v1.0.0): V10 `payout_batch_runs` with a (run_date, kind) UNIQUE idempotency key (a re-run reports the existing batch and does no work), a finish-only guard (running -> succeeded/failed once; the operational no-op transition while running for the recon link; identity fields immutable), and three SECURITY DEFINER functions owned by ledger_owner (the V7 FORCE-RLS pattern); the coordinator runs three fault-isolated stages (sweep -> recon -> alert evaluation on the AGE of the oldest stuck item) — a failed stage does not abort the others, the batch finishes 'failed' only when a required stage failed, and alerts never fail the batch; stages/counters/oldest_stuck recorded and the recon run linked in the same finishing transaction; 6/6 batch tests; 125/125 total suite green via PGlite.
-- All evidence remains synthetic-only; no production access, real money flow or deployment occurred. Next recorded slices: outbox worker (P-03C/D pattern), credential broker (P-01 hardening gate), DORA/OTel instrumentation (ADR-005).
+- All evidence remains synthetic-only; no production access, real money flow or deployment occurred. Next priorities: independently review PR #134 before closing the Tenant Context P0 blocker; repair the payout-batch recon audit-link and stale-running recovery gaps; remove accidentally tracked platform/node_modules; reconcile bilingual status metadata; then reassess the formal G09 workstream independently.
 
 > Landing note (2026-12-23): the six Live-Chat continuation sections below were authored on the docs-chain lineage (PRs #84–#89, dated 2026-12-02) and are appended as historical status at chain landing; LDR IDs renumbered (044→078, 045→079, 046→080).
 
