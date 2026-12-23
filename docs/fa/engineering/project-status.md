@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۲.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۳.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
 
 
 ## اصلاح P0 زمینه‌ی Tenant — ۲۰۲۶-۱۲-۲۳
@@ -9,7 +9,7 @@
 - PR پیش‌نویس [#134](https://github.com/tecpey/lottorito-platform/pull/134)، Head پیاده‌سازی و تست `2ec31ae143cf230060f8daed49ed3050d890c030`، Hook از نوع callback در `onRequest` را طوری تغییر می‌دهد که ادامه‌ی Lifecycle فستفای داخل `AsyncLocalStorage.run()` اجرا شود. از `enterWith()` و الگوی ردشده‌ی Promise/response-finish استفاده نشده است.
 - Runner تست HTTP مربوط به Payout دیگر ALS را دستی دوباره bind نمی‌کند و اکنون به Context واقعی درخواست وابسته است. Verifier تست نیز به‌جای نگاشت توکن ناشناخته به نشست معتبر maker، آن را رد می‌کند.
 - تست‌های HTTP با Fastify واقعی برای حفظ Context پس از await، Hookهای preHandler/onSend/onResponse/onError، جعل Header مربوط به Tenant و ۲۴ درخواست درهم‌تنیده‌ی هم‌زمان بین دو Tenant اضافه شده‌اند.
-- CI جدید Runtime پلتفرم اضافه شد. اجرای [51331687994](https://github.com/tecpey/lottorito-platform/actions/runs/51331687994) روی Head دقیق پیاده‌سازی و تست `2ec31ae143cf230060f8daed49ed3050d890c030` موفق شد: Node.js 26.13.0، npm 11.20.0، نصب وابستگی‌های lockشده، Build سخت‌گیرانه‌ی TypeScript و ۱۲۸ از ۱۲۸ تست پلتفرم (صفر شکست و صفر Skip). Commit بعدی فقط Workflow با شناسه‌ی `68858550c65738dcfc840a70b51946fb0ceecf54` بود که ورودی نامعتبر setup-node را حذف کرد و تغییرات صرفاً مستنداتی را از Triggerهای Runtime CI خارج کرد؛ کد و تست‌های برنامه در آن تغییر نکردند. ویرایش نهایی Workflow هنوز دوباره اجرا نشده است.
+- CI جدید Runtime پلتفرم اضافه شد. اجرای [51331687994](https://github.com/tecpey/lottorito-platform/actions/runs/51331687994) روی Head دقیق پیاده‌سازی و تست `2ec31ae143cf230060f8daed49ed3050d890c030` موفق شد: Node.js 26.13.0، npm 11.20.0، نصب وابستگی‌های lockشده، Build سخت‌گیرانه‌ی TypeScript و ۱۲۸ از ۱۲۸ تست پلتفرم (صفر شکست و صفر Skip). Commit بعدی فقط Workflow با شناسه‌ی `68858550c65738dcfc840a70b51946fb0ceecf54` بود که ورودی نامعتبر setup-node را حذف کرد و تغییرات صرفاً مستنداتی را از Triggerهای Runtime CI خارج کرد؛ کد و تست‌های برنامه در آن تغییر نکردند. ویرایش نهایی Workflow روی Head دقیق PR برابر با `34d62918b59e45b2244eb2b98f66bba91fed3ef9` در اجرای Runtime CI با شناسه [51332357655](https://github.com/tecpey/lottorito-platform/actions/runs/51332357655) اعتبارسنجی شد: نصب وابستگی‌های قفل‌شده، Build سخت‌گیرانه و ۱۲۸ از ۱۲۸ تست موفق (صفر شکست، صفر لغو و صفر Skip). Runner یک هشدار غیرمسدودکننده درباره منسوخ‌شدن Runtime مبتنی بر Node.js 20 در نسخه‌های Pinشده‌ی checkout/setup-node صادر کرد؛ به‌روزرسانی SHA این Actionها باید در تغییر نگهداشت CI جداگانه انجام شود.
 - PR شماره ۱۳۴ همچنان باز و Draft است و منتظر بازبینی مستقل می‌ماند. این موفقیت CI به‌معنی بسته‌شدن گیت P0، مجوز Merge یا آمادگی Production نیست. هیچ Deploy یا داده‌ی Production استفاده نشده است.
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
