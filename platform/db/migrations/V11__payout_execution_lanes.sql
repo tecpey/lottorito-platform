@@ -76,6 +76,13 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog
 AS $function$
 BEGIN
+  IF TG_OP = 'UPDATE'
+     AND (NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+       OR NEW.product_id IS DISTINCT FROM OLD.product_id
+       OR NEW.kind IS DISTINCT FROM OLD.kind) THEN
+    RAISE EXCEPTION 'payout lane configuration identity is immutable';
+  END IF;
+
   IF EXISTS (
     SELECT 1
       FROM public.payout_execution_lanes lane
