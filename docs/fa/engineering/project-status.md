@@ -1,8 +1,18 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۶۰.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۶۱.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
 
 
+## ادامه‌ی جاری — Fence کردن Lane پرداخت LOT-PAYOUT-001 نسخه V11 و Runtime (2026-12-23)
+
+- شاخه main بدون تغییر و روی SHA برابر `975c7f5022e6cedb89222403c310221605687c37` باقی مانده است. هیچ Migration اجرا نشده، Scheduler تغییر مسیر نداده و هیچ Merge یا Deploy انجام نشده است.
+- PR شماره ۱۳۸ در وضعیت Draft/Open و متکی به main است؛ HEAD دقیق: `d22cf0980300aa731b01d8d75819279127f4bbb6`. Documentation Governance و Workflow مدل محدود TLC روی همین SHA موفق شدند. نتیجه مدل پایه `PASS_BOUNDED` بود و هر سه کنترل منفی (حذف Fence، حذف Guard مربوط به Batch قبلی و Recovery با Batch متفاوت) Counterexample مورد انتظار را تولید کردند. این فقط نتیجه مدل محدود است، نه اثبات Refinement برای SQL یا اثبات Production.
+- PR شماره ۱۴۰ در وضعیت Draft/Open و متکی به PR شماره ۱۳۸ است؛ HEAD دقیق: `c9faf1674a389ac27f7637424067dbe3086391e1`. Documentation Governance و CI مربوط به Platform Payout V11 روی HEAD دقیق موفق شدند. Build با Node.js 26.13 موفق بود؛ مجموعه PGlite شامل ۱۳۶ تست، ۱۳۲ موفق، صفر ناموفق و ۴ مورد Skip بود؛ آزمون PostgreSQL 18.7 نیز ۴ از ۴ موفق شد. این PR، Migration مرجع V11، جداول Lane/Attempt و توابع Fence، Preflight برای Backfill، اتصال نوع‌دار Recon، پیکربندی Fail-Closed و لغو دسترسی PUBLIC و ledger_executor به Entry Pointهای شروع/پایان Batch و اتصال Recon در V10 را اضافه می‌کند.
+- PR شماره ۱۴۱ در وضعیت Draft/Open و متکی به PR شماره ۱۴۰ است؛ HEAD دقیق: `95e46e6493ce22a941703dd6894b71829a53900c`. Documentation Governance و Workflowهای Push/PR مربوط به Platform Payout V11 روی همین SHA موفق شدند. Build با Node.js 26.13 موفق بود؛ مجموعه PGlite شامل ۱۴۳ تست، ۱۳۸ موفق، صفر ناموفق و ۵ مورد Skip بود؛ مجموعه یکپارچگی PostgreSQL 18.7 نیز ۵ از ۵ موفق شد. تست پنجم PostgreSQL، Coordinator اختیاری V11 را End-to-End اجرا می‌کند، Batch را تکمیل می‌کند، Recon را به Attempt دقیق متصل می‌کند و Lane را آزاد می‌کند. تست‌های Stale Worker در PGlite صفر بودن اثر بر وضعیت Payout، Journalهای لجر، Ledger Outbox، Payout Outbox، Recon Run/Break و Escalation را بررسی می‌کنند.
+- PR شماره ۱۳۹ به‌صورت Unmerged و با وضعیت Closed کنار گذاشته شد، زیرا Migration رقیب و ناسازگار V11 داشت. زنجیره مرجع فعلی #138 ← #140 ← #141 است؛ شاخه قدیمی #139 نباید دوباره باز یا Merge شود.
+- اسلایس Runtime، کلاس PayoutBatchV11Service را Export می‌کند، اما آن را در Scheduler، Routeها یا Worker عملیاتی نمونه‌سازی نمی‌کند. Migration نسخه V11، Entry Pointهای Batch در V10 را لغو می‌کند؛ بنابراین اجرای آن پیش از توقف/Drain کردن Workerهای V10 و آماده بودن Composition نسخه V11، مسیر Worker قدیمی را می‌شکند. تاکنون هیچ Migration Production یا Drain عملیاتی انجام نشده است.
+- موارد باز پیش از فعال‌سازی Production: تولید/ثبت هویت مورداعتماد Worker؛ API و Runbook عملیاتی برای Provision کردن Lease Config؛ مجوزدهی و شواهد Audit برای Retry/Waiver اپراتور؛ تشخیص Gap بر اساس Business Calendar/Time Zone/Due Date؛ اتصال Scheduler و Cutover کنترل‌شده V10 به V11؛ Fence سمت Provider و Idempotency اثرات خارجی Rail.
+- پیشرفت به تفکیک تحویل: مدل رسمی محدود و CI کنترل‌های منفی ۱۰۰٪؛ اسلایس Migration و تست دیتابیس V11 در PR Draft برابر ۱۰۰٪؛ اسلایس Coordinator اختیاری Runtime و تست آن در PR Draft برابر ۱۰۰٪؛ فعال‌سازی Scheduler و Cutover Production برابر ۰٪. این درصدها تکمیل تحویل‌های محدود را نشان می‌دهند و به‌معنای آماده بودن سامانه پرداخت برای Production نیستند.
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
 
 - تصمیم‌های فناوری به‌صورت قبول‌شده فرود آمد (LOT-TECH-ADR-002 از طریق PR #118، رجیستر LDR-081، v2.10.0): مونولیت ماژولار + workerها؛ PostgreSQL 18.x مرجع حقیقت با RLS دفاع در عمق؛ فقط مرحله‌ی A با outbox تراکنشی؛ پایلوت کانتینر مدیریت‌شده بدون Kubernetes؛ Fastify v5 + TypeScript روی Node.js LTS (ماتریس وزن‌دار 4.55 در برابر NestJS 4.20). LOT-003 با شواهد بسته شد.
