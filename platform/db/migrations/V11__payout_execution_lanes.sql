@@ -993,6 +993,12 @@ BEGIN
     p_batch_id, p_status, p_stages, p_counters, p_oldest
   );
 
+  -- Revalidate after the batch summary write while the attempt/lane are still
+  -- active. If the lease expired during finalization, roll back everything.
+  PERFORM private.assert_payout_batch_fence_v11(
+    p_kind, p_batch_id, p_attempt_id, p_worker_id, p_fencing_token
+  );
+
   UPDATE public.payout_batch_attempts
      SET status = p_status,
          finished_at = clock_timestamp(),
@@ -1032,12 +1038,6 @@ BEGIN
     p_attempt_id, p_status, p_worker_id, p_fencing_token,
     p_worker_id, 'batch attempt finished',
     jsonb_build_object('recon_run_id', p_recon_run_id)
-  );
-
-  -- The terminal write must still hold a live lease at commit. If it expired
-  -- during finalization, roll the entire transaction back.
-  PERFORM private.assert_payout_batch_fence_v11(
-    p_kind, p_batch_id, p_attempt_id, p_worker_id, p_fencing_token
   );
 
   RETURN jsonb_build_object(
