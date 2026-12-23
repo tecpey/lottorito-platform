@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 1.2.1 | **Status:** Owner policy accepted; DB + TypeScript Runtime integrated in Draft PR #143 and CI-validated; scheduler wiring and production cutover not started | **Date:** 2026-12-24
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 1.2.2 | **Status:** Owner policy accepted; DB + TypeScript Runtime integrated in Draft PR #143 and CI-validated; scheduler wiring and production cutover not started | **Date:** 2026-12-24
 
 ## 1. Purpose and authority
 
