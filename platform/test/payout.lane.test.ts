@@ -97,6 +97,20 @@ async function finish(
   );
 }
 
+test("V11 claim fails closed without an explicit lease configuration", async () => {
+  const db = await makeDb();
+  await assert.rejects(
+    asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-23", "worker-a")),
+    /PAYOUT_LANE_CONFIG_MISSING/,
+  );
+  const lanes = await db.query<{ n: number }>(
+    "SELECT count(*)::int AS n FROM public.payout_execution_lanes WHERE tenant_id=$1 AND product_id=$2 AND kind=$3",
+    [TENANT_A, PRODUCT, KIND],
+  );
+  assert.equal(lanes.rows[0]!.n, 0, "missing configuration must not create a partially claimed lane");
+  await db.close();
+});
+
 test("V11 migration rejects multiple unresolved V10 batches per lane", async () => {
   const db = await makeDb(false);
   await db.query(
