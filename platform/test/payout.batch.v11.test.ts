@@ -12,7 +12,7 @@ import { BatchLeaseLost, type BatchLeaseContext } from "../src/payout/lease.js";
 import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const MIG = (file: string) => readFileSync(join(HERE, "..", "db", "migrations", file), "utf8");
+const MIG = (file: string) => readFileSync(join(HERE, "..", "..", "db", "migrations", file), "utf8");
 const TENANT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const PRODUCT = "affiliate_agent";
 const KIND = "daily_batch";
