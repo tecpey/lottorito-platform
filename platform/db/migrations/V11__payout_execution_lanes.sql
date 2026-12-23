@@ -164,7 +164,7 @@ CREATE TABLE public.payout_execution_lane_events (
   attempt_id uuid NOT NULL,
   event_type text NOT NULL CHECK (event_type IN (
     'legacy_backfill', 'claimed', 'lease_expired', 'recovered',
-    'heartbeat', 'succeeded', 'failed'
+    'succeeded', 'failed'
   )),
   worker_id text,
   fencing_token bigint NOT NULL CHECK (fencing_token >= 0),
@@ -821,14 +821,9 @@ BEGIN
    WHERE tenant_id = v_tenant AND product_id = v_product
      AND attempt_id = p_attempt_id;
 
-  INSERT INTO public.payout_execution_lane_events (
-    tenant_id, product_id, kind, event_id, batch_id, attempt_id,
-    event_type, worker_id, fencing_token, actor, reason
-  ) VALUES (
-    v_tenant, v_product, p_kind, gen_random_uuid(), p_batch_id,
-    p_attempt_id, 'heartbeat', p_worker_id, p_fencing_token,
-    p_worker_id, 'lease heartbeat'
-  );
+  -- Heartbeats update the current lease/attempt timestamps only. They are
+  -- intentionally not append-only events to avoid unbounded high-frequency
+  -- audit growth; lifecycle transitions remain in the event table.
 
   RETURN jsonb_build_object(
     'status', 'running',
