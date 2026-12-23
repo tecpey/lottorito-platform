@@ -6,10 +6,10 @@
 ## اصلاح P0 زمینه‌ی Tenant — ۲۰۲۶-۱۲-۲۳
 
 - نقص زمینه‌ی درخواست Fastify به‌صورت مستقل بازتولید شد: در Hook قبلی، محدوده‌ی AsyncLocalStorage پیش از اجرای Handlerها و سرویس‌های پایین‌دستی پایان می‌یافت.
-- PR پیش‌نویس [#134](https://github.com/tecpey/lottorito-platform/pull/134) با Head برابر `6fcde5b314b87bf1b3a0d7f82b3f1c4b10aeeb16)، Hook از نوع callback در `onRequest` را طوری تغییر می‌دهد که ادامه‌ی Lifecycle فستفای داخل `AsyncLocalStorage.run()` اجرا شود. از `enterWith()` و الگوی ردشده‌ی Promise/response-finish استفاده نشده است.
+- PR پیش‌نویس [#134](https://github.com/tecpey/lottorito-platform/pull/134) با Head برابر `6fcde5b314b87bf1b3a0d7f82b3f1c4b10aeeb16`، Hook از نوع callback در `onRequest` را طوری تغییر می‌دهد که ادامه‌ی Lifecycle فستفای داخل `AsyncLocalStorage.run()` اجرا شود. از `enterWith()` و الگوی ردشده‌ی Promise/response-finish استفاده نشده است.
 - Runner تست HTTP مربوط به Payout دیگر ALS را دستی دوباره bind نمی‌کند و اکنون به Context واقعی درخواست وابسته است. Verifier تست نیز به‌جای نگاشت توکن ناشناخته به نشست معتبر maker، آن را رد می‌کند.
 - تست‌های HTTP با Fastify واقعی برای حفظ Context پس از await، Hookهای preHandler/onSend/onResponse/onError، جعل Header مربوط به Tenant و ۲۴ درخواست درهم‌تنیده‌ی هم‌زمان بین دو Tenant اضافه شده‌اند.
-- CI جدید Runtime پلتفرم اضافه شد. اجرای [51330969298](https://github.com/tecpey/lottorito-platform/actions/runs/51330969298) روی همان Head دقیق PR موفق شد: نصب وابستگی‌های lockشده، Build سخت‌گیرانه‌ی TypeScript و فرمان کامل تست‌های پلتفرم.
+- CI جدید Runtime پلتفرم اضافه شد. اجرای [51330969298](https://github.com/tecpey/lottorito-platform/actions/runs/51330969298) روی Head پیاده‌سازی `6fcde5b314b87bf1b3a0d7f82b3f1c4b10aeeb16` موفق شد: نصب وابستگی‌های lockشده، Build سخت‌گیرانه‌ی TypeScript و فرمان کامل تست‌های پلتفرم. Commitهای بعدی فقط مستندات وضعیت دوزبانه و فیلترهای مسیر Workflow را تغییر داده‌اند؛ CI روی Head نهایی دقیق در حال اجرای مجدد است.
 - PR شماره ۱۳۴ همچنان باز و Draft است و منتظر بازبینی مستقل می‌ماند. این موفقیت CI به‌معنی بسته‌شدن گیت P0، مجوز Merge یا آمادگی Production نیست. هیچ Deploy یا داده‌ی Production استفاده نشده است.
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
