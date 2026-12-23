@@ -32,7 +32,10 @@ test("real Fastify lifecycle propagates tenant context through awaits and respon
       };
 
       scope.addHook("preHandler", async (request) => record("preHandler", request));
-      scope.addHook("onSend", async (request) => record("onSend", request));
+      scope.addHook("onSend", async (request, _reply, payload) => {
+        record("onSend", request);
+        return payload;
+      });
       scope.addHook("onResponse", async (request) => record("onResponse", request));
       scope.addHook("onError", async (request) => record("onError", request));
 
