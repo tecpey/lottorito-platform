@@ -55,7 +55,7 @@ async function claim(tx: Tx, date: string, worker: string): Promise<Record<strin
   return r.rows[0]!.result;
 }
 
-async function heartbeat(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number }): Promise<Record<string, unknown>> {
+async function heartbeat(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string }): Promise<Record<string, unknown>> {
   const r = await tx.query<{ result: Record<string, unknown> }>(
     "SELECT private.heartbeat_payout_batch_v11($1,$2::uuid,$3::uuid,$4,$5::bigint) AS result",
     [KIND, cap.batchId, cap.attemptId, cap.workerId, cap.fencingToken],
@@ -63,7 +63,7 @@ async function heartbeat(tx: Tx, cap: { batchId: string; attemptId: string; work
   return r.rows[0]!.result;
 }
 
-async function assertFence(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number }): Promise<void> {
+async function assertFence(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string }): Promise<void> {
   await tx.query(
     "SELECT private.assert_payout_batch_fence_v11($1,$2::uuid,$3::uuid,$4,$5::bigint)",
     [KIND, cap.batchId, cap.attemptId, cap.workerId, cap.fencingToken],
@@ -72,7 +72,7 @@ async function assertFence(tx: Tx, cap: { batchId: string; attemptId: string; wo
 
 async function runRecon(
   tx: Tx,
-  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string },
   runId: string,
 ): Promise<void> {
   await tx.query(
@@ -83,7 +83,7 @@ async function runRecon(
 
 async function finish(
   tx: Tx,
-  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string },
   status: "succeeded" | "failed",
   reconRunId: string | null = null,
 ): Promise<void> {
@@ -158,7 +158,7 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   const first = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-23", "same-worker"));
   assert.equal(first.status, "claimed");
   assert.equal(first.runDate, "2026-12-23");
-  assert.equal(first.fencingToken, 1);
+  assert.equal(first.fencingToken, '1');
 
   const busy = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-24", "worker-b"));
   assert.equal(busy.status, "busy");
@@ -167,12 +167,12 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
 
   const firstCap = {
     batchId: String(first.batchId), attemptId: String(first.attemptId),
-    workerId: "same-worker", fencingToken: Number(first.fencingToken),
+    workerId: "same-worker", fencingToken: String(first.fencingToken),
   };
   await asExecutor(db, TENANT_A, async tx => {
     const hb = await heartbeat(tx, firstCap);
     assert.equal(hb.status, 'running');
-    assert.equal(hb.fencingToken, 1);
+    assert.equal(hb.fencingToken, '1');
     await assertFence(tx, firstCap);
   });
   await assert.rejects(
@@ -189,7 +189,7 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   assert.equal(recovered.batchId, first.batchId);
   assert.equal(recovered.runDate, "2026-12-23", "recovery must expose the original logical batch date");
   assert.notEqual(recovered.attemptId, first.attemptId);
-  assert.equal(recovered.fencingToken, 2);
+  assert.equal(recovered.fencingToken, '2');
 
   await assert.rejects(
     asExecutor(db, TENANT_A, tx => assertFence(tx, firstCap)),
@@ -212,7 +212,7 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   const reconRunId = "20000000-0000-4000-8000-000000000001";
   const recoveredCap = {
     batchId: String(recovered.batchId), attemptId: String(recovered.attemptId),
-    workerId: "same-worker", fencingToken: Number(recovered.fencingToken),
+    workerId: "same-worker", fencingToken: String(recovered.fencingToken),
   };
   await asExecutor(db, TENANT_A, tx => runRecon(tx, recoveredCap, reconRunId));
   await asExecutor(db, TENANT_A, tx => finish(tx, recoveredCap, "succeeded", reconRunId));
@@ -228,7 +228,7 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   assert.equal(next.status, "claimed");
   await asExecutor(db, TENANT_A, tx => finish(tx, {
     batchId: String(next.batchId), attemptId: String(next.attemptId),
-    workerId: "worker-c", fencingToken: Number(next.fencingToken),
+    workerId: "worker-c", fencingToken: String(next.fencingToken),
   }, "failed"));
   const blocked = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-25", "worker-d"));
   assert.equal(blocked.status, "blocked");
