@@ -1,11 +1,11 @@
 # LOT-006 برورکر اعتبارنامه — نقش‌های DB per-tenant (گیت سخت‌سازی P-01)
 
-**شناسه سند:** LOT-OPS-006 | **نسخه:** 1.0.0 | **وضعیت:** اسلایس برورکر اعتبارنامه فرود آمد | **تاریخ:** 2026-12-23
+**شناسه سند:** LOT-OPS-006 | **نسخه:** 1.1.0 | **وضعیت:** اسلایس برورکر اعتبارنامه فرود آمد | **تاریخ:** 2026-12-23
 
 ## فارسی
 
 ### دامنه
-این سجل اسلایس LOT-006 را پوشش می‌دهد: بستن گیت سخت‌سازی تولید P-01 با جایگزینی هویت GUC مشترک برای دسترسی رو-به-tenant با **هویت احرازشده‌ی دیتابیس** — یک نقش DB به‌ازای هر tenant، policyهای کلید‌شده بر `session_user`، صدور از طریق برورکر اعتبارنامه‌ی کم‌حق.
+این سجل اسلایس LOT-006 را پوشش می‌دهد: بستن گیت سخت‌سازی تولید P-01 با جایگزینی هویت GUC مشترک روی شش جدول دفترکل با **هویت احرازشده‌ی دیتابیس** — یک نقش DB به‌ازای هر tenant، policyهای کلید‌شده بر `session_user`، صدور از طریق برورکر اعتبارنامه‌ی کم‌حق. این دامنه‌ی تأییدشده‌ی V4 است و به‌معنای استفاده از session_user در همه‌ی جداول دامنه یا Capabilityهای SECURITY DEFINER پلتفرم نیست.
 
 ### مبانی تحقیق (دیپ‌سرچ، دسامبر ۲۰۲۶)
 - الگوی رایج `USING (tenant_id = current_setting('app.tenant_id'))` به **برچسبی که session می‌نویسد** اعتماد می‌کند نه **هویتی که دیتابیس احراز کرده** — هر نقشی با دسترسی جدول می‌تواند GUC را جعل کند (practicaldev/herokuapp، 2026-12).
@@ -20,6 +20,9 @@
   - `tenant_role_binding()` — reader fail-closed تا فراخوان‌ها هرگز نقشه را مستقیم نخوانند؛
   - `provision_tenant_role(uuid, text)` — provisioning SECURITY DEFINER متعلق به `creds_owner` (نقش LOGIN با CREATEROLE — در PG16+ مدیریت CREATEROLE فقط به نقش‌هایی که خودش ساخته محدود می‌شود): نام نقش قطعی `lot_<uuid32>_<product>`، grantهای کم‌حق (بدون TRUNCATE)، `ledger_outbox` فقط-خواندنی (ردیف‌های شواهد با `post_journal` متولد می‌شوند، هرگز دستی درج نمی‌شوند)، upsert idempotent نقشه؛
   - policyهای کلید‌شده بر session_user روی شش جدول لجر (`TO PUBLIC` + resolver، به‌صورت permissive با policyهای GUC executor موجود OR-combine می‌شوند — دو هویت، حملات جعل-GUC و جعل-نقش را متقابلاً خنثی می‌کنند).
+
+### محدودیت دامنه که در Payout نسخه V6 تا V11 آشکار شد
+Policyهای `session_user` در برورکر V4 فقط شش جدول دفترکل بالا را پوشش می‌دهند و خودبه‌خود به مقصد/دستور پرداخت (V6)، Outbox/Escalation پرداخت (V7)، Reconciliation (V8)، تعیین‌تکلیف Break (V9)، Batch Run (V10) یا Execution Lane/Attempt (V11) گسترش نمی‌یابند. بازبینی Source نشان داد جداول Payout از Policyهای مالک `ledger_owner` مبتنی بر GUCهای تراکنشی `app.tenant_id` و `app.product_id` استفاده می‌کنند و توابع SECURITY DEFINER همان Context را مصرف می‌کنند. تست ACL مربوط به Executor در V11 ثابت نمی‌کند کدام LOGINهای واقعی می‌توانند نقش `ledger_executor` را بگیرند و مسیر Credential/Pool مربوط به Worker پرداخت Production نیز هنوز اثبات نشده است. بنابراین نتیجه تست جعل GUC در V4 فقط برای همان شش جدول دفترکل معتبر است و نباید به Payout تعمیم داده شود. Issue شماره ۱۴۴ کل مرز هویت Payout از V6 تا V11 را پیگیری می‌کند. فعال‌سازی Payout در Production تا زمان اثبات عضویت Roleها، Credential/Pool مورداعتماد Worker و تست‌های خصمانه جعل GUC یا تصویب مدل هویت Tenant احرازشده در دیتابیس مسدود می‌ماند.
 - **برورکر TS** (`platform/src/tenants/credential-broker.ts`): نام‌گذاری قطعی نقش، provisioning از طریق V4، resolution idempotent و fail-closed از طریق reader SECURITY DEFINER.
 - **یادداشت هارنس تست**: PGlite احراز هویت با رمز ندارد، پس تست‌ها لاگین per-tenant را با `SET LOCAL SESSION AUTHORIZATION` شبیه‌سازی می‌کنند (در PostgreSQL فقط-superuser — دقیقاً همان تغییرناپذیری که لاگین‌های تولیدی به آن تکیه دارند). صدور اعتبارنامه‌ی تولیدی (رمزها از طریق secret manager) **gated مالک** است و به‌عنوان اسلایس باقی‌مانده در LOT-OPS-006 ثبت شده.
 
