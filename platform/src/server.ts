@@ -6,7 +6,7 @@
  * on every route (fastify JSON-schema), health/readiness endpoints
  * (P-08 pattern).
  */
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyPluginAsync } from 'fastify';
 import type { Pool } from 'pg';
 import { tenantFromSession, runWithTenant, type TenantContext } from './tenants/context.js';
 
@@ -16,6 +16,12 @@ export interface BuildOptions {
   verifySession: (token: string) => Promise<{ orgId: string; sub: string; scope?: string } | null>;
   /** Optional direct pool used only by /readyz (no tenant context there). */
   probePool?: Pool;
+  /**
+   * Plugins registered INSIDE the authenticated scope (tenant hook applied,
+   * request.tenant available). Bounded contexts mount their routes here —
+   * never at the top level, which would bypass session-only resolution.
+   */
+  authenticatedPlugins?: FastifyPluginAsync[];
 }
 
 declare module 'fastify' {
@@ -78,6 +84,9 @@ export async function buildServer(opts: BuildOptions): Promise<FastifyInstance> 
         productScope: tenant?.productScope,
       };
     });
+  for (const plugin of opts.authenticatedPlugins ?? []) {
+    await scope.register(plugin);
+  }
   });
 
   return app;

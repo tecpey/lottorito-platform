@@ -1,0 +1,169 @@
+/**
+ * Payout HTTP surface — LOT-PAYOUT-001-API.
+ *
+ * Contract-identical with the platform skeleton (server.ts): the tenant
+ * comes ONLY from the verified session (never client fields), schema
+ * validation on every route, fail-closed product scope, and all state
+ * changes guarded by the V6 domain functions (no direct state writes).
+ *
+ * Actor identity: the session subject is bound server-side for every
+ * event route — a client-supplied `actor` is ignored (a session can never
+ * act under a different principal's name). The V6 maker-checker guard
+ * remains the DB-level backstop regardless of the HTTP layer.
+ */
+import type { FastifyInstance } from "fastify";
+import type { PayoutService,
+              DestinationEvent, PayoutEvent } from "./service.js";
+import { ProductScopeError } from "./service.js";
+
+const UUID = { type: "string", format: "uuid" } as const;
+const CCY = { type: "string", pattern: "^[A-Z]{3}$" } as const;
+const MINOR = { type: "string", pattern: "^[0-9]{1,38}$" } as const;
+const IDEM = { type: "string", minLength: 1, maxLength: 128,
+               pattern: "^[A-Za-z0-9._:-]{1,128}$" } as const;
+
+export interface PayoutRoutesOptions {
+  service: PayoutService;
+}
+
+export async function payoutRoutes(app: FastifyInstance, opts: PayoutRoutesOptions): Promise<void> {
+  const { service } = opts;
+
+  // domain + scope errors map to precise 4xx codes — never a bare 500
+  app.setErrorHandler((err: Error & { statusCode?: number }, _request, reply) => {
+    if (err instanceof ProductScopeError) {
+      return reply.code(403).send({ error: err.message });
+    }
+    const msg = err.message ?? "";
+    if (/not allowed|maker-checker|no valid|changed after approval|not found|must be verified/.test(msg)) {
+      return reply.code(409).send({ error: msg });
+    }
+    if (/balance|sufficiency|trace_ref|return_ref|fingerprint does not match|must start/.test(msg)) {
+      return reply.code(422).send({ error: msg });
+    }
+    return reply.send(err);
+  });
+
+  // ---------- destinations ----------
+  app.post("/payout/destinations", {
+    schema: {
+      body: {
+        type: "object", required: ["holderRef", "kind", "network", "currencyCode", "details"],
+        additionalProperties: false,
+        properties: {
+          holderRef: { type: "string", minLength: 1, maxLength: 256 },
+          kind: { enum: ["bank", "wallet"] },
+          network: { type: "string", minLength: 1, maxLength: 127 },
+          currencyCode: CCY,
+          details: { type: "object", minProperties: 1, maxProperties: 32 },
+        },
+      },
+      response: { 200: { type: "object", additionalProperties: true },
+                  201: { type: "object", additionalProperties: true } },
+    },
+  }, async (request, reply) => {
+    const b = request.body as {
+      holderRef: string; kind: "bank" | "wallet"; network: string;
+      currencyCode: string; details: Record<string, unknown>;
+    };
+    const out = await service.createDestination({
+      holderRef: b.holderRef, kind: b.kind, network: b.network,
+      currencyCode: b.currencyCode, details: b.details,
+    });
+    reply.header("location", `/payout/destinations/${out.destinationId}`);
+    return reply.code(out.duplicate ? 200 : 201).send(out);
+  });
+
+  app.post("/payout/destinations/:id/events", {
+    schema: {
+      body: {
+        type: "object", required: ["event", "detail"], additionalProperties: false,
+        properties: {
+          event: { enum: ["verify", "approve", "reject", "revoke", "update_details"] },
+          detail: { type: "object", maxProperties: 16 },
+        },
+      },
+      params: { type: "object", required: ["id"], additionalProperties: false,
+                properties: { id: UUID } },
+      response: { 200: { type: "object", additionalProperties: true } },
+    },
+  }, async (request) => {
+    const b = request.body as { event: DestinationEvent; detail: Record<string, unknown> };
+    const p = request.params as { id: string };
+    // plain subject: the V6 maker-checker compares the actor with the
+    // requester — the session principal is the only actor identity
+    const actor = request.tenant?.subject ?? "unknown";
+    return service.destinationEvent(p.id, b.event, actor, b.detail);
+  });
+
+  app.get("/payout/destinations/:id", {
+    schema: {
+      params: { type: "object", required: ["id"], additionalProperties: false,
+                properties: { id: UUID } },
+    },
+  }, async (request, reply) => {
+    const p = request.params as { id: string };
+    const out = await service.getDestination(p.id);
+    if (!out) return reply.code(404).send({ error: "destination not found" });
+    return out;
+  });
+
+  // ---------- instructions ----------
+  app.post("/payout/instructions", {
+    schema: {
+      body: {
+        type: "object",
+        required: ["amountMinor", "currencyCode", "destinationId", "idempotencyKey"],
+        additionalProperties: false,
+        properties: { amountMinor: MINOR, currencyCode: CCY,
+                      destinationId: UUID, idempotencyKey: IDEM },
+      },
+      response: { 200: { type: "object", additionalProperties: true },
+                  201: { type: "object", additionalProperties: true } },
+    },
+  }, async (request, reply) => {
+    const b = request.body as {
+      amountMinor: string; currencyCode: string; destinationId: string; idempotencyKey: string;
+    };
+    const out = await service.createPayout({
+      destinationId: b.destinationId, amountMinor: b.amountMinor,
+      currencyCode: b.currencyCode, idempotencyKey: b.idempotencyKey,
+    });
+    reply.header("location", `/payout/instructions/${out.payoutId}`);
+    return reply.code(out.duplicate ? 200 : 201).send(out);
+  });
+
+  app.post("/payout/instructions/:id/events", {
+    schema: {
+      body: {
+        type: "object", required: ["event", "detail"], additionalProperties: false,
+        properties: {
+          event: { enum: ["approve", "cancel", "submit", "ack", "settle", "fail", "return"] },
+          detail: { type: "object", maxProperties: 16 },
+        },
+      },
+      params: { type: "object", required: ["id"], additionalProperties: false,
+                properties: { id: UUID } },
+      response: { 200: { type: "object", additionalProperties: true } },
+    },
+  }, async (request, reply) => {
+    const b = request.body as { event: PayoutEvent; detail: Record<string, unknown> };
+    const p = request.params as { id: string };
+    // plain subject: the V6 maker-checker compares the actor with the
+    // requester — the session principal is the only actor identity
+    const actor = request.tenant?.subject ?? "unknown";
+    return service.payoutEvent(p.id, b.event, actor, b.detail);
+  });
+
+  app.get("/payout/instructions/:id", {
+    schema: {
+      params: { type: "object", required: ["id"], additionalProperties: false,
+                properties: { id: UUID } },
+    },
+  }, async (request, reply) => {
+    const p = request.params as { id: string };
+    const out = await service.getPayout(p.id);
+    if (!out) return reply.code(404).send({ error: "payout not found" });
+    return out;
+  });
+}
