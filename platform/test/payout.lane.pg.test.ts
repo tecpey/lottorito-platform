@@ -56,6 +56,17 @@ async function claim(client: PoolClient, date: string, worker: string) {
   return r.rows[0].result as Record<string, unknown>;
 }
 
+async function heartbeat(
+  client: PoolClient,
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+): Promise<Record<string, unknown>> {
+  const r = await client.query(
+    "SELECT private.heartbeat_payout_batch_v11($1,$2::uuid,$3::uuid,$4,$5::bigint) AS result",
+    [KIND, cap.batchId, cap.attemptId, cap.workerId, cap.fencingToken],
+  );
+  return r.rows[0].result as Record<string, unknown>;
+}
+
 async function assertFence(
   client: PoolClient,
   cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
@@ -131,7 +142,16 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
     workerId: "same-worker",
     fencingToken: Number(recovered.fencingToken),
   };
-  await withExecutor(TENANT_A, client => assertFence(client, first));
+  await withExecutor(TENANT_A, async client => {
+    const hb = await heartbeat(client, first);
+    assert.equal(hb.status, 'running');
+    assert.equal(hb.fencingToken, 1);
+    await assertFence(client, first);
+  });
+  await assert.rejects(
+    pool!.query('UPDATE public.payout_execution_lane_config SET lease_duration_ms=120000 WHERE tenant_id=$1 AND product_id=$2 AND kind=$3', [TENANT_A, PRODUCT, KIND]),
+    /cannot change while the lane is unresolved/,
+  );
 
   await pool!.query(
     "UPDATE public.payout_execution_lanes SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE tenant_id=$1 AND product_id=$2 AND kind=$3",
