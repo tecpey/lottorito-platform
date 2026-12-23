@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.182.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.183.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
 
 
 ## P0 tenant-context repair — 2026-12-23
@@ -9,7 +9,7 @@
 - Draft PR [#134](https://github.com/tecpey/lottorito-platform/pull/134), implementation/test head `2ec31ae143cf230060f8daed49ed3050d890c030`, changes the callback-style `onRequest` hook so Fastify's lifecycle continuation is invoked inside `AsyncLocalStorage.run()`. It does not use `enterWith()` or the previously rejected Promise/response-finish workaround.
 - The Payout HTTP test runner no longer re-binds ALS manually; it requires the request context. The test verifier also rejects unknown bearer tokens instead of mapping them to a valid maker session.
 - Added real Fastify HTTP regression tests for propagation across awaits, preHandler/onSend/onResponse/onError lifecycle hooks, forged tenant headers, and 24 interleaved requests across two tenants.
-- Added Platform Runtime CI. Run [51331687994](https://github.com/tecpey/lottorito-platform/actions/runs/51331687994) succeeded on exact implementation/test head `2ec31ae143cf230060f8daed49ed3050d890c030`: Node.js 26.13.0, npm 11.20.0, locked dependency install, strict TypeScript build, and 128/128 platform tests (0 failed, 0 skipped). A subsequent workflow-only commit `68858550c65738dcfc840a70b51946fb0ceecf54` removed an unsupported setup-node input and excluded docs-only changes from runtime CI triggers; application source and tests are unchanged by that workflow-only commit. The final workflow-only edit has not yet been rerun.
+- Added Platform Runtime CI. Run [51331687994](https://github.com/tecpey/lottorito-platform/actions/runs/51331687994) succeeded on exact implementation/test head `2ec31ae143cf230060f8daed49ed3050d890c030`: Node.js 26.13.0, npm 11.20.0, locked dependency install, strict TypeScript build, and 128/128 platform tests (0 failed, 0 skipped). A subsequent workflow-only commit `68858550c65738dcfc840a70b51946fb0ceecf54` removed an unsupported setup-node input and excluded docs-only changes from runtime CI triggers; application source and tests are unchanged by that workflow-only commit. The final workflow-only edit was validated on exact PR head `34d62918b59e45b2244eb2b98f66bba91fed3ef9` by Runtime CI run [51332357655](https://github.com/tecpey/lottorito-platform/actions/runs/51332357655): locked install, strict build, and 128/128 tests passed (0 failed, 0 cancelled, 0 skipped). The runner emitted a non-fatal Node.js 20 action-runtime deprecation warning for the pinned checkout/setup-node revisions; update those SHA pins in a separate CI-maintenance change.
 - PR #134 remains open and in Draft for independent review. This does not close the release blocker, authorize merge, or establish production readiness. No deployment or production data was used.
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
