@@ -19,6 +19,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import type { PayoutService, QueryClient } from "./service.js";
 import { requireTenant } from "../tenants/context.js";
+import { assertBatchLease, type BatchLeaseContext } from "./lease.js";
 
 export type ReconRunner = PayoutService["runTx"];
 
@@ -116,10 +117,11 @@ export class PayoutReconService {
    * domain (SELECT only), applies ordered rule version RULE_VERSION and
    * writes only its own recon tables (runs + append-only breaks).
    */
-  async runReconciliation(): Promise<ReconRunResult> {
+  async runReconciliation(lease?: BatchLeaseContext): Promise<ReconRunResult> {
     const runId = randomUUID();
     return this.runner(async (client) => {
       await setProductScope(client);
+      if (lease) await assertBatchLease(client, lease);
       const r = await client.query<{ result: {
         run_id: string; rule_version: number; scoped: number;
         matched: number; pending: number; breaks: number } }>(

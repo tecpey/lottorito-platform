@@ -19,6 +19,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { requireTenant } from "../tenants/context.js";
+import { assertBatchLease, type BatchLeaseContext } from "./lease.js";
 
 /** Minimal query surface used by the service — satisfied by both pg
  * PoolClient and the PGlite test transaction (structural typing). */
@@ -225,10 +226,12 @@ export class PayoutService {
    *   referencing the original (history stays immutable).
    */
   async payoutEvent(payoutId: string, event: PayoutEvent, actor: string,
-                    detail: Record<string, unknown> = {}):
+                    detail: Record<string, unknown> = {},
+                    lease?: BatchLeaseContext):
     Promise<{ payoutId: string; state: string }> {
     return this.runTx(async (client) => {
       await this.setProduct(client);
+      if (lease) await assertBatchLease(client, lease);
       const row = (await client.query<{ amount_minor: string; currency_code: string; state: string }>(
         `SELECT amount_minor, currency_code, state FROM public.payout_instructions
           WHERE payout_id = $1`, [payoutId])).rows[0];

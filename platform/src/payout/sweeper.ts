@@ -19,6 +19,7 @@
  */
 import type { PayoutService, QueryClient } from "./service.js";
 import { requireTenant } from "../tenants/context.js";
+import { assertBatchLease, isBatchLeaseLost, type BatchLeaseContext } from "./lease.js";
 
 export type SweepRunner = PayoutService["runTx"];
 
@@ -59,8 +60,7 @@ export class PayoutSweeper {
    * - in_transit stale -> escalation ONLY (never a guess);
    * - one open escalation per payout (unique open index) — repeats no-op.
    */
-  async sweep(now: Date = new Date()): Promise<SweepResult> {
-    void now;
+  async sweep(lease?: BatchLeaseContext, heartbeat?: () => Promise<void>): Promise<SweepResult> {
     const result: SweepResult = { canceled: [], escalated: [], skipped: [] };
     for (const policy of this.policies) {
       const candidates = await this.runner(async (client) => {
@@ -78,19 +78,21 @@ export class PayoutSweeper {
       });
       for (const cand of candidates) {
         try {
+          if (heartbeat) await heartbeat();
           if (policy.state === "submitted") {
             try {
               await this.service.payoutEvent(cand.payoutId, "cancel", "system:sweeper", {
                 reason: "submitted_stale",
                 age_seconds: cand.ageSeconds,
-              });
+              }, lease);
               result.canceled.push(cand.payoutId);
             } catch (err) {
+              if (isBatchLeaseLost(err)) throw err;
               // the domain refused (state moved concurrently) — record, do
               // NOT guess further; escalate for review
               result.skipped.push(cand.payoutId);
               await this.escalate(cand.payoutId, policy.state, cand.ageSeconds,
-                { sweep_decision: "cancel_refused", error: (err as Error).message });
+                { sweep_decision: "cancel_refused", error: (err as Error).message }, lease);
               result.escalated.push(cand.payoutId);
             }
           } else {
@@ -98,10 +100,11 @@ export class PayoutSweeper {
             // guess; only escalation (visible queue). Only reconciliation
             // (a later slice) resolves unknowns.
             await this.escalate(cand.payoutId, policy.state, cand.ageSeconds,
-              { sweep_decision: "in_transit_unknown" });
+              { sweep_decision: "in_transit_unknown" }, lease);
             result.escalated.push(cand.payoutId);
           }
         } catch (err) {
+          if (isBatchLeaseLost(err)) throw err;
           // catch per item: logging-and-moving-on is correct — never guess
           result.skipped.push(cand.payoutId);
           console.error(`sweep item failed: ${cand.payoutId}`, (err as Error).message);
@@ -129,9 +132,11 @@ export class PayoutSweeper {
 
   /** Insert an escalation (one open row per payout — repeats are no-ops). */
   private async escalate(payoutId: string, observedState: string, ageSeconds: number,
-                         detail: Record<string, unknown>): Promise<void> {
+                         detail: Record<string, unknown>,
+                         lease?: BatchLeaseContext): Promise<void> {
     await this.runner(async (client) => {
       await setProductScope(client);
+      if (lease) await assertBatchLease(client, lease);
       // the executor has SELECT-only access to the queue; flagging goes
       // through the GUC-tenant-confined definer function (one open row per
       // payout — repeats are no-ops on the partial unique index)
