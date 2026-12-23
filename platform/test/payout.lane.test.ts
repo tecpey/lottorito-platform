@@ -97,6 +97,28 @@ async function finish(
   );
 }
 
+test("V11 revokes legacy V10 batch entry points from the executor", async () => {
+  const db = await makeDb();
+  const result = await db.query<{
+    legacy_start: boolean;
+    legacy_finish: boolean;
+    legacy_recon_link: boolean;
+    v11_claim: boolean;
+    v11_finish: boolean;
+  }>(`SELECT
+      has_function_privilege('ledger_executor', 'private.start_payout_batch(date,text,text)', 'EXECUTE') AS legacy_start,
+      has_function_privilege('ledger_executor', 'private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb)', 'EXECUTE') AS legacy_finish,
+      has_function_privilege('ledger_executor', 'private.record_payout_recon_run(uuid,uuid,integer,integer,integer,integer,integer)', 'EXECUTE') AS legacy_recon_link,
+      has_function_privilege('ledger_executor', 'private.claim_payout_batch_v11(date,text,text)', 'EXECUTE') AS v11_claim,
+      has_function_privilege('ledger_executor', 'private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)', 'EXECUTE') AS v11_finish`);
+  assert.equal(result.rows[0]!.legacy_start, false);
+  assert.equal(result.rows[0]!.legacy_finish, false);
+  assert.equal(result.rows[0]!.legacy_recon_link, false);
+  assert.equal(result.rows[0]!.v11_claim, true);
+  assert.equal(result.rows[0]!.v11_finish, true);
+  await db.close();
+});
+
 test("V11 claim fails closed without an explicit lease configuration", async () => {
   const db = await makeDb();
   await assert.rejects(
