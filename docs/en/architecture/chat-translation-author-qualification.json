@@ -1,0 +1,107 @@
+{
+  "document_id": "LOT-CHAT-AUTHOR-QUALIFICATION-001",
+  "decision_id": "LDR-042",
+  "version": "1.0.0",
+  "status": "qualification_policy_only_no_people_assessed",
+  "roles": [
+    {
+      "role": "LSA",
+      "name": "Locale Source Author",
+      "must_pass": [
+        "language_mastery",
+        "locale_cultural_competence",
+        "semantic_fidelity",
+        "assigned_domain_literacy",
+        "intent_first_authoring",
+        "ethics_confidentiality"
+      ]
+    },
+    {
+      "role": "SAR",
+      "name": "Source Adequacy Reviewer",
+      "must_pass": [
+        "language_mastery",
+        "locale_cultural_competence",
+        "semantic_fidelity",
+        "assigned_domain_literacy",
+        "source_review_method",
+        "independence",
+        "ethics_confidentiality"
+      ]
+    },
+    {
+      "role": "TQE",
+      "name": "Translation Quality Evaluator",
+      "must_pass": [
+        "source_target_language_competence",
+        "translation_evaluation",
+        "semantic_fidelity",
+        "assigned_domain_literacy",
+        "mqm_error_severity",
+        "independence",
+        "ethics_confidentiality"
+      ]
+    },
+    {
+      "role": "ADJ",
+      "name": "Adjudicator",
+      "must_pass": [
+        "source_target_language_competence",
+        "adjudication_method",
+        "semantic_fidelity",
+        "assigned_domain_literacy",
+        "mqm_error_severity",
+        "independence",
+        "ethics_confidentiality"
+      ]
+    }
+  ],
+  "competency_domains": [
+    "language_mastery",
+    "locale_cultural_competence",
+    "semantic_fidelity",
+    "assigned_domain_literacy",
+    "authoring_evaluation_method",
+    "research_tool_literacy",
+    "ethics_confidentiality",
+    "operational_reliability"
+  ],
+  "critical_gates": [
+    "semantic_invariant_violation",
+    "invented_policy_or_promise",
+    "unresolved_ambiguity_guessed",
+    "privacy_or_confidentiality_breach",
+    "fabricated_credential_or_provenance",
+    "self_review_or_hidden_conflict",
+    "ignores_canonical_semantic_contract"
+  ],
+  "decision_states": [
+    "NOT_ASSESSED",
+    "EVIDENCE_PENDING",
+    "ASSESSMENT_SCHEDULED",
+    "ASSESSED",
+    "QUALIFIED_SCOPED",
+    "PROVISIONAL_SUPERVISED",
+    "REMEDIATION_REQUIRED",
+    "NOT_QUALIFIED",
+    "SUSPENDED",
+    "EXPIRED"
+  ],
+  "independence_rules": [
+    "author_and_source_reviewer_must_be_distinct_per_item",
+    "first_reviewers_cannot_adjudicate_their_disagreement",
+    "at_least_two_independent_assessors_for_role_qualification",
+    "third_qualified_assessor_adjudicates_material_disagreement"
+  ],
+  "baseline": {
+    "candidate_assessments": 0,
+    "qualified_people_evidenced": 0,
+    "calibration_runs": 0,
+    "locale_production_approved": false
+  },
+  "thresholds": {
+    "status": "NOT_SET_PENDING_PILOT_AND_UNCERTAINTY_ANALYSIS",
+    "no_universal_weighted_average": true,
+    "critical_gates_non_compensatory": true
+  }
+}

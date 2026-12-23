@@ -1,10 +1,22 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/logo/wordmark-dark.svg">
+    <img src="../../assets/logo/wordmark.svg" alt="Lottorito" width="240">
+  </picture>
+</p>
+
 # مستندات فارسی Lottorito
 
-**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۱.۹.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۳.۳.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
 
 ## جهت‌گیری محصول
+
+تا زمان راه‌اندازی کنترل خودکار CI، همگامی دو نسخه باید در بازبینی هر تغییر به‌صورت دستی بررسی شود.
+
+دارایی‌های رسمی برند و قواعد استفاده: [راهنمای لوگو](../../assets/logo/README.fa.md).
 
 جهت‌گیری راهبردی Lottorito ساخت زیرساختی جهانی، ماژولار، API-first و چندمستاجری با دو خانواده محصول مستقل و قابل‌استفاده جداگانه است:
 
@@ -38,15 +50,14 @@ LOT-FIN-POST-001 کنترل‌های پیشنهادی ثبت مالی و تطب�
 | مالی | [قرارداد Payout، برداشت و پرداخت خروجی](finance/payout-withdrawal-contract.md) | LOT-PAYOUT-001؛ برداشت مشتری، پرداخت کمیسیون/جایزه، Verification ذی‌نفع، تأییدها، Hold، اجرای Provider و تطبیق پیشنهادی؛ بدون مجوز پرداخت |
 | شرکا | [قرارداد یکپارچه‌سازی Affiliate](partners/integration-contract.md) | LOT-INT-001؛ مرز اولیه Event/Adapter شریک؛ API و Sandbox واقعی شریک راستی‌آزمایی نشده |
 | شرکا | [قرارداد قابلیت API دامنه Affiliate و Agent](partners/affiliate-agent-api-contract.md) | LOT-AFFILIATE-API-001؛ فهرست پیشنهادی API برای Program، Membership، سلسله‌مراتب، Campaign، Referral، Attribution، Event شریک، کمیسیون و گزارش |
+| شرکا | [برنامه پایلوت و تحویل مشتری اولیه](partners/initial-customer-pilot-and-delivery-plan.md) | LOT-CUSTOMER-PILOT-001؛ محدوده RaidenBet به دستور مالک، محدود به Advanced Affiliate & Agent و Live Chat Widget، همراه با بازبینی مشتری و دروازه اتصال کنترل‌شده API |
 | شرکا | [قرارداد ارائه‌دهنده Lottery](partners/lottery-provider-contract.md) | چرخه عمر پیشنهادی مستقل از Provider |
 | شرکا | [استاندارد ارزیابی Provider](partners/provider-evaluation-standard.md) | LOT-PROVIDER-EVAL-001؛ شواهد، RFI، دروازه‌های سخت و فرایند تصمیم بین‌محصولی پیشنهادی |
 | امنیت | [خط مبنای امنیت](security/security-baseline.md) | نیازمندی‌های اولیه امنیت |
 | امنیت | [مدل تهدید](security/threat-model.md) | LOT-SEC-TM-001؛ مرز اعتماد، سوءاستفاده و کنترل‌های پیشنهادی |
 | مهندسی | [مشخصات منابع API](engineering/api-resource-specification.md) | LOT-API-001؛ قرارداد API، احراز هویت، خطا، صفحه‌بندی و Webhook |
 | مهندسی | [پلتفرم API و تجربه توسعه‌دهندگان](engineering/api-platform-and-developer-experience.md) | LOT-API-PLATFORM-001؛ Control/Data Plane، ثبت App، کاتالوگ Entitlement، Credential، Webhook، SDK، Developer Portal، Sandbox، Metering و حاکمیت چرخه عمر پیشنهادی |
-| مهندسی | [قرارداد رویداد canonical](engineering/canonical-event-contract.md) | LOT-EVENT-001؛ پاکت و معنای تحویل رویداد پیشنهادی |
-| مهندسی | [قرارداد Wire API افیلیت](engineering/affiliate-api-wire-contract.md) | LOT-AFFILIATE-WIRE-001؛ پروفایل پیشنهادی OpenAPI/AsyncAPI و ورودی CloudEvents؛ بدون تصویب Endpoint یا نگاشت شریک |
-| مهندسی | [بازبینی امنیتی قرارداد Wire افیلیت](engineering/affiliate-wire-security-review.md) | LOT-AFFILIATE-SEC-001؛ بازبینی تهدیدمحور قرارداد، یافته‌ها و دروازه‌های پیش از پیاده‌سازی/Production |
+| مهندسی | [قرارداد رویداد canonical](engineering/canonical-event-contract.md) | پاکت و معنای تحویل رویداد پیشنهادی |
 | معماری | [استاندارد بومی‌سازی جهانی](architecture/global-localization-standard.md) | LOT-I18N-001؛ ۱۲ زبان عرضه و دروازه کیفیت برابر |
 | معماری | [Live Chat و ارتباط با مشتری](architecture/live-chat-and-communications.md) | LOT-COMMS-001؛ پشتیبانی چندزبانه و تحویل به انسان |
 | معماری | [معماری یکپارچه پلتفرم B2B2C چندمستاجری](architecture/unified-b2b2c-platform-architecture.md) | LOT-PLATFORM-001؛ تجربه‌های B2B/B2C/White-Label، Tenant، هویت، داشبورد، Wallet، پرداخت، Chat، امنیت و نقشه راه پیشنهادی |
@@ -56,17 +67,46 @@ LOT-FIN-POST-001 کنترل‌های پیشنهادی ثبت مالی و تطب�
 | معماری | [مدل Tenant، هویت، عضویت و مجوزدهی](architecture/tenant-identity-authorization-model.md) | LOT-IAM-TENANT-001؛ چرخه عمر Tenant، مدل Principal/Membership، RBAC/ABAC، ماتریس دسترسی داشبورد، جداسازی و تست‌های پذیرش امنیتی |
 | معماری | [ماژول چت قابل‌تعبیه](architecture/embeddable-chat-module.md) | LOT-CHAT-WIDGET-001؛ Widget مشترک داخلی و بیرونی، صدور امن Session و قرارداد API |
 | معماری | [افق دامنه‌های آینده بازی و راهبرد Provider](architecture/future-gaming-domains-and-provider-strategy.md) | LOT-GAMING-STRATEGY-001؛ طبقه‌بندی Sportsbook، Live Casino و E-Gaming، بررسی Provider و دروازه‌های قانونی |
+| معماری | [ترجمه دوطرفه چت](architecture/chat-bidirectional-translation.md) | LOT-CHAT-TRANSLATION-001؛ زبان مستقل هر شرکت‌کننده و ترجمه پیام به زبان گیرنده |
+| معماری | [رجیستری زبان و توسعه‌پذیری ترجمه چت](architecture/chat-translation-language-registry.md) | LOT-CHAT-LANG-001؛ ۱۲ Locale، ۱۳۲ جهت ترجمه و افزودن زبان آینده |
+| معماری | [ارزیابی Provider ترجمه چت](architecture/chat-translation-provider-evaluation.md) | LOT-CHAT-TRANSLATION-EVAL-001؛ نامزدهای Provider، پروتکل Benchmark و دروازه‌های انتشار |
+| معماری | [احراز کیفیت ترجمه چت در ۱۳۲ جهت](architecture/chat-translation-132-direction-qualification.md) | LOT-CHAT-QUAL-001؛ احراز هر جفت، بازبینی انسانی MQM، نمونه‌گیری و دروازه انتشار |
+| معماری | [مشخصات Corpus مرجع ترجمه چت](architecture/chat-translation-reference-corpus.md) | LOT-CHAT-CORPUS-001؛ تألیف مبتنی بر قصد، مرجع طلایی و تفکیک مجموعه چالشی از نمونه نماینده |
+| معماری/داده | [سناریوهای چالشی ترجمه چت](../en/architecture/chat-translation-challenge-cases.csv) | ۴۸ Seed مصنوعی در شش خانواده ریسک‌محور؛ هنوز Localeبومی‌سازی یا بازبینی طلایی نشده‌اند |
+| معماری/داده | [ماتریس ۱۳۲ جفت جهت‌دار](../en/architecture/chat-translation-132-direction-matrix.csv) | موجودی ماشینی؛ هر ۱۳۲ جهت در ابتدا ارزیابی‌نشده و غیرفعال‌اند |
 | معماری | [اتوماسیون رشد و محتوا](architecture/growth-content-automation.md) | LOT-GROWTH-001؛ SEO/GEO/AEO چندزبانه و گردش کانال |
 | معماری | [اعلان هوشمند](architecture/smart-notifications.md) | LOT-NOTIF-001؛ Inbox و تحویل تحت Policy |
 | مهندسی | [برنامه Prototype معماری و شواهد](engineering/architecture-prototype-plan.md) | LOT-PROT-001؛ هشت آزمایش الزامی و شواهد پذیرش |
+| مهندسی | [آزمایش P-01 جداسازی Tenant](engineering/prototypes/p01-tenant-isolation.md) | LOT-PROT-P01-001؛ آزمایش محدود HTTP/PostgreSQL RLS و Jobهای Async؛ ۲۰ تست CI موفق شامل مقایسه هویت `session_user` مستقل برای هر Tenant؛ P-01 کامل همچنان نامعین است |
+| مهندسی | [نمونه دسترسی پشتیبانی در P-01](engineering/prototypes/p01-support-breakglass.md) | LOT-PROT-P01-SUPPORT-001؛ دسترسی پشتیبانی محدود، زمان‌دار و فقط‌خواندنی با Audit فقط‌افزودنی؛ ۲۶ تست CI موفق در PR شماره ۳۹، فقط آزمایش ساختگی و غیرProduction |
+| مهندسی | [جداسازی Data Planeهای ثانویه در P-01](engineering/prototypes/p01-data-plane-isolation.md) | LOT-PROT-P01-DATA-001؛ مرز Tenant در Cache/Object/Search/Reporting؛ ۳۰ تست CI موفق در PR شماره ۴۲؛ فقط Adapterهای ساختگی و رفتار Provider تأییدنشده |
+| مهندسی | [کارگزار اعتبارنامه و Pool اختصاصی Tenant در P-01](engineering/prototypes/p01-tenant-pool-broker.md) | LOT-PROT-P01-POOL-001؛ Resolve امن اعتبارنامه، Pool محدود، بررسی هویت دیتابیس، Eviction و تخلیه ایمن Lease هنگام لغو/Shutdown؛ ۴۸ تست CI در PR شماره ۴۹ موفق، فقط ساختگی و P-01 همچنان Partial است |
+| مهندسی | [ثبت سند دوطرفه محدود به Tenant در P-02](engineering/prototypes/p02-ledger-posting.md) | LOT-PROT-P02-001؛ مبلغ صحیح دقیق، توازن مستقل هر ارز، Journal تغییرناپذیر، Idempotency درخواست/اثر مالی، مرز امن SECURITY DEFINER و Transactional Outbox؛ ۲۵ تست CI موفق در PR شماره ۴۶، فقط آزمایش ساختگی |
+| مهندسی | [تحویل Outbox محدود به Tenant در P-03](engineering/prototypes/p03-outbox-delivery.md) | LOT-PROT-P03-001؛ Relay مبتنی بر Lease، Retry محدود/Dead-letter، Fence کردن Worker قدیمی و Inbox تغییرناپذیر Consumer؛ ۱۰ تست CI موفق در PR شماره ۵۰، فقط آزمایش ساختگی |
+| مهندسی | [تکامل Schema و سازگاری در P-04](engineering/prototypes/p04-schema-evolution.md) | LOT-PROT-P04-001؛ Expand افزایشی، سازگاری App/Worker قدیم و جدید، Backfill قابل ادامه و محدود به Tenant، Checksum Migration، Lock Timeout و بازیابی Index Concurrent؛ ۷ تست CI در PR شماره ۵۱ موفق، فقط آزمایش ساختگی |
+| مهندسی | [یکپارچه‌سازی Outbox مالی در P-03C](engineering/prototypes/p03-ledger-outbox-integration.md) | LOT-PROT-P03C-001؛ اتصال ledger_outbox تغییرناپذیر P-02 به Delivery State محدود به Tenant در یک تراکنش PostgreSQL؛ ۱۵ تست CI در PR شماره ۶۰ موفق، فقط ساختگی |
+| مهندسی | [اتصال Provider Inbox به Ledger در P-03D](engineering/prototypes/p03-provider-ledger-integration.md) | LOT-PROT-P03D-001؛ Inbox امضاشده Provider و Posting اتمیک محصول‌محور در P-02 همراه Outbox در P-03C؛ ۲۲ تست P-03D، ۱۵ تست P-03C و ۲۵ تست P-02 روی Head `b75a2e12` در PR شماره ۶۱ موفق؛ فقط آزمایش ساختگی |
+| مهندسی | [تحویل رویداد Provider در P-03](https://github.com/tecpey/lottorito-platform/pull/41) | آزمایش موازی Provider Ingress/Delivery؛ ۲۲ تست ساختگی در PR شماره ۴۱ گزارش شده؛ هنوز از Posting در P-02 جداست |
+| مهندسی | [Backup، Restore و PITR در P-05A](engineering/prototypes/p05-backup-restore-recovery.md) | LOT-PROT-P05A-001؛ Backup فیزیکی، آرشیو WAL، اعتبارسنجی Manifest و تمرین PITR؛ اثبات بازیابی ساختگی |
+| مهندسی | [بازیابی Object، Key و Event در P-05B](engineering/prototypes/p05b-object-key-event-recovery.md) | LOT-PROT-P05B-001؛ Checksum شیء، شکست Wrapped Key، Replay مرتب، Idempotency و تطبیق Ledger؛ اثبات بازیابی ساختگی |
+| مهندسی | [Failover، Fencing و Failback در P-05C](engineering/prototypes/p05c-failover-fencing-failback.md) | LOT-PROT-P05C-001؛ واگرایی Replication، Epochهای Fencing، Rewind و Failback؛ اثبات HA ساختگی بدون ادعای RPO/RTO Production |
+| مهندسی | [Observability و حریم خصوصی در P-06](engineering/prototypes/p06-observability-privacy.md) | LOT-PROT-P06-001؛ هم‌بستگی Trace/Log، ارجاع HMAC، RLS Tenant، دسترسی Forensic ممیزی‌شده و کنترل Cardinality؛ فقط ساختگی |
+| مهندسی | [مرزبندی محصولات در P-07A](engineering/prototypes/p07a-product-isolation.md) | LOT-PROT-P07A-001؛ Dependency Graph محصول و مالکیت Deny-by-default قابلیت مشترک؛ اثبات معماری ساختگی |
+| مهندسی | [پلتفرم مشترک و مرزهای اعتماد در P-07B](engineering/prototypes/p07b-shared-trust-boundaries.md) | LOT-PROT-P07B-001؛ مالکیت قابلیت مشترک، مرز Contract و Authorization؛ اثبات امنیتی ساختگی |
+| مهندسی | [چرخه عمر مستقل محصول در P-07C](engineering/prototypes/p07c-independent-lifecycle.md) | LOT-PROT-P07C-001؛ فعال‌سازی محصول، جداسازی Schema/Configuration، Promotion/Rollback و ردیابی White-label؛ ۴۱ تست CI موفق، فقط ساختگی |
+| مهندسی | [استقرار، Health Gate و Rollback در P-08](engineering/prototypes/p08-deployment-health-rollback.md) | LOT-PROT-P08-001؛ Artifact قطعی، سازگاری Provenance، Secret فقط در Runtime، Health Gate و بازیابی آگاه از Schema؛ ۴۵ تست CI در PR شماره ۵۹ موفق، فقط ساختگی |
 | مهندسی | [راهنمای عملیاتی ایجنت‌ها](engineering/agent-operating-manual.md) | مسیریابی کم‌هزینه و تحویل کار |
 | مهندسی | [دفتر ثبت تصمیم‌ها](engineering/decision-register.md) | دستور مالک، پیشنهاد و تصمیم باز |
+| مهندسی | [خط مبنای آمادگی Production در P-10A](engineering/prototypes/p10a-production-readiness-baseline.md) | LOT-PROT-P10A-001؛ Ancestry راستی‌آزمایی‌شده PR، CI روی Head دقیق، محدودیت شواهد ساختگی و Gateهای مهاجرت/عملیات P-10B تا P-10F |
+| مهندسی | [پروتکل Inventory فقط‌خواندنی منابع در P-10B](engineering/prototypes/p10b-read-only-source-inventory.md) | LOT-PROT-P10B-001؛ مجوز Read-only محدود، قالب Query فقط Metadata در PostgreSQL، Lineage و Ambiguity Register؛ بدون اجرای دسترسی به منبع |
+| مهندسی | [معماری مهاجرت مرحله‌ای در P-10C](engineering/prototypes/p10c-migration-architecture.md) | LOT-PROT-P10C-001؛ الگوهای مهاجرت مستقل از منبع، همزیستی با Writer یکتا، Backfill قابل‌ادامه و Idempotent، تطبیق مالی، Fencing در Cutover و بازیابی وابسته به وضعیت؛ بدون انتخاب مبدأ/مقصد یا مجوز Migration |
+| مهندسی | [معماری امنیت و حاکمیت در P-10D](engineering/prototypes/p10d-security-governance-architecture.md) | LOT-PROT-P10D-001؛ Zero Trust، Authorization دارای Scope، جداسازی سرتاسری Tenant، کنترل RLS/Runtime Role، هویت Workload، چرخه عمر Secret/Key، Audit، Privacy و Verification امنیتی؛ صرفاً طراحی و بدون ارزیابی کنترل مستقر |
 | مهندسی | [وضعیت پروژه](engineering/project-status.md) | وضعیت تأییدشده و نقطه ادامه |
 | مهندسی | [نقشه راه](engineering/roadmap.md) | توالی پیشنهادی و دروازه‌های تحویل |
 
 ## کنترل خودکار مستندات
 
-Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.py) جفت‌بودن مسیرهای Markdown، شناسه‌های پایدار و یکتا، عنوان سطح اول، Metadata نسخه/وضعیت و لینک‌های محلی نسبی را بررسی می‌کند. GitHub Actions آن را از طریق [Workflow حاکمیت مستندات](../../.github/workflows/docs-governance.yml) اجرا می‌کند. این کنترل‌ها هم‌ارزی معنایی ترجمه را اثبات نمی‌کنند؛ بازبینی انسانی همچنان الزامی است. Workflow در شاخه کاری اضافه شده است؛ پیش از تلقی موفق، نتیجه اجرای آن بررسی شود.
+Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.py) جفت‌بودن مسیرهای Markdown، شناسه‌های پایدار و یکتا، عنوان سطح اول، Metadata نسخه/وضعیت و لینک‌های محلی نسبی را بررسی می‌کند. GitHub Actions آن را از طریق [Workflow حاکمیت مستندات](../../.github/workflows/docs-governance.yml) اجرا می‌کند. این کنترل‌ها هم‌ارزی معنایی ترجمه را اثبات نمی‌کنند؛ بازبینی انسانی همچنان الزامی است. یک Revision قبلی مستندات PR شماره ۵۹ با پیشوند `1046b525...` در اجرای [45577321154](https://github.com/tecpey/lottorito-platform/actions/runs/45577321154) از Documentation Governance عبور کرد؛ برای نتیجه آخرین Head دقیق به PR شماره ۵۹ مراجعه شود. این فقط اعتبارسنجی ساختار و لینک است، نه گواهی هم‌ارزی معنایی ترجمه.
 
 ## انضباط شواهد و وضعیت
 
@@ -82,102 +122,40 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 پیش از مشارکت، [AGENTS.md](../../AGENTS.md) را بخوانید. از شاخه کاری و Pull Request استفاده کنید. بدون مجوز صریح مالک، Merge، Deploy، تغییر تنظیمات مخزن یا عملیات مخرب انجام ندهید.
 
-## پذیرش امنیتی افیلیت
 
-- [مشخصات پذیرش امنیتی و مرز Runtime افیلیت](engineering/affiliate-security-acceptance-runtime-boundary.md) — LOT-AFFILIATE-SEC-ACC-001؛ ماتریس پیشنهادی پذیرش Runtime، مرز اعتماد، Idempotency، Persistence، حفاظت داده و Gateهای انتشار؛ بدون پیاده‌سازی Runtime یا تأیید Production.
+## تضمین کیفیت ترجمه Live Chat
+- [مشخصات Corpus مرجع و مجموعه چالشی](architecture/chat-translation-reference-corpus.md) و [کاتالوگ قراردادهای آزمون در سطح Case](architecture/chat-translation-test-contracts.md) مدل شواهد را تعریف می‌کنند. CSV چهل‌وهشت‌ردیفی [قراردادهای آزمون](../en/architecture/chat-translation-test-contracts.csv) مشخص شده اما اجرا نشده است؛ Fixtureهای بومی Locale، مراجع انسانی و Harness اجرایی همچنان باقی‌اند.
 
+- [مشخصات اتم‌سازی معنایی و Fixtureهای Context](architecture/chat-translation-semantic-atoms.md)، [۸۴ اتم معنایی ساختاریافته](../en/architecture/chat-translation-semantic-atoms.json) و [چهار Fixture مرتب‌شده Context](../en/architecture/chat-translation-context-fixtures.json) Oracle معنایی آزمون را تعریف می‌کنند؛ این فایل‌ها داده طلایی بومی Locale یا شاهد اجرای آزمون نیستند.
 
-## تصمیم‌های امنیتی و اثبات Runtime افیلیت G09-A3
-
-- [بسته تصمیم‌های G09-A3 و برنامه اثبات Runtime ساختگی](engineering/affiliate-g09-a3-decision-and-runtime-proof.md) — LOT-AFFILIATE-G09-A3-001؛ رکوردهای تصمیم پیشنهادی برای IAM، رجیستری Installation/Event، Idempotency/Fingerprint، حاکمیت منابع، چرخه داده، Audit و مرز اثر مالی، به‌همراه برنامه اثبات Runtime ایزوله و ساختگی. هیچ تصمیمی تصویب نشده و ادعای پیاده‌سازی Runtime وجود ندارد.
-
-
-## معماری اثبات Runtime افیلیت G09-A4
-
-- [معماری اثبات Runtime و طراحی تست‌های خصمانه G09-A4](engineering/affiliate-g09-a4-runtime-proof-architecture.md) — LOT-AFFILIATE-G09-A4-001؛ Harness ایزوله پیشنهادی، مرزهای اعتماد، ناورداهای Persistence، ۴۷ سناریوی خصمانه، Oracleهای مستقل تست، الزامات شواهد و Gateهای توقف. هیچ پیاده‌سازی Runtime یا انتخاب فناوری تصویب نشده است.
-
-- [G09-A5 افیلیت — آمادگی اثبات Runtime و نقشه اجرایی پیاده‌سازی](engineering/affiliate-g09-a5-runtime-proof-readiness.md) — مدل منطقی Persistence، اتمیک‌بودن، Fencing مربوط به Worker، Fixture، تزریق خطا و نقشه تست اجرایی؛ بدون مجوز Runtime.
+- [راهنمای ارزیاب و پروتکل کالیبراسیون](architecture/chat-translation-annotator-handbook.md) و [۱۲ مشخصات Anchor](../en/architecture/chat-translation-annotation-anchors.csv) بازبینی انسانی و کالیبراسیون را تعریف می‌کنند؛ هیچ کالیبراسیون اختصاصی Locale اجرا نشده است.
 
 
-## راستی‌آزمایی طراحی G09-A6 افیلیت
+## کیفیت بومی‌سازی Live Chat
+- [LOT-CHAT-LOCALE-AUTHORING-001 — راهنمای تألیف مستقل متن مبدأ برای ۱۲ Locale](architecture/chat-translation-locale-authoring.md): تولید مستقل متن مبدأ بر اساس قصد معنایی؛ بدون ادعای وجود محتوای بومی یا تأیید Locale.
 
-- [G09-A6 افیلیت — راستی‌آزمایی طراحی و بستن شکاف‌های اثبات](engineering/affiliate-g09-a6-design-verification.md) — LOT-AFFILIATE-G09-A6-001؛ بازبینی مستقل اسناد A4/A5، ردیابی ۴۷ سناریو، ده یافته و موانع اثبات Runtime. صرفاً قبولی مشروط طراحی؛ بدون مجوز Runtime.
-
-
-## G09-A7 افیلیت — ردیابی ۴۷ سناریو
-
-- [G09-A7 افیلیت — نقشه ردیابی ۴۷ سناریو و بستن تصمیم‌ها](engineering/affiliate-g09-a7-47-case-traceability.md) — LOT-AFFILIATE-G09-A7-001؛ ۴۷ Case مستقل A4، Fixture ساختگی، Assertionهای پروتکل/Persistence/امنیت/عدم اثر مالی، Oracle مستقل، قرارداد Evidence، برنامه‌های قطعی Race و دفتر بستن F01 تا F10. صرفاً طراحی؛ تمام Caseها NOT RUN و Runtime مسدود است.
-
-- [وابسته G09-A8 — راستی‌آزمایی و چالش خصمانه](engineering/affiliate-g09-a8-independent-verification.md) — خودبازبینی طراحی؛ بازبینی مستقل در انتظار؛ بدون مجوز Runtime.
-
-- [ADR-001 افیلیت — پروتکل Claim، Lease و Fencing پایدار WorkItem](engineering/adr-001-workitem-claim-lease-fencing.md) — پروتکل زمانی پیشنهادی؛ تصویب مالک و بازبینی مستقل در انتظار؛ بدون مجوز Runtime.
+- [LOT-CHAT-AUTHOR-QUALIFICATION-001 — چارچوب احراز صلاحیت نویسندگان و بازبین‌ها](architecture/chat-translation-author-qualification.md): صلاحیت مبتنی بر شواهد و تفکیک نقش؛ هیچ نامزدی ارزیابی یا تأیید نشده است.
 
 
-## رکوردهای تصمیم Affiliate G09
-
-- [ADR-001 افیلیت — پروتکل Claim، Lease و Fencing پایدار WorkItem](engineering/adr-001-workitem-claim-lease-fencing.md) — پروتکل زمانی پیشنهادی؛ تصویب مالک و بازبینی مستقل در انتظار.
-- [ADR-002 افیلیت — پذیرش اتمیک Ingress و تطبیق نتیجه نامعلوم Commit](engineering/adr-002-atomic-ingress-acceptance-reconciliation.md) — جفت اتمیک InboxReceipt + WorkItem، تطبیق Commit نامعلوم، ماتریس Crash و تصمیم‌های باز مالک؛ بدون مجوز Runtime.
+## ارزیابی احراز صلاحیت Live Chat
+- [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Blueprint ارزیابی احراز صلاحیت](architecture/chat-translation-qualification-assessment.md) و [Blueprint ماشین‌خوان نقش/تکلیف](../en/architecture/chat-translation-qualification-assessment.json): چهار ابزار مستقل، شواهد اعتبار/پایایی/انصاف، مرز بانک سؤال امن و تعیین آستانه پس از پایلوت؛ هیچ نامزد یا Locale تأیید نشده است.
 
 
-- [Affiliate G09-A11 — بازبینی خصمانه طراحی ADR-002](engineering/affiliate-g09-a11-adr002-adversarial-review.md) — خودبازبینی در همان جریان؛ هشت یافته مهم و نه Subcase پیشنهادی NOT RUN؛ بازبینی مستقل در انتظار؛ بدون مجوز Runtime.
-
-- [G09-A12 افیلیت — بسته بازبینی مستقل ADR-002](engineering/affiliate-g09-a12-adr002-independent-review-package.md) — پروتکل چالش و ماتریس شواهد برای بازبین مستقل؛ بازبینی مستقل هنوز انجام نشده؛ تمام یافته‌های A11 باز هستند؛ بدون مجوز Runtime.
-
-- [G09-A13 افیلیت — بازبینی اطمینان‌بخشی اعتبارسنجی قرارداد](engineering/affiliate-g09-a13-contract-validation-assurance-review.md) — بازبینی همان نویسنده درباره دامنه CI، Assertionهای امنیت/Scope، Dialect در AsyncAPI، بازتولیدپذیری Dependency، محدودیت Extension و معنای پاسخ UNKNOWN؛ یافته‌ها باز هستند.
-
-- [G09-A14 افیلیت — سخت‌سازی اعتبارسنجی قرارداد و هم‌ترازی وضعیت پاسخ](engineering/affiliate-g09-a14-contract-validation-hardening.md) — Manifest دقیق Security/Scope، Profile مربوط به CloudEvents، Guard مربوط به Dialect در AsyncAPI، Lockfileهای بازتولیدپذیر و پوشش ۱۱ Root/۵۳ Fixture؛ سخت‌سازی فنی روی Head دقیق `736390f86ab425a8c273dcf254cc5974e9eb55ae` تأیید شده؛ تصمیم‌های مالک و اثبات Runtime همچنان باز هستند.
-
-- [G09-A15 افیلیت — آمادگی اثبات Persistence و ماتریس تصمیم‌های مالک ADR-002](engineering/affiliate-g09-a15-persistence-proof-readiness.md) — تعهدات اثبات مستقل از Candidate، ۱۲ تصمیم مالک، ۱۲ Schedule قطعی، قرارداد Evidence مستقل و Gateهای مرحله‌ای؛ بدون انتخاب Candidate و بدون اجرای اثبات Runtime.
-
-- [G09-A16 افیلیت — بازبینی خصمانه معماری ADR-002 و پرونده بازبین مستقل](engineering/affiliate-g09-a16-adversarial-architecture-review.md) — فرابازبینی نویسنده با ده چالش میان‌برشی، دوازده خانواده Schedule قطعی، قرارداد Oracle مستقل و پروتکل تحویل به بازبین؛ نه تأیید مستقل است و نه Proof مربوط به Runtime.
+### موتور هوشمند ترجمه Live Chat
+- [LOT-CHAT-AI-ENGINE-001 — معماری موتور ترجمه هوشمند](architecture/chat-ai-translation-engine.md) — معماری مستقل از Provider، ارزیابی کاندید OpenAI Responses API، حاکمیت Benchmark مدل‌ها و کنترل‌های حریم خصوصی/هزینه/Fallback. هیچ مدل یا Runtime تصویب نشده است.
 
 
-- [G09-A17 افیلیت — تطبیق بازبینی مستقل و بستن شکاف شواهد](engineering/affiliate-g09-a17-review-reconciliation.md) — رویداد APPROVED در GitHub را به SHA دقیق بررسی‌شده متصل می‌کند، تأیید پلتفرم را از شواهد بازبینی محتوایی A12 جدا می‌سازد و یافته‌های A11/تصمیم‌های مالک را تا دریافت Disposition تکمیلی باز نگه می‌دارد.
+### Benchmark مدل‌های ترجمه Live Chat
+- [LOT-CHAT-MODEL-BENCHMARK-001 — پروتکل کنترل‌شده Benchmark مدل‌ها](architecture/chat-model-benchmark.md) و [رجیستری ماشین‌خوان پروتکل](../en/architecture/chat-model-benchmark.json): مقایسه جفت‌شده و کور، ارزیابی انسانی MQM، ناورداهای بحرانی، عدم قطعیت و هزینه هر ترجمه پذیرفته‌شده؛ هنوز اجرا نشده و هیچ مدلی تأیید نشده است.
 
 
-## حاکمیت جامع ارزیابی و انتخاب
+### Harness آفلاین Benchmark ترجمه Live Chat
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — مشخصات Harness آفلاین Mock](architecture/chat-translation-benchmark-harness.md)، [Schema ورودی](../en/architecture/chat-translation-benchmark-input.schema.json)، Fixture مصنوعی پنج‌موردی و Runner محلی. بدون Adapter شبکه/API و بدون شواهد کیفیت ترجمه.
+## قابلیت اطمینان و بازیابی پس از بحران
 
-- [استاندارد جامع ارزیابی و انتخاب محصول، فناوری و تأمین‌کننده](governance/enterprise-evaluation-standard.md) — LOT-EVAL-001؛ استاندارد مادر پیشنهادی برای چارچوب تصمیم، سطوح ریسک، شواهد، Gateهای غیرقابل‌جبران، امتیازدهی منصفانه، هزینه کل، پایلوت کنترل‌شده، تصویب، پایش و خروج. این سند بر پروفایل‌های تخصصی Provider/Technology/دامنه حاکم است و هیچ گزینه‌ای را انتخاب نمی‌کند.
-
-
-- [LOT-EVAL-A18-001 — گزارش بازبینی خصمانه نویسنده و ثبت اصلاحات](governance/enterprise-evaluation-adversarial-review-a18.md) — ۱۲ یافته اولیه A18 و یافته‌های تکمیلی REV-01 تا REV-14، اصلاحات پیشنهادی نسخه ۰.۳.۰ و تفکیک بازبینی مالک از تضمین مستقل را ثبت می‌کند.
-
-- [LOT-EVAL-OWNER-REVIEW-001 — دفتر بازبینی و تعیین تکلیف مالک](governance/enterprise-evaluation-owner-review-001.md) — یافته‌های REV-01 تا REV-14، وضعیت‌های Disposition مالک، دستور واگذاری اجرای اصلاحات فنی و اصل عدم‌معادل‌بودن اجرا با پذیرش ریسک را ثبت می‌کند.
-
-- [LOT-EVAL-AVT-001 — ماتریس آزمون پذیرش خصمانه](governance/enterprise-evaluation-adversarial-test-matrix-001.md) — ۲۱ بردار آزمون خصمانه طراحی‌شده برای REV-01/03/04/12/14؛ اجرای آزمون، تعیین تکلیف مالک و تضمین مستقل همچنان در انتظار است.
-
-- [استاندارد ارزیابی Provider، بررسی موشکافانه و RFI](partners/provider-evaluation-standard.md) — LOT-PROVIDER-EVAL-001 نسخه ۰.۲.۰؛ معنای شواهد و امتیازدهی آن تابع استاندارد مادر LOT-EVAL-001 است.
-- [ADRهای فناوری، استقرار و قابلیت اطمینان](architecture/technology-deployment-adrs.md) — LOT-TECH-ADR-001 نسخه ۰.۲.۰؛ وزن‌های فناوری پیشنهادی و تابع Rubric استاندارد مادر.
-- [مدل تهدید امنیتی Lottorito](security/threat-model.md) — LOT-SEC-TM-001 نسخه ۰.۲.۰؛ ارزیابی ریسک باقیمانده با ارجاع به لنگرهای احتمال/اثر استاندارد مادر.
+- [P-10E — معماری قابلیت اطمینان، تاب‌آوری و بازیابی پس از بحران](engineering/prototypes/p10e-reliability-disaster-recovery-architecture.md): خط مبنای طراحی مستقل از منبع برای Backup، بازیابی، Failover، Tenant Restore، SLO و شواهد DR؛ فاقد مجوز عملیات.
 
 
-## مدل مرجع تصمیم‌گیری LOT-EVAL
+## آمادگی عملیاتی و راستی‌آزمایی
 
-- [LOT-EVAL-RDM-001 — مدل مرجع تصمیم‌گیری و آزمون‌گر خصمانه](governance/enterprise-evaluation-reference-decision-model-001.md) — Harness ایزوله مبتنی بر کتابخانه استاندارد Python برای AVT-01 تا AVT-21 و MUT-01 تا MUT-10؛ صرفاً Synthetic/غیرProduction؛ بازبینی مستقل و تعیین تکلیف مالک در انتظار.
-
-
-## ممیزی خصمانه مدل مرجع LOT-EVAL
-
-- [LOT-EVAL-RDM-002 — ممیزی خصمانه مدل مرجع و Oracleهای آزمون](governance/enterprise-evaluation-reference-model-adversarial-audit-002.md) — ممیزی خصمانه به‌دست نویسنده؛ ویژگی‌های آزموده‌نشده ماتریس را شناسایی و مسیر Oracle مستقل و راستی‌آزمایی چندلایه را تعریف می‌کند. یافته‌ها باز هستند.
-
-
-- [LOT-EVAL-RDM-003A — کاتالوگ قواعد هنجاری و جدول‌های تصمیم](governance/enterprise-evaluation-decision-rule-catalogue-001.md) — تجزیه به‌دست نویسنده از LOT-EVAL-001 به قواعد اتمی، پنج جدول تصمیم، دفتر ابهام‌های حل‌نشده و ردیابی قاعده به آزمون؛ بازبینی Oracle مستقل و تعیین تکلیف مالک در انتظار.
-
-- [LOT-EVAL-RDM-004 — راستی‌آزمایی کامل جدول‌های تصمیم](governance/enterprise-evaluation-full-decision-table-verification-004.md) — آزمون اجرایی ردیف‌محور برای هر ۳۶ ردیف جدول تصمیم، یازده آزمون Metamorphic و چهار جهش هدفمند مشخصات؛ CI دقیق شماره ۱۲۳۱ روی SHA کد `2e0eadfcc2bc6200af1410197dcbeaa563e8fed0` موفق شد؛ ابهام‌های سیاستی و قواعد خارج از پوشش همچنان باز هستند.
-
-
-## پیش‌نویس تاریخی بازبینی کور LOT-EVAL-RDM-003B — منسوخ‌شده
-
-- [بسته تاریخی بازبینی کور LOT-EVAL-RDM-003B](governance/enterprise-evaluation-blind-oracle-review-003b.md) — پیش‌نویس منسوخ‌شده؛ بازبینی کور انجام نشد و بسته ورودی ۳۵ ردیفی ناقص بود. به‌عنوان Gate فعال بازبینی استفاده نشود.
-- [Worksheet تاریخی LOT-EVAL-RDM-003B](governance/enterprise-evaluation-blind-oracle-worksheet-003b.md) — قالب خالی منسوخ‌شده؛ عدد ۷۴ مورد سابقه تاریخی است و نباید به‌عنوان ۷۴ آزمون مستقل معرفی شود.
-
-
-### اصلاح مسیر بازبینی RDM-003B
-
-- [گزارش بازبینی خصمانه دومرحله‌ای نویسنده](governance/enterprise-evaluation-author-led-second-pass-review-003b.md) — سابقه فعال بازبینی. بسته کور و Worksheet خالی قبلی صرفاً اسناد تاریخی منسوخ‌شده‌اند؛ ادعای بازبین بیرونی یا Oracle کور وجود ندارد.
-
-
-- تکمیل سخت‌سازی DT05: Oracle ردیف R5 فقدان زوج باقیمانده را مستقیم رد می‌کند؛ Schema ریسک ابعاد تکراری/ناشناخته و فیلدهای شواهد خالی را رد می‌کند؛ MT-11 اضافه شد. اجرای دقیق Head شماره ۱۲۳۱ روی `2e0eadfcc2bc6200af1410197dcbeaa563e8fed0` موفق شد.
-
-- [LOT-EVAL-RDM-005 — ممیزی ردیابی دوسویه](governance/enterprise-evaluation-bidirectional-traceability-audit-005.md) — بررسی ساختاری برای ۱۸ قاعده، ۲۱ AVT، ۱۰ جهش مشخصات، ۳۶ ردیف جدول تصمیم، ۸ Guard مدل، ۱۱ ویژگی Metamorphic و ۴ جهش هدفمند؛ CI دقیق شماره ۱۲۴۵ با ۳۷۶/۳۷۶ بررسی موفق شد. این شاهد ردیابی ساختاری است، نه راستی‌آزمایی معنایی یا تضمین مستقل.
-- [LOT-EVAL-RDM-006 — پژوهش شکاف‌های هنجاری و بسته تصمیم مالک](governance/enterprise-evaluation-normative-gap-research-006.md) — گزینه‌های مبتنی بر پژوهش و توصیه‌های محافظه‌کارانه برای RDM-U01 تا U05 به‌همراه نامزد RDM-U06 درباره اعتبار اندازه‌گیری Cardinal/مدل جمع‌پذیر؛ تمام تعیین تکلیف‌های هنجاری در انتظار تصویب صریح مالک باقی می‌مانند.
+- [P-10F — چارچوب آمادگی عملیاتی، راستی‌آزمایی و پذیرش انتشار](engineering/prototypes/p10f-operational-readiness-verification-framework.md): طبقه‌بندی Evidence، بلوغ کنترل، Gateهای انتشار، پذیرش دامنه‌های پرریسک و حاکمیت Exception؛ فاقد مجوز انتشار.

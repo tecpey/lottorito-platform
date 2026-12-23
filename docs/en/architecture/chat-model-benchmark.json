@@ -1,0 +1,123 @@
+{
+  "document_id": "LOT-CHAT-MODEL-BENCHMARK-001",
+  "decision_id": "LDR-045",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_EXECUTED",
+  "research_snapshot": "2026-12-02",
+  "protocol_execution_count": 0,
+  "api_eligibility_tests": 0,
+  "benchmark_runs": 0,
+  "qualified_directions": 0,
+  "target_directions": 132,
+  "candidate_models": [
+    {
+      "id": "gpt-6-luna",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    }
+  ],
+  "gpt_4_2": {
+    "status": "UNVERIFIED_NOT_LISTED_IN_PUBLIC_CATALOGUE_SNAPSHOT",
+    "account_specific_access_tested": false
+  },
+  "deprecated_models": [
+    "gpt-4.1",
+    "gpt-4.1-mini",
+    "gpt-4o",
+    "gpt-4o-mini"
+  ],
+  "initial_directions": [
+    "fa>tr",
+    "tr>fa",
+    "fa>ar",
+    "ar>fa",
+    "fa>en",
+    "en>fa"
+  ],
+  "challenge_suite": {
+    "case_count": 48,
+    "usage": "DIAGNOSTIC_NOT_PREVALENCE",
+    "families": [
+      "GEN",
+      "FIN",
+      "SEC",
+      "CTX",
+      "FMT",
+      "OPS"
+    ]
+  },
+  "representative_corpus": {
+    "approved": false,
+    "sampling_frame_defined": false,
+    "locale_native_source_authoring_complete": false
+  },
+  "generation": {
+    "prompt_freeze_required": true,
+    "tool_use": false,
+    "model_identity_blinded": true,
+    "randomized_execution_order": true,
+    "repeated_runs": "PRE_REGISTERED_SUBSET; COUNT SET AFTER PILOT VARIANCE AND COST REVIEW"
+  },
+  "human_evaluation": {
+    "independent_annotators": 2,
+    "third_adjudicator_required_for_material_disagreement_and_critical_errors": true,
+    "pointwise_mqm": true,
+    "blinded_pairwise_comparison": true
+  },
+  "metrics": {
+    "hard_critical_gates_non_compensatory": true,
+    "comet": "SECONDARY_ONLY_AFTER_DIRECTIONAL_VALIDATION",
+    "chrf": "SECONDARY_ONLY",
+    "bleu_sole_metric_allowed": false,
+    "llm_judge": "EVALUATOR_CANDIDATE_ONLY; MUST BE CALIBRATED AGAINST HUMAN"
+  },
+  "statistics": {
+    "paired_comparison": true,
+    "cluster_aware_bootstrap": true,
+    "multiple_comparison_correction": "PRE_REGISTERED (E.G. HOLM)",
+    "sample_size": "POWER_AND_RISK_BASED; NO FIXED_N",
+    "confidence_intervals_required": true
+  },
+  "staged_execution": [
+    "READINESS",
+    "HARNESS_SMOKE_TEST",
+    "CANDIDATE_SCREENING",
+    "REPRESENTATIVE_EVALUATION",
+    "DECISION_PACKAGE",
+    "SHADOW_CANARY_SEPARATE_AUTHORIZATION"
+  ],
+  "approval": {
+    "provider_selected": false,
+    "model_selected": false,
+    "direction_qualified": false,
+    "thresholds_approved": false,
+    "real_customer_data_authorized": false,
+    "runtime_authorized": false,
+    "shadow_or_canary_authorized": false
+  },
+  "hard_rules": [
+    "NO_UNRESOLVED_CRITICAL_SEMANTIC_OR_TOKEN_FAILURE",
+    "NO_CROSS_TENANT_OR_HIDDEN_CONTEXT_LEAKAGE",
+    "NO_MODEL_IDENTITY_VISIBLE_TO_HUMAN_ASSESSORS",
+    "NO_CHALLENGE_SUITE_PREVALENCE_CLAIMS",
+    "NO_SINGLE_METRIC_OR_LLM_JUDGE_RELEASE_AUTHORITY",
+    "NO_SILENT_MODEL_SUBSTITUTION",
+    "NO_ARBITRARY_SAMPLE_SIZE_OR_UNAPPROVED_THRESHOLD",
+    "NO_REAL_CUSTOMER_DATA_WITHOUT_SEPARATE_AUTHORIZATION"
+  ]
+}

@@ -1,11 +1,22 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/logo/wordmark-dark.svg">
+    <img src="../../assets/logo/wordmark.svg" alt="Lottorito" width="240">
+  </picture>
+</p>
+
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.0 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.9.0 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 3.3.0 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
 ## Product direction
 
+Until automated CI validation is implemented, reviewers must manually verify parity between both language versions for every change.
+
+Official brand assets and usage rules: [assets/logo](../../assets/logo/README.md).
 Lottorito's strategic direction is a global, modular, API-first, multi-tenant infrastructure platform supporting two independently usable product families:
 
 1. **Affiliate & Agent Infrastructure** — partner programs, affiliate and agent networks, campaign tracking, attribution, commission policies, financial records, reconciliation, and operational reporting.
@@ -38,15 +49,14 @@ LOT-FIN-POST-001 defines proposed financial posting and reconciliation controls;
 | Finance | [Payout, withdrawal and disbursement contract](finance/payout-withdrawal-contract.md) | LOT-PAYOUT-001; proposed customer withdrawal, commission/prize disbursement, beneficiary verification, approvals, holds, provider execution and reconciliation; no payout authorization |
 | Partners | [Affiliate integration contract](partners/integration-contract.md) | LOT-INT-001; initial partner-event and adapter boundary; actual partner API and sandbox not verified |
 | Partners | [Affiliate & Agent API capability contract](partners/affiliate-agent-api-contract.md) | LOT-AFFILIATE-API-001; proposed program, membership, hierarchy, campaign, referral, attribution, partner-event, commission and reporting API inventory |
+| Partners | [Initial customer pilot & delivery plan](partners/initial-customer-pilot-and-delivery-plan.md) | LOT-CUSTOMER-PILOT-001; owner-directed RaidenBet scope limited to Advanced Affiliate & Agent and Live Chat Widget, with customer review and controlled API handoff gates |
 | Partners | [Lottery provider contract](partners/lottery-provider-contract.md) | Proposed provider-neutral Lottery lifecycle |
 | Partners | [Provider evaluation standard](partners/provider-evaluation-standard.md) | LOT-PROVIDER-EVAL-001; proposed cross-product evidence, RFI, hard gates and decision process |
 | Security | [Security baseline](security/security-baseline.md) | Initial security requirements |
 | Security | [Threat model](security/threat-model.md) | LOT-SEC-TM-001; proposed trust boundaries, abuse cases and controls |
 | Engineering | [API resource specification](engineering/api-resource-specification.md) | LOT-API-001; proposed API, auth, error, pagination and webhook conventions |
 | Engineering | [API platform and developer experience](engineering/api-platform-and-developer-experience.md) | LOT-API-PLATFORM-001; proposed control/data planes, app registration, entitlement catalog, credentials, webhooks, SDKs, Developer Portal, sandbox, metering and lifecycle governance |
-| Engineering | [Canonical event contract](engineering/canonical-event-contract.md) | LOT-EVENT-001; proposed event envelope and delivery semantics |
-| Engineering | [Affiliate API wire contract](engineering/affiliate-api-wire-contract.md) | LOT-AFFILIATE-WIRE-001; proposed OpenAPI/AsyncAPI wire profile and CloudEvents ingress; no endpoint or partner mapping approved |
-| Engineering | [Affiliate wire security review](engineering/affiliate-wire-security-review.md) | LOT-AFFILIATE-SEC-001; threat-oriented contract review, findings and pre-implementation/production gates |
+| Engineering | [Canonical event contract](engineering/canonical-event-contract.md) | Proposed event envelope and delivery semantics |
 | Architecture | [Global localization standard](architecture/global-localization-standard.md) | LOT-I18N-001; 12 launch languages and equal quality gates |
 | Architecture | [Live chat and customer communications](architecture/live-chat-and-communications.md) | LOT-COMMS-001; multilingual support and human handoff |
 | Architecture | [Unified multi-tenant B2B2C platform architecture](architecture/unified-b2b2c-platform-architecture.md) | LOT-PLATFORM-001; proposed B2B/B2C/white-label experiences, tenants, identity, dashboards, wallet, payments, chat, security and delivery roadmap |
@@ -56,17 +66,46 @@ LOT-FIN-POST-001 defines proposed financial posting and reconciliation controls;
 | Architecture | [Tenant, identity, membership and authorization model](architecture/tenant-identity-authorization-model.md) | LOT-IAM-TENANT-001; tenant lifecycle, principal/membership model, RBAC/ABAC, dashboard access matrix, isolation and security acceptance tests |
 | Architecture | [Embeddable chat module](architecture/embeddable-chat-module.md) | LOT-CHAT-WIDGET-001; reusable first-party and third-party widget, secure session bootstrap and API contract |
 | Architecture | [Future gaming domains and provider strategy](architecture/future-gaming-domains-and-provider-strategy.md) | LOT-GAMING-STRATEGY-001; future Sportsbook, Live Casino and E-Gaming taxonomy, provider RFI and regulatory gates |
+| Architecture | [Bidirectional chat translation](architecture/chat-bidirectional-translation.md) | LOT-CHAT-TRANSLATION-001; per-participant language preferences and recipient-language translation |
+| Architecture | [Chat translation language registry](architecture/chat-translation-language-registry.md) | LOT-CHAT-LANG-001; all 12 locales, 132 directed pairs and future locale onboarding |
+| Architecture | [Chat translation provider evaluation](architecture/chat-translation-provider-evaluation.md) | LOT-CHAT-TRANSLATION-EVAL-001; provider shortlist, benchmark protocol and release gates |
+| Architecture | [132-direction chat translation qualification](architecture/chat-translation-132-direction-qualification.md) | LOT-CHAT-QUAL-001; pair-level qualification, MQM human review, sampling and release gates |
+| Architecture | [Chat translation reference corpus](architecture/chat-translation-reference-corpus.md) | LOT-CHAT-CORPUS-001; intent-first multilingual authoring, gold references, challenge vs representative sampling |
+| Architecture/Data | [Chat translation challenge cases](architecture/chat-translation-challenge-cases.csv) | 48 synthetic scenario seeds across six risk-oriented families; not yet localized or gold-reviewed |
+| Architecture/Data | [132-direction pair matrix](architecture/chat-translation-132-direction-matrix.csv) | Machine-readable inventory; all 132 directions start unassessed and disabled |
 | Architecture | [Growth content automation](architecture/growth-content-automation.md) | LOT-GROWTH-001; multilingual SEO/GEO/AEO and channel workflow |
 | Architecture | [Smart notifications](architecture/smart-notifications.md) | LOT-NOTIF-001; policy-gated inbox and delivery |
 | Engineering | [Architecture prototype and evidence plan](engineering/architecture-prototype-plan.md) | LOT-PROT-001; eight required experiments and acceptance evidence |
+| Engineering | [P-01 tenant isolation experiment](engineering/prototypes/p01-tenant-isolation.md) | LOT-PROT-P01-001; partial HTTP/PostgreSQL RLS and async-job experiment; 20 CI tests passed on the parent PR head; full P-01 remains inconclusive |
+| Engineering | [P-01 support access prototype](engineering/prototypes/p01-support-breakglass.md) | LOT-PROT-P01-SUPPORT-001; scoped, time-bound, read-only support access with append-only audit; 26 CI tests passed on PR #39, synthetic-only and not production-ready |
+| Engineering | [P-01 secondary data-plane isolation](engineering/prototypes/p01-data-plane-isolation.md) | LOT-PROT-P01-DATA-001; cache/object/search/reporting tenant boundaries; 30 CI tests passed on PR #42; synthetic adapters only, provider behavior unverified |
+| Engineering | [P-01 tenant credential and pool broker](engineering/prototypes/p01-tenant-pool-broker.md) | LOT-PROT-P01-POOL-001; trusted tenant credential resolution, bounded pools, DB identity verification, lease-safe eviction/revocation/shutdown; 48 CI tests passed on PR #49, synthetic-only and P-01 remains partial |
+| Engineering | [P-02 tenant-bound double-entry ledger](engineering/prototypes/p02-ledger-posting.md) | LOT-PROT-P02-001; exact integer amounts, per-currency balancing, immutable journal, request/effect idempotency, hardened SECURITY DEFINER boundary and transactional outbox; 25 CI tests passed on PR #46, synthetic only |
+| Engineering | [P-03 tenant-scoped outbox delivery](engineering/prototypes/p03-outbox-delivery.md) | LOT-PROT-P03-001; leased relay, bounded retries/dead-letter, stale-worker fencing, idempotent consumer inbox; 10 CI tests passed on PR #50, synthetic only |
+| Engineering | [P-04 schema evolution and compatibility](engineering/prototypes/p04-schema-evolution.md) | LOT-PROT-P04-001; additive expand, old/new app/worker compatibility, resumable tenant-scoped backfill, migration checksum, lock-timeout and concurrent-index recovery; 7 CI tests passed on PR #51, synthetic only |
+| Engineering | [P-03C ledger outbox integration](engineering/prototypes/p03-ledger-outbox-integration.md) | LOT-PROT-P03C-001; connects P-02 immutable ledger_outbox to P-03 tenant-scoped delivery state in one PostgreSQL transaction; 15 CI tests passed on PR #60, synthetic-only |
+| Engineering | [P-03D provider inbox to ledger integration](engineering/prototypes/p03-provider-ledger-integration.md) | LOT-PROT-P03D-001; signed provider inbox, atomic product-scoped P-02 posting + P-03C outbox; 22 P-03D, 15 P-03C and 25 P-02 CI tests passed on PR #61 head `b75a2e12`; synthetic only |
+| Engineering | [P-03 provider event delivery](https://github.com/tecpey/lottorito-platform/pull/41) | Parallel provider-ingress/delivery experiment; 22 synthetic tests reported on PR #41; remains separate from P-02 posting |
+| Engineering | [P-05A backup, restore and PITR](engineering/prototypes/p05-backup-restore-recovery.md) | LOT-PROT-P05A-001; physical backup, WAL archive, manifest validation and PITR drills; synthetic recovery proof |
+| Engineering | [P-05B object, key and event recovery](engineering/prototypes/p05b-object-key-event-recovery.md) | LOT-PROT-P05B-001; object checksum, wrapped-key failure, ordered replay, idempotency and ledger reconciliation; synthetic recovery proof |
+| Engineering | [P-05C failover, fencing and failback](engineering/prototypes/p05c-failover-fencing-failback.md) | LOT-PROT-P05C-001; replication divergence, fencing epochs, rewind and failback; synthetic HA proof, no production RPO/RTO claim |
+| Engineering | [P-06 observability and privacy](engineering/prototypes/p06-observability-privacy.md) | LOT-PROT-P06-001; trace/log correlation, HMAC references, tenant RLS, audited forensic access and cardinality controls; synthetic-only |
+| Engineering | [P-07A product boundaries](engineering/prototypes/p07a-product-isolation.md) | LOT-PROT-P07A-001; product dependency graph and deny-by-default shared capability ownership; synthetic architecture proof |
+| Engineering | [P-07B shared platform and trust boundaries](engineering/prototypes/p07b-shared-trust-boundaries.md) | LOT-PROT-P07B-001; shared capability ownership, contract and authorization boundaries; synthetic security proof |
+| Engineering | [P-07C independent product lifecycle](engineering/prototypes/p07c-independent-lifecycle.md) | LOT-PROT-P07C-001; product activation, schema/configuration isolation, promotion/rollback and white-label traceability; 41 CI tests passed, synthetic-only |
+| Engineering | [P-08 deployment, health gates and rollback](engineering/prototypes/p08-deployment-health-rollback.md) | LOT-PROT-P08-001; deterministic artifact, provenance consistency, runtime-only secrets, health gates and schema-aware recovery; 45 CI tests passed on PR #59, synthetic-only |
 | Engineering | [Agent operating manual](engineering/agent-operating-manual.md) | Low-context task routing and handoff |
 | Engineering | [Decision register](engineering/decision-register.md) | Owner directions, proposals and unresolved decisions |
+| Engineering | [P-10A production-readiness baseline](engineering/prototypes/p10a-production-readiness-baseline.md) | LOT-PROT-P10A-001; verified PR ancestry, exact-head CI, synthetic limitations and P-10B–P-10F migration/operations gates |
+| Engineering | [P-10B read-only source inventory protocol](engineering/prototypes/p10b-read-only-source-inventory.md) | LOT-PROT-P10B-001; scoped read-only authorization, PostgreSQL metadata-only query template, lineage and ambiguity register; no source access executed |
+| Engineering | [P-10C staged migration architecture](engineering/prototypes/p10c-migration-architecture.md) | LOT-PROT-P10C-001; source-neutral migration patterns, single-writer coexistence, resumable/idempotent backfill, financial reconciliation, cutover fencing and state-dependent recovery; no source/target selected or migration authorized |
+| Engineering | [P-10D security and governance architecture](engineering/prototypes/p10d-security-governance-architecture.md) | LOT-PROT-P10D-001; Zero Trust, scoped authorization, end-to-end tenant isolation, RLS/runtime-role controls, workload identity, secrets/key lifecycle, audit, privacy and security verification; design only, no deployed controls assessed |
 | Engineering | [Project status](engineering/project-status.md) | Verified state and continuation point |
 | Engineering | [Roadmap](engineering/roadmap.md) | Proposed delivery sequence and gates |
 
 ## Automated documentation checks
 
-The structural validator at [scripts/check_docs.py](../../scripts/check_docs.py) checks paired Markdown paths, stable and unique document IDs, level-one titles, version/status metadata, and relative local links. GitHub Actions runs it through the [Documentation Governance workflow](../../.github/workflows/docs-governance.yml). These checks do not establish semantic translation parity; human review remains mandatory. The workflow has been added on the working branch; consult its run result before treating it as passing.
+The structural validator at [scripts/check_docs.py](../../scripts/check_docs.py) checks paired Markdown paths, stable and unique document IDs, level-one titles, version/status metadata, and relative local links. GitHub Actions runs it through the [Documentation Governance workflow](../../.github/workflows/docs-governance.yml). These checks do not establish semantic translation parity; human review remains mandatory. A prior P-08 PR #59 documentation revision (`1046b525...`) passed Documentation Governance in run [45577321154](https://github.com/tecpey/lottorito-platform/actions/runs/45577321154); consult PR #59 for the latest exact-head result. This is structural/link validation, not semantic translation certification.
 
 ## Evidence and status discipline
 
@@ -82,103 +121,40 @@ Every meaningful change under docs/en/ must be made in the same branch and pull 
 
 Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull request. Do not merge, deploy, change repository settings or perform destructive operations without explicit owner authorization.
 
-## Affiliate security acceptance
 
-- [Affiliate security acceptance and runtime boundary](engineering/affiliate-security-acceptance-runtime-boundary.md) — LOT-AFFILIATE-SEC-ACC-001; proposed runtime acceptance matrix, trust boundaries, idempotency, persistence, privacy and release gates; no runtime implementation or production approval.
+## Live Chat translation assurance
+- [Reference corpus and challenge-suite specification](architecture/chat-translation-reference-corpus.md) and [case-level test-contract catalogue](architecture/chat-translation-test-contracts.md) define the evidence model. The 48-row [test-contract CSV](architecture/chat-translation-test-contracts.csv) is specified but not executed; locale-native fixtures, human references and a runtime harness remain pending.
 
+- [Semantic atomization and context-fixture specification](architecture/chat-translation-semantic-atoms.md), [84 structured semantic atoms](architecture/chat-translation-semantic-atoms.json), and [four ordered context fixtures](architecture/chat-translation-context-fixtures.json) define the semantic test oracle; they are not locale-native gold data or execution evidence.
 
-## Affiliate G09-A3 security decisions and runtime proof
-
-- [Affiliate G09-A3 decision packet and synthetic runtime proof plan](engineering/affiliate-g09-a3-decision-and-runtime-proof.md) — LOT-AFFILIATE-G09-A3-001; proposed decision records for IAM, installation/event registry, idempotency/fingerprinting, resource governance, data lifecycle, audit and economic-effect boundary, plus an isolated synthetic runtime proof plan. No decisions are approved and no runtime implementation is claimed.
-
-
-## Affiliate G09-A4 runtime proof architecture
-
-- [Affiliate G09-A4 runtime proof architecture and adversarial test design](engineering/affiliate-g09-a4-runtime-proof-architecture.md) — LOT-AFFILIATE-G09-A4-001; proposed isolated harness, trust boundaries, persistence invariants, 47 adversarial cases, independent test oracles, evidence requirements and stop gates. No runtime implementation or technology selection is approved.
-
-- [Affiliate G09-A5 — Runtime Proof Readiness & Implementation Blueprint](engineering/affiliate-g09-a5-runtime-proof-readiness.md) — proposed logical persistence, atomicity, worker fencing, fixture, failure-injection and executable-test blueprint; no runtime approval.
+- [Annotator handbook and calibration protocol](architecture/chat-translation-annotator-handbook.md) and [12 anchor specifications](architecture/chat-translation-annotation-anchors.csv) define human review and calibration; no locale-specific calibration has been run.
 
 
-## Affiliate G09-A6 design verification
+## Live Chat localization quality
+- [LOT-CHAT-LOCALE-AUTHORING-001 — Locale-native source authoring briefs](architecture/chat-translation-locale-authoring.md): intent-first independent source realization for all 12 locales; no native content or locale approval is claimed.
 
-- [Affiliate G09-A6 — Design Verification & Proof Closure](engineering/affiliate-g09-a6-design-verification.md) — LOT-AFFILIATE-G09-A6-001; independent document-level review of A4/A5, 47-case traceability, ten findings and runtime-proof blockers. Conditional design pass only; no runtime authorization.
-
-
-## Affiliate G09-A7 — 47-case traceability
-
-- [Affiliate G09-A7 — 47-Case Traceability & Decision Closure Blueprint](engineering/affiliate-g09-a7-47-case-traceability.md) — LOT-AFFILIATE-G09-A7-001; 47 individual stable A4 cases, synthetic fixtures, protocol/persistence/security/financial assertions, independent oracles, evidence contract, deterministic race schedules and F01–F10 closure register. Design only; all cases NOT RUN; runtime remains blocked.
-
-- [Affiliate G09-A8 — Independent Verification & Adversarial Challenge](engineering/affiliate-g09-a8-independent-verification.md) — design self-review only; independent review pending; no runtime authorization.
-
-- [Affiliate ADR-001 — Durable WorkItem Claim, Lease & Fencing](engineering/adr-001-workitem-claim-lease-fencing.md) — proposed temporal protocol; owner approval and independent review pending; no runtime authorization.
+- [LOT-CHAT-AUTHOR-QUALIFICATION-001 — Author and reviewer qualification](architecture/chat-translation-author-qualification.md): role-scoped evidence-based qualification; no candidate is assessed or approved.
 
 
-## Affiliate G09 decision records
-
-- [Affiliate ADR-001 — Durable WorkItem Claim, Lease & Fencing](engineering/adr-001-workitem-claim-lease-fencing.md) — proposed temporal protocol; owner approval and independent review pending.
-- [Affiliate ADR-002 — Atomic Ingress Acceptance & Unknown-Commit Reconciliation](engineering/adr-002-atomic-ingress-acceptance-reconciliation.md) — proposed atomic InboxReceipt + WorkItem acceptance, unknown-commit reconciliation, crash matrix and open owner decisions; no runtime authorization.
+## Live Chat qualification assessment
+- [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Qualification assessment blueprint](architecture/chat-translation-qualification-assessment.md) and [machine-readable role/task blueprint](architecture/chat-translation-qualification-assessment.json): four separate role instruments, validity/reliability/fairness evidence, secure item-bank boundary and pilot-first thresholds; no candidate or locale is approved.
 
 
-- [Affiliate G09-A11 — ADR-002 Adversarial Design Review](engineering/affiliate-g09-a11-adr002-adversarial-review.md) — same-workflow self-review; eight material findings and nine proposed NOT RUN subcases; independent review pending; no runtime authorization.
-
-- [Affiliate G09-A12 — ADR-002 Independent Review Package](engineering/affiliate-g09-a12-adr002-independent-review-package.md) — reviewer-ready challenge protocol and evidence matrix; independent review NOT PERFORMED; all A11 findings remain OPEN; no runtime authorization.
-
-- [Affiliate G09-A13 — Contract Validation Assurance Review](engineering/affiliate-g09-a13-contract-validation-assurance-review.md) — same-author review of exact-head CI scope, security/scope assertions, AsyncAPI dialect, dependency reproducibility, extension constraints and UNKNOWN response semantics; findings OPEN.
-
-- [Affiliate G09-A14 — Contract Validation Hardening & Response-State Alignment](engineering/affiliate-g09-a14-contract-validation-hardening.md) — exact operation security/scope manifest, CloudEvents profile, AsyncAPI dialect guard, reproducible lockfiles and 11-root/53-fixture coverage; technical hardening verified on exact head `736390f86ab425a8c273dcf254cc5974e9eb55ae`; runtime/owner decisions remain open.
+### Live Chat AI translation engine
+- [LOT-CHAT-AI-ENGINE-001 — AI translation engine architecture](architecture/chat-ai-translation-engine.md) — proposed provider-neutral engine, OpenAI Responses API evaluation candidate, model benchmark governance and privacy/cost/fallback controls. No model or runtime approved.
 
 
-- [Affiliate G09-A15 — ADR-002 Persistence Proof Readiness & Owner Decision Matrix](engineering/affiliate-g09-a15-persistence-proof-readiness.md) — candidate-neutral proof obligations, 12 owner decisions, 12 deterministic proof schedules, independent evidence contract and staged gates; no candidate selected and no runtime proof executed.
-
-- [Affiliate G09-A16 — ADR-002 Adversarial Architecture Review & Independent Reviewer Dossier](engineering/affiliate-g09-a16-adversarial-architecture-review.md) — author-led meta-review with ten cross-cutting challenge points, twelve deterministic schedule families, independent-oracle contract and reviewer hand-off; not independent sign-off or runtime proof.
-
-
-- [Affiliate G09-A17 — Independent Review Reconciliation & Evidence-Gap Closure](engineering/affiliate-g09-a17-review-reconciliation.md) — records the GitHub APPROVED event against its exact reviewed SHA, distinguishes platform approval from A12 substantive-review evidence, and keeps A11 findings/owner decisions open pending a supplemental disposition.
+### Live Chat model benchmark
+- [LOT-CHAT-MODEL-BENCHMARK-001 — controlled model benchmark protocol](architecture/chat-model-benchmark.md) and [machine-readable protocol registry](architecture/chat-model-benchmark.json): paired, blinded, risk-based model comparison with human MQM, critical invariants, uncertainty and cost-per-accepted-translation; not executed and no model approved.
 
 
-## Enterprise evaluation governance
+### Offline Live Chat benchmark harness
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — offline mock harness](architecture/chat-translation-benchmark-harness.md), [input schema](architecture/chat-translation-benchmark-input.schema.json), five-case synthetic smoke fixture and local runner. No network/API adapter or translation-quality evidence.
+## Reliability and disaster recovery
 
-- [Enterprise Product, Technology and Supplier Evaluation Standard](governance/enterprise-evaluation-standard.md) — LOT-EVAL-001; proposed parent standard for decision framing, risk tiers, evidence, non-compensable gates, fair scoring, total cost, controlled pilots, approvals, monitoring and exit. It governs and points to specialist provider/technology/domain profiles; it selects no candidate.
-
-
-- [LOT-EVAL-A18-001 — Author-led Adversarial Review & Remediation Record](governance/enterprise-evaluation-adversarial-review-a18.md) — records the original 12 A18 findings plus follow-up REV-01…REV-14, maps the proposed v0.3.0 corrections, and distinguishes owner-led review from independent assurance.
-
-- [LOT-EVAL-OWNER-REVIEW-001 — Owner-led Review & Disposition Register](governance/enterprise-evaluation-owner-review-001.md) — records REV-01…REV-14, owner disposition states, the delegated technical-implementation instruction and the rule that implementation does not equal risk acceptance.
-
-- [LOT-EVAL-AVT-001 — Adversarial Acceptance Test Matrix](governance/enterprise-evaluation-adversarial-test-matrix-001.md) — 21 designed adversarial vectors for REV-01/03/04/12/14; test execution, owner disposition and independent assurance remain pending.
-
-- [Provider Evaluation, Due Diligence and RFI Standard](partners/provider-evaluation-standard.md) — LOT-PROVIDER-EVAL-001 v0.2.0; evidence and scoring semantics inherit the LOT-EVAL-001 parent standard.
-- [Technology, Deployment and Reliability ADRs](architecture/technology-deployment-adrs.md) — LOT-TECH-ADR-001 v0.2.0; technology weights remain proposed and inherit the parent rubric.
-- [Lottorito Security Threat Model](security/threat-model.md) — LOT-SEC-TM-001 v0.2.0; residual-risk assessment references the parent likelihood/impact anchors.
+- [P-10E — Reliability, Resilience and Disaster Recovery Architecture](engineering/prototypes/p10e-reliability-disaster-recovery-architecture.md): source-neutral design baseline for backup, recovery, failover, tenant restore, SLOs and DR evidence; not operational approval.
 
 
-## LOT-EVAL reference decision model
+## Operational readiness and verification
 
-- [LOT-EVAL-RDM-001 — Reference Decision Model & Adversarial Harness](governance/enterprise-evaluation-reference-decision-model-001.md) — isolated Python standard-library harness for AVT-01…AVT-21 and MUT-01…MUT-10; synthetic/non-production only; independent review and owner disposition pending.
-
-
-## LOT-EVAL reference-model adversarial audit
-
-- [LOT-EVAL-RDM-002 — Adversarial Audit of the Reference Model and Test Oracles](governance/enterprise-evaluation-reference-model-adversarial-audit-002.md) — author-led audit; identifies unverified matrix properties and defines the independent-oracle and multi-layer verification path. Findings remain open.
-
-
-- [LOT-EVAL-RDM-003A — Normative Rule Catalogue & Decision Tables](governance/enterprise-evaluation-decision-rule-catalogue-001.md) — author-led decomposition of LOT-EVAL-001 into atomic rules, five decision tables, unresolved-ambiguity register and rule-to-test traceability; independent oracle review and owner disposition pending.
-
-- [LOT-EVAL-RDM-004 — Full Decision-Table Verification](governance/enterprise-evaluation-full-decision-table-verification-004.md) — executable row-level checks for all 36 decision-table rows, eleven metamorphic checks and four targeted specification mutations; exact-head CI #1231 passed on code SHA `2e0eadfcc2bc6200af1410197dcbeaa563e8fed0`; unresolved policy and non-covered atomic rules remain open.
-
-
-## Historical LOT-EVAL-RDM-003B blind-review draft — superseded
-
-- [Historical LOT-EVAL-RDM-003B — Blind Review Packet](governance/enterprise-evaluation-blind-oracle-review-003b.md) — superseded draft only; no blind review was performed and the 35-row input package was incomplete. Do not use as an active review gate.
-- [Historical LOT-EVAL-RDM-003B Worksheet](governance/enterprise-evaluation-blind-oracle-worksheet-003b.md) — superseded blank template; its former 74-entry count is historical and must not be represented as 74 independent tests.
-
-
-### RDM-003B review correction
-
-- [Author-led adversarial second-pass review](governance/enterprise-evaluation-author-led-second-pass-review-003b.md) — the active review record. The former blind packet and blank worksheet are superseded historical artifacts; no external reviewer or blind oracle is claimed.
-
-
-- DT05 schema hardening: row R5 directly rejects a missing residual pair; risk schema rejects duplicate/unknown dimensions and blank evidence fields; MT-11 added. Exact-head run #1231 succeeded on `2e0eadfcc2bc6200af1410197dcbeaa563e8fed0`.
-
-- [LOT-EVAL-RDM-005 — Bidirectional Traceability Audit](governance/enterprise-evaluation-bidirectional-traceability-audit-005.md) — static integrity checks for 18 rules, 21 AVTs, 10 specification mutations, 36 decision-table rows, 8 model guards, 11 metamorphic properties and 4 targeted mutations; exact-head CI #1245 passed 376/376 checks. This is structural traceability evidence, not semantic verification or independent assurance.
-- [LOT-EVAL-RDM-006 — Normative Gap Research & Owner Decision Pack](governance/enterprise-evaluation-normative-gap-research-006.md) — research-backed options and conservative recommendations for RDM-U01…U05, plus candidate RDM-U06 on cardinal measurement/additive-model validity; all normative dispositions remain pending owner approval.
+- [P-10F — Operational Readiness, Verification and Release Acceptance Framework](engineering/prototypes/p10f-operational-readiness-verification-framework.md): evidence taxonomy, control maturity, release gates, high-risk acceptance and exception governance; not release authorization.
