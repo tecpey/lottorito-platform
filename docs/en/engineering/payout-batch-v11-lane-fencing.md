@@ -141,7 +141,7 @@ Implemented in this draft:
 
 Explicitly not implemented in this slice:
 - Operator retry/waiver authorization and audit workflow. A failed batch leaves the lane blocked; there is no bypass or silent release.
-- TypeScript integration in `batch.ts`, `service.ts`, `sweeper.ts`, and `recon.ts`; the current V10 entry points are not yet revoked.
+- The V11 migration revokes `ledger_executor` access to the legacy V10 `start_payout_batch`, `finish_payout_batch`, and `record_payout_recon_run` functions, while granting the V11 capability functions. This is a migration-time access cutover, not proof that the V11 runtime or scheduler has been deployed. A real-PostgreSQL privilege regression test must verify both sides of this boundary.
 - Real PostgreSQL production concurrency proof, runtime cutover, merge, or deployment.
 
 PGlite migration/state tests and a PostgreSQL 18.7 two-session integration suite are included, including a bigint precision boundary test above JavaScript's maximum safe integer. Their result is determined only by the workflow run on the exact branch HEAD; no test result is inferred from source inspection. This draft must remain separate from production until the runtime calls the V11 capability functions in the same transaction as each side effect and the old unfenced path is disabled during a controlled drain/cutover.
