@@ -181,12 +181,12 @@ jobs:
           set -e
           printf 'DUE_DATE_MUTANT_TLC_EXIT_CODE=%s\\n' "$status" | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
           if [ "$status" -eq 124 ]; then
-            echo 'DUE_DATE_MUTANT_OUTCOME=INCONCLUSIVE_TIMEOUT' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt'
+            echo 'DUE_DATE_MUTANT_OUTCOME=INCONCLUSIVE_TIMEOUT' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
             exit 124
           elif [ "$status" -ne 0 ] && grep -Fq 'Invariant NoDueDateSkipped is violated.' "$RUNNER_TEMP/payout-lane-tlc/due-date-mutant.log"; then
-            echo 'DUE_DATE_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt'
+            echo 'DUE_DATE_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
           else
-            echo 'DUE_DATE_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_NOT_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt'
+            echo 'DUE_DATE_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_NOT_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
             exit 1
           fi
           cat "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
