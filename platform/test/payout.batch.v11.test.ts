@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { PayoutService } from "../src/payout/service.js";
 import { PayoutBatchV11Service } from "../src/payout/batch-v11.js";
-import { BatchLeaseLost } from "../src/payout/lease.js";
+import { PayoutReconService } from "../src/payout/recon.js";
+import { PayoutSweeper } from "../src/payout/sweeper.js";
+import { BatchLeaseLost, type BatchLeaseContext } from "../src/payout/lease.js";
 import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -14,6 +16,9 @@ const MIG = (file: string) => readFileSync(join(HERE, "..", "db", "migrations", 
 const TENANT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const PRODUCT = "affiliate_agent";
 const KIND = "daily_batch";
+const CASH = "11111111-1111-4111-8111-111111111101";
+const PAYABLE = "11111111-1111-4111-8111-111111111102";
+const CLEARING = "11111111-1111-4111-8111-111111111103";
 const MIGRATIONS = [
   "V1__tenant_rls_baseline.sql",
   "V2__ledger_baseline.sql",
@@ -37,6 +42,15 @@ async function makeDb(): Promise<PGlite> {
     "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000)",
     [TENANT, PRODUCT, KIND],
   );
+  await db.query(
+    `INSERT INTO public.ledger_accounts
+      (tenant_id,product_id,account_id,account_code,currency_code,account_type,allow_negative_balance,balance_sign)
+     VALUES
+      ($1,$2,$3,'CASH','USD','asset',false,1),
+      ($1,$2,$4,'MERCHANT-PAY','USD','liability',false,-1),
+      ($1,$2,$5,'PAYOUT-CLEAR','USD','clearing',false,-1)`,
+    [TENANT, PRODUCT, CASH, PAYABLE, CLEARING],
+  );
   return db;
 }
 
@@ -55,6 +69,45 @@ function makeRunner(db: PGlite, tenantId = TENANT) {
       await tx.query("SET LOCAL ROLE ledger_executor");
       return fn(tx);
     }));
+}
+
+async function seedPayable(db: PGlite, amount: string): Promise<void> {
+  await db.transaction(async (tx: Tx) => {
+    await tx.query(
+      "SELECT set_config($1,$2,true), set_config($3,$4,true)",
+      ["app.tenant_id", TENANT, "app.product_id", PRODUCT],
+    );
+    await tx.query("SET LOCAL ROLE ledger_executor");
+    await tx.query("SELECT * FROM post_journal($1,$2,$3,$4::jsonb)", [
+      `seed-${amount}-${crypto.randomUUID()}`,
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+      JSON.stringify([
+        { line_no: 1, account_id: CASH, currency_code: "USD", direction: "debit", amount_minor: amount },
+        { line_no: 2, account_id: PAYABLE, currency_code: "USD", direction: "credit", amount_minor: amount },
+      ]),
+    ]);
+  });
+}
+
+async function makeStuckPayout(db: PGlite, service: PayoutService, trace: string): Promise<string> {
+  await seedPayable(db, "10000");
+  const destination = await service.createDestination({
+    holderRef: `holder-${trace}`, kind: "bank", network: "ACH",
+    currencyCode: "USD", details: { iban: trace },
+  });
+  await service.destinationEvent(destination.destinationId, "verify", "operator-1");
+  await service.destinationEvent(destination.destinationId, "approve", "operator-2");
+  const payout = await service.createPayout({
+    destinationId: destination.destinationId,
+    amountMinor: "1000",
+    currencyCode: "USD",
+    idempotencyKey: `payout-${trace}`,
+  });
+  await service.payoutEvent(payout.payoutId, "approve", "checker");
+  await service.payoutEvent(payout.payoutId, "submit", "system");
+  await service.payoutEvent(payout.payoutId, "ack", "rail", { trace_ref: trace });
+  return payout.payoutId;
 }
 
 async function claimDirect(db: PGlite, runDate: string, workerId: string) {
@@ -153,6 +206,71 @@ test("V11 runtime recovers the same expired logical batch even when scheduler re
   assert.equal(result.recovered, true);
   assert.equal(result.attemptNo, 2);
   assert.equal(result.fencingToken, "2");
+  await db.close();
+});
+
+test("stale V11 worker cannot mutate payout, journal, outbox, or escalation after recovery", async () => {
+  const db = await makeDb();
+  const runner = makeRunner(db);
+  const service = new PayoutService(runner);
+  const payoutId = await makeStuckPayout(db, service, "stale-v11");
+  await db.query(
+    "UPDATE public.payout_instructions SET updated_at=clock_timestamp()-interval '40 minutes' WHERE payout_id=$1::uuid",
+    [payoutId],
+  );
+
+  const first = await claimDirect(db, "2026-12-22", "runtime-worker-A") as Record<string, unknown>;
+  assert.equal(first.status, "claimed");
+  const oldLease: BatchLeaseContext = {
+    kind: "daily_batch",
+    batchId: String(first.batchId),
+    attemptId: String(first.attemptId),
+    workerId: "runtime-worker-A",
+    fencingToken: String(first.fencingToken),
+    runDate: "2026-12-22",
+    heartbeatIntervalMs: Number(first.heartbeatIntervalMs),
+  };
+
+  await db.query(
+    "UPDATE public.payout_execution_lanes SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE tenant_id=$1 AND product_id=$2 AND kind=$3",
+    [TENANT, PRODUCT, KIND],
+  );
+  const recovered = await claimDirect(db, "2026-12-23", "runtime-worker-B");
+  assert.equal(recovered.status, "claimed");
+  assert.equal(recovered.batchId, first.batchId);
+  assert.equal(recovered.fencingToken, "2");
+
+  const before = (await db.query(
+    `SELECT state,
+       (SELECT count(*)::int FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2) AS journals,
+       (SELECT count(*)::int FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2) AS outbox,
+       (SELECT count(*)::int FROM public.payout_escalations WHERE tenant_id=$1 AND product_id=$2) AS escalations
+       FROM public.payout_instructions WHERE payout_id=$3::uuid`,
+    [TENANT, PRODUCT, payoutId],
+  )).rows[0];
+
+  await assert.rejects(
+    service.payoutEventWithLease(oldLease, payoutId, "fail", "system:stale-worker"),
+    BatchLeaseLost,
+  );
+  await assert.rejects(
+    new PayoutReconService(runner).runReconciliationWithLease(oldLease),
+    /PAYOUT_LEASE_LOST/,
+  );
+  await assert.rejects(
+    new PayoutSweeper(service, runner).sweepWithLease(oldLease, async () => undefined),
+    BatchLeaseLost,
+  );
+
+  const after = (await db.query(
+    `SELECT state,
+       (SELECT count(*)::int FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2) AS journals,
+       (SELECT count(*)::int FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2) AS outbox,
+       (SELECT count(*)::int FROM public.payout_escalations WHERE tenant_id=$1 AND product_id=$2) AS escalations
+       FROM public.payout_instructions WHERE payout_id=$3::uuid`,
+    [TENANT, PRODUCT, payoutId],
+  )).rows[0];
+  assert.deepEqual(after, before, "stale attempt must have zero payout/ledger/outbox/escalation effect");
   await db.close();
 });
 
