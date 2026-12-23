@@ -205,7 +205,8 @@ test("real PostgreSQL serializes simultaneous first claims on two independent se
 
     assert.equal(secondResult.status, "busy");
     assert.equal(secondResult.batchId, firstResult.batchId);
-    assert.equal(secondResult.attemptId, firstResult.attemptId);
+    assert.equal(secondResult.attemptId, undefined, 'busy callers must not receive the active attempt capability');
+    assert.equal(secondResult.fencingToken, undefined, 'busy callers must not receive the active fencing token');
   } catch (error) {
     await first.query("ROLLBACK").catch(() => undefined);
     await second.query("ROLLBACK").catch(() => undefined);
