@@ -2,7 +2,7 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Workers, Dates, Attempts, EffectKinds,
-          LeaseDuration, MaxTime, FenceLimit, FenceGuardEnabled, PriorBatchGuardEnabled
+          LeaseDuration, MaxTime, FenceLimit, FenceGuardEnabled, PriorBatchGuardEnabled, SameBatchRecoveryGuardEnabled
 
 EmptyWorker == "empty-worker"
 EmptyDate == 0
@@ -20,6 +20,7 @@ ASSUME /\ Workers # {}
        /\ FenceLimit \in Nat \ {0}
        /\ FenceGuardEnabled \in BOOLEAN
        /\ PriorBatchGuardEnabled \in BOOLEAN
+       /\ SameBatchRecoveryGuardEnabled \in BOOLEAN
 
 AttemptStates == {"unused", "running", "expired", "failed", "succeeded"}
 BatchStates == {"idle", "running", "failed", "succeeded", "waived"}
@@ -78,15 +79,18 @@ AdvanceTime ==
   /\ s.now < MaxTime
   /\ s' = [s EXCEPT !.now = @ + 1]
 
-ReclaimExpired(w, a) ==
+ReclaimExpired(w, a, d) ==
   /\ s.batchStatus = "running"
   /\ s.now >= s.leaseUntil
+  /\ d \in Dates
+  /\ (SameBatchRecoveryGuardEnabled => d = s.laneDate)
   /\ w \in Workers
   /\ a \in Attempts
   /\ s.attemptStatus[a] = "unused"
   /\ s.fence < FenceLimit
   /\ s' =
        [s EXCEPT
+          !.laneDate = d,
           !.laneOwner = w,
           !.laneAttempt = a,
           !.fence = @ + 1,
@@ -96,7 +100,8 @@ ReclaimExpired(w, a) ==
                 ![s.laneAttempt] = "expired",
                 ![a] = "running"],
           !.attemptWorker = [s.attemptWorker EXCEPT ![a] = w],
-          !.attemptToken = [s.attemptToken EXCEPT ![a] = s.fence + 1] ]
+          !.attemptToken = [s.attemptToken EXCEPT ![a] = s.fence + 1],
+          !.startedDates = s.startedDates \cup {d} ]
 
 \* Immutable capability: (worker, attempt, token).
 \* The same worker identity may reclaim the lane; the token must still fence
@@ -172,7 +177,7 @@ Next ==
   \/ \E d \in Dates : \E w \in Workers : \E a \in Attempts : StartBatch(d, w, a)
   \/ \E w \in Workers : \E a \in Attempts : \E tok \in 0..FenceLimit : Heartbeat(w, a, tok)
   \/ AdvanceTime
-  \/ \E w \in Workers : \E a \in Attempts : ReclaimExpired(w, a)
+  \/ \E d \in Dates : \E w \in Workers : \E a \in Attempts : ReclaimExpired(w, a, d)
   \/ \E w \in Workers : \E a \in Attempts : \E tok \in 0..FenceLimit :
        \E k \in EffectKinds : CommitEffect(w, a, tok, k)
   \/ \E w \in Workers : \E a \in Attempts : \E tok \in 0..FenceLimit : FinishBatch(w, a, tok)
