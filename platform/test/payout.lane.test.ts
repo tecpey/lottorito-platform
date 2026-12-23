@@ -199,6 +199,15 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
     asExecutor(db, TENANT_A, tx => heartbeat(tx, firstCap)),
     /PAYOUT_LEASE_LOST/,
   );
+  const staleReconRunId = "20000000-0000-4000-8000-000000000002";
+  await assert.rejects(
+    asExecutor(db, TENANT_A, tx => runRecon(tx, firstCap, staleReconRunId)),
+    /PAYOUT_LEASE_LOST/,
+  );
+  await assert.rejects(
+    asExecutor(db, TENANT_A, tx => finish(tx, firstCap, "failed")),
+    /PAYOUT_LEASE_LOST/,
+  );
 
   const reconRunId = "20000000-0000-4000-8000-000000000001";
   const recoveredCap = {
