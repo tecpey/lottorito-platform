@@ -94,6 +94,100 @@ This register prevents agents from turning discussion, examples or proposals int
 | LDR-067 | ADR-002 adversarial reconciliation hardening | Proposed refinement to LOT-AFFILIATE-G09-ADR-002 v0.2.0 | Adds explicit in-flight-commit uniqueness arbitration, one-snapshot pair inspection, acknowledged-commit durability/failover contract, commit-time exactly-one pair enforcement, tenant-scoped non-disclosure, request-key binding and fingerprint-version safety; adds C18–C23 and A7 subcases. | Same-author challenge only, not independent sign-off. Proposed; owner decisions and candidate-specific proof remain open. No runtime, database, partner, finance, merge or deployment authorization. |
 
 
+
+> Landing note (2026-12-23): records LDR-068…LDR-078 were authored as LDR-034…LDR-044 in the docs-chain lineage (PRs #84–#89) and renumbered at landing to avoid collision with the main-branch records LDR-034…LDR-044. Cross-references in chat-system documents were updated to the new IDs.
+
+| LDR-34 | Bidirectional live-chat translation | Owner direction / architecture proposed | Each customer and support agent selects an independent conversation language; every customer-visible message is preserved canonically and translated for its recipient in that recipient's selected language. LOT-CHAT-TRANSLATION-001 defines provider-neutral orchestration, immutable source messages, tenant-scoped terminology, privacy safeguards and acceptance gates. | This records the product requirement, not a translation runtime, language-pair quality, provider, processing jurisdiction or production availability. Evaluate providers and verify all enabled language pairs, privacy, security, cost and reliability before implementation/activation. |
+
+| LDR-35 | Translation provider evaluation and benchmark | Research baseline / proposed protocol | LOT-CHAT-TRANSLATION-EVAL-001 defines an evidence hierarchy, candidate shortlist, language-direction coverage, domain corpus, MQM-style human review, automatic diagnostics, operational measurements and release gates. Google and Azure are primary evaluation candidates; DeepL is conditional; NLLB-200 is research-only pending licensing review. | No provider is selected or approved. Capability, exact language directions, quality, privacy, region, contract, cost and reliability must pass controlled evaluation and owner review before integration or production use. |
+
+| LDR-36 | Full 12-locale translation coverage and future locale extensibility | Owner direction / architecture proposed | Live Chat translation targets all 12 LOT-I18N-001 locales and all 132 directed non-identity pairs; future BCP 47 locales must be registerable without hard-coded enums or message-schema redesign. LOT-CHAT-LANG-001 defines pair-level qualification, registry lifecycle and onboarding. | The initial six-direction tranche is sequencing only. No pair is considered enabled without exact capability, quality, privacy, security and operational evidence. No provider or runtime is approved. |
+
+| LDR-37 | 132-direction translation qualification and benchmark | Proposed | LOT-CHAT-QUAL-001 defines pair-specific capability, human MQM quality qualification, statistical sampling and operational/privacy gates. LOT-CHAT-CORPUS-001 defines the 48-case challenge-suite and separate representative-corpus design; its CSV is a scenario seed inventory, not multilingual gold data. All 132 pair rows begin unassessed; no provider, pair or runtime is approved. | Owner/product/support/finance/security/privacy review required to approve risk tiers, tolerances, sample plans and release criteria before qualification. |
+
+| LDR-38 | Case-level translation test contracts and evaluation reliability | Proposed | LOT-CHAT-TEST-CONTRACT-001 and its 48-row CSV convert LOT-CHAT-CORPUS-001 seeds into case-level semantic, protected-data, behavior, deterministic and human-review assertions. Critical failures are non-compensatory; side-by-side judgment complements but does not replace MQM-style analysis. | This is an execution-ready specification only. Locale-native fixtures, target references, annotator calibration, validator/harness and benchmarks remain incomplete; no provider, route or production enablement is approved. |
+
+| LDR-39 | Semantic atomization and scoped context fixtures | Proposed | LOT-CHAT-SEMANTIC-ATOMS-001 defines 84 language-independent semantic atoms across all 48 challenge cases; LOT-CHAT-CONTEXT-FIXTURES-001 defines four ordered synthetic fixtures for all multi-turn cases, including ambiguity variants and tenant/conversation isolation. | These are test-oracle specifications, not locale-native source, gold references or benchmark results. Native authors/reviewers, domain-owner validation, fixture execution and exact-head CI evidence remain pending; no provider or production route is approved. |
+
+| LDR-40 | Human annotation handbook and locale-specific calibration | Proposed | LOT-CHAT-ANNOTATION-001 defines reviewer roles, source-validity gating, project MQM-Core taxonomy, severity, blind double annotation, adjudication, MQM re-annotation and reliability reporting. LOT-CHAT-CALIBRATION-001 contains 12 anchor specifications; case risk tier is separate from potential error severity. | No locale-native anchor, reviewer calibration, inter-annotator reliability result or benchmark is claimed. Approve locale/domain reviewer qualifications and reliability thresholds before qualification. |
+
+
+## LDR-41 — Locale-native source authoring package
+
+**State:** Proposed process control; no locale content or launch approval.
+
+**Position:** Create independent source realizations for all 12 target locales from language-independent semantic atoms, not by translating the English challenge seed. Source naturalness/adequacy review is a separate gate before target translation evaluation. Each realization must preserve the case contract, protected invariants and allow-listed context and carry versioned author/reviewer provenance.
+
+**Artifacts:** LOT-CHAT-LOCALE-AUTHORING-001 (`docs/en/architecture/chat-translation-locale-authoring.md`, Persian counterpart, and `chat-translation-locale-authoring.json`); validator `scripts/check_chat_translation_locale_authoring.py`, integrated into Documentation Governance.
+
+**Non-claims:** Locale authoring and native review remain NOT_STARTED; approval remains NOT_APPROVED. No locale-native source, gold reference, reviewer qualification, translation benchmark, provider route or runtime support is asserted. Script/locale tags do not select a market or dialect. Representative sampling remains separate from the fixed challenge suite.
+
+
+
+
+## LDR-42 — Author and reviewer qualification framework
+
+**State:** Proposed qualification policy; no candidate assessed or authorized.
+
+**Position:** Qualification is role-, locale/variety- and domain-scoped. Separate LSA, SAR, TQE and ADJ roles; use evidence dossiers, blind synthetic performance tasks, independent assessment, supervised pilot, conflict controls and non-compensatory critical gates. Do not equate native-speaker status, degree, certificate or LLM score with competence. Do not set universal score thresholds before pilot and uncertainty analysis.
+
+**Artifacts:** LOT-CHAT-AUTHOR-QUALIFICATION-001 (English/Persian specification and machine-readable role matrix); validator `scripts/check_chat_translation_author_qualification.py`, integrated into Documentation Governance.
+
+**Non-claims:** Zero candidate assessments, zero evidenced qualified people, zero calibration runs; no locale is approved for native content production or release. The framework is project policy, not ISO/EMT/ATA certification or conformity claim.
+
+
+
+
+## LDR-43 — Live Chat qualification assessment package
+
+**State:** Proposed assessment blueprint; no candidate assessed, form piloted or threshold approved.
+
+**Position:** Convert LDR-42 into four separate performance-assessment instruments for LSA, SAR, TQE and ADJ. Build evidence for validity, reliability and fairness; use unseen synthetic task variants, role-specific rubrics, independent scoring, critical non-compensatory gates, supervised pilot and measurement analysis. Do not set pass marks, sample sizes or reliability thresholds before pilot evidence and uncertainty analysis.
+
+**Artifacts:** LOT-CHAT-QUALIFICATION-ASSESSMENT-001 (English/Persian specification and machine-readable blueprint); validator `scripts/check_chat_translation_qualification_assessment.py`, integrated into Documentation Governance.
+
+**Security boundary:** The repository is public. Secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes and personal dossiers must remain outside the public repository in an approved private controlled system. No storage provider is selected.
+
+**Non-claims:** Blueprint only; secure item bank not created, candidate forms not administered, assessor calibration and pilot not run, measurement study not run, zero candidates assessed, zero qualified people evidenced, no locale approved. Structural validation does not establish test validity, reliability, fairness or competence.
+
+
+
+
+## LDR-44 — AI-assisted Live Chat translation engine
+
+**State:** Proposed architecture and benchmark plan; no provider/model selected, no runtime implemented.
+
+**Position:** OpenAI API is an initial evaluation candidate, not an approved provider. Use the Responses API as the candidate interface for a new integration, behind a provider-neutral adapter. Evaluate currently catalogued model IDs (GPT-6 Luna, GPT-6.1 Terra/Sol, GPT-6.2 Sol/Astra) only after account-level access checks. GPT-4.2 was not listed in the public API catalogue snapshot dated 2026-12-02 and remains unverified; GPT-4.1/mini and GPT-4o/mini were shown as deprecated. Model choice must be evidence-based per direction, risk and cost.
+
+**Artifacts:** LOT-CHAT-AI-ENGINE-001 (English/Persian architecture and machine-readable candidate/governance registry); validator `scripts/check_chat_ai_translation_engine.py`, integrated into Documentation Governance.
+
+**Non-claims:** No model API access test, benchmark, pair qualification, provider selection, region, contract, budget, runtime or real-customer processing is approved. Six Persian/Turkish/Arabic/English directions are only the first benchmark tranche; the product target remains 132 independently qualified directed pairs. AI cannot be sole gold author, evaluator, final adjudicator or qualification authority. Structural validation does not prove quality, security, privacy or runtime behavior.
+
+
+## LDR-045 — Controlled model benchmark protocol for Live Chat translation
+
+**Status:** Proposed protocol; not executed; no model, provider or direction approved.
+
+Adopt LOT-CHAT-MODEL-BENCHMARK-001 as the controlled evaluation method. It separates the 48-case fixed challenge suite from a separately sampled representative corpus; retains all 132 directional pairs; begins screening with six Persian/Turkish/Arabic/English directions; requires frozen prompts/configuration, opaque model labels, hard non-compensatory semantic/token/tenant gates, independent double MQM annotation, third-party adjudication, blinded pairwise comparison, validated secondary metrics, paired/cluster-aware statistical analysis, uncertainty reporting and total cost per accepted translation. Challenge results must never be treated as prevalence estimates. No arbitrary sample size or universal score threshold is approved.
+
+GPT-6 Luna, GPT-6.1 Terra/Sol and GPT-6.2 Sol/Astra remain unbenchmarked candidates. GPT-4.2 remains unverified against the public catalogue snapshot; legacy GPT-4.x models are not production baselines. No API eligibility test, benchmark run, representative corpus approval, model selection, direction qualification, production data transfer, runtime, shadow or canary is authorized.
+
+**Artifacts:** bilingual LOT-CHAT-MODEL-BENCHMARK-001, machine-readable protocol registry, and scripts/check_chat_model_benchmark.py wired into Documentation Governance.
+
+**Non-claims:** Structural validation does not establish statistical validity, annotation reliability, translation quality, model access, privacy, security or production readiness.
+
+
+## LDR-046 — Offline-only benchmark harness contract
+
+**Status:** Implemented as a local mock harness; no external API adapter or live request is implemented or authorized.
+
+Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHETIC input, executes a deterministic MockProviderAdapter, records a run manifest and JSONL results, reuses a stable per-case idempotency key across bounded attempts, retries only explicitly classified transient categories, rejects response-shape/protected-token failures without retry, and records semantic evaluation as NOT_EVALUATED. The harness must remain provider-neutral; adding any live adapter requires a separate reviewed change and authorization.
+
+**Artifacts:** bilingual harness specification, JSON input schema, five-case synthetic smoke fixture, offline Python runner, unit tests and structural validator. Documentation Governance runs the validator and offline tests.
+
+**Non-claims:** This harness does not call an API, translate text, evaluate semantic quality, qualify any model/direction, prove tenant isolation, establish privacy compliance or authorize production processing. Baseline remains zero API calls, zero model benchmark runs and 0/132 qualified directions.
+
+
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
 2. Identify the decision owner and affected documents/domains.

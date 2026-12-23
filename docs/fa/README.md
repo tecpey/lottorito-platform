@@ -7,6 +7,7 @@
 
 # مستندات فارسی Lottorito
 
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۱.۹.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
 **شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۳.۳.۰ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
@@ -66,6 +67,13 @@ LOT-FIN-POST-001 کنترل‌های پیشنهادی ثبت مالی و تطب�
 | معماری | [مدل Tenant، هویت، عضویت و مجوزدهی](architecture/tenant-identity-authorization-model.md) | LOT-IAM-TENANT-001؛ چرخه عمر Tenant، مدل Principal/Membership، RBAC/ABAC، ماتریس دسترسی داشبورد، جداسازی و تست‌های پذیرش امنیتی |
 | معماری | [ماژول چت قابل‌تعبیه](architecture/embeddable-chat-module.md) | LOT-CHAT-WIDGET-001؛ Widget مشترک داخلی و بیرونی، صدور امن Session و قرارداد API |
 | معماری | [افق دامنه‌های آینده بازی و راهبرد Provider](architecture/future-gaming-domains-and-provider-strategy.md) | LOT-GAMING-STRATEGY-001؛ طبقه‌بندی Sportsbook، Live Casino و E-Gaming، بررسی Provider و دروازه‌های قانونی |
+| معماری | [ترجمه دوطرفه چت](architecture/chat-bidirectional-translation.md) | LOT-CHAT-TRANSLATION-001؛ زبان مستقل هر شرکت‌کننده و ترجمه پیام به زبان گیرنده |
+| معماری | [رجیستری زبان و توسعه‌پذیری ترجمه چت](architecture/chat-translation-language-registry.md) | LOT-CHAT-LANG-001؛ ۱۲ Locale، ۱۳۲ جهت ترجمه و افزودن زبان آینده |
+| معماری | [ارزیابی Provider ترجمه چت](architecture/chat-translation-provider-evaluation.md) | LOT-CHAT-TRANSLATION-EVAL-001؛ نامزدهای Provider، پروتکل Benchmark و دروازه‌های انتشار |
+| معماری | [احراز کیفیت ترجمه چت در ۱۳۲ جهت](architecture/chat-translation-132-direction-qualification.md) | LOT-CHAT-QUAL-001؛ احراز هر جفت، بازبینی انسانی MQM، نمونه‌گیری و دروازه انتشار |
+| معماری | [مشخصات Corpus مرجع ترجمه چت](architecture/chat-translation-reference-corpus.md) | LOT-CHAT-CORPUS-001؛ تألیف مبتنی بر قصد، مرجع طلایی و تفکیک مجموعه چالشی از نمونه نماینده |
+| معماری/داده | [سناریوهای چالشی ترجمه چت](../en/architecture/chat-translation-challenge-cases.csv) | ۴۸ Seed مصنوعی در شش خانواده ریسک‌محور؛ هنوز Localeبومی‌سازی یا بازبینی طلایی نشده‌اند |
+| معماری/داده | [ماتریس ۱۳۲ جفت جهت‌دار](../en/architecture/chat-translation-132-direction-matrix.csv) | موجودی ماشینی؛ هر ۱۳۲ جهت در ابتدا ارزیابی‌نشده و غیرفعال‌اند |
 | معماری | [اتوماسیون رشد و محتوا](architecture/growth-content-automation.md) | LOT-GROWTH-001؛ SEO/GEO/AEO چندزبانه و گردش کانال |
 | معماری | [اعلان هوشمند](architecture/smart-notifications.md) | LOT-NOTIF-001؛ Inbox و تحویل تحت Policy |
 | مهندسی | [برنامه Prototype معماری و شواهد](engineering/architecture-prototype-plan.md) | LOT-PROT-001؛ هشت آزمایش الزامی و شواهد پذیرش |
@@ -115,6 +123,34 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 پیش از مشارکت، [AGENTS.md](../../AGENTS.md) را بخوانید. از شاخه کاری و Pull Request استفاده کنید. بدون مجوز صریح مالک، Merge، Deploy، تغییر تنظیمات مخزن یا عملیات مخرب انجام ندهید.
 
 
+## تضمین کیفیت ترجمه Live Chat
+- [مشخصات Corpus مرجع و مجموعه چالشی](architecture/chat-translation-reference-corpus.md) و [کاتالوگ قراردادهای آزمون در سطح Case](architecture/chat-translation-test-contracts.md) مدل شواهد را تعریف می‌کنند. CSV چهل‌وهشت‌ردیفی [قراردادهای آزمون](../en/architecture/chat-translation-test-contracts.csv) مشخص شده اما اجرا نشده است؛ Fixtureهای بومی Locale، مراجع انسانی و Harness اجرایی همچنان باقی‌اند.
+
+- [مشخصات اتم‌سازی معنایی و Fixtureهای Context](architecture/chat-translation-semantic-atoms.md)، [۸۴ اتم معنایی ساختاریافته](../en/architecture/chat-translation-semantic-atoms.json) و [چهار Fixture مرتب‌شده Context](../en/architecture/chat-translation-context-fixtures.json) Oracle معنایی آزمون را تعریف می‌کنند؛ این فایل‌ها داده طلایی بومی Locale یا شاهد اجرای آزمون نیستند.
+
+- [راهنمای ارزیاب و پروتکل کالیبراسیون](architecture/chat-translation-annotator-handbook.md) و [۱۲ مشخصات Anchor](../en/architecture/chat-translation-annotation-anchors.csv) بازبینی انسانی و کالیبراسیون را تعریف می‌کنند؛ هیچ کالیبراسیون اختصاصی Locale اجرا نشده است.
+
+
+## کیفیت بومی‌سازی Live Chat
+- [LOT-CHAT-LOCALE-AUTHORING-001 — راهنمای تألیف مستقل متن مبدأ برای ۱۲ Locale](architecture/chat-translation-locale-authoring.md): تولید مستقل متن مبدأ بر اساس قصد معنایی؛ بدون ادعای وجود محتوای بومی یا تأیید Locale.
+
+- [LOT-CHAT-AUTHOR-QUALIFICATION-001 — چارچوب احراز صلاحیت نویسندگان و بازبین‌ها](architecture/chat-translation-author-qualification.md): صلاحیت مبتنی بر شواهد و تفکیک نقش؛ هیچ نامزدی ارزیابی یا تأیید نشده است.
+
+
+## ارزیابی احراز صلاحیت Live Chat
+- [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Blueprint ارزیابی احراز صلاحیت](architecture/chat-translation-qualification-assessment.md) و [Blueprint ماشین‌خوان نقش/تکلیف](../en/architecture/chat-translation-qualification-assessment.json): چهار ابزار مستقل، شواهد اعتبار/پایایی/انصاف، مرز بانک سؤال امن و تعیین آستانه پس از پایلوت؛ هیچ نامزد یا Locale تأیید نشده است.
+
+
+### موتور هوشمند ترجمه Live Chat
+- [LOT-CHAT-AI-ENGINE-001 — معماری موتور ترجمه هوشمند](architecture/chat-ai-translation-engine.md) — معماری مستقل از Provider، ارزیابی کاندید OpenAI Responses API، حاکمیت Benchmark مدل‌ها و کنترل‌های حریم خصوصی/هزینه/Fallback. هیچ مدل یا Runtime تصویب نشده است.
+
+
+### Benchmark مدل‌های ترجمه Live Chat
+- [LOT-CHAT-MODEL-BENCHMARK-001 — پروتکل کنترل‌شده Benchmark مدل‌ها](architecture/chat-model-benchmark.md) و [رجیستری ماشین‌خوان پروتکل](../en/architecture/chat-model-benchmark.json): مقایسه جفت‌شده و کور، ارزیابی انسانی MQM، ناورداهای بحرانی، عدم قطعیت و هزینه هر ترجمه پذیرفته‌شده؛ هنوز اجرا نشده و هیچ مدلی تأیید نشده است.
+
+
+### Harness آفلاین Benchmark ترجمه Live Chat
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — مشخصات Harness آفلاین Mock](architecture/chat-translation-benchmark-harness.md)، [Schema ورودی](../en/architecture/chat-translation-benchmark-input.schema.json)، Fixture مصنوعی پنج‌موردی و Runner محلی. بدون Adapter شبکه/API و بدون شواهد کیفیت ترجمه.
 ## قابلیت اطمینان و بازیابی پس از بحران
 
 - [P-10E — معماری قابلیت اطمینان، تاب‌آوری و بازیابی پس از بحران](engineering/prototypes/p10e-reliability-disaster-recovery-architecture.md): خط مبنای طراحی مستقل از منبع برای Backup، بازیابی، Failover، Tenant Restore، SLO و شواهد DR؛ فاقد مجوز عملیات.

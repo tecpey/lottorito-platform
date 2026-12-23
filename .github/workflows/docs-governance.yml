@@ -5,10 +5,21 @@ on:
     branches:
       - main
       - docs/agent-ready-foundation-v1
+      - docs/chat-bidirectional-translation-v1
   pull_request:
     paths:
       - "docs/**"
       - "scripts/check_docs.py"
+      - "scripts/check_chat_translation_contracts.py"
+      - "scripts/check_chat_translation_semantics.py"
+      - "scripts/check_chat_translation_locale_authoring.py"
+      - "scripts/check_chat_translation_author_qualification.py"
+      - "scripts/check_chat_translation_qualification_assessment.py"
+      - "scripts/check_chat_ai_translation_engine.py"
+      - "scripts/check_chat_model_benchmark.py"
+      - "scripts/check_chat_translation_benchmark_harness.py"
+      - "tools/chat_translation_benchmark/**"
+      - "tests/**"
       - ".github/workflows/docs-governance.yml"
   workflow_dispatch:
 
@@ -33,3 +44,21 @@ jobs:
           python-version: "3.12"
       - name: Validate bilingual documentation
         run: python scripts/check_docs.py
+      - name: Validate Live Chat translation test contracts
+        run: python scripts/check_chat_translation_contracts.py
+      - name: Validate semantic atoms, context fixtures and annotation anchors
+        run: python scripts/check_chat_translation_semantics.py
+      - name: Validate 12-locale source authoring registry
+        run: python scripts/check_chat_translation_locale_authoring.py
+      - name: Validate author and reviewer qualification framework
+        run: python scripts/check_chat_translation_author_qualification.py
+      - name: Validate qualification assessment blueprint
+        run: python scripts/check_chat_translation_qualification_assessment.py
+      - name: Validate Live Chat AI translation engine governance
+        run: python scripts/check_chat_ai_translation_engine.py
+      - name: Validate Live Chat model benchmark protocol
+        run: python scripts/check_chat_model_benchmark.py
+      - name: Validate offline benchmark harness governance
+        run: python scripts/check_chat_translation_benchmark_harness.py
+      - name: Test offline benchmark harness
+        run: python -m unittest discover -s tests -p "test_chat_translation_benchmark_harness.py" -v

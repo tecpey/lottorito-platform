@@ -1,6 +1,70 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.59.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.60.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+
+
+> Landing note (2026-12-23): the six Live-Chat continuation sections below were authored on the docs-chain lineage (PRs #84–#89, dated 2026-12-02) and are appended as historical status at chain landing; LDR IDs renumbered (044→078, 045→079, 046→080).
+
+## Live Chat locale source-authoring status — 2026-12-02
+- Added LOT-CHAT-LOCALE-AUTHORING-001 in English and Persian, a machine-readable 12-locale brief registry, and `scripts/check_chat_translation_locale_authoring.py`.
+- The package requires intent-first independent source realization for en, zh-Hans, es, hi, ru, ar, fr, pt-BR, ja, de, fa and tr; English challenge seeds are not gold source wording.
+- Source adequacy is a separate gate before translation adequacy. Provenance, locale variety, author/reviewer qualification references, version tuple and state transitions are specified.
+- The registry baseline is 12/12 locale briefs structurally specified; 0/12 locale-native source realizations, native approvals, gold references or calibration outcomes are claimed. Authoring/review remain NOT_STARTED; approval NOT_APPROVED.
+- The new validator is wired into Documentation Governance. CI for the resulting exact PR head must be checked independently; validator integration is not itself evidence of a passing run.
+- No runtime, provider, market/dialect selection, language-pair enablement or deployment is approved.
+
+
+
+## Live Chat author/reviewer qualification — 2026-12-02
+- Added LOT-CHAT-AUTHOR-QUALIFICATION-001 in English/Persian, a machine-readable role/competency matrix, and `scripts/check_chat_translation_author_qualification.py`.
+- Four roles are separated: Locale Source Author (LSA), Source Adequacy Reviewer (SAR), Translation Quality Evaluator (TQE), and Adjudicator (ADJ). Item-level author/reviewer/adjudicator independence is mandatory.
+- Qualification is scoped to locale/variety, role and domain; evidence dossier, blind synthetic work samples, independent assessment, supervised pilot, critical non-compensatory gates and monitoring are specified.
+- No universal score threshold is set before pilot evidence and uncertainty analysis. Native-speaker status, degrees, certificates or LLM scores alone do not qualify a person.
+- Baseline: zero candidate assessments, zero evidenced qualified personnel and zero calibration runs; no locale approved for source production or release. This is not ISO/EMT/ATA certification or conformity evidence.
+- Validator is wired into Documentation Governance; exact-head CI must be checked separately. No people were assessed and no runtime/provider/deployment scope changed.
+
+
+
+## Live Chat qualification assessment package — 2026-12-02
+- Added LOT-CHAT-QUALIFICATION-ASSESSMENT-001 (EN/FA), machine-readable role/task blueprint and `scripts/check_chat_translation_qualification_assessment.py`; LDR-043 records the proposed assessment design.
+- Four separate performance instruments are specified for LSA, SAR, TQE and ADJ, with construct coverage, candidate administration, behaviorally anchored pilot rubric, independent scoring, critical non-compensatory gates, adjudication, fairness and measurement analysis.
+- The programme explicitly treats validity, reliability and fairness as evidence claims. No pass mark, minimum sample size or reliability threshold is approved before pilot data and uncertainty analysis.
+- The repository is public; secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes and personal dossiers are excluded from public files. A private operational item-bank system has not been selected or created.
+- Baseline: blueprint only; no forms administered, secure item bank created, assessor calibration, pilot or measurement study; zero candidates assessed and zero qualified people evidenced; no locale approved. Validator is structural only; exact-head CI must be checked separately.
+
+
+
+## Live Chat AI translation engine — LDR-0078
+
+- LOT-CHAT-AI-ENGINE-001 added as a proposed bilingual architecture and benchmark plan.
+- OpenAI Responses API is an evaluation candidate only; no provider/model/region/contract is selected.
+- Public catalogue snapshot (2026-12-02): GPT-6 Luna, GPT-6.1 Terra/Sol and GPT-6.2 Sol/Astra are benchmark candidates; GPT-4.2 is not listed and remains unverified; GPT-4.1/mini and GPT-4o/mini are marked deprecated.
+- Model API access tests: 0; benchmark runs: 0; qualified directions: 0/132; runtime: not implemented; real-customer data processing: not authorized.
+- Six fa/tr/ar/en directions are an initial evaluation tranche only. AI-assisted assessment cannot replace qualified human authors, reviewers or adjudicators.
+- Structural validator: `scripts/check_chat_ai_translation_engine.py`; structural success is not quality or runtime evidence.
+
+
+
+
+## Live Chat model benchmark protocol — LDR-0079
+
+- LOT-CHAT-MODEL-BENCHMARK-001 added bilingually as a proposed, unexecuted protocol.
+- Five public-catalogue candidate IDs remain unbenchmarked; GPT-4.2 remains unverified.
+- Fixed 48-case challenge suite is diagnostic only; representative corpus requires a separately justified sampling frame and locale-native source authoring.
+- Six initial directions are screening scope only; 0/132 directions qualified.
+- No API eligibility tests or benchmark runs; no thresholds/sample size/model/provider selection approved; no production data, runtime, shadow or canary authorized.
+- Structural validator: scripts/check_chat_model_benchmark.py; no CI pass or quality evidence claimed.
+
+
+
+## Offline benchmark harness — LDR-0080
+
+- LOT-CHAT-BENCHMARK-HARNESS-001 added bilingually with a local-only MockProviderAdapter.
+- Synthetic-only fixture: 5 cases covering success, transient retry, non-retryable authentication failure, protected-token rejection and empty-response rejection.
+- Offline runner, input JSON Schema, result manifest/JSONL writer, unit tests and structural validator added.
+- No external API adapter/network code, live API calls, customer data or semantic translation evaluation.
+- Current quality baseline unchanged: 0 benchmark model runs; 0/132 qualified directions; no model/provider selected.
+- Exact-head CI must be checked before claiming tests passed.
 
 ## Current continuation — P-01→P-10F chain landed on main, repo triage executed (2026-12-23)
 

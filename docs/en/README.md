@@ -7,6 +7,7 @@
 
 # Lottorito — English Documentation
 
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 1.9.0 | **Status:** Maintained index
 **Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 3.3.0 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
@@ -65,6 +66,13 @@ LOT-FIN-POST-001 defines proposed financial posting and reconciliation controls;
 | Architecture | [Tenant, identity, membership and authorization model](architecture/tenant-identity-authorization-model.md) | LOT-IAM-TENANT-001; tenant lifecycle, principal/membership model, RBAC/ABAC, dashboard access matrix, isolation and security acceptance tests |
 | Architecture | [Embeddable chat module](architecture/embeddable-chat-module.md) | LOT-CHAT-WIDGET-001; reusable first-party and third-party widget, secure session bootstrap and API contract |
 | Architecture | [Future gaming domains and provider strategy](architecture/future-gaming-domains-and-provider-strategy.md) | LOT-GAMING-STRATEGY-001; future Sportsbook, Live Casino and E-Gaming taxonomy, provider RFI and regulatory gates |
+| Architecture | [Bidirectional chat translation](architecture/chat-bidirectional-translation.md) | LOT-CHAT-TRANSLATION-001; per-participant language preferences and recipient-language translation |
+| Architecture | [Chat translation language registry](architecture/chat-translation-language-registry.md) | LOT-CHAT-LANG-001; all 12 locales, 132 directed pairs and future locale onboarding |
+| Architecture | [Chat translation provider evaluation](architecture/chat-translation-provider-evaluation.md) | LOT-CHAT-TRANSLATION-EVAL-001; provider shortlist, benchmark protocol and release gates |
+| Architecture | [132-direction chat translation qualification](architecture/chat-translation-132-direction-qualification.md) | LOT-CHAT-QUAL-001; pair-level qualification, MQM human review, sampling and release gates |
+| Architecture | [Chat translation reference corpus](architecture/chat-translation-reference-corpus.md) | LOT-CHAT-CORPUS-001; intent-first multilingual authoring, gold references, challenge vs representative sampling |
+| Architecture/Data | [Chat translation challenge cases](architecture/chat-translation-challenge-cases.csv) | 48 synthetic scenario seeds across six risk-oriented families; not yet localized or gold-reviewed |
+| Architecture/Data | [132-direction pair matrix](architecture/chat-translation-132-direction-matrix.csv) | Machine-readable inventory; all 132 directions start unassessed and disabled |
 | Architecture | [Growth content automation](architecture/growth-content-automation.md) | LOT-GROWTH-001; multilingual SEO/GEO/AEO and channel workflow |
 | Architecture | [Smart notifications](architecture/smart-notifications.md) | LOT-NOTIF-001; policy-gated inbox and delivery |
 | Engineering | [Architecture prototype and evidence plan](engineering/architecture-prototype-plan.md) | LOT-PROT-001; eight required experiments and acceptance evidence |
@@ -114,6 +122,34 @@ Every meaningful change under docs/en/ must be made in the same branch and pull 
 Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull request. Do not merge, deploy, change repository settings or perform destructive operations without explicit owner authorization.
 
 
+## Live Chat translation assurance
+- [Reference corpus and challenge-suite specification](architecture/chat-translation-reference-corpus.md) and [case-level test-contract catalogue](architecture/chat-translation-test-contracts.md) define the evidence model. The 48-row [test-contract CSV](architecture/chat-translation-test-contracts.csv) is specified but not executed; locale-native fixtures, human references and a runtime harness remain pending.
+
+- [Semantic atomization and context-fixture specification](architecture/chat-translation-semantic-atoms.md), [84 structured semantic atoms](architecture/chat-translation-semantic-atoms.json), and [four ordered context fixtures](architecture/chat-translation-context-fixtures.json) define the semantic test oracle; they are not locale-native gold data or execution evidence.
+
+- [Annotator handbook and calibration protocol](architecture/chat-translation-annotator-handbook.md) and [12 anchor specifications](architecture/chat-translation-annotation-anchors.csv) define human review and calibration; no locale-specific calibration has been run.
+
+
+## Live Chat localization quality
+- [LOT-CHAT-LOCALE-AUTHORING-001 — Locale-native source authoring briefs](architecture/chat-translation-locale-authoring.md): intent-first independent source realization for all 12 locales; no native content or locale approval is claimed.
+
+- [LOT-CHAT-AUTHOR-QUALIFICATION-001 — Author and reviewer qualification](architecture/chat-translation-author-qualification.md): role-scoped evidence-based qualification; no candidate is assessed or approved.
+
+
+## Live Chat qualification assessment
+- [LOT-CHAT-QUALIFICATION-ASSESSMENT-001 — Qualification assessment blueprint](architecture/chat-translation-qualification-assessment.md) and [machine-readable role/task blueprint](architecture/chat-translation-qualification-assessment.json): four separate role instruments, validity/reliability/fairness evidence, secure item-bank boundary and pilot-first thresholds; no candidate or locale is approved.
+
+
+### Live Chat AI translation engine
+- [LOT-CHAT-AI-ENGINE-001 — AI translation engine architecture](architecture/chat-ai-translation-engine.md) — proposed provider-neutral engine, OpenAI Responses API evaluation candidate, model benchmark governance and privacy/cost/fallback controls. No model or runtime approved.
+
+
+### Live Chat model benchmark
+- [LOT-CHAT-MODEL-BENCHMARK-001 — controlled model benchmark protocol](architecture/chat-model-benchmark.md) and [machine-readable protocol registry](architecture/chat-model-benchmark.json): paired, blinded, risk-based model comparison with human MQM, critical invariants, uncertainty and cost-per-accepted-translation; not executed and no model approved.
+
+
+### Offline Live Chat benchmark harness
+- [LOT-CHAT-BENCHMARK-HARNESS-001 — offline mock harness](architecture/chat-translation-benchmark-harness.md), [input schema](architecture/chat-translation-benchmark-input.schema.json), five-case synthetic smoke fixture and local runner. No network/API adapter or translation-quality evidence.
 ## Reliability and disaster recovery
 
 - [P-10E — Reliability, Resilience and Disaster Recovery Architecture](engineering/prototypes/p10e-reliability-disaster-recovery-architecture.md): source-neutral design baseline for backup, recovery, failover, tenant restore, SLOs and DR evidence; not operational approval.

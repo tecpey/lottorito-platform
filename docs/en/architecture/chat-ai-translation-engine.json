@@ -1,0 +1,114 @@
+{
+  "document_id": "LOT-CHAT-AI-ENGINE-001",
+  "decision_id": "LDR-044",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_APPROVED",
+  "research_snapshot": "2026-12-02",
+  "provider_selection": {
+    "selected": null,
+    "approved": false,
+    "initial_candidate": "OpenAI API",
+    "runtime_authorized": false
+  },
+  "api": {
+    "candidate": "Responses API",
+    "recommended_for_new_projects_per_official_docs": true,
+    "stateless_default": true,
+    "store_false_when_supported": true,
+    "tools_enabled": false
+  },
+  "model_candidates": [
+    {
+      "id": "gpt-6-luna",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "status": "CANDIDATE_NOT_BENCHMARKED"
+    }
+  ],
+  "model_exclusions": [
+    {
+      "id": "GPT-4.2",
+      "status": "UNVERIFIED_NOT_IN_PUBLIC_CATALOGUE",
+      "account_access_tested": false
+    },
+    {
+      "id": "gpt-4.1",
+      "status": "DEPRECATED_IN_CATALOGUE_NOT_SELECTED"
+    },
+    {
+      "id": "gpt-4.1-mini",
+      "status": "DEPRECATED_IN_CATALOGUE_NOT_SELECTED"
+    },
+    {
+      "id": "gpt-4o",
+      "status": "DEPRECATED_IN_CATALOGUE_NOT_SELECTED"
+    },
+    {
+      "id": "gpt-4o-mini",
+      "status": "DEPRECATED_IN_CATALOGUE_NOT_SELECTED"
+    }
+  ],
+  "pilot_pairs": [
+    "fa>tr",
+    "tr>fa",
+    "fa>ar",
+    "ar>fa",
+    "fa>en",
+    "en>fa"
+  ],
+  "target_pairs": 132,
+  "qualified_pairs": 0,
+  "benchmark_runs": 0,
+  "api_access_tests": 0,
+  "hard_gates": [
+    "IMMUTABLE_CANONICAL_ORIGINAL",
+    "TENANT_ISOLATION",
+    "PROTECTED_TOKEN_EXACTNESS",
+    "SEMANTIC_INVARIANTS",
+    "NO_CONTEXT_LEAKAGE",
+    "PRIVACY_REGION_CONTRACT_APPROVAL",
+    "HUMAN_QUALIFIED_REVIEW",
+    "BOUNDED_COST_AND_RETRIES"
+  ],
+  "cache_key_components": [
+    "tenant_id",
+    "canonical_message_version_or_hash",
+    "source_locale",
+    "target_locale",
+    "allowlisted_context_hash",
+    "glossary_version",
+    "policy_version",
+    "prompt_version",
+    "model_id_and_snapshot",
+    "validation_contract_version"
+  ],
+  "fallback": [
+    "SHOW_CANONICAL_ORIGINAL",
+    "ONE_BOUNDED_TRANSIENT_RETRY_IF_ALLOWED",
+    "QUALIFIED_ALTERNATE_MODEL_IF_APPROVED",
+    "HUMAN_BILINGUAL_ESCALATION"
+  ],
+  "ai_assessment_boundary": {
+    "may_assist_synthetic_drafting_and_triage": true,
+    "sole_gold_author": false,
+    "sole_evaluator": false,
+    "final_adjudicator": false,
+    "qualification_authority": false
+  },
+  "runtime_implemented": false,
+  "real_customer_data_authorized": false
+}

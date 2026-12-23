@@ -20,6 +20,58 @@ Continue Lottorito from the repository's verified state. Do not restart planning
 - A structural validator is available at scripts/check_docs.py and is run by .github/workflows/docs-governance.yml. It checks paired Markdown paths, stable/unique IDs, level-one titles, version/status metadata and local links; it does not prove semantic translation parity.
 - Reviewers must continue manually comparing both versions for meaning, formulas, amounts, constraints and policy status.
 
+## Live Chat localization qualification baseline
+- Follow LOT-CHAT-AUTHOR-QUALIFICATION-001 and LDR-076 for all source author, source review, translation evaluation and adjudication work.
+- Keep LSA, SAR, TQE and ADJ role scopes distinct. No self-review; preserve independent annotations and adjudication history.
+- Qualification is locale/variety-, role- and domain-scoped. Never infer qualification from native-speaker claims, degrees, certificates or LLM scores alone.
+- Critical semantic, financial, security, privacy and integrity failures are non-compensatory. Do not invent pass thresholds before pilot evidence and uncertainty analysis.
+- Current baseline: no candidates assessed, no qualified people evidenced, no calibration run; no locale is authorized for native source production or release.
+
+
+
+## Live Chat qualification assessment controls
+- Follow LOT-CHAT-QUALIFICATION-ASSESSMENT-001 / LDR-077 alongside LDR-076 for candidate assessment design.
+- Keep separate role instruments for LSA, SAR, TQE and ADJ; preserve independent raw ratings, annotations, disagreements and adjudication events.
+- Treat validity, reliability and fairness as evidence requirements; do not infer them from the presence of a rubric or structural validator.
+- Do not set pass marks, minimum sample sizes or reliability thresholds before pilot evidence and uncertainty analysis.
+- The repository is public: never commit secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes or personal dossiers. Use only an approved private controlled bank; no provider is currently selected.
+- Current baseline remains blueprint only: no candidates assessed, no forms piloted, no calibration or measurement study, no qualified people evidenced and no locale approved.
+
+
+
+## Live Chat AI translation engine controls
+- Follow LOT-CHAT-AI-ENGINE-001 / LDR-078 alongside LDR-064–LDR-077.
+- Treat every model ID as a dated candidate until exact API access, model snapshot, endpoint compatibility, region, pricing and lifecycle are verified.
+- GPT-4.2 is unverified/not listed in the 2026-12-02 public API catalogue snapshot; do not claim it is available. Do not introduce deprecated GPT-4.x models into new runtime dependencies.
+- Use a provider-neutral adapter; Responses API is an evaluation candidate only. No provider, model, region, contract, budget or runtime is approved.
+- Preserve immutable canonical messages; validate protected tokens and semantic invariants deterministically; never trust model confidence as a release gate.
+- Fail closed before external AI egress if authoritative policy or required cache/reuse storage is unavailable. Never convert database/cache errors into silent cache misses or mass model calls.
+- Keep runtime translation separate from AI-assisted assessment. AI must not be sole gold author, evaluator, final adjudicator or qualification authority.
+- Current baseline: no model API access tests, no benchmark runs, zero of 132 directions qualified, no runtime, no real-customer data authorization.
+
+
+
+## Live Chat model benchmark controls — LDR-079
+- Follow LOT-CHAT-MODEL-BENCHMARK-001 and preserve the distinction between the fixed diagnostic challenge suite and the separately sampled representative corpus.
+- Keep all 132 directed pairs as independent qualification units; the six fa/tr/ar/en directions are screening scope only.
+- Freeze exact model ID/snapshot, API/SDK, prompt, glossary, policy, preprocessing, validators and corpus before a run; never silently substitute models.
+- Blind model identity, randomize run order, use paired comparisons and retain reproducibility manifests.
+- Critical semantic/token/security/tenant failures are non-compensatory; human adjudication is required. No single automatic metric or LLM judge may approve release.
+- Use two independent qualified human annotators plus a third adjudicator for material disagreements/critical cases; report agreement and uncertainty.
+- Challenge-suite scores are not prevalence estimates. Representative sample size must be risk/power/uncertainty-based; do not invent fixed N or universal thresholds.
+- Current baseline remains zero API eligibility tests, zero benchmark runs, zero qualified directions, no representative corpus approval, no model selection, no production data authorization, no runtime/shadow/canary.
+
+
+## Live Chat offline benchmark harness controls — LDR-080
+- Keep the harness local-only and synthetic-only. Do not add a live provider/network adapter under this decision.
+- Never put real customer/player data, credentials, secure assessment keys, private reviewer notes or seeded human-assessment mutants in public fixtures.
+- Preserve exact model-independent run manifests, input digests, deterministic case order, run-scoped idempotency keys and bounded retry policy.
+- Retry only explicitly classified transient failures; authentication, quota/billing, invalid request, policy/refusal, unknown and output-validation failures are non-retryable.
+- Never retry protected-token or semantic validation failures automatically.
+- Treat token-preservation checks as a narrow integrity control, not semantic translation quality. Keep semantic_evaluation=NOT_EVALUATED until independently implemented and validated.
+- Every artifact must state whether network/customer data was used; this mock implementation must keep both false.
+- Adding a live adapter requires a separate reviewed PR, API/privacy/security review and explicit owner authorization.
+
 ## Engineering rules
 - Prefer small, reviewable, independently testable changes.
 - Use feature branches and pull requests; do not push unfinished work directly to main once CI and branch protections are available.
