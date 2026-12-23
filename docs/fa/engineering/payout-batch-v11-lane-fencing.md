@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۸.۰ | **وضعیت:** سیاست مالک پذیرفته شده؛ Primitiveهای دیتابیس در شاخه بازبینی مستقل آماده شده‌اند؛ اتصال Runtime و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۹.۰ | **وضعیت:** سیاست مالک پذیرفته شده؛ Primitiveهای دیتابیس در شاخه بازبینی مستقل آماده شده‌اند؛ اتصال Runtime و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
 
 ## ۱. هدف و مرجعیت
 
@@ -142,7 +142,7 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 موارد پیاده‌سازی‌شده در این پیش‌نویس:
 - جدول‌های پیکربندی Lane، Execution Lane، Attempt و Eventهای Append-only مربوط به Lane.
 - فعال‌سازی اجباری RLS و حذف مجوز نوشتن مستقیم جدول‌ها برای `ledger_executor`؛ توابع محدود `SECURITY DEFINER` از Search Path مورداعتماد `pg_catalog, pg_temp` استفاده می‌کنند.
-- توابع Claim، Heartbeat، Assert کردن Fence درون تراکنش، پایان Terminal و Wrapper آشتی‌دهی متصل به Attempt دقیق. پاسخ Claim در وضعیت‌های claimed، recovered، busy، blocked و succeeded تاریخ واقعی Batch منطقی (`runDate`) را برمی‌گرداند؛ بنابراین پاسخ Recovery با تاریخ جدید درخواستی Scheduler اشتباه گرفته نمی‌شود.
+- توابع Claim، Heartbeat، Assert کردن Fence درون تراکنش، پایان Terminal و Wrapper آشتی‌دهی متصل به Attempt دقیق. Fencing Tokenها در JSON به‌صورت رشته ده‌دهی برگردانده می‌شوند تا دقت bigint در مصرف‌کننده‌های JavaScript از بین نرود. پاسخ Claim در وضعیت‌های claimed، recovered، busy، blocked و succeeded تاریخ واقعی Batch منطقی (`runDate`) را برمی‌گرداند؛ بنابراین پاسخ Recovery با تاریخ جدید درخواستی Scheduler اشتباه گرفته نمی‌شود.
 - اتصال دقیق Recon به Attempt: ردیف Reconciliation شناسه Batch و Attempt را نگه می‌دارد و Composite Foreign Keyها مانع اتصال Run متعلق به Attempt دیگر می‌شوند. مرز مهم دامنه: تابع V8 که فراخوانی می‌شود همچنان کل جمعیت settled/in-transit در سطح Tenant/Product را اسکن می‌کند؛ لینک V11 انتساب حسابرسی به Attempt اجراکننده است، نه فیلتر کردن داده‌ها به تاریخ همان Batch منطقی.
 - Migration پیش از Preflight/Backfill نسخه V10، قفل‌های تراکنشی `SHARE ROW EXCLUSIVE` را ابتدا روی `payout_recon_runs` و سپس روی `payout_batch_runs` می‌گیرد. این ترتیب، ترتیب قفل موجود Recon→Batch در V10 را حفظ می‌کند و مانع رقابت Mutationهای هم‌زمان ردیف‌های V10 با Snapshot می‌شود. این قفل‌ها جایگزین Drain کردن Workerها یا Fence کردن کار خارجی نیستند؛ توقف و Drain جداگانه همچنان الزامی است. Preflight برای Backfill نسخه V10، وجود چند Batch حل‌نشده در یک Lane یا Batch موفق پس از Batch حل‌نشده را رد می‌کند. ردیف قدیمی Running به‌صورت Attempt جاری با Lease منقضی و Token صفر بازنمایی می‌شود؛ اولین Claim نسخه V11 انقضا را ثبت و همان Batch منطقی را با Token یک بازیابی می‌کند. Workerهای قدیمی باید پیش از Migration متوقف و Drain شوند.
 - هیچ مقدار پیش‌فرضی برای Lease درج نمی‌شود. Claim تا زمان ثبت پیکربندی صریح Lease برای Tenant/Product/Pipeline با Fail-Closed متوقف می‌ماند. تغییر پیکربندی روی همان ردیف Lane قفل و سریال می‌شود و هنگام Running یا Blocked بودن Lane رد می‌شود تا TTL در میانه Attempt تغییر نکند.
