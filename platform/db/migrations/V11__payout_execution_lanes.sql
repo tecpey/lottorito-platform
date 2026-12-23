@@ -502,8 +502,6 @@ BEGIN
     RETURN jsonb_build_object(
       'status', 'blocked',
       'batchId', v_lane.active_batch_id,
-      'attemptId', v_lane.active_attempt_id,
-      'fencingToken', v_lane.fencing_token,
       'existing', true
     );
   END IF;
@@ -513,8 +511,6 @@ BEGIN
       RETURN jsonb_build_object(
         'status', 'busy',
         'batchId', v_lane.active_batch_id,
-        'attemptId', v_lane.active_attempt_id,
-        'fencingToken', v_lane.fencing_token,
         'leaseExpiresAt', v_lane.lease_expires_at,
         'existing', true
       );
