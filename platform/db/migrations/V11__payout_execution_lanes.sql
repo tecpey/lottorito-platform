@@ -54,6 +54,16 @@ CREATE TABLE public.payout_execution_lane_config (
   PRIMARY KEY (tenant_id, product_id, kind)
 );
 
+-- Bind every V11 reconciliation run to the exact attempt that produced it.
+ALTER TABLE public.payout_recon_runs
+  ADD COLUMN batch_id uuid,
+  ADD COLUMN attempt_id uuid,
+  ADD CONSTRAINT payout_recon_runs_attempt_pair_v11_ck
+    CHECK ((batch_id IS NULL AND attempt_id IS NULL)
+        OR (batch_id IS NOT NULL AND attempt_id IS NOT NULL)),
+  ADD CONSTRAINT payout_recon_runs_attempt_identity_v11_uq
+    UNIQUE (tenant_id, product_id, attempt_id, run_id);
+
 CREATE TABLE public.payout_batch_attempts (
   tenant_id uuid NOT NULL,
   product_id text NOT NULL CHECK (product_id IN ('affiliate_agent', 'lottery')),
@@ -75,17 +85,23 @@ CREATE TABLE public.payout_batch_attempts (
   recon_run_id uuid,
   PRIMARY KEY (tenant_id, product_id, attempt_id),
   UNIQUE (tenant_id, product_id, kind, batch_id, attempt_no),
+  UNIQUE (tenant_id, product_id, batch_id, attempt_id),
   UNIQUE (tenant_id, product_id, kind, fencing_token),
   FOREIGN KEY (tenant_id, product_id, batch_id)
     REFERENCES public.payout_batch_runs (tenant_id, product_id, batch_id),
-  FOREIGN KEY (tenant_id, product_id, recon_run_id)
-    REFERENCES public.payout_recon_runs (tenant_id, product_id, run_id),
+  FOREIGN KEY (tenant_id, product_id, attempt_id, recon_run_id)
+    REFERENCES public.payout_recon_runs (tenant_id, product_id, attempt_id, run_id),
   CHECK (
     (status = 'running' AND finished_at IS NULL)
     OR
     (status <> 'running' AND finished_at IS NOT NULL)
   )
 );
+
+ALTER TABLE public.payout_recon_runs
+  ADD CONSTRAINT payout_recon_runs_attempt_v11_fk
+  FOREIGN KEY (tenant_id, product_id, batch_id, attempt_id)
+  REFERENCES public.payout_batch_attempts (tenant_id, product_id, batch_id, attempt_id);
 
 CREATE INDEX payout_batch_attempts_batch_idx
   ON public.payout_batch_attempts
@@ -690,6 +706,47 @@ BEGIN
 END
 $function$;
 
+CREATE FUNCTION private.run_payout_reconciliation_v11(
+  p_run_id uuid,
+  p_rule_version integer,
+  p_kind text,
+  p_batch_id uuid,
+  p_attempt_id uuid,
+  p_worker_id text,
+  p_fencing_token bigint
+) RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $function$
+DECLARE
+  v_tenant uuid := nullif(current_setting('app.tenant_id', true), '')::uuid;
+  v_product text := nullif(current_setting('app.product_id', true), '');
+  v_result jsonb;
+BEGIN
+  PERFORM private.assert_payout_batch_fence_v11(
+    p_kind, p_batch_id, p_attempt_id, p_worker_id, p_fencing_token
+  );
+
+  v_result := private.run_payout_reconciliation(p_run_id, p_rule_version);
+
+  UPDATE public.payout_recon_runs
+     SET batch_id = p_batch_id,
+         attempt_id = p_attempt_id
+   WHERE tenant_id = v_tenant
+     AND product_id = v_product
+     AND run_id = p_run_id
+     AND batch_id IS NULL
+     AND attempt_id IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'PAYOUT_RECON_RUN_ATTEMPT_LINK_FAILED'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN v_result;
+END
+$function$;
+
 CREATE FUNCTION private.heartbeat_payout_batch_v11(
   p_kind text,
   p_batch_id uuid,
@@ -870,16 +927,19 @@ $function$;
 
 ALTER FUNCTION private.claim_payout_batch_v11(date, text, text) OWNER TO ledger_owner;
 ALTER FUNCTION private.assert_payout_batch_fence_v11(text, uuid, uuid, text, bigint) OWNER TO ledger_owner;
+ALTER FUNCTION private.run_payout_reconciliation_v11(uuid, integer, text, uuid, uuid, text, bigint) OWNER TO ledger_owner;
 ALTER FUNCTION private.heartbeat_payout_batch_v11(text, uuid, uuid, text, bigint) OWNER TO ledger_owner;
 ALTER FUNCTION private.finish_payout_batch_v11(text, uuid, uuid, text, bigint, text, jsonb, jsonb, jsonb, uuid) OWNER TO ledger_owner;
 
 REVOKE ALL ON FUNCTION private.claim_payout_batch_v11(date, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.assert_payout_batch_fence_v11(text, uuid, uuid, text, bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.run_payout_reconciliation_v11(uuid, integer, text, uuid, uuid, text, bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.heartbeat_payout_batch_v11(text, uuid, uuid, text, bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.finish_payout_batch_v11(text, uuid, uuid, text, bigint, text, jsonb, jsonb, jsonb, uuid) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION private.claim_payout_batch_v11(date, text, text) TO ledger_executor;
 GRANT EXECUTE ON FUNCTION private.assert_payout_batch_fence_v11(text, uuid, uuid, text, bigint) TO ledger_executor;
+GRANT EXECUTE ON FUNCTION private.run_payout_reconciliation_v11(uuid, integer, text, uuid, uuid, text, bigint) TO ledger_executor;
 GRANT EXECUTE ON FUNCTION private.heartbeat_payout_batch_v11(text, uuid, uuid, text, bigint) TO ledger_executor;
 GRANT EXECUTE ON FUNCTION private.finish_payout_batch_v11(text, uuid, uuid, text, bigint, text, jsonb, jsonb, jsonb, uuid) TO ledger_executor;
 
