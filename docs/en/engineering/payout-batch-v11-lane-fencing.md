@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.3.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.4.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
 
 ## 1. Purpose and authority
 
@@ -60,9 +60,9 @@ Add `payout_batch_attempts`: one immutable attempt identity per worker acquisiti
 
 Attempt outcomes must distinguish at least `running`, `succeeded`, `failed`, and `lease_expired`. Lease expiry is not a business failure.
 
-Add append-only lane/decision events for claim, heartbeat, expiry, recovery, operator retry, and operator waiver/resolution. Operator decisions must include authenticated actor identity, decision type, reason, evidence reference/digest, and timestamp. Never infer actor identity from a client-supplied free-form string.
+Add append-only lane/decision events for claim, expiry, recovery, terminal outcomes, operator retry, and operator waiver/resolution. Heartbeat updates the current lane/attempt heartbeat timestamps only; do not append every heartbeat, to avoid unbounded high-frequency write amplification. Operator decisions must include authenticated actor identity, decision type, reason, evidence reference/digest, and timestamp. Never infer actor identity from a client-supplied free-form string.
 
-The Recon reference must be a composite foreign key over `(tenant_id, product_id, recon_run_id)` to `payout_recon_runs`; verify the exact referenced key in the migration before implementation.
+The Recon reference must be bound to the exact attempt: `payout_recon_runs` carries `batch_id` and `attempt_id` with a composite foreign key to `payout_batch_attempts`, while the attempt's `recon_run_id` references `(tenant_id, product_id, attempt_id, run_id)` on the Recon row. A tenant/product-only link is insufficient.
 
 ## 4. State and recovery contract
 
