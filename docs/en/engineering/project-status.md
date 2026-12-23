@@ -9,7 +9,7 @@
 - Draft PR [#134](https://github.com/tecpey/lottorito-platform/pull/134), head `6fcde5b314b87bf1b3a0d7f82b3f1c4b10aeeb16`, changes the callback-style `onRequest` hook so Fastify's lifecycle continuation is invoked inside `AsyncLocalStorage.run()`. It does not use `enterWith()` or the previously rejected Promise/response-finish workaround.
 - The Payout HTTP test runner no longer re-binds ALS manually; it requires the request context. The test verifier also rejects unknown bearer tokens instead of mapping them to a valid maker session.
 - Added real Fastify HTTP regression tests for propagation across awaits, preHandler/onSend/onResponse/onError lifecycle hooks, forged tenant headers, and 24 interleaved requests across two tenants.
-- Added Platform Runtime CI. Run [51330969298](https://github.com/tecpey/lottorito-platform/actions/runs/51330969298) succeeded on the exact PR head: locked dependency install, strict TypeScript build, and the complete platform test command.
+- Added Platform Runtime CI. Run [51330969298](https://github.com/tecpey/lottorito-platform/actions/runs/51330969298) succeeded on implementation head `6fcde5b314b87bf1b3a0d7f82b3f1c4b10aeeb16`: locked dependency install, strict TypeScript build, and the complete platform test command. Later commits only updated bilingual status records and workflow path filters; exact-final-head runtime CI is being rerun.
 - PR #134 remains open and in Draft for independent review. This does not close the release blocker, authorize merge, or establish production readiness. No deployment or production data was used.
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
