@@ -70,54 +70,6 @@ ALTER TABLE public.payout_batch_runs
   ADD CONSTRAINT payout_batch_runs_lane_identity_v11_uq
   UNIQUE (tenant_id, product_id, kind, batch_id);
 
-CREATE FUNCTION private.payout_execution_lane_config_guard_v11()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = pg_catalog
-AS $function$
-DECLARE
-  v_lane_state text;
-BEGIN
-  IF TG_OP = 'UPDATE'
-     AND (NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
-       OR NEW.product_id IS DISTINCT FROM OLD.product_id
-       OR NEW.kind IS DISTINCT FROM OLD.kind) THEN
-    RAISE EXCEPTION 'payout lane configuration identity is immutable';
-  END IF;
-
-  IF TG_OP = 'DELETE' THEN
-    SELECT lane_state INTO v_lane_state
-      FROM public.payout_execution_lanes
-     WHERE tenant_id = OLD.tenant_id
-       AND product_id = OLD.product_id
-       AND kind = OLD.kind
-     FOR UPDATE;
-  ELSE
-    SELECT lane_state INTO v_lane_state
-      FROM public.payout_execution_lanes
-     WHERE tenant_id = NEW.tenant_id
-       AND product_id = NEW.product_id
-       AND kind = NEW.kind
-     FOR UPDATE;
-  END IF;
-
-  IF FOUND AND v_lane_state <> 'idle' THEN
-    RAISE EXCEPTION 'payout lane configuration cannot change while the lane is unresolved';
-  END IF;
-
-  IF TG_OP = 'DELETE' THEN
-    RETURN OLD;
-  END IF;
-
-  NEW.updated_at := clock_timestamp();
-  RETURN NEW;
-END
-$function$;
-
-CREATE TRIGGER payout_execution_lane_config_guard_v11_tr
-  BEFORE UPDATE OR DELETE ON public.payout_execution_lane_config
-  FOR EACH ROW EXECUTE FUNCTION private.payout_execution_lane_config_guard_v11();
-
 CREATE TABLE public.payout_batch_attempts (
   tenant_id uuid NOT NULL,
   product_id text NOT NULL CHECK (product_id IN ('affiliate_agent', 'lottery')),
@@ -202,6 +154,54 @@ CREATE TABLE public.payout_execution_lanes (
       AND lease_expires_at IS NULL)
   )
 );
+
+CREATE FUNCTION private.payout_execution_lane_config_guard_v11()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $function$
+DECLARE
+  v_lane_state text;
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND (NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+       OR NEW.product_id IS DISTINCT FROM OLD.product_id
+       OR NEW.kind IS DISTINCT FROM OLD.kind) THEN
+    RAISE EXCEPTION 'payout lane configuration identity is immutable';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    SELECT lane_state INTO v_lane_state
+      FROM public.payout_execution_lanes
+     WHERE tenant_id = OLD.tenant_id
+       AND product_id = OLD.product_id
+       AND kind = OLD.kind
+     FOR UPDATE;
+  ELSE
+    SELECT lane_state INTO v_lane_state
+      FROM public.payout_execution_lanes
+     WHERE tenant_id = NEW.tenant_id
+       AND product_id = NEW.product_id
+       AND kind = NEW.kind
+     FOR UPDATE;
+  END IF;
+
+  IF FOUND AND v_lane_state <> 'idle' THEN
+    RAISE EXCEPTION 'payout lane configuration cannot change while the lane is unresolved';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+
+  NEW.updated_at := clock_timestamp();
+  RETURN NEW;
+END
+$function$;
+
+CREATE TRIGGER payout_execution_lane_config_guard_v11_tr
+  BEFORE UPDATE OR DELETE ON public.payout_execution_lane_config
+  FOR EACH ROW EXECUTE FUNCTION private.payout_execution_lane_config_guard_v11();
 
 CREATE TABLE public.payout_execution_lane_events (
   tenant_id uuid NOT NULL,
