@@ -2,7 +2,7 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Workers, Dates, Attempts, EffectKinds,
-          LeaseDuration, MaxTime, MaxFence
+          LeaseDuration, MaxTime, FenceLimit
 
 EmptyWorker == "empty-worker"
 EmptyDate == "empty-date"
@@ -17,7 +17,7 @@ ASSUME /\ Workers # {}
        /\ EmptyAttempt \notin Attempts
        /\ LeaseDuration \in Nat \ {0}
        /\ MaxTime \in Nat
-       /\ MaxFence \in Nat \ {0}
+       /\ FenceLimit \in Nat \ {0}
 
 AttemptStates == {"unused", "running", "expired", "failed", "succeeded"}
 BatchStates == {"idle", "running", "failed", "succeeded", "waived"}
@@ -50,7 +50,7 @@ StartBatch(d, w, a) ==
   /\ (s.laneDate = EmptyDate \/ d > s.laneDate)
   /\ a \in Attempts
   /\ s.attemptStatus[a] = "unused"
-  /\ s.fence < MaxFence
+  /\ s.fence < FenceLimit
   /\ s' =
        [s EXCEPT
           !.laneDate = d,
@@ -84,7 +84,7 @@ ReclaimExpired(w, a) ==
   /\ w \in Workers
   /\ a \in Attempts
   /\ s.attemptStatus[a] = "unused"
-  /\ s.fence < MaxFence
+  /\ s.fence < FenceLimit
   /\ s' =
        [s EXCEPT
           !.laneOwner = w,
@@ -161,7 +161,7 @@ OperatorRetry(w, a) ==
   /\ s.batchStatus = "failed"
   /\ a \in Attempts
   /\ s.attemptStatus[a] = "unused"
-  /\ s.fence < MaxFence
+  /\ s.fence < FenceLimit
   /\ s' =
        [s EXCEPT
           !.batchStatus = "running",
@@ -202,13 +202,13 @@ TypeOK ==
   /\ s.batchStatus \in BatchStates
   /\ s.laneOwner \in (Workers \cup {EmptyWorker})
   /\ s.laneAttempt \in (Attempts \cup {EmptyAttempt})
-  /\ s.fence \in 0..MaxFence
+  /\ s.fence \in 0..FenceLimit
   /\ s.leaseUntil \in 0..(MaxTime + LeaseDuration)
   /\ s.attemptStatus \in [Attempts -> AttemptStates]
   /\ s.attemptWorker \in [Attempts -> (Workers \cup {EmptyWorker})]
-  /\ s.attemptToken \in [Attempts -> (0..MaxFence)]
+  /\ s.attemptToken \in [Attempts -> (0..FenceLimit)]
   /\ s.workerAttempt \in [Workers -> (Attempts \cup {EmptyAttempt})]
-  /\ s.workerToken \in [Workers -> (0..MaxFence)]
+  /\ s.workerToken \in [Workers -> (0..FenceLimit)]
   /\ s.startedDates \subseteq Dates
   /\ s.resolvedDates \subseteq s.startedDates
 
