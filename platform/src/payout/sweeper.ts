@@ -19,6 +19,12 @@
  */
 import type { PayoutService, QueryClient } from "./service.js";
 import { requireTenant } from "../tenants/context.js";
+import {
+  assertBatchLease,
+  heartbeatBatchLease,
+  isBatchLeaseControlError,
+  type BatchLeaseContext,
+} from "./lease.js";
 
 export type SweepRunner = PayoutService["runTx"];
 
@@ -61,6 +67,21 @@ export class PayoutSweeper {
    */
   async sweep(now: Date = new Date()): Promise<SweepResult> {
     void now;
+    return this.sweepInternal();
+  }
+
+  /** Fenced batch sweep. Heartbeat failures are control-plane failures, not item skips. */
+  async sweepWithLease(
+    lease: BatchLeaseContext,
+    heartbeat: () => Promise<void>,
+  ): Promise<SweepResult> {
+    return this.sweepInternal(lease, heartbeat);
+  }
+
+  private async sweepInternal(
+    lease?: BatchLeaseContext,
+    heartbeat?: () => Promise<void>,
+  ): Promise<SweepResult> {
     const result: SweepResult = { canceled: [], escalated: [], skipped: [] };
     for (const policy of this.policies) {
       const candidates = await this.runner(async (client) => {
@@ -77,20 +98,31 @@ export class PayoutSweeper {
         return r.rows.map(row => ({ payoutId: row.payout_id, ageSeconds: Number(row.age_seconds) }));
       });
       for (const cand of candidates) {
+        // Keep lease-control failures outside the per-item catch: they must
+        // stop the whole worker, never become a skipped payout.
+        if (heartbeat) await heartbeat();
         try {
           if (policy.state === "submitted") {
             try {
-              await this.service.payoutEvent(cand.payoutId, "cancel", "system:sweeper", {
-                reason: "submitted_stale",
-                age_seconds: cand.ageSeconds,
-              });
+              if (lease) {
+                await this.service.payoutEventWithLease(
+                  lease, cand.payoutId, "cancel", "system:sweeper",
+                  { reason: "submitted_stale", age_seconds: cand.ageSeconds },
+                );
+              } else {
+                await this.service.payoutEvent(cand.payoutId, "cancel", "system:sweeper", {
+                  reason: "submitted_stale",
+                  age_seconds: cand.ageSeconds,
+                });
+              }
               result.canceled.push(cand.payoutId);
             } catch (err) {
+              if (isBatchLeaseControlError(err)) throw err;
               // the domain refused (state moved concurrently) — record, do
               // NOT guess further; escalate for review
               result.skipped.push(cand.payoutId);
               await this.escalate(cand.payoutId, policy.state, cand.ageSeconds,
-                { sweep_decision: "cancel_refused", error: (err as Error).message });
+                { sweep_decision: "cancel_refused", error: (err as Error).message }, lease);
               result.escalated.push(cand.payoutId);
             }
           } else {
@@ -98,11 +130,11 @@ export class PayoutSweeper {
             // guess; only escalation (visible queue). Only reconciliation
             // (a later slice) resolves unknowns.
             await this.escalate(cand.payoutId, policy.state, cand.ageSeconds,
-              { sweep_decision: "in_transit_unknown" });
+              { sweep_decision: "in_transit_unknown" }, lease);
             result.escalated.push(cand.payoutId);
           }
         } catch (err) {
-          // catch per item: logging-and-moving-on is correct — never guess
+          if (isBatchLeaseControlError(err)) throw err;
           result.skipped.push(cand.payoutId);
           console.error(`sweep item failed: ${cand.payoutId}`, (err as Error).message);
         }
@@ -129,15 +161,18 @@ export class PayoutSweeper {
 
   /** Insert an escalation (one open row per payout — repeats are no-ops). */
   private async escalate(payoutId: string, observedState: string, ageSeconds: number,
-                         detail: Record<string, unknown>): Promise<void> {
+                         detail: Record<string, unknown>,
+                         lease?: BatchLeaseContext): Promise<void> {
     await this.runner(async (client) => {
       await setProductScope(client);
+      if (lease) await assertBatchLease(client, lease);
       // the executor has SELECT-only access to the queue; flagging goes
       // through the GUC-tenant-confined definer function (one open row per
       // payout — repeats are no-ops on the partial unique index)
       await client.query(
         `SELECT private.flag_payout_escalation($1, 'in_transit_stale', $2, $3, $4::jsonb)`,
         [payoutId, observedState, ageSeconds, JSON.stringify(detail)]);
+      if (lease) await heartbeatBatchLease(client, lease);
     });
   }
 }
