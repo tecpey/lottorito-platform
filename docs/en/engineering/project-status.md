@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.181.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
+**Document ID:** LOT-OPS-001 | **Version:** 1.182.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current verified continuation — LOT-PAYOUT-001 V11 integrated candidate (2026-12-24)
@@ -10,7 +10,7 @@
 - Exact latest-head PostgreSQL Integration run `51430970484` passed. GitHub Actions checked out merge commit `38866783c815f16fe33375125c6cf6247ed44cad`, parents: DB `2661a4e5b9b42967f96228b44c4be54cc3533cad` and candidate `7adb0e7cece5bf4a4d4175cbf84b951d1401a33e`. Documentation Governance run `51430970815` also passed on exact candidate HEAD.
 - Environment: Node.js 26.13, PostgreSQL 18.7. Build/Compile passed; PGlite 145 tests (138 passed, 0 failed, 7 skipped); real PostgreSQL multi-session suite 7/7 passed, 0 failed, 0 skipped. Workflow artifact ZIP digest: `sha256:d2bbcdea1c8e718f328a8b41939cfff053de994622e3860ed3bfe39f7404dda6`.
 - The seven real-PG tests cover legacy recovery/stale-attempt fencing, bigint token precision, two-session concurrent claims, Runtime completion with exact Recon linkage, stale-worker rejection of payout/journal/outbox/escalation effects, failed-lane blocking, and the expanded V10/V11 privilege boundary. The last test checks five V11 capability grants, three V10 entry-point revocations, no PUBLIC EXECUTE on eight functions, no direct lane-table privileges for ledger_executor, and NOLOGIN/NOSUPERUSER/NOBYPASSRLS for ledger_owner and ledger_executor.
-- Independent source review found the V4/V11 identity-model difference: V4 tenant-login policies use `session_user`; V11 SECURITY DEFINER functions use transaction-local `app.tenant_id`/`app.product_id`. V1–V11 migrations do not grant role membership to ledger_executor, but out-of-band grants are unknown. The PG harness assumes `SET LOCAL ROLE ledger_executor`; TenantPool sets tenant GUCs but does not SET ROLE. No production worker credential/pool path is wired or evidenced. Issue #144 now records the exact proof gap and adversarial acceptance tests.
+- Independent source review broadened the identity finding to payout V6–V11: V4 `session_user` policies cover six ledger tables; payout tables in V6–V11 use GUC-scoped owner policies and SECURITY DEFINER functions. V1–V11 migrations do not grant role membership to ledger_executor, but out-of-band grants are unknown. The PG harness assumes `SET LOCAL ROLE ledger_executor`; TenantPool sets tenant GUCs but does not SET ROLE. No production payout-worker credential/pool path is wired or evidenced. Issue #144 now covers the full payout-domain trust boundary and adversarial acceptance tests.
 - Open blockers: due-occurrence continuity/calendar policy (issue #142); V11 shared-executor/custom-GUC tenant identity and credential boundary (issue #144); operator retry/waiver authority (issue #145); approved lease TTL/heartbeat policy; production-like migration rehearsal and cutover.
 - PR #143 remains Draft/Open; no merge, migration activation, scheduler activation or deployment occurred. Main remains `975c7f5022e6cedb89222403c310221605687c37`. No missed-day guarantee or production-readiness claim is made.
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
