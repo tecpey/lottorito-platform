@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 1.2.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 1.2.1 | **Status:** Owner policy accepted; DB + TypeScript Runtime integrated in Draft PR #143 and CI-validated; scheduler wiring and production cutover not started | **Date:** 2026-12-24
 
 ## 1. Purpose and authority
 
@@ -10,7 +10,7 @@ The owner-approved policy is:
 
 **NoNewBatchWhilePriorLaneIsUnresolved.** If a prior daily batch for the same Tenant/Product/Pipeline remains unresolved, a later daily batch must not start. If its worker lease expired, first record the expired attempt and safely recover that same logical batch with a new attempt and a higher fencing token. If safe recovery is impossible, only an authorized operator may resolve it with a recorded reason and evidence. No missed-day work may be silently skipped, replaced, or assumed successful.
 
-The policy is accepted. The concrete schema, retry/waiver workflow, lease configuration and runtime integration below remain a proposal until separately verified and reviewed.
+The owner policy is accepted. The additive V11 schema and TypeScript Runtime service now exist together in Draft PR #143 and have passed the stated integrated CI checks; they remain an unmerged review candidate, not a production-enabled implementation. The Runtime is not wired to the scheduler/server, no production worker credential or pool boundary has been demonstrated, and no production cutover has occurred. Lease durations require explicit per-tenant/product/pipeline configuration and have no approved production defaults. Retry/waiver authority and workflow remain open under issue #145.
 
 ## 2. Verified V10 baseline and defects
 
@@ -155,6 +155,10 @@ An isolated integration candidate is tracked in PR #143 (integration/payout-batc
 **Latest exact integration evidence:** PostgreSQL Integration run 51430344209 completed PASS on candidate branch head 8dd0ca136a96b200fb73abaccfeef51a8e47788f. GitHub Actions checked out merge commit e17a8e8e57a644ff439b64dd8ee3a46d6dfa4fa6, with parents 2661a4e5b9b42967f96228b44c4be54cc3533cad (DB branch) and 8dd0ca136a96b200fb73abaccfeef51a8e47788f (candidate branch). Documentation Governance run 51430344025 also passed on the same head. Environment: Node.js 26.13 and PostgreSQL 18.7. Build/compile passed; PGlite-inclusive suite: 145 tests (138 passed, 0 failed, 7 skipped); real PostgreSQL multi-session suite: 7/7 passed, 0 failed, 0 skipped. The evidence artifact SHA-256 is 34a195abed84cd33d97ca532f8832ff5f03b8ea86bd60eb82277d7a2f7c5d12d and its manifest records POSTGRES_TEST_EXIT_CODE=0 and POSTGRES_TEST_OUTCOME=PASS.
 
 The seven real-PostgreSQL tests cover legacy recovery/stale-attempt fencing, bigint fencing-token precision, simultaneous first claims on independent sessions, full Runtime completion with exact Recon-attempt linkage, stale-worker rejection across payout/journal/outbox/escalation effects, failed-lane blocking, and the expanded V10/V11 privilege boundary. The last test verifies all five V11 capability grants, revocation of the three V10 entry points, no PUBLIC EXECUTE on the eight relevant functions, no direct lane-table privileges for ledger_executor, and NOLOGIN/NOSUPERUSER/NOBYPASSRLS on ledger_owner and ledger_executor.
+
+**Latest exact-head revalidation (documentation-updated candidate):** PostgreSQL Integration run 51430970484 completed PASS with expected candidate HEAD `7adb0e7cece5bf4a4d4175cbf84b951d1401a33e`. The job checked out merge commit `38866783c815f16fe33375125c6cf6247ed44cad`, whose parents are DB base `2661a4e5b9b42967f96228b44c4be54cc3533cad` and candidate `7adb0e7cece5bf4a4d4175cbf84b951d1401a33e`. Documentation Governance run 51430970815 passed on the exact candidate HEAD. Environment: Node.js 26.13 and PostgreSQL 18.7; Build/Compile passed; PGlite-inclusive suite: 145 tests (138 passed, 0 failed, 7 skipped); real PostgreSQL multi-session suite: 7/7 passed, 0 failed, 0 skipped. The workflow artifact ZIP digest is `sha256:d2bbcdea1c8e718f328a8b41939cfff053de994622e3860ed3bfe39f7404dda6`. The six commits from the earlier code-tested candidate `8dd0ca136a96b200fb73abaccfeef51a8e47788f` to this head change only the six bilingual documentation files; no Runtime or test source changed in that delta. This remains CI evidence for a Draft candidate only.
+
+**Security boundary still open:** V4 tenant-login policies resolve identity from `session_user`; V11 `SECURITY DEFINER` capabilities instead consume transaction-local `app.tenant_id` / `app.product_id`. The V11 ACL test does not prove which production LOGIN roles can assume `ledger_executor`, and the repository does not yet demonstrate a production worker credential/pool path. See issue #144.
 
 **Scope limits:** This is a CI-validated integrated code candidate, not a production migration rehearsal or deployment. It does not prove due-occurrence continuity (D success / D+1 scheduled-but-unstarted / D+2 request; issue #142), does not close the shared-executor/custom-GUC tenant-identity trust boundary (issue #144), and does not implement operator retry/waiver authority (issue #145) or production scheduler cutover. PR #143 remains Draft; no merge or deployment occurred.
 ## 8. Acceptance test matrix
