@@ -1,8 +1,18 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.180.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.181.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
 
 
+## Current continuation — LOT-PAYOUT-001 V11 lane fencing and runtime (2026-12-23)
+
+- Main remains unchanged at `975c7f5022e6cedb89222403c310221605687c37`. No migration was applied, no scheduler was switched, and no deployment or merge was performed.
+- PR #138 is Draft/Open, based on main, head `d22cf0980300aa731b01d8d75819279127f4bbb6`. Exact-head Documentation Governance and bounded TLC workflow passed. TLC baseline outcome: `PASS_BOUNDED`; all three negative controls (no-fence, no prior-batch guard, different-batch recovery) produced their expected counterexamples. This is a bounded model result, not a SQL refinement proof or production proof.
+- PR #140 is Draft/Open, stacked on PR #138, head `c9faf1674a389ac27f7637424067dbe3086391e1`. Exact-head Documentation Governance and Platform Payout V11 CI passed. Node.js 26.13 build passed; PGlite suite: 136 tests, 132 passed, 0 failed, 4 skipped; PostgreSQL 18.7 suite: 4/4 passed. It adds the canonical V11 migration, Lane/Attempt/fencing functions, backfill preflight, typed Recon linkage, fail-closed configuration, and revokes V10 batch start/finish/recon-link entry points from PUBLIC and ledger_executor.
+- PR #141 is Draft/Open, stacked on PR #140, head `95e46e6493ce22a941703dd6894b71829a53900c`. Exact-head Documentation Governance and Platform Payout V11 push/PR workflows passed on the same SHA. Node.js 26.13 build passed; PGlite suite: 143 tests, 138 passed, 0 failed, 5 skipped; PostgreSQL 18.7 integration suite: 5/5 passed. The fifth PostgreSQL test runs the opt-in V11 coordinator end-to-end, completes a batch, links Recon to the exact attempt, and releases the lane. PGlite stale-worker tests verify zero effects across payout state, ledger journals, ledger outbox, payout outbox, Recon runs/breaks, and escalation.
+- PR #139 was closed unmerged as superseded because it carried a competing V11 migration shape. The canonical stack is #138 → #140 → #141; do not revive or merge the old #139 branch.
+- The runtime slice exports PayoutBatchV11Service but does not instantiate it in the scheduler, routes, or production worker. The V11 migration revokes V10 batch entry points, so applying it before V10 workers are stopped/drained and the V11 composition is ready would break the old worker path. No production migration or worker drain has occurred.
+- Still open before production activation: trusted worker-ID generation/registration; lease-config provisioning API and operational runbook; operator retry/waiver authorization and evidence; business calendar/time-zone/due-date gap detection; scheduler composition and controlled V10→V11 cutover; provider-side fencing and external rail idempotency.
+- Scope-specific progress: bounded formal model + negative-control CI 100%; V11 DB migration/test slice 100% in Draft PR; opt-in runtime coordinator/test slice 100% in Draft PR; scheduler activation and production cutover 0%. These are deliverable completion figures, not a claim that the payout system is production-ready.
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
 
 - Technology decisions were landed as Accepted (LOT-TECH-ADR-002 via PR #118, register LDR-081, v2.10.0): modular monolith + workers; PostgreSQL 18.x system of record with RLS defense-in-depth; Stage-A transactional outbox only; managed-container pilot without Kubernetes; Fastify v5 + TypeScript on Node.js LTS (weighted decision matrix 4.55 vs NestJS 4.20). LOT-003 closed with evidence.
