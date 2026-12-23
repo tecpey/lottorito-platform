@@ -9,6 +9,10 @@
 
 BEGIN;
 
+-- Freeze V10 batch-row mutations across preflight and backfill. This does not
+-- replace the required worker drain: workers may have external work in flight.
+LOCK TABLE public.payout_batch_runs IN SHARE ROW EXCLUSIVE MODE;
+
 -- A single lane cannot be backfilled by guessing which unresolved batch owns
 -- it. A succeeded batch after an unresolved batch is also an integrity fault.
 DO $preflight$
