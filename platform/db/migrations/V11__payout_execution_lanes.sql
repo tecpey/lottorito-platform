@@ -490,6 +490,7 @@ DECLARE
   v_attempt_no integer;
   v_token bigint;
   v_expires timestamptz;
+  v_run_date date;
 BEGIN
   IF v_tenant IS NULL OR v_product IS NULL THEN
     RAISE EXCEPTION 'tenant/product context is required'
@@ -525,18 +526,36 @@ BEGIN
   END IF;
 
   IF v_lane.lane_state = 'blocked' THEN
+    SELECT run_date INTO v_run_date
+      FROM public.payout_batch_runs
+     WHERE tenant_id = v_tenant AND product_id = v_product
+       AND batch_id = v_lane.active_batch_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'PAYOUT_LANE_STATE_INCONSISTENT'
+        USING ERRCODE = 'P0001';
+    END IF;
     RETURN jsonb_build_object(
       'status', 'blocked',
       'batchId', v_lane.active_batch_id,
+      'runDate', v_run_date,
       'existing', true
     );
   END IF;
 
   IF v_lane.lane_state = 'running' THEN
     IF v_lane.lease_expires_at > clock_timestamp() THEN
+      SELECT run_date INTO v_run_date
+        FROM public.payout_batch_runs
+       WHERE tenant_id = v_tenant AND product_id = v_product
+         AND batch_id = v_lane.active_batch_id;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'PAYOUT_LANE_STATE_INCONSISTENT'
+          USING ERRCODE = 'P0001';
+      END IF;
       RETURN jsonb_build_object(
         'status', 'busy',
         'batchId', v_lane.active_batch_id,
+        'runDate', v_run_date,
         'leaseExpiresAt', v_lane.lease_expires_at,
         'existing', true
       );
@@ -622,6 +641,7 @@ BEGIN
     RETURN jsonb_build_object(
       'status', 'claimed',
       'batchId', v_batch.batch_id,
+      'runDate', v_batch.run_date,
       'attemptId', v_attempt_id,
       'attemptNo', v_attempt_no,
       'workerId', p_worker_id,
@@ -642,6 +662,7 @@ BEGIN
     IF v_batch.status = 'succeeded' THEN
       RETURN jsonb_build_object(
         'status', 'succeeded', 'batchId', v_batch.batch_id,
+        'runDate', v_batch.run_date,
         'existing', true, 'recovered', false
       );
     END IF;
@@ -713,6 +734,7 @@ BEGIN
   RETURN jsonb_build_object(
     'status', 'claimed',
     'batchId', v_batch_id,
+    'runDate', p_run_date,
     'attemptId', v_attempt_id,
     'attemptNo', v_attempt_no,
     'workerId', p_worker_id,
