@@ -993,11 +993,41 @@ BEGIN
     p_batch_id, p_status, p_stages, p_counters, p_oldest
   );
 
-  -- Revalidate after the batch summary write while the attempt/lane are still
-  -- active. If the lease expired during finalization, roll back everything.
-  PERFORM private.assert_payout_batch_fence_v11(
-    p_kind, p_batch_id, p_attempt_id, p_worker_id, p_fencing_token
-  );
+  -- Revalidate after the V10 batch summary writer. That writer has already
+  -- moved the batch row to its terminal status, so this finalization-only
+  -- check verifies the still-active Lane + Attempt and the expected terminal
+  -- Batch status before releasing the Lane. If the lease expired, roll back.
+  PERFORM 1
+    FROM public.payout_execution_lanes lane
+    JOIN public.payout_batch_attempts attempt
+      ON attempt.tenant_id = lane.tenant_id
+     AND attempt.product_id = lane.product_id
+     AND attempt.kind = lane.kind
+     AND attempt.batch_id = lane.active_batch_id
+     AND attempt.attempt_id = lane.active_attempt_id
+    JOIN public.payout_batch_runs batch
+      ON batch.tenant_id = lane.tenant_id
+     AND batch.product_id = lane.product_id
+     AND batch.kind = lane.kind
+     AND batch.batch_id = lane.active_batch_id
+   WHERE lane.tenant_id = v_tenant
+     AND lane.product_id = v_product
+     AND lane.kind = p_kind
+     AND lane.lane_state = 'running'
+     AND lane.active_batch_id = p_batch_id
+     AND lane.active_attempt_id = p_attempt_id
+     AND lane.lease_owner = p_worker_id
+     AND lane.fencing_token = p_fencing_token
+     AND lane.lease_expires_at > clock_timestamp()
+     AND attempt.status = 'running'
+     AND attempt.worker_id = p_worker_id
+     AND attempt.fencing_token = p_fencing_token
+     AND batch.status = p_status
+   FOR UPDATE OF lane, attempt, batch;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'PAYOUT_LEASE_LOST'
+      USING ERRCODE = 'P0001';
+  END IF;
 
   UPDATE public.payout_batch_attempts
      SET status = p_status,
