@@ -8,6 +8,7 @@ on:
       - 'formal/PayoutLaneFencing.tla'
       - 'formal/PayoutLaneFencing.cfg'
       - 'formal/PayoutLaneFencingNoFenceMutant.cfg'
+      - 'formal/PayoutLaneFencingNoPriorBatchGuardMutant.cfg'
       - 'formal/PayoutLaneFencingDifferentBatchRecoveryMutant.cfg'
       - 'docs/en/engineering/payout-lane-fencing-formal-model.md'
       - 'docs/fa/engineering/payout-lane-fencing-formal-model.md'
