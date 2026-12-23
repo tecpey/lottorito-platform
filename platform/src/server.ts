@@ -8,7 +8,7 @@
  */
 import Fastify, { type FastifyInstance, type FastifyPluginAsync } from 'fastify';
 import type { Pool } from 'pg';
-import { tenantFromSession, runWithTenant, type TenantContext } from './tenants/context.js';
+import { tenantFromSession, bindTenantToScope, type TenantContext } from './tenants/context.js';
 
 export interface BuildOptions {
   logger?: boolean;
@@ -52,6 +52,11 @@ export async function buildServer(opts: BuildOptions): Promise<FastifyInstance> 
   // hook; webhook/health scopes registered outside never do — per the
   // Fastify encapsulation pattern cited in ADR-009.
   app.register(async function authenticatedScope(scope) {
+    // LOT-P0 fix (LDR-094): two-phase context binding.
+    // Phase 1 (onRequest): async auth — verify the session, resolve the
+    // tenant, store it on the request. No ALS binding here: any await in
+    // this hook runs on the caller's context and enterWith would not
+    // survive into the handler.
     scope.addHook('onRequest', async (request, reply) => {
       const auth = request.headers.authorization;
       if (!auth?.startsWith('Bearer ')) {
@@ -61,18 +66,19 @@ export async function buildServer(opts: BuildOptions): Promise<FastifyInstance> 
       if (!session) {
         return reply.code(401).send({ error: 'invalid session' });
       }
-      let ctx: TenantContext;
       try {
-        ctx = tenantFromSession(session);
+        request.tenant = tenantFromSession(session);
       } catch (err) {
         return reply.code(401).send({ error: (err as Error).message });
       }
-      // bind AsyncLocalStorage context for downstream handlers
-      await runWithTenant(ctx, async () => {
-        // store on request for sync access in handlers
-        request.tenant = ctx;
-        // no async work here; context is available synchronously via request.tenant
-      });
+    });
+    // Phase 2 (preHandler): SYNCHRONOUS re-bind — first statement, no await
+    // before it. enterWith mutates the running async context so route
+    // handlers, awaited continuations and services calling requireTenant()
+    // all stay inside the tenant scope while concurrent requests remain
+    // isolated (see the p0 regression suite).
+    scope.addHook('preHandler', async (request) => {
+      bindTenantToScope(request.tenant!);
     });
 
     // sample tenant-scoped route: proves session-only tenant resolution

@@ -87,8 +87,21 @@ function runner(db: PGlite) {
     return db.transaction(async (tx: Tx) => {
       await tx.query("SELECT set_config($1,$2,true)", ["app.tenant_id", ctx.tenantId]);
       await tx.query("SET LOCAL ROLE ledger_executor");
-      return runWithTenant(ctx, () => fn(tx as unknown as QueryClient));
+      void ctx; // ALS context is bound by the real server hook (LDR-094)
+      return fn(tx as unknown as QueryClient);
     });
+  };
+}
+
+/** Background-style runner for calls made OUTSIDE any HTTP request (seeding,
+ * makeBreak). This mirrors how production background jobs (sweeper, batch
+ * coordinator) bind their context explicitly via runWithTenant — it is NOT
+ * the HTTP path: resolver calls go through the real server hook (LDR-094)
+ * with runner() below and must NOT use this. */
+function scopedRunner(db: PGlite) {
+  return async <T>(fn: (c: QueryClient) => Promise<T>): Promise<T> => {
+    const ctx = sessionCtx;
+    return runWithTenant(ctx, () => runner(db)(fn));
   };
 }
 
@@ -142,7 +155,7 @@ async function makeApp(db: PGlite, resolver: BreakResolutionService): Promise<Fa
       return { orgId: ctx.tenantId, sub: ctx.subject, scope: ctx.productScope };
     },
     authenticatedPlugins: [async (scope) => {
-      await scope.register(payoutRoutes, { service: new PayoutService(runner(db)) });
+      await scope.register(payoutRoutes, { service: new PayoutService(scopedRunner(db)) });
       await scope.register(resolutionRoutes, { resolver });
     }],
   });
@@ -177,8 +190,8 @@ test("2. product scope fail-closed: platform scope -> 403", async () => {
 
 test("3. propose over HTTP: evidence rules -> 422", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h3", "1000");
@@ -196,8 +209,8 @@ test("3. propose over HTTP: evidence rules -> 422", async () => {
 
 test("4. propose success -> 201 + location; duplicate open intent -> 409", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h4", "1000");
@@ -216,8 +229,8 @@ test("4. propose success -> 201 + location; duplicate open intent -> 409", async
 
 test("5. maker-checker over HTTP: maker cannot approve own resolution -> 409", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h5", "1000");
@@ -233,8 +246,8 @@ test("5. maker-checker over HTTP: maker cannot approve own resolution -> 409", a
 
 test("6. checker approves -> apply -> payout settled with journal", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { payoutId, breakId } = await makeBreak(db, svc, recon, "tr-h6", "1000");
@@ -257,8 +270,8 @@ test("6. checker approves -> apply -> payout settled with journal", async () => 
 
 test("7. single-use: second apply -> 409", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h7", "1000");
@@ -278,8 +291,8 @@ test("7. single-use: second apply -> 409", async () => {
 
 test("8. approval expiry -> 422 on apply", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h8", "1000");
@@ -301,8 +314,8 @@ test("8. approval expiry -> 422 on apply", async () => {
 
 test("9. reads: get -> 200, unknown -> 404, list by break", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h9", "1000");
@@ -323,8 +336,8 @@ test("9. reads: get -> 200, unknown -> 404, list by break", async () => {
 
 test("10. route schema: bad body -> 400 (no domain call)", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h10", "1000");
