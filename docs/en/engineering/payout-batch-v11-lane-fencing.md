@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.2.0 | **Status:** Design proposal; owner policy accepted; implementation not started | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.3.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
 
 ## 1. Purpose and authority
 
@@ -125,6 +125,25 @@ The required control-flow rule is precise: `LeaseLost` is not a stage failure an
 - Preserve all V10 batch IDs, statuses, and stage JSON. Backfill attempt/audit records with explicit provenance and mark unknown historical worker metadata as unknown, not invented.
 - Revoke or disable legacy unfenced worker entry points as part of the controlled cutover.
 - Do not claim production migration safety until upgrade, rollback/forward-recovery, and concurrent-session tests run against the supported PostgreSQL version.
+
+## 7.1 V11 database implementation slice — draft, not production-ready
+
+A separate stacked branch, `feat/payout-batch-v11-runtime-db`, now contains an additive V11 migration and focused tests. The migration is deliberately not yet wired into the TypeScript batch worker.
+
+Implemented in this draft:
+- Lane configuration, execution-lane, attempt, and append-only lane-event tables.
+- Forced RLS and no direct table-write grants to `ledger_executor`; narrow `SECURITY DEFINER` functions use a trusted `pg_catalog, pg_temp` search path.
+- Claim, heartbeat, in-transaction fence assertion, terminal finish, and a batch-attempt-bound reconciliation wrapper.
+- Exact attempt linkage for Recon: the reconciliation row carries the batch and attempt identity; composite foreign keys prevent attaching a run from another attempt.
+- V10 backfill preflight rejects multiple unresolved batches per lane and a succeeded batch after an unresolved batch. A legacy running row is represented by a running attempt with an already-expired lease and token 0; the first V11 claim records its expiry and recovers the same logical batch with token 1. Old workers must be stopped and drained before migration.
+- No lease defaults are seeded. A claim fails closed until an explicit tenant/product/pipeline lease configuration exists.
+
+Explicitly not implemented in this slice:
+- Operator retry/waiver authorization and audit workflow. A failed batch leaves the lane blocked; there is no bypass or silent release.
+- TypeScript integration in `batch.ts`, `service.ts`, `sweeper.ts`, and `recon.ts`; the current V10 entry points are not yet revoked.
+- Real PostgreSQL production concurrency proof, runtime cutover, merge, or deployment.
+
+PGlite migration/state tests and a PostgreSQL 18.7 two-session integration suite are included. Their result is determined only by the workflow run on the exact branch HEAD; no test result is inferred from source inspection. This draft must remain separate from production until the runtime calls the V11 capability functions in the same transaction as each side effect and the old unfenced path is disabled during a controlled drain/cutover.
 
 ## 8. Acceptance test matrix
 
