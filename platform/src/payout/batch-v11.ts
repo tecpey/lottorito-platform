@@ -40,10 +40,7 @@ export interface PayoutBatchV11RunResult {
   status: "busy" | "blocked" | "succeeded" | "failed";
   existing: boolean;
   recovered: boolean;
-  attemptId: string | null;
   attemptNo: number | null;
-  fencingToken: string | null;
-  leaseExpiresAt: string | null;
   stages: BatchStageOutcome[];
   alerts: Array<{ state: string; oldestSeconds: number; thresholdSeconds: number }>;
 }
@@ -126,10 +123,7 @@ export class PayoutBatchV11Service {
         status: claim.status,
         existing: claim.existing,
         recovered: false,
-        attemptId: null,
         attemptNo: null,
-        fencingToken: null,
-        leaseExpiresAt: claim.leaseExpiresAt ?? null,
         stages: [],
         alerts: [],
       };
@@ -285,10 +279,7 @@ export class PayoutBatchV11Service {
       status,
       existing: claim.existing,
       recovered: claim.recovered ?? false,
-      attemptId: lease.attemptId,
       attemptNo: claim.attemptNo!,
-      fencingToken: lease.fencingToken,
-      leaseExpiresAt: claim.leaseExpiresAt!,
       stages: outcomes,
       alerts,
     };
