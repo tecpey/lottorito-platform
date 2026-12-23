@@ -1,6 +1,6 @@
 # Fence کردن Lane پرداخت — مدل رسمی محدودشده
 
-**شناسه سند:** LOT-PAYOUT-001-FORMAL-001 | **نسخه:** ۰.۲.۰ | **وضعیت:** مدل محدودشده آزمایشی؛ نه اثبات Production
+**شناسه سند:** LOT-PAYOUT-001-FORMAL-001 | **نسخه:** ۰.۳.۰ | **وضعیت:** مدل محدودشده آزمایشی؛ نه اثبات Production
 
 ## هدف و مرز
 
@@ -36,9 +36,9 @@
 
 ## کنترل منفی
 
-Workflow در CI ابتدا مدل صحیح را با `FenceGuardEnabled = TRUE` اجرا می‌کند و سپس همان سیستم گذار را با Guard برابری Token غیرفعال اجرا خواهد کرد. اجرای دوم باید Counterexampleای تولید کند که Invariant `NoStaleEffectAccepted` را نقض کند. اگر اجرای پایه Timeout شود، Mutant Timeout شود یا Mutant دقیقاً همان نقض Invariant را نشان ندهد، Workflow ناموفق خواهد بود.
+Workflow در CI ابتدا مدل صحیح را با `FenceGuardEnabled = TRUE` و `PriorBatchGuardEnabled = TRUE` اجرا می‌کند. سپس دو Mutant را می‌آزماید: ۱) غیرفعال‌کردن برابری Token که باید Invariant `NoStaleEffectAccepted` را نقض کند؛ ۲) غیرفعال‌کردن سریال‌سازی Batch قبلی که باید Invariant `NoUnresolvedBatchOverlap` را نقض کند. اگر مدل پایه Timeout شود، هر Mutant Timeout شود یا هر Mutant نقض دقیق Invariant مورد انتظار خود را تولید نکند، Workflow ناموفق خواهد بود.
 
-PASS مدل پایه فقط نتیجه‌ای محدود به همین مدل، پیکربندی، Toolchain و Commit است. Timeout نتیجه INCONCLUSIVE است، نه PASS. کنترل منفی حساسیت مدل به حذف Guard مربوط به Token را می‌سنجد؛ کامل بودن انتزاع را اثبات نمی‌کند.
+PASS مدل پایه فقط نتیجه‌ای محدود به همین مدل، پیکربندی، Toolchain و Commit است. Timeout نتیجه INCONCLUSIVE است، نه PASS. این کنترل‌های منفی حساسیت مدل به حذف Guard مربوط به Token و Guard سریال‌سازی Batch قبلی را می‌سنجند؛ کامل بودن انتزاع را اثبات نمی‌کنند.
 
 ## بازتولیدپذیری
 
