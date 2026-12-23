@@ -1,0 +1,145 @@
+# LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
+
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.1.0 | **Status:** Design proposal; owner policy accepted; implementation not started | **Date:** 2026-12-23
+
+## 1. Purpose and authority
+
+This document specifies the next reliability slice after V10. It does not claim implementation, verification, production readiness, provider approval, custody authority, or permission to execute real payouts.
+
+The owner-approved policy is:
+
+**NoNewBatchWhilePriorLaneIsUnresolved.** If a prior daily batch for the same Tenant/Product/Pipeline remains unresolved, a later daily batch must not start. If its worker lease expired, first record the expired attempt and safely recover that same logical batch with a new attempt and a higher fencing token. If safe recovery is impossible, only an authorized operator may resolve it with a recorded reason and evidence. No missed-day work may be silently skipped, replaced, or assumed successful.
+
+The policy is accepted. The concrete schema, retry/waiver workflow, lease configuration and runtime integration below remain a proposal until separately verified and reviewed.
+
+## 2. Verified V10 baseline and defects
+
+Source inspected on `main` at commit `975c7f5022e6cedb89222403c310221605687c37`:
+
+- `V10__payout_batch_runs.sql` defines a logical batch unique on `(tenant_id, product_id, run_date, kind)`; statuses are `running | succeeded | failed`.
+- `start_payout_batch` returns an existing row without reclaiming it. It has no worker lease, heartbeat, or fencing token.
+- `batch.ts` maps an existing `succeeded` row to `succeeded` and every other existing status to `failed`. Therefore an existing `running` batch is incorrectly reported to the caller as `failed`; this is an application result defect, not a database status transition.
+- `sweeper.ts` selects stale payouts by Tenant/Product scope and does not constrain the candidate set by batch date.
+- `V8` reconciliation scans the scoped `payout_instructions` population in `settled` and `in_transit`; it is not date-scoped to a single V10 batch.
+- Sweep, reconciliation and finalization currently use separate transactions. No common execution owner is asserted inside each side-effecting transaction.
+- `record_payout_recon_run` appends top-level keys to `stages` using JSONB concatenation. `finish_payout_batch` subsequently replaces `stages` with the stage-result object. The current TypeScript result also stores `runId` inside `stages.recon.detail`, so the Recon identity is not wholly lost; however, the top-level rule/count metadata is overwritten and the schema does not provide a typed, per-attempt foreign-key link.
+- Test 5 in `payout.batch.test.ts` does not prove a Recon link: its fallback `Object.keys(stages).length >= 2` can pass without checking the actual run ID.
+
+The current V10 batch tests are PGlite tests. They do not prove PostgreSQL multi-session locking or Worker race behavior.
+
+## 3. Proposed data model
+
+### 3.1 Logical batch
+
+Keep `payout_batch_runs` as the stable logical identity:
+
+`(tenant_id, product_id, run_date, kind)`
+
+A retry/recovery must reuse the same logical batch ID. It must not create a replacement batch for a later date to bypass unresolved work.
+
+### 3.2 Execution lane
+
+Add `payout_execution_lanes`, unique by:
+
+`(tenant_id, product_id, kind)`
+
+Proposed fields:
+
+- `active_batch_id`: the one logical batch currently owning or blocking this lane;
+- `active_attempt_id`: the currently leased attempt, nullable while operator-blocked;
+- `lease_owner`, `lease_expires_at`, `heartbeat_at`;
+- monotonically increasing `fencing_token`;
+- `last_resolved_run_date` (or equivalent explicitly defined progression marker);
+- timestamps and integrity constraints.
+
+The Lane is the serialization boundary. Different run dates for the same Tenant/Product/Pipeline must contend on the same row. A batch key containing `run_date` alone is not a sufficient concurrency boundary.
+
+### 3.3 Attempts and audit events
+
+Add `payout_batch_attempts`: one immutable attempt identity per worker acquisition, including attempt number, Worker ID, fencing token, start/heartbeat/end timestamps, outcome, failure classification, stage summary, and nullable Recon run reference.
+
+Attempt outcomes must distinguish at least `running`, `succeeded`, `failed`, and `lease_expired`. Lease expiry is not a business failure.
+
+Add append-only lane/decision events for claim, heartbeat, expiry, recovery, operator retry, and operator waiver/resolution. Operator decisions must include authenticated actor identity, decision type, reason, evidence reference/digest, and timestamp. Never infer actor identity from a client-supplied free-form string.
+
+The Recon reference must be a composite foreign key over `(tenant_id, product_id, recon_run_id)` to `payout_recon_runs`; verify the exact referenced key in the migration before implementation.
+
+## 4. State and recovery contract
+
+1. **Unclaimed lane:** atomically create/read the lane, lock it, and claim the requested logical batch.
+2. **Valid lease:** return `busy/running`; do not create another attempt or run the stages again.
+3. **Expired lease:** mark the prior attempt `lease_expired`, append an event, increment the lane fencing token, and create a new attempt for the SAME logical batch in one transaction.
+4. **Recovered attempt:** continue the same batch. Do not silently skip to a newer run date.
+5. **Successful attempt:** record all required stage outcomes, finish the batch, mark the attempt successful, and release the lane atomically.
+6. **Business failure:** preserve the failed attempt and block the lane. A later date cannot proceed until an authorized resolution.
+7. **Operator retry:** create a new attempt for the same logical batch; retain all earlier attempts. If the V10 batch summary status must transition from `failed` to `running`, V11 must replace the guard with a narrowly controlled transition path. Never rewrite attempt history.
+8. **Operator waiver/resolution:** release the lane only through an explicit audited decision. The batch remains recorded as failed/waived; it must never be relabeled successful merely to unblock the schedule.
+
+The exact operator role, dual-control requirement, evidence format, and whether waiver requires a second checker remain open governance decisions. Until specified, implementation must fail closed rather than invent authority.
+
+## 5. Lease and fencing protocol
+
+- The database is the authority for lease ownership and fencing-token allocation.
+- Claim and recovery run in a short transaction: create lane if absent; `SELECT ... FOR UPDATE`; inspect current batch/attempt; reject a valid active lease; or expire/reclaim the same batch with the next token.
+- Use database time for expiry decisions. Evaluate `clock_timestamp()` after acquiring the Lane row lock; do not use a Worker clock or a transaction-start timestamp for lease expiry.
+- Heartbeat is conditional on Tenant/Product/Lane, attempt, Worker ID, token and an unexpired lease. A stale heartbeat returns `LeaseLost`.
+- Every batch-owned write must validate and lock the Lane in the SAME transaction as its effect. This includes payout transition + journal + outbox, escalation insertion, Recon run/break writes, attempt/stage audit writes and finalization.
+- The lock order must be consistent: Lane → Batch → Attempt → payout/reconciliation rows → ledger posting rows. No path may acquire the Lane after holding a payout or ledger row lock.
+- `LeaseLost` is a control-flow stop signal, not a domain rejection. It must bypass catch-and-escalate paths and terminate the stale Worker immediately.
+- The fencing token must be checked by the database boundary that accepts the write. A process-side pre-check or heartbeat alone is insufficient.
+- Lease TTL and heartbeat cadence must be injected from measured runtime configuration and validated. Do not choose arbitrary production defaults. If configuration is absent or invalid, the batch worker must not start.
+
+PostgreSQL row locks are held until transaction end and block conflicting row-locking/writes to the same row; use `FOR UPDATE` on the known Lane row, not `SKIP LOCKED` (which deliberately skips locked rows and gives an inconsistent view intended for queue-like consumers). PostgreSQL's `clock_timestamp()` returns actual wall-clock time at the call, unlike transaction-start `now()`. See the references below.
+
+## 6. Required integration points
+
+- `batch.ts`: expose `busy/running/blocked/recovery_required` distinctly; never map a running row to failed. Carry a typed lease context through each stage and fence finalization.
+- `service.ts`: provide a dedicated batch-worker payout-event path that asserts the Lane token before any payout read/transition/journal/outbox work in the same transaction. Preserve the existing governed human/API path; do not allow batch workers to silently fall back to an unfenced path.
+- `sweeper.ts`: pass the lease context to cancellation and escalation; classify `LeaseLost` separately and stop immediately.
+- `recon.ts` / V8 function boundary: run the reconciliation and bind its run ID to the current attempt under the same transaction and Lane fence. Preserve the read-only nature of payout-domain reconciliation.
+- V11 SQL: own claim, heartbeat, assert, attempt completion, Recon linkage and operator resolution functions. Restrict execution grants. Security-definer functions must use a trusted, non-writable search path (prefer `pg_catalog, pg_temp` with application objects schema-qualified), and revoke default PUBLIC execution before granting exact roles.
+- V10 compatibility: do not leave an old unfenced `start_payout_batch` path available after V11 activation. Rollout requires pausing and draining old batch workers before applying V11, then deploying the fenced worker before resuming the scheduler.
+
+No provider/rail call is added by this slice. Any future external side effect needs its own idempotency and downstream fencing/authorization contract.
+
+## 7. Migration and rollout safeguards
+
+- Add V11; do not rewrite V10 history.
+- Backfill Lane state from existing V10 rows without choosing arbitrarily among multiple unresolved batches. If a Tenant/Product/Pipeline has more than one unresolved V10 batch, fail the migration with an actionable diagnostic and require explicit reconciliation.
+- Existing `running` rows must be treated as potentially in-flight. Stop and drain the old scheduler/workers before migration; the database cannot retroactively fence an old process that does not carry a token.
+- Preserve all V10 batch IDs, statuses, and stage JSON. Backfill attempt/audit records with explicit provenance and mark unknown historical worker metadata as unknown, not invented.
+- Revoke or disable legacy unfenced worker entry points as part of the controlled cutover.
+- Do not claim production migration safety until upgrade, rollback/forward-recovery, and concurrent-session tests run against the supported PostgreSQL version.
+
+## 8. Acceptance test matrix
+
+The decisive suite must run against real PostgreSQL using at least two independent connections (PGlite remains supplemental):
+
+1. Two simultaneous claims for the same Lane: exactly one lease owner.
+2. Two dates for one Tenant/Product/Pipeline: the second date is blocked while the first is unresolved.
+3. Active lease cannot be stolen; expired lease recovers the SAME batch with a strictly higher token.
+4. Heartbeat succeeds only for the current unexpired owner/token.
+5. Old token cannot cancel/settle a payout or create any Journal/Outbox effect.
+6. Old token cannot create an escalation, Recon run/break, stage record, or finalize.
+7. Lease loss during a Sweeper catch path causes immediate stop; no fallback escalation.
+8. Crash after claim, sweep, Recon, alerts, and before finish can be recovered without duplicate financial effects.
+9. Recon run ID and metrics are linked to the exact Attempt by composite tenant/product FK.
+10. Failed Batch blocks later dates until retry or an audited operator resolution.
+11. Cross-tenant and cross-product token/link attempts fail closed.
+12. A mutation test removing one fence must make the negative-control test fail.
+
+Record exact PostgreSQL version, isolation level, schema/migration checksum, connection count, test command, CI run ID and tested commit SHA. A timeout, skipped integration test, or PGlite-only result is not a pass.
+
+## 9. Open decisions and explicit non-claims
+
+Still open: lease TTL/heartbeat values; Worker identity source; operator role and four-eyes policy; retry/waiver evidence schema; business timezone/calendar and missed-date policy; supported PostgreSQL version and deployment cutover procedure.
+
+This design does not establish a production scheduler, production database, real payout rail, custody, jurisdictional approval, or production readiness.
+
+## 10. References
+
+- PostgreSQL 18, `SELECT` locking clauses: https://www.postgresql.org/docs/current/sql-select.html
+- PostgreSQL 18, explicit row-level locking: https://www.postgresql.org/docs/18/explicit-locking.html
+- PostgreSQL date/time functions (`clock_timestamp` vs transaction timestamp): https://www.postgresql.org/docs/19/functions-datetime.html
+- PostgreSQL `CREATE FUNCTION`, safe `SECURITY DEFINER` search path and PUBLIC grants: https://www.postgresql.org/docs/current/sql-createfunction.html
+- Martin Kleppmann, “How to do distributed locking” (fencing tokens): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html

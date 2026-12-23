@@ -1,0 +1,165 @@
+# LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
+
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۱.۰ | **وضعیت:** پیشنهاد طراحی؛ سیاست مالک پذیرفته شده؛ پیاده‌سازی آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+
+## ۱. هدف و مرجعیت
+
+این سند اسلایس قابلیت اطمینان بعد از V10 را مشخص می‌کند. وجود پیاده‌سازی، راستی‌آزمایی، آمادگی Production، تأیید Provider، اختیار نگهداری وجوه یا مجوز اجرای پرداخت واقعی را ادعا نمی‌کند.
+
+سیاست مورد تأیید مالک:
+
+**NoNewBatchWhilePriorLaneIsUnresolved — تا وقتی نوار اجرای قبلی تعیین‌تکلیف نشده، Batch جدید آغاز نشود.** اگر Batch روزانه قبلی برای همان Tenant/Product/Pipeline همچنان حل‌نشده باشد، Batch روز بعد نباید شروع شود. اگر Lease کارگر آن منقضی شده باشد، ابتدا باید Attempt منقضی ثبت و همان Batch منطقی با Attempt جدید و Fencing Token بزرگ‌تر، به‌شکل امن بازیابی شود. اگر بازیابی امن ممکن نباشد، فقط اپراتور مجاز می‌تواند با ثبت دلیل و شواهد آن را تعیین‌تکلیف کند. هیچ کار مربوط به روز ازدست‌رفته‌ای نباید بی‌صدا حذف، جایگزین یا موفق فرض شود.
+
+این سیاست پذیرفته شده است. Schema مشخص، جریان Retry/Waiver، پیکربندی Lease و اتصال Runtime در ادامه تا زمان راستی‌آزمایی و بازبینی مستقل، پیشنهاد محسوب می‌شوند.
+
+## ۲. خط مبنای V10 و عیب‌های تأییدشده
+
+منبع روی `main` در Commit زیر بررسی شد:
+
+`975c7f5022e6cedb89222403c310221605687c37`
+
+- مهاجرت `V10__payout_batch_runs.sql` یک Batch منطقی با کلید یکتای `(tenant_id, product_id, run_date, kind)` تعریف می‌کند؛ وضعیت‌ها `running | succeeded | failed` هستند.
+- تابع `start_payout_batch` ردیف موجود را برمی‌گرداند و آن را بازیابی نمی‌کند؛ Lease کارگر، Heartbeat و Fencing Token ندارد.
+- در `batch.ts`، ردیف موجود با وضعیت `succeeded` به `succeeded` و هر وضعیت دیگری به `failed` تبدیل می‌شود. بنابراین Batch موجود با وضعیت `running` به‌اشتباه در خروجی برنامه `failed` گزارش می‌شود؛ این عیب در نتیجهٔ Application است، نه تغییر وضعیت دیتابیس.
+- `sweeper.ts` پرداخت‌های مانده را در محدوده Tenant/Product انتخاب می‌کند و مجموعه کاندیداها را به تاریخ یک Batch محدود نمی‌کند.
+- آشتی‌دهی V8 جمعیت `payout_instructions` در وضعیت‌های `settled` و `in_transit` را در محدوده جاری بررسی می‌کند؛ به یک Batch V10 یا تاریخ خاص محدود نیست.
+- Sweep، Reconciliation و Finalization اکنون در تراکنش‌های جداگانه اجرا می‌شوند. در هر تراکنش اثرگذار، مالکیت اجرایی مشترکی اعتبارسنجی نمی‌شود.
+- تابع `record_payout_recon_run` کلیدهای سطح بالای JSONB را با عملگر الحاق به `stages` اضافه می‌کند؛ سپس `finish_payout_batch` کل `stages` را با شیء نتایج Stage جایگزین می‌کند. نتیجه TypeScript فعلی، `runId` را داخل `stages.recon.detail` نیز نگه می‌دارد؛ پس هویت Recon به‌طور کامل از بین نمی‌رود، اما Metadata سطح بالا بازنویسی می‌شود و Schema نیز پیوند Foreign Key نوع‌دار و مختص هر Attempt ندارد.
+- تست شماره ۵ در `payout.batch.test.ts` وجود لینک Recon را اثبات نمی‌کند؛ شرط جایگزین `Object.keys(stages).length >= 2` می‌تواند بدون بررسی Run ID واقعی موفق شود.
+
+تست‌های Batch در V10 روی PGlite اجرا شده‌اند. این تست‌ها قفل‌گذاری چندنشستی PostgreSQL یا رقابت واقعی Workerها را اثبات نمی‌کنند.
+
+## ۳. مدل داده پیشنهادی
+
+### ۳.۱ Batch منطقی
+
+`payout_batch_runs` را به‌عنوان هویت پایدار نگه می‌داریم:
+
+`(tenant_id, product_id, run_date, kind)`
+
+بازیابی یا Retry باید همان شناسه Batch منطقی را استفاده کند. ساخت Batch جایگزین با تاریخ بعدی برای دور زدن کار حل‌نشده مجاز نیست.
+
+### ۳.۲ Execution Lane
+
+جدول `payout_execution_lanes` با کلید یکتای زیر اضافه شود:
+
+`(tenant_id, product_id, kind)`
+
+فیلدهای پیشنهادی:
+
+- `active_batch_id`: Batch منطقی که در حال حاضر مالک یا مسدودکننده Lane است؛
+- `active_attempt_id`: Attempt دارای Lease فعلی؛ وقتی Lane به‌علت تصمیم اپراتور مسدود است می‌تواند تهی باشد؛
+- `lease_owner`، `lease_expires_at` و `heartbeat_at`؛
+- `fencing_token` با افزایش یکنواخت؛
+- `last_resolved_run_date` یا نشانگر پیشرفت معادل که معنای آن صریحاً تعریف شده باشد؛
+- زمان‌ها و قیود یکپارچگی.
+
+Lane مرز سریال‌سازی است. تاریخ‌های متفاوت برای همان Tenant/Product/Pipeline باید روی یک ردیف مشترک رقابت کنند. کلید Batch که فقط `run_date` را دربر می‌گیرد، مرز هم‌زمانی کافی نیست.
+
+### ۳.۳ Attemptها و رویدادهای حسابرسی
+
+جدول `payout_batch_attempts` اضافه شود: یک هویت مستقل برای هر بار تصاحب Worker، شامل شماره Attempt، شناسه Worker، Fencing Token، زمان شروع/Heartbeat/پایان، نتیجه، طبقه‌بندی خطا، خلاصه Stageها و مرجع nullable به Recon Run.
+
+نتایج Attempt حداقل باید `running`، `succeeded`، `failed` و `lease_expired` را از هم جدا کنند. انقضای Lease شکست تجاری نیست.
+
+رویدادهای افزایشی و تغییرناپذیر Lane/تصمیم برای Claim، Heartbeat، انقضا، بازیابی، Retry اپراتور و Waiver/تعیین‌تکلیف اضافه شوند. تصمیم اپراتور باید هویت احراز‌شده بازیگر، نوع تصمیم، دلیل، مرجع/هش شواهد و زمان را ثبت کند. هویت بازیگر را از رشته آزاد ارسالی Client استنباط نکنید.
+
+مرجع Recon باید Foreign Key مرکب `(tenant_id, product_id, recon_run_id)` به `payout_recon_runs` باشد؛ کلید مرجع دقیق در زمان پیاده‌سازی مهاجرت بررسی شود.
+
+## ۴. قرارداد وضعیت و بازیابی
+
+۱. **Lane بدون مالک:** Lane به‌صورت اتمیک ایجاد/خوانده و قفل می‌شود؛ سپس Batch منطقی در آن Claim می‌شود.
+
+۲. **Lease معتبر:** پاسخ `busy/running` برگردد؛ Attempt جدید ساخته نشود و Stageها دوباره اجرا نشوند.
+
+۳. **Lease منقضی:** Attempt قبلی به `lease_expired` تغییر وضعیت دهد، رویداد ثبت شود، Fencing Token در Lane افزایش یابد و Attempt جدید برای همان Batch در یک تراکنش ساخته شود.
+
+۴. **Attempt بازیابی‌شده:** همان Batch ادامه پیدا کند؛ اجرای روز جدید نباید جای آن را بی‌صدا بگیرد.
+
+۵. **Attempt موفق:** نتیجه تمام Stageهای الزامی ثبت شود، Batch پایان یابد، Attempt موفق و Lane آزاد شود؛ همه در یک تراکنش.
+
+۶. **شکست تجاری:** Attempt شکست‌خورده حفظ و Lane مسدود شود. تاریخ بعدی تا تعیین‌تکلیف مجاز شروع نشود.
+
+۷. **Retry اپراتور:** Attempt جدید برای همان Batch ساخته شود و تمام Attemptهای قبلی باقی بمانند. اگر وضعیت خلاصه Batch در V10 باید از `failed` به `running` برگردد، V11 باید Guard را با مسیر انتقالی محدود و کنترل‌شده جایگزین کند. تاریخچه Attempt هرگز بازنویسی نشود.
+
+۸. **Waiver/تعیین‌تکلیف اپراتور:** Lane فقط با تصمیم صریح و قابل‌ممیزی آزاد شود. Batch همچنان به‌عنوان failed/waived ثبت می‌ماند؛ صرفاً برای بازکردن زمان‌بندی نباید موفق نام‌گذاری شود.
+
+نقش دقیق اپراتور، الزام کنترل دو نفره، قالب شواهد و نیاز به Checker دوم برای Waiver هنوز تصمیم حاکمیتی باز هستند. تا زمان تعیین آن‌ها، پیاده‌سازی باید Fail-closed باشد و اختیار جدیدی اختراع نکند.
+
+## ۵. پروتکل Lease و Fencing
+
+- دیتابیس مرجع مالکیت Lease و تولید Fencing Token است.
+- Claim و بازیابی در تراکنشی کوتاه انجام می‌شوند: ایجاد Lane در صورت فقدان؛ `SELECT ... FOR UPDATE`؛ بررسی Batch/Attempt فعلی؛ رد Lease فعال معتبر؛ یا انقضا/بازیابی همان Batch با Token بعدی.
+- تصمیم انقضا با زمان دیتابیس گرفته شود. پس از گرفتن قفل ردیف Lane از `clock_timestamp()` استفاده کنید؛ ساعت Worker یا زمان شروع تراکنش مبنای انقضا نباشد.
+- Heartbeat فقط در صورت تطبیق Tenant/Product/Lane، Attempt، شناسه Worker، Token و معتبر بودن Lease پذیرفته شود. Heartbeat قدیمی خطای `LeaseLost` برگرداند.
+- هر نوشتن منتسب به Batch باید در همان تراکنش اثر، Lane را اعتبارسنجی و قفل کند؛ از جمله Transition پرداخت همراه Journal و Outbox، درج Escalation، درج Recon Run/Break، ثبت Audit مربوط به Attempt/Stage و Finalization.
+- ترتیب قفل در همه مسیرها یکسان باشد: Lane ← Batch ← Attempt ← ردیف‌های Payout/Reconciliation ← ردیف‌های Posting لجر. هیچ مسیری نباید پس از گرفتن قفل Payout یا Ledger تازه Lane را قفل کند.
+- `LeaseLost` سیگنال توقف جریان است، نه رد دامنه. باید از مسیرهای Catch-and-Escalate عبور داده نشود و Worker قدیمی را فوراً متوقف کند.
+- Fencing Token باید در مرز دیتابیسیِ پذیرندهٔ Write کنترل شود. بررسی سمت Process یا Heartbeat به‌تنهایی کافی نیست.
+- TTL و فاصله Heartbeat باید از پیکربندی Runtime مبتنی بر اندازه‌گیری تزریق و اعتبارسنجی شوند. مقدار Production دلخواه انتخاب نکنید. اگر پیکربندی موجود یا معتبر نیست، Worker نباید شروع شود.
+
+قفل ردیفی PostgreSQL تا پایان تراکنش نگهداری می‌شود و با قفل/نوشتن متعارض روی همان ردیف تداخل می‌کند؛ برای Lane مشخص از `FOR UPDATE` استفاده شود، نه `SKIP LOCKED` که عمداً ردیف قفل‌شده را رد می‌کند و نمایی ناسازگار، مناسب مصرف‌کننده‌های صف، ارائه می‌دهد. `clock_timestamp()` زمان واقعی هنگام فراخوانی را برمی‌گرداند؛ برخلاف `now()` که زمان شروع تراکنش است.
+
+## ۶. نقاط اتصال اجباری
+
+- `batch.ts`: وضعیت‌های `busy/running/blocked/recovery_required` را جداگانه برگرداند؛ ردیف running را failed نکند. Context نوع‌دار Lease را به همه Stageها منتقل و Finalization را Fence کند.
+- `service.ts`: مسیر اختصاصی Worker Batch برای Payout Event فراهم کند که پیش از هر خواندن/Transition/Journal/Outbox پرداخت، Token Lane را در همان تراکنش اعتبارسنجی کند. مسیر انسانی/API حاکم‌شده فعلی حفظ شود؛ Worker نباید بتواند بی‌صدا به مسیر بدون Fence سقوط کند.
+- `sweeper.ts`: Context Lease را به لغو و Escalation منتقل کند؛ `LeaseLost` را جدا طبقه‌بندی و فوراً متوقف شود.
+- `recon.ts` و مرز تابع V8: اجرای Recon و اتصال Run ID به Attempt فعلی در همان تراکنش و زیر Fence Lane انجام شود. ماهیت فقط‌خواندنی Recon نسبت به دامنه پرداخت حفظ شود.
+- SQL در V11: توابع Claim، Heartbeat، Assert، تکمیل Attempt، اتصال Recon و تعیین‌تکلیف اپراتور را مالک باشد. Grantهای اجرا محدود باشند. توابع Security Definer باید Search Path مطمئن و غیرقابل‌نوشتن برای کاربر غیرمجاز داشته باشند (ترجیحاً `pg_catalog, pg_temp` همراه Schema-qualified بودن اشیای برنامه) و پیش از Grant دقیق، دسترسی پیش‌فرض PUBLIC لغو شود.
+- سازگاری V10: پس از فعال‌سازی V11 نباید مسیر قدیمی و بدون Fence برای Worker باقی بماند. Cutover نیازمند توقف و Drain کردن Workerهای قدیمی پیش از V11، سپس استقرار Worker دارای Fence و بعد از آن فعال‌سازی دوباره Scheduler است.
+
+در این اسلایس هیچ فراخوانی Provider/Rail اضافه نمی‌شود. هر اثر خارجی آینده به قرارداد مستقل Idempotency و Fencing/Authorization در مقصد نیاز دارد.
+
+## ۷. محافظت مهاجرت و Cutover
+
+- مهاجرت V11 اضافه شود؛ تاریخچه V10 بازنویسی نشود.
+- وضعیت Lane از ردیف‌های V10 Backfill شود، بدون انتخاب دلخواه بین چند Batch حل‌نشده. اگر برای یک Tenant/Product/Pipeline بیش از یک Batch حل‌نشده وجود دارد، Migration با پیام تشخیصی قابل‌اقدام متوقف شود و Reconciliation صریح لازم باشد.
+- ردیف‌های `running` موجود ممکن است هنوز در حال اجرا باشند. Scheduler/Worker قدیمی باید پیش از Migration متوقف و Drain شود؛ دیتابیس نمی‌تواند Process قدیمی فاقد Token را به‌صورت بازگشتی Fence کند.
+- شناسه Batch، وضعیت و JSON مرحله‌های V10 حفظ شوند. Attempt/Audit تاریخی با منشأ صریح Backfill شود؛ Metadata نامعلوم Worker باید Unknown ثبت شود، نه اینکه ساخته شود.
+- مسیرهای قدیمی Worker بدون Fence در Cutover کنترل‌شده لغو یا غیرفعال شوند.
+- ایمنی Migration Production تا اجرای تست Upgrade، Rollback/Forward-Recovery و رقابت چندنشستی روی نسخه پشتیبانی‌شده PostgreSQL تأیید نمی‌شود.
+
+## ۸. ماتریس پذیرش
+
+مجموعه تعیین‌کننده باید روی PostgreSQL واقعی و حداقل دو اتصال مستقل اجرا شود؛ PGlite فقط مکمل باقی می‌ماند:
+
+۱. دو Claim هم‌زمان برای یک Lane: دقیقاً یک مالک Lease.
+
+۲. دو تاریخ برای یک Tenant/Product/Pipeline: تاریخ دوم تا حل‌شدن تاریخ اول مسدود بماند.
+
+۳. Lease فعال قابل‌تصاحب نباشد؛ Lease منقضی همان Batch را با Token بزرگ‌تر بازیابی کند.
+
+۴. Heartbeat فقط برای مالک/Token فعلی و Lease معتبر موفق شود.
+
+۵. Token قدیمی نتواند Payout را Cancel/Settle کند یا Journal/Outbox ایجاد کند.
+
+۶. Token قدیمی نتواند Escalation، Recon Run/Break، Stage Record یا Finalization ایجاد کند.
+
+۷. از دست رفتن Lease در مسیر Catch مربوط به Sweeper باعث توقف فوری شود؛ Escalation جایگزین انجام نشود.
+
+۸. Crash بعد از Claim، Sweep، Recon، Alerts و پیش از Finish بدون اثر مالی تکراری بازیابی شود.
+
+۹. Run ID و آمار Recon با Foreign Key مرکب به Attempt دقیق متصل باشد.
+
+۱۰. Batch شکست‌خورده تا Retry یا تصمیم قابل‌ممیزی اپراتور، تاریخ‌های بعدی را مسدود کند.
+
+۱۱. تلاش بین Tenant یا Product با شکست بسته مواجه شود.
+
+۱۲. Mutation Test با حذف عمدی یکی از Fenceها باید کنترل منفی را شکست دهد.
+
+نسخه دقیق PostgreSQL، سطح Isolation، Checksum مهاجرت/Schema، تعداد اتصال‌ها، دستور تست، شناسه CI و SHA کد آزموده‌شده ثبت شوند. Timeout، تست Skipشده یا نتیجه صرفاً PGlite، Pass محسوب نمی‌شود.
+
+## ۹. تصمیم‌های باز و ادعاهای صریحاً خارج از دامنه
+
+موارد باز: مقادیر TTL/Heartbeat؛ منبع هویت Worker؛ نقش اپراتور و سیاست چهارچشم؛ قالب شواهد Retry/Waiver؛ منطقه زمانی/تقویم کسب‌وکار و سیاست تاریخ ازدست‌رفته؛ نسخه PostgreSQL پشتیبانی‌شده و روش Cutover استقرار.
+
+این طراحی وجود Scheduler عملیاتی، دیتابیس Production، Rail پرداخت واقعی، حضانت، تأیید حوزه قضایی یا آمادگی Production را اثبات نمی‌کند.
+
+## ۱۰. منابع
+
+- PostgreSQL 18، قفل‌گذاری در `SELECT`: https://www.postgresql.org/docs/current/sql-select.html
+- PostgreSQL 18، قفل‌گذاری صریح ردیف‌ها: https://www.postgresql.org/docs/18/explicit-locking.html
+- توابع تاریخ/زمان PostgreSQL (`clock_timestamp` در برابر زمان تراکنش): https://www.postgresql.org/docs/19/functions-datetime.html
+- دستور `CREATE FUNCTION` در PostgreSQL، ایمنی `SECURITY DEFINER` و مجوز PUBLIC: https://www.postgresql.org/docs/current/sql-createfunction.html
+- Martin Kleppmann، «How to do distributed locking» (Fencing Token): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
