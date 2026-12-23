@@ -10,6 +10,7 @@ const MIG = (f: string) => readFileSync(join(HERE, "..", "..", "db", "migrations
 const DATABASE_URL = process.env.PAYOUT_TEST_DATABASE_URL;
 const TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const TENANT_C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PRODUCT = "affiliate_agent";
 const KIND = "daily_batch";
 const LEGACY_BATCH = "10000000-0000-4000-8000-000000000003";
@@ -117,8 +118,8 @@ before(async () => {
     );
     await admin.query(MIG("V11__payout_execution_lanes.sql"));
     await admin.query(
-      "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000),($4,$2,$3,60000,10000)",
-      [TENANT_A, PRODUCT, KIND, TENANT_B],
+      "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000),($4,$2,$3,60000,10000),($5,$2,$3,60000,10000)",
+      [TENANT_A, PRODUCT, KIND, TENANT_B, TENANT_C],
     );
   } finally {
     admin.release();
@@ -185,6 +186,24 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
   await withExecutor(TENANT_A, client => assertFence(client, current));
   await withExecutor(TENANT_A, client => runRecon(client, current, RECON_RUN));
   await withExecutor(TENANT_A, client => finish(client, current, "succeeded", RECON_RUN));
+});
+
+test("real PostgreSQL preserves bigint fencing tokens as exact decimal strings", { skip: !DATABASE_URL }, async () => {
+  await pool!.query(
+    "UPDATE public.payout_execution_lanes SET fencing_token=$1::bigint WHERE tenant_id=$2 AND product_id=$3 AND kind=$4",
+    ["9007199254740993", TENANT_C, PRODUCT, KIND],
+  );
+  const claimed = await withExecutor(TENANT_C, client => claim(client, "2026-12-23", "worker-large-token"));
+  assert.equal(claimed.fencingToken, "9007199254740994");
+  const cap = {
+    batchId: String(claimed.batchId),
+    attemptId: String(claimed.attemptId),
+    workerId: "worker-large-token",
+    fencingToken: String(claimed.fencingToken),
+  };
+  const hb = await withExecutor(TENANT_C, client => heartbeat(client, cap));
+  assert.equal(hb.fencingToken, "9007199254740994");
+  await withExecutor(TENANT_C, client => finish(client, cap, "failed"));
 });
 
 test("real PostgreSQL serializes simultaneous first claims on two independent sessions", { skip: !DATABASE_URL }, async () => {
