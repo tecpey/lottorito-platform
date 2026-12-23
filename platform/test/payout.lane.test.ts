@@ -237,6 +237,25 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   await db.close();
 });
 
+test("V11 returns bigint fencing tokens as exact decimal strings", async () => {
+  const db = await makeDb();
+  await configure(db, TENANT_A);
+  await db.query(
+    "UPDATE public.payout_execution_lanes SET fencing_token=$1::bigint WHERE tenant_id=$2 AND product_id=$3 AND kind=$4",
+    ["9007199254740993", TENANT_A, PRODUCT, KIND],
+  );
+  const claimed = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-23", "worker-large-token"));
+  assert.equal(claimed.fencingToken, "9007199254740994");
+  const cap = {
+    batchId: String(claimed.batchId), attemptId: String(claimed.attemptId),
+    workerId: "worker-large-token", fencingToken: String(claimed.fencingToken),
+  };
+  const hb = await asExecutor(db, TENANT_A, tx => heartbeat(tx, cap));
+  assert.equal(hb.fencingToken, "9007199254740994");
+  await asExecutor(db, TENANT_A, tx => finish(tx, cap, "failed"));
+  await db.close();
+});
+
 test("V11 lane identity is isolated by tenant", async () => {
   const db = await makeDb();
   await configure(db, TENANT_A);
