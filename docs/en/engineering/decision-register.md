@@ -1,6 +1,6 @@
 # Lottorito Decision Register
 
-**Document ID:** LOT-ADR-REG-001 | **Version:** 2.9.0 | **Status:** Maintained register; entries retain their individual authority state
+**Document ID:** LOT-ADR-REG-001 | **Version:** 2.10.0 | **Status:** Maintained register; entries retain their individual authority state
 
 ## How to read this register
 This register prevents agents from turning discussion, examples or proposals into product rules. A record is not approved merely because it is listed here. The state and authority column govern. Evidence must be linked for every change.
@@ -187,6 +187,8 @@ Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHE
 
 **Non-claims:** This harness does not call an API, translate text, evaluate semantic quality, qualify any model/direction, prove tenant isolation, establish privacy compliance or authorize production processing. Baseline remains zero API calls, zero model benchmark runs and 0/132 qualified directions.
 
+
+| LDR-081 | Technology decision landing (ADR-001/002/003/004 + new ADR-009) | Accepted (owner-delegated, evidence-backed) | LOT-TECH-ADR-002 converts the Proposed directions of LOT-TECH-ADR-001 into Accepted scope for the platform skeleton: modular monolith + workers (P-07/P-08 evidence), PostgreSQL 18.x system of record with RLS defense-in-depth (P-01/P-02/P-04/P-05 evidence; GUC trust-boundary finding carried as release blocker), Stage-A transactional outbox + worker only (P-03C/D evidence; broker/workflow engine NOT selected), managed container hosting for pilot without Kubernetes (P-08 evidence; vendor/region remains owner-gated), and Fastify v5 + TypeScript on Node.js LTS selected via weighted decision matrix (4.55 vs NestJS 4.20) with knock-out screening. | Vendor, cloud region, contracting entity and data residency remain Open under their own gates. Revisit triggers recorded per ADR. Evidence: LOT-PROT-001 matrix, 13 CI-green prototype slices. |
 
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
