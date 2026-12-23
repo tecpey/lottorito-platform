@@ -272,11 +272,12 @@ export class PayoutService {
     const amount = row.amount_minor;
     const ccy = row.currency_code;
     const fromState = row.state;
-    const [payable, clearing, cash] = await Promise.all([
-      this.accountId(client, this.accounts.payable, ccy),
-      this.accountId(client, this.accounts.clearing, ccy),
-      this.accountId(client, this.accounts.cash, ccy),
-    ]);
+    // One PostgreSQL client executes one query at a time. Keep these reads
+    // sequential rather than queueing concurrent client.query() calls; this
+    // also avoids pg's deprecated overlapping-query behavior on PoolClient.
+    const payable = await this.accountId(client, this.accounts.payable, ccy);
+    const clearing = await this.accountId(client, this.accounts.clearing, ccy);
+    const cash = await this.accountId(client, this.accounts.cash, ccy);
     const line = (n: number, account_id: string, direction: "debit" | "credit") =>
       ({ line_no: n, account_id, currency_code: ccy, direction, amount_minor: amount });
 
