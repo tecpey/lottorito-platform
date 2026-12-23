@@ -647,7 +647,7 @@ BEGIN
       'attemptId', v_attempt_id,
       'attemptNo', v_attempt_no,
       'workerId', p_worker_id,
-      'fencingToken', v_token,
+      'fencingToken', v_token::text,
       'leaseExpiresAt', v_expires,
       'heartbeatIntervalMs', v_heartbeat_ms,
       'existing', true,
@@ -740,7 +740,7 @@ BEGIN
     'attemptId', v_attempt_id,
     'attemptNo', v_attempt_no,
     'workerId', p_worker_id,
-    'fencingToken', v_token,
+    'fencingToken', v_token::text,
     'leaseExpiresAt', v_expires,
     'heartbeatIntervalMs', v_heartbeat_ms,
     'existing', false,
@@ -925,7 +925,7 @@ BEGIN
     'status', 'running',
     'batchId', p_batch_id,
     'attemptId', p_attempt_id,
-    'fencingToken', p_fencing_token,
+    'fencingToken', p_fencing_token::text,
     'leaseExpiresAt', v_expires,
     'heartbeatIntervalMs', v_heartbeat_ms
   );
@@ -1031,7 +1031,7 @@ BEGIN
     'status', p_status,
     'batchId', p_batch_id,
     'attemptId', p_attempt_id,
-    'fencingToken', p_fencing_token
+    'fencingToken', p_fencing_token::text
   );
 END
 $function$;
