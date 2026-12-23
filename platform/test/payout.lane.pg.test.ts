@@ -548,4 +548,53 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
     assert.equal(principal.can_execute_claim, false, `${principal.rolname} must not execute V11 claim`);
     assert.equal(principal.can_execute_finish, false, `${principal.rolname} must not execute V11 finish`);
   }
+
+  const privateSchemaUsage = (await pool!.query(
+    `SELECT rolname, pg_catalog.has_schema_privilege(oid, 'private', 'USAGE') AS can_use_private
+       FROM pg_catalog.pg_roles
+      WHERE rolname = ANY($1::text[])`,
+    [principals],
+  )).rows;
+  assert.equal(privateSchemaUsage.length, principals.length);
+  for (const principal of privateSchemaUsage) {
+    assert.equal(principal.can_use_private, false, `${principal.rolname} must not access the private function schema`);
+  }
+
+  // The tenant/broker/application principals must have no direct table path
+  // around the V6-V11 SECURITY DEFINER capability boundary.
+  const payoutTables = [
+    'public.payout_destinations',
+    'public.payout_destination_transitions',
+    'public.payout_instructions',
+    'public.payout_instruction_transitions',
+    'public.payout_approvals',
+    'public.payout_outbox',
+    'public.payout_escalations',
+    'public.payout_recon_statements',
+    'public.payout_recon_entries',
+    'public.payout_recon_runs',
+    'public.payout_recon_breaks',
+    'public.payout_break_resolutions',
+    'public.payout_batch_runs',
+    'public.payout_execution_lane_config',
+    'public.payout_batch_attempts',
+    'public.payout_execution_lanes',
+    'public.payout_execution_lane_events',
+  ];
+  const directPayoutTableAccess = (await pool!.query(
+    `SELECT r.rolname, t.relation, p.privilege,
+            pg_catalog.has_table_privilege(r.oid, t.relation, p.privilege) AS allowed
+       FROM pg_catalog.pg_roles r
+       CROSS JOIN unnest($1::text[]) AS t(relation)
+       CROSS JOIN unnest(ARRAY[
+         'SELECT'::text, 'INSERT'::text, 'UPDATE'::text, 'DELETE'::text,
+         'TRUNCATE'::text, 'REFERENCES'::text, 'TRIGGER'::text
+       ]) AS p(privilege)
+      WHERE r.rolname = ANY($2::text[])`,
+    [payoutTables, principals],
+  )).rows;
+  assert.equal(directPayoutTableAccess.length, principals.length * payoutTables.length * 7);
+  for (const access of directPayoutTableAccess) {
+    assert.equal(access.allowed, false, `${access.rolname} must not have ${access.privilege} on ${access.relation}`);
+  }
 });
