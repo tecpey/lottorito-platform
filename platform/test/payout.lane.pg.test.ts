@@ -133,6 +133,7 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
   const recovered = await withExecutor(TENANT_A, client => claim(client, "2026-12-22", "same-worker"));
   assert.equal(recovered.status, "claimed");
   assert.equal(recovered.batchId, LEGACY_BATCH);
+  assert.equal(recovered.runDate, "2026-12-22");
   assert.equal(recovered.recovered, true);
   assert.equal(recovered.fencingToken, 1);
 
@@ -190,6 +191,7 @@ test("real PostgreSQL serializes simultaneous first claims on two independent se
     await first.query("SET LOCAL ROLE ledger_executor");
     const firstResult = await claim(first, "2026-12-23", "worker-a");
     assert.equal(firstResult.status, "claimed");
+    assert.equal(firstResult.runDate, "2026-12-23");
 
     await second.query("BEGIN");
     await second.query(
@@ -205,6 +207,7 @@ test("real PostgreSQL serializes simultaneous first claims on two independent se
 
     assert.equal(secondResult.status, "busy");
     assert.equal(secondResult.batchId, firstResult.batchId);
+    assert.equal(secondResult.runDate, "2026-12-23");
     assert.equal(secondResult.attemptId, undefined, 'busy callers must not receive the active attempt capability');
     assert.equal(secondResult.fencingToken, undefined, 'busy callers must not receive the active fencing token');
   } catch (error) {
@@ -230,4 +233,5 @@ test("real PostgreSQL failed batch blocks a later date until explicit resolution
   const blocked = await withExecutor(TENANT_A, client => claim(client, "2026-12-24", "worker-next-day"));
   assert.equal(blocked.status, "blocked");
   assert.equal(blocked.batchId, next.batchId);
+  assert.equal(blocked.runDate, "2026-12-23");
 });
