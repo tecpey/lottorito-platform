@@ -138,6 +138,7 @@ test("V11 backfills a drained V10 running batch and recovers the same logical ba
   const result = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-22", "worker-a"));
   assert.equal(result.status, "claimed");
   assert.equal(result.batchId, legacyBatchId);
+  assert.equal(result.runDate, "2026-12-22");
   assert.equal(result.existing, true);
   assert.equal(result.recovered, true);
   assert.equal(result.fencingToken, 1);
@@ -156,11 +157,13 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   await configure(db, TENANT_A);
   const first = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-23", "same-worker"));
   assert.equal(first.status, "claimed");
+  assert.equal(first.runDate, "2026-12-23");
   assert.equal(first.fencingToken, 1);
 
   const busy = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-24", "worker-b"));
   assert.equal(busy.status, "busy");
   assert.equal(busy.batchId, first.batchId);
+  assert.equal(busy.runDate, "2026-12-23", "busy response identifies the active logical batch date, not the requested next date");
 
   const firstCap = {
     batchId: String(first.batchId), attemptId: String(first.attemptId),
@@ -184,6 +187,7 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   const recovered = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-24", "same-worker"));
   assert.equal(recovered.status, "claimed");
   assert.equal(recovered.batchId, first.batchId);
+  assert.equal(recovered.runDate, "2026-12-23", "recovery must expose the original logical batch date");
   assert.notEqual(recovered.attemptId, first.attemptId);
   assert.equal(recovered.fencingToken, 2);
 
@@ -220,6 +224,7 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   const blocked = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-25", "worker-d"));
   assert.equal(blocked.status, "blocked");
   assert.equal(blocked.batchId, next.batchId);
+  assert.equal(blocked.runDate, "2026-12-24");
   await db.close();
 });
 
