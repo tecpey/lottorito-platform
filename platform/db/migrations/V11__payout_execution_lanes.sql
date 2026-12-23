@@ -9,8 +9,10 @@
 
 BEGIN;
 
--- Freeze V10 batch-row mutations across preflight and backfill. This does not
--- replace the required worker drain: workers may have external work in flight.
+-- Freeze V10 reconciliation and batch-row mutations across preflight and
+-- backfill. Preserve the existing V10 lock order (Recon before Batch) to
+-- avoid a migration/worker lock inversion. This does not replace worker drain.
+LOCK TABLE public.payout_recon_runs IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE public.payout_batch_runs IN SHARE ROW EXCLUSIVE MODE;
 
 -- A single lane cannot be backfilled by guessing which unresolved batch owns
