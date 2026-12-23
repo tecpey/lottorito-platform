@@ -604,3 +604,95 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
     assert.equal(access.allowed, false, `${access.rolname} must not have ${access.privilege} on ${access.relation}`);
   }
 });
+
+
+// Exercise the tenant-facing database principals as their actual session_user,
+// not merely through catalog privilege predicates. A forged custom GUC must
+// not create a path into the shared V6-V11 payout SECURITY DEFINER boundary.
+test("real PostgreSQL tenant and broker sessions cannot forge GUC context into payout capabilities", { skip: !DATABASE_URL }, async () => {
+  const tenantRoleA = (await pool!.query<{ role_name: string }>(
+    "SELECT private_creds.provision_tenant_role($1::uuid,$2) AS role_name",
+    [TENANT_A, PRODUCT],
+  )).rows[0]!.role_name;
+  const tenantRoleB = (await pool!.query<{ role_name: string }>(
+    "SELECT private_creds.provision_tenant_role($1::uuid,$2) AS role_name",
+    [TENANT_B, PRODUCT],
+  )).rows[0]!.role_name;
+  const principals = [tenantRoleA, tenantRoleB, "lottorito_app", "creds_owner"];
+
+  const client = await pool!.connect();
+  try {
+    for (const principal of principals) {
+      await client.query("BEGIN");
+      try {
+        // This is a superuser-only test-harness operation that emulates the
+        // authenticated session identity; it is not an application capability.
+        const quotedPrincipal = '"' + principal.replace(/"/g, '""') + '"';
+        await client.query(`SET LOCAL SESSION AUTHORIZATION ${quotedPrincipal}`);
+        await client.query(
+          "SELECT set_config($1,$2,true), set_config($3,$4,true)",
+          ["app.tenant_id", TENANT_B, "app.product_id", PRODUCT],
+        );
+        const identity = (await client.query(
+          "SELECT session_user, current_user, current_setting('app.tenant_id') AS tenant_guc, current_setting('app.product_id') AS product_guc",
+        )).rows[0];
+        assert.equal(identity.session_user, principal);
+        assert.equal(identity.current_user, principal);
+        assert.equal(identity.tenant_guc, TENANT_B, "attacker-controlled GUC should be present for the negative probe");
+        assert.equal(identity.product_guc, PRODUCT);
+
+        const expectDenied = async (sql: string, label: string) => {
+          await client.query("SAVEPOINT payout_boundary_probe");
+          let caught: unknown;
+          try {
+            await client.query(sql);
+          } catch (error) {
+            caught = error;
+          }
+          if (!caught) {
+            await client.query("ROLLBACK TO SAVEPOINT payout_boundary_probe");
+            await client.query("RELEASE SAVEPOINT payout_boundary_probe");
+            assert.fail(`${principal} unexpectedly crossed payout boundary: ${label}`);
+          }
+          assert.equal(
+            (caught as { code?: string }).code,
+            "42501",
+            `${principal} should receive insufficient_privilege for ${label}`,
+          );
+          await client.query("ROLLBACK TO SAVEPOINT payout_boundary_probe");
+          await client.query("RELEASE SAVEPOINT payout_boundary_probe");
+        };
+
+        await expectDenied("SET LOCAL ROLE ledger_executor", "SET ROLE ledger_executor");
+        await expectDenied(
+          "SELECT private.apply_payout_transition('00000000-0000-4000-8000-000000000001'::uuid,'fail','forged-guc-probe','{}'::jsonb)",
+          "V6/V7 payout transition capability",
+        );
+        await expectDenied(
+          "SELECT private.run_payout_reconciliation('00000000-0000-4000-8000-000000000002'::uuid,1)",
+          "V8 reconciliation capability",
+        );
+        await expectDenied(
+          "SELECT private.propose_break_resolution('00000000-0000-4000-8000-000000000003'::uuid,'fail','probe','{}'::jsonb,'probe',1)",
+          "V9 break-resolution capability",
+        );
+        await expectDenied(
+          "SELECT private.start_payout_batch('2026-12-24'::date,'daily_batch','forged-guc-probe')",
+          "V10 legacy batch capability",
+        );
+        await expectDenied(
+          "SELECT private.claim_payout_batch_v11('2026-12-24'::date,'daily_batch','forged-guc-probe')",
+          "V11 lane claim capability",
+        );
+        await expectDenied(
+          "SELECT * FROM public.payout_instructions LIMIT 1",
+          "direct V6 payout table read",
+        );
+      } finally {
+        await client.query("ROLLBACK").catch(() => undefined);
+      }
+    }
+  } finally {
+    client.release();
+  }
+});
