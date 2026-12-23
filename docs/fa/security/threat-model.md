@@ -1,6 +1,6 @@
 # مدل تهدید امنیتی Lottorito
 
-**شناسه سند:** LOT-SEC-TM-001 | **نسخه:** ۰.۲.۰ | **وضعیت:** خط مبنای پیشنهادی؛ نیازمند بازبینی امنیت، محصول و مالک
+**شناسه سند:** LOT-SEC-TM-001 | **نسخه:** ۰.۳.۰ | **وضعیت:** خط مبنای پیشنهادی؛ نیازمند بازبینی امنیت، محصول و مالک
 
 ## ۱. محدوده و محدودیت
 این سند پیشنهاد مدل تهدید سطح سامانه برای پلتفرم جهانی و چندمستاجری Affiliate & Agent و Lottery است. تست نفوذ، ممیزی امنیتی، گواهی، ارزیابی حقوقی یا اثبات وجود کنترل‌ها نیست. هر کنترل باید با پیاده‌سازی و استقرار نهایی اعتبارسنجی شود.
@@ -42,6 +42,9 @@
 Principal را احراز و سپس دسترسی Tenant را از Membership یا اتصال ماشینی معتبر حل کنید. شناسه Tenant، Agent، Account یا محصول ارسالی Browser/Partner بدون مجوزدهی سمت سرور قابل‌اعتماد نیست. Scope Tenant در APIهای Data Access اجباری باشد و در Database، Replica، Cache، Search، Object Storage، Export، Analytics، Log و Job پس‌زمینه اعمال شود. در صورت تناسب Unique Key و رابطه آگاه از Tenant تعریف کنید.
 
 PostgreSQL RLS می‌تواند دفاع تکمیلی باشد، نه جایگزین مجوزدهی برنامه. Reset امن Context در Connection Pool و مرز Transaction تعریف و تست شود. Pool/Bridge/Silo بر اساس تهدید، قرارداد، مقیاس و مقررات انتخاب شوند؛ هیچ توپولوژی از پیش مصوب نیست.
+
+### مرز هویت دیتابیس در دامنه Payout از V6 تا V11
+Policyهای Credential Broker در V4 که بر `session_user` متکی هستند فقط روی شش جدول دفترکل اعمال شده‌اند؛ این Policyها خودبه‌خود جداول دامنه Payout اضافه‌شده در V6 تا V11 را محافظت نمی‌کنند. جداول Payout از Policyهای RLS مالک مبتنی بر GUCهای تراکنشی `app.tenant_id` و `app.product_id` استفاده می‌کنند و توابع SECURITY DEFINER آن‌ها با نقش `ledger_owner` اجرا می‌شوند. توابع Capability مربوط به Worker در V11 نیز همین Context مبتنی بر GUC را در مرز دسترسی نقش مشترک `ledger_executor` مصرف می‌کنند. Custom GUC زمینه‌ای است که Session فراهم می‌کند، نه Principal مربوط به Tenant که دیتابیس احراز کرده باشد. بنابراین مدل Shared Executor فقط وقتی قابل اتکاست که Credential مربوط به Executor، عضویت Loginها، Pool و مسیر تنظیم GUC منحصراً در اختیار Backend/Worker مورداعتماد باشد. پیش از Production باید همه LOGINهای واقعی و عضویت‌های زنجیره‌ای SET بررسی شوند؛ عدم امکان Assume/Invoke قابلیت‌های Payout برای Principalهای Tenant/Client اثبات شود؛ و تست خصمانه جعل GUC در اثرهای Payout، Reconciliation، Lane، Journal و Outbox زیر Loginهای واقعی غیرسوپریوزر اجرا شود. Issue شماره ۱۴۴ این مرز حل‌نشده را پیگیری می‌کند. تست ACL فعلی CI اثبات هویت Production یا توزیع Credential نیست.
 
 تست منفی باید ثابت کند Tenant A قادر به خواندن، تغییر، استنباط، Export، دریافت Cache، ساخت Job یا دریافت Event متعلق به Tenant B نیست. دسترسی پشتیبانی پلتفرم فقط از مسیر اضطراری صریح و ممیزی‌شده مجاز است؛ Impersonation پنهانی ممنوع.
 
