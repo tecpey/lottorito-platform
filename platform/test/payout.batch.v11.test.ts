@@ -138,10 +138,11 @@ test("V11 runtime executes and links a complete batch, then treats the same date
 
   const attempt = (await db.query<{
     status: string;
+    attempt_id: string;
     recon_run_id: string;
     stage_summary: Record<string, unknown>;
   }>(
-    "SELECT status,recon_run_id,stage_summary FROM public.payout_batch_attempts WHERE tenant_id=$1 AND product_id=$2 AND kind=$3 AND batch_id=$4::uuid",
+    "SELECT status,attempt_id,recon_run_id,stage_summary FROM public.payout_batch_attempts WHERE tenant_id=$1 AND product_id=$2 AND kind=$3 AND batch_id=$4::uuid",
     [TENANT, PRODUCT, KIND, first.batchId],
   )).rows[0]!;
   assert.equal(attempt.status, "succeeded");
@@ -156,7 +157,7 @@ test("V11 runtime executes and links a complete batch, then treats the same date
     [attempt.recon_run_id],
   )).rows[0]!;
   assert.equal(recon.batch_id, first.batchId);
-  assert.equal(recon.attempt_id, first.attemptId);
+  assert.equal(recon.attempt_id, attempt.attempt_id);
 
   const repeated = await service.runDailyBatch("2026-12-23");
   assert.equal(repeated.status, "succeeded");
