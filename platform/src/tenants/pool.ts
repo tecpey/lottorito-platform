@@ -8,9 +8,11 @@
  *
  * Trust-boundary note (carried from prototype P-01, release blocker):
  * the application connects as a non-superuser role WITHOUT BYPASSRLS and
- * without row-level security privileges on restricted relations; the pool
- * resets the context on release so a pooled connection can never leak a
- * previous tenant's setting (context-reset test is mandatory in CI).
+ * without row-level security privileges on restricted relations. There is
+ * NO explicit reset assert on release: SET LOCAL dies with the transaction
+ * by PostgreSQL semantics, so a pooled connection carries no tenant setting
+ * between checkouts — proven (not asserted) by the P1 pool test suite
+ * (tenant.pool.test.ts: same-connection reuse and concurrent A/B isolation).
  */
 import { Pool, type PoolClient } from 'pg';
 import { requireTenant, type TenantContext } from './context.js';
