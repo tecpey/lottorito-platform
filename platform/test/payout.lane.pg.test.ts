@@ -1,6 +1,12 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { Pool, type PoolClient } from "pg";
+import { randomUUID } from "node:crypto";
+import { PayoutService, type QueryClient } from "../src/payout/service.js";
+import { PayoutBatchV11Service } from "../src/payout/batch-v11.js";
+import { PayoutSweeper } from "../src/payout/sweeper.js";
+import { BatchLeaseLost, type BatchLeaseContext } from "../src/payout/lease.js";
+import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -11,6 +17,11 @@ const DATABASE_URL = process.env.PAYOUT_TEST_DATABASE_URL;
 const TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const TENANT_C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const TENANT_D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const TENANT_E = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const CASH_E = "11111111-1111-4111-8111-111111111201";
+const PAYABLE_E = "11111111-1111-4111-8111-111111111202";
+const CLEARING_E = "11111111-1111-4111-8111-111111111203";
 const PRODUCT = "affiliate_agent";
 const KIND = "daily_batch";
 const LEGACY_BATCH = "10000000-0000-4000-8000-000000000003";
@@ -47,6 +58,35 @@ async function withExecutor<T>(
   } finally {
     client.release();
   }
+}
+
+function runtimeRunner(tenantId: string) {
+  const context: TenantContext = {
+    tenantId,
+    subject: "trusted-payout-batch-worker",
+    productScope: PRODUCT,
+  };
+  return async <T>(fn: (client: QueryClient) => Promise<T>): Promise<T> =>
+    runWithTenant(context, async () => {
+      if (!pool) throw new Error("PostgreSQL test pool is not initialized");
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(
+          "SELECT set_config($1,$2,true), set_config($3,$4,true)",
+          ["app.tenant_id", tenantId, "app.product_id", PRODUCT],
+        );
+        await client.query("SET LOCAL ROLE ledger_executor");
+        const result = await fn(client as unknown as QueryClient);
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+    });
 }
 
 async function claim(client: PoolClient, date: string, worker: string) {
@@ -118,8 +158,17 @@ before(async () => {
     );
     await admin.query(MIG("V11__payout_execution_lanes.sql"));
     await admin.query(
-      "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000),($4,$2,$3,60000,10000),($5,$2,$3,60000,10000)",
-      [TENANT_A, PRODUCT, KIND, TENANT_B, TENANT_C],
+      "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000),($4,$2,$3,60000,10000),($5,$2,$3,60000,10000),($6,$2,$3,60000,10000),($7,$2,$3,60000,10000)",
+      [TENANT_A, PRODUCT, KIND, TENANT_B, TENANT_C, TENANT_D, TENANT_E],
+    );
+    await admin.query(
+      `INSERT INTO public.ledger_accounts
+        (tenant_id,product_id,account_id,account_code,currency_code,account_type,allow_negative_balance,balance_sign)
+       VALUES
+        ($1,$2,$3,'CASH','USD','asset',false,1),
+        ($1,$2,$4,'MERCHANT-PAY','USD','liability',false,-1),
+        ($1,$2,$5,'PAYOUT-CLEAR','USD','clearing',false,-1)`,
+      [TENANT_E, PRODUCT, CASH_E, PAYABLE_E, CLEARING_E],
     );
   } finally {
     admin.release();
@@ -245,6 +294,130 @@ test("real PostgreSQL serializes simultaneous first claims on two independent se
     first.release();
     second.release();
   }
+});
+
+test("real PostgreSQL V11 runtime completes a batch and links Recon to the exact attempt", { skip: !DATABASE_URL }, async () => {
+  const runner = runtimeRunner(TENANT_D);
+  const service = new PayoutBatchV11Service(
+    new PayoutService(runner),
+    runner,
+    "runtime-pg-worker-D",
+  );
+  const result = await service.runDailyBatch("2026-12-25");
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.runDate, "2026-12-25");
+  assert.equal(result.attemptNo, 1);
+  assert.equal("fencingToken" in result, false);
+
+  const attempt = (await pool!.query(
+    "SELECT attempt_id,status,recon_run_id FROM public.payout_batch_attempts WHERE tenant_id=$1 AND product_id=$2 AND kind=$3 AND batch_id=$4::uuid",
+    [TENANT_D, PRODUCT, KIND, result.batchId],
+  )).rows[0];
+  assert.ok(attempt);
+  assert.equal(attempt.status, "succeeded");
+  assert.ok(attempt.recon_run_id);
+
+  const recon = (await pool!.query(
+    "SELECT batch_id,attempt_id FROM public.payout_recon_runs WHERE run_id=$1::uuid",
+    [attempt.recon_run_id],
+  )).rows[0];
+  assert.equal(recon.batch_id, result.batchId);
+  assert.equal(recon.attempt_id, attempt.attempt_id);
+
+  const lane = (await pool!.query(
+    "SELECT lane_state,active_batch_id,active_attempt_id FROM public.payout_execution_lanes WHERE tenant_id=$1 AND product_id=$2 AND kind=$3",
+    [TENANT_D, PRODUCT, KIND],
+  )).rows[0];
+  assert.equal(lane.lane_state, "idle");
+  assert.equal(lane.active_batch_id, null);
+  assert.equal(lane.active_attempt_id, null);
+});
+
+test("real PostgreSQL stale V11 attempt cannot cancel a payout or create journals/outbox/escalations", { skip: !DATABASE_URL }, async () => {
+  const runner = runtimeRunner(TENANT_E);
+  const service = new PayoutService(runner);
+
+  await runner(async client => {
+    await client.query("SELECT * FROM post_journal($1,$2,$3,$4::jsonb)", [
+      `seed-payout-${randomUUID()}`,
+      randomUUID(),
+      randomUUID(),
+      JSON.stringify([
+        { line_no: 1, account_id: CASH_E, currency_code: "USD", direction: "debit", amount_minor: "10000" },
+        { line_no: 2, account_id: PAYABLE_E, currency_code: "USD", direction: "credit", amount_minor: "10000" },
+      ]),
+    ]);
+  });
+
+  const destination = await service.createDestination({
+    holderRef: "holder-real-pg-v11-stale",
+    kind: "bank",
+    network: "ACH",
+    currencyCode: "USD",
+    details: { iban: "real-pg-v11-stale" },
+  });
+  await service.destinationEvent(destination.destinationId, "verify", "operator-1");
+  await service.destinationEvent(destination.destinationId, "approve", "operator-2");
+  const payout = await service.createPayout({
+    destinationId: destination.destinationId,
+    amountMinor: "1000",
+    currencyCode: "USD",
+    idempotencyKey: "real-pg-v11-stale-payout",
+  });
+  await service.payoutEvent(payout.payoutId, "approve", "checker");
+  await service.payoutEvent(payout.payoutId, "submit", "system");
+
+  await pool!.query(
+    "UPDATE public.payout_instructions SET updated_at=clock_timestamp()-interval '40 minutes' WHERE tenant_id=$1 AND product_id=$2 AND payout_id=$3::uuid",
+    [TENANT_E, PRODUCT, payout.payoutId],
+  );
+
+  const first = await withExecutor(TENANT_E, client => claim(client, "2026-12-26", "real-pg-worker-A"));
+  assert.equal(first.status, "claimed");
+  const staleLease: BatchLeaseContext = {
+    kind: KIND,
+    batchId: String(first.batchId),
+    attemptId: String(first.attemptId),
+    workerId: "real-pg-worker-A",
+    fencingToken: String(first.fencingToken),
+    runDate: String(first.runDate),
+    heartbeatIntervalMs: Number(first.heartbeatIntervalMs),
+  };
+
+  await pool!.query(
+    "UPDATE public.payout_execution_lanes SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE tenant_id=$1 AND product_id=$2 AND kind=$3",
+    [TENANT_E, PRODUCT, KIND],
+  );
+  const recovered = await withExecutor(TENANT_E, client => claim(client, "2026-12-27", "real-pg-worker-B"));
+  assert.equal(recovered.status, "claimed");
+  assert.equal(recovered.batchId, first.batchId);
+  assert.equal(recovered.runDate, "2026-12-26");
+  assert.equal(recovered.fencingToken, "2");
+
+  const snapshot = async () => (await pool!.query(
+    `SELECT p.state,
+       (SELECT count(*)::int FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2) AS journals,
+       (SELECT count(*)::int FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2) AS ledger_outbox,
+       (SELECT count(*)::int FROM public.payout_outbox WHERE tenant_id=$1 AND product_id=$2) AS payout_outbox,
+       (SELECT count(*)::int FROM public.payout_recon_runs WHERE tenant_id=$1 AND product_id=$2) AS recon_runs,
+       (SELECT count(*)::int FROM public.payout_recon_breaks WHERE tenant_id=$1 AND product_id=$2) AS recon_breaks,
+       (SELECT count(*)::int FROM public.payout_escalations WHERE tenant_id=$1 AND product_id=$2) AS escalations
+       FROM public.payout_instructions p
+      WHERE p.tenant_id=$1 AND p.product_id=$2 AND p.payout_id=$3::uuid`,
+    [TENANT_E, PRODUCT, payout.payoutId],
+  )).rows[0];
+
+  const before = await snapshot();
+  await assert.rejects(
+    service.payoutEventWithLease(staleLease, payout.payoutId, "cancel", "system:stale-worker"),
+    BatchLeaseLost,
+  );
+  await assert.rejects(
+    new PayoutSweeper(service, runner).sweepWithLease(staleLease, async () => undefined),
+    BatchLeaseLost,
+  );
+  const after = await snapshot();
+  assert.deepEqual(after, before, "stale attempt must have zero payout, journal, outbox, Recon, or escalation effect");
 });
 
 test("real PostgreSQL failed batch blocks a later date until explicit resolution exists", { skip: !DATABASE_URL }, async () => {
