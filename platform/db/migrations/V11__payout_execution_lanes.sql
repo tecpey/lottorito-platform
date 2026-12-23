@@ -61,6 +61,8 @@ ALTER TABLE public.payout_recon_runs
   ADD CONSTRAINT payout_recon_runs_attempt_pair_v11_ck
     CHECK ((batch_id IS NULL AND attempt_id IS NULL)
         OR (batch_id IS NOT NULL AND attempt_id IS NOT NULL)),
+  ADD CONSTRAINT payout_recon_runs_attempt_id_v11_uq
+    UNIQUE (tenant_id, product_id, attempt_id),
   ADD CONSTRAINT payout_recon_runs_attempt_identity_v11_uq
     UNIQUE (tenant_id, product_id, attempt_id, run_id);
 
@@ -852,8 +854,18 @@ DECLARE
   v_product text := nullif(current_setting('app.product_id', true), '');
   v_run_date date;
 BEGIN
-  IF p_status NOT IN ('succeeded', 'failed') THEN
+  IF p_status IS NULL OR p_status NOT IN ('succeeded', 'failed') THEN
     RAISE EXCEPTION 'batch status must be succeeded or failed'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF p_status = 'succeeded' AND p_recon_run_id IS NULL THEN
+    RAISE EXCEPTION 'successful payout batch requires its attempt-linked Recon run'
+      USING ERRCODE = '22023';
+  END IF;
+  IF p_recon_run_id IS NOT NULL
+     AND COALESCE(p_stages #>> '{recon,detail,runId}', '') <> p_recon_run_id::text THEN
+    RAISE EXCEPTION 'Recon run id in stage summary does not match typed attempt link'
       USING ERRCODE = '22023';
   END IF;
 
