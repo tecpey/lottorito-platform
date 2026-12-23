@@ -75,6 +75,8 @@ RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog
 AS $function$
+DECLARE
+  v_lane_state text;
 BEGIN
   IF TG_OP = 'UPDATE'
      AND (NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
@@ -83,14 +85,23 @@ BEGIN
     RAISE EXCEPTION 'payout lane configuration identity is immutable';
   END IF;
 
-  IF EXISTS (
-    SELECT 1
-      FROM public.payout_execution_lanes lane
-     WHERE lane.tenant_id = CASE WHEN TG_OP = 'DELETE' THEN OLD.tenant_id ELSE NEW.tenant_id END
-       AND lane.product_id = CASE WHEN TG_OP = 'DELETE' THEN OLD.product_id ELSE NEW.product_id END
-       AND lane.kind = CASE WHEN TG_OP = 'DELETE' THEN OLD.kind ELSE NEW.kind END
-       AND lane.lane_state <> 'idle'
-  ) THEN
+  IF TG_OP = 'DELETE' THEN
+    SELECT lane_state INTO v_lane_state
+      FROM public.payout_execution_lanes
+     WHERE tenant_id = OLD.tenant_id
+       AND product_id = OLD.product_id
+       AND kind = OLD.kind
+     FOR UPDATE;
+  ELSE
+    SELECT lane_state INTO v_lane_state
+      FROM public.payout_execution_lanes
+     WHERE tenant_id = NEW.tenant_id
+       AND product_id = NEW.product_id
+       AND kind = NEW.kind
+     FOR UPDATE;
+  END IF;
+
+  IF FOUND AND v_lane_state <> 'idle' THEN
     RAISE EXCEPTION 'payout lane configuration cannot change while the lane is unresolved';
   END IF;
 
@@ -468,15 +479,6 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  SELECT lease_duration_ms, heartbeat_interval_ms
-    INTO v_lease_ms, v_heartbeat_ms
-    FROM public.payout_execution_lane_config
-   WHERE tenant_id = v_tenant AND product_id = v_product AND kind = p_kind;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'PAYOUT_LANE_CONFIG_MISSING'
-      USING ERRCODE = 'P0001';
-  END IF;
-
   INSERT INTO public.payout_execution_lanes
     (tenant_id, product_id, kind)
   VALUES (v_tenant, v_product, p_kind)
@@ -486,6 +488,15 @@ BEGIN
     FROM public.payout_execution_lanes
    WHERE tenant_id = v_tenant AND product_id = v_product AND kind = p_kind
    FOR UPDATE;
+
+  SELECT lease_duration_ms, heartbeat_interval_ms
+    INTO v_lease_ms, v_heartbeat_ms
+    FROM public.payout_execution_lane_config
+   WHERE tenant_id = v_tenant AND product_id = v_product AND kind = p_kind;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'PAYOUT_LANE_CONFIG_MISSING'
+      USING ERRCODE = 'P0001';
+  END IF;
 
   IF v_lane.lane_state = 'blocked' THEN
     RETURN jsonb_build_object(
