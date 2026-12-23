@@ -178,6 +178,12 @@ ALTER TABLE public.payout_execution_lanes OWNER TO ledger_owner;
 ALTER TABLE public.payout_batch_attempt_events OWNER TO ledger_owner;
 ALTER FUNCTION private.payout_batch_attempts_guard() OWNER TO ledger_owner;
 
+-- The executor receives no direct table reads: the current fencing token and
+-- attempt internals are exposed only through narrowly scoped definer functions.
+REVOKE ALL ON TABLE public.payout_batch_attempts FROM PUBLIC, ledger_executor;
+REVOKE ALL ON TABLE public.payout_execution_lanes FROM PUBLIC, ledger_executor;
+REVOKE ALL ON TABLE public.payout_batch_attempt_events FROM PUBLIC, ledger_executor;
+
 ALTER TABLE public.payout_batch_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payout_batch_attempts FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.payout_execution_lanes ENABLE ROW LEVEL SECURITY;
@@ -185,10 +191,6 @@ ALTER TABLE public.payout_execution_lanes FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.payout_batch_attempt_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payout_batch_attempt_events FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY payout_batch_attempts_executor_read
-  ON public.payout_batch_attempts FOR SELECT TO ledger_executor
-  USING (tenant_id = (current_setting('app.tenant_id', true))::uuid
-     AND product_id = current_setting('app.product_id', true));
 CREATE POLICY payout_batch_attempts_owner
   ON public.payout_batch_attempts FOR ALL TO ledger_owner
   USING (tenant_id = (current_setting('app.tenant_id', true))::uuid
@@ -196,10 +198,6 @@ CREATE POLICY payout_batch_attempts_owner
   WITH CHECK (tenant_id = (current_setting('app.tenant_id', true))::uuid
      AND product_id = current_setting('app.product_id', true));
 
-CREATE POLICY payout_execution_lanes_executor_read
-  ON public.payout_execution_lanes FOR SELECT TO ledger_executor
-  USING (tenant_id = (current_setting('app.tenant_id', true))::uuid
-     AND product_id = current_setting('app.product_id', true));
 CREATE POLICY payout_execution_lanes_owner
   ON public.payout_execution_lanes FOR ALL TO ledger_owner
   USING (tenant_id = (current_setting('app.tenant_id', true))::uuid
@@ -207,10 +205,6 @@ CREATE POLICY payout_execution_lanes_owner
   WITH CHECK (tenant_id = (current_setting('app.tenant_id', true))::uuid
      AND product_id = current_setting('app.product_id', true));
 
-CREATE POLICY payout_batch_attempt_events_executor_read
-  ON public.payout_batch_attempt_events FOR SELECT TO ledger_executor
-  USING (tenant_id = (current_setting('app.tenant_id', true))::uuid
-     AND product_id = current_setting('app.product_id', true));
 CREATE POLICY payout_batch_attempt_events_owner
   ON public.payout_batch_attempt_events FOR ALL TO ledger_owner
   USING (tenant_id = (current_setting('app.tenant_id', true))::uuid
@@ -218,9 +212,6 @@ CREATE POLICY payout_batch_attempt_events_owner
   WITH CHECK (tenant_id = (current_setting('app.tenant_id', true))::uuid
      AND product_id = current_setting('app.product_id', true));
 
-GRANT SELECT ON public.payout_batch_attempts TO ledger_executor;
-GRANT SELECT ON public.payout_execution_lanes TO ledger_executor;
-GRANT SELECT ON public.payout_batch_attempt_events TO ledger_executor;
 
 -- Backfill only when each lane has at most one unresolved V10 batch.
 -- A V10 running row has no trustworthy worker/lease metadata; preserve that

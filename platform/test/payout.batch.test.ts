@@ -243,6 +243,12 @@ test("7. execution lane serializes dates, recovers expired attempts, and fences 
   const a = await claim("2026-12-30", "worker-A");
   assert.equal(a.state, "claimed");
   assert.equal(a.fencingToken, "1");
+  for (const table of ["payout_execution_lanes", "payout_batch_attempts", "payout_batch_attempt_events"]) {
+    await assert.rejects(runner(db)(async (client) => {
+      await client.query("SELECT set_config($1,$2,true)", ["app.product_id", PROD]);
+      await client.query("SELECT * FROM public." + table);
+    }), /permission denied/);
+  }
   const busy = await claim("2026-12-30", "worker-B");
   assert.equal(busy.state, "busy");
   const nextDate = await claim("2026-12-31", "worker-B");
