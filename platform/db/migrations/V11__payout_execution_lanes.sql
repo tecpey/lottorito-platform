@@ -187,8 +187,9 @@ CREATE INDEX payout_execution_lane_events_history_idx
      (tenant_id, product_id, kind, created_at DESC);
 
 -- Backfill exactly one unresolved V10 batch per lane. A running V10 batch is
--- represented as an already-expired legacy attempt with token 0; a new V11
--- worker must claim the SAME batch with token 1 after the old workers drain.
+-- represented as a running legacy attempt with an already-expired lease and
+-- token 0; the first V11 claim records lease_expired and recovers the SAME
+-- batch with token 1 after the old workers drain.
 CREATE TEMP TABLE payout_v11_legacy_unresolved ON COMMIT DROP AS
 SELECT tenant_id, product_id, kind, batch_id, run_date, status,
        started_by, started_at, finished_at, gen_random_uuid() AS attempt_id
