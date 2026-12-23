@@ -1,0 +1,52 @@
+name: Platform Runtime CI
+
+on:
+  pull_request:
+    paths:
+      - "platform/**"
+      - "db/migrations/**"
+      - ".github/workflows/platform-runtime.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "platform/**"
+      - "db/migrations/**"
+      - ".github/workflows/platform-runtime.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-runtime-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Node.js 26 — platform build and test suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+
+      - name: Install locked platform dependencies
+        working-directory: platform
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build strict TypeScript project
+        working-directory: platform
+        run: npm run build
+
+      - name: Run complete platform test suite
+        working-directory: platform
+        run: npm test
