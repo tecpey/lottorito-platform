@@ -3,18 +3,25 @@ name: Platform Payout V11 — PostgreSQL Integration
 on:
   workflow_dispatch:
   pull_request:
-    branches: [feat/payout-batch-v11-lane-fencing]
+    branches: [feat/payout-batch-v11-lane-fencing, feat/payout-batch-v11-db-review]
     paths:
       - 'platform/db/migrations/V11__payout_execution_lanes.sql'
       - 'platform/test/payout.lane.test.ts'
       - 'platform/test/payout.lane.pg.test.ts'
+      - 'platform/src/payout/lease.ts'
+      - 'platform/src/payout/batch-v11.ts'
+      - 'platform/src/payout/service.ts'
+      - 'platform/src/payout/sweeper.ts'
+      - 'platform/src/payout/recon.ts'
+      - 'platform/src/payout/index.ts'
+      - 'platform/test/payout.batch.v11.test.ts'
       - 'platform/package.json'
       - 'platform/package-lock.json'
       - 'docs/en/engineering/payout-batch-v11-lane-fencing.md'
       - 'docs/fa/engineering/payout-batch-v11-lane-fencing.md'
       - '.github/workflows/platform-payout-v11.yml'
   push:
-    branches: [feat/payout-batch-v11-runtime-db, feat/payout-batch-v11-db-review]
+    branches: [feat/payout-batch-v11-runtime-db, feat/payout-batch-v11-runtime-on-db, feat/payout-batch-v11-db-review]
     paths:
       - 'platform/db/migrations/V11__payout_execution_lanes.sql'
       - 'platform/test/payout.lane.test.ts'
