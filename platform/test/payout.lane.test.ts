@@ -55,6 +55,14 @@ async function claim(tx: Tx, date: string, worker: string): Promise<Record<strin
   return r.rows[0]!.result;
 }
 
+async function heartbeat(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number }): Promise<Record<string, unknown>> {
+  const r = await tx.query<{ result: Record<string, unknown> }>(
+    "SELECT private.heartbeat_payout_batch_v11($1,$2::uuid,$3::uuid,$4,$5::bigint) AS result",
+    [KIND, cap.batchId, cap.attemptId, cap.workerId, cap.fencingToken],
+  );
+  return r.rows[0]!.result;
+}
+
 async function assertFence(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number }): Promise<void> {
   await tx.query(
     "SELECT private.assert_payout_batch_fence_v11($1,$2::uuid,$3::uuid,$4,$5::bigint)",
@@ -144,7 +152,16 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
     batchId: String(first.batchId), attemptId: String(first.attemptId),
     workerId: "same-worker", fencingToken: Number(first.fencingToken),
   };
-  await asExecutor(db, TENANT_A, tx => assertFence(tx, firstCap));
+  await asExecutor(db, TENANT_A, async tx => {
+    const hb = await heartbeat(tx, firstCap);
+    assert.equal(hb.status, 'running');
+    assert.equal(hb.fencingToken, 1);
+    await assertFence(tx, firstCap);
+  });
+  await assert.rejects(
+    db.query('UPDATE public.payout_execution_lane_config SET lease_duration_ms=120000 WHERE tenant_id=$1 AND product_id=$2 AND kind=$3', [TENANT_A, PRODUCT, KIND]),
+    /cannot change while the lane is unresolved/,
+  );
 
   await db.query(
     "UPDATE public.payout_execution_lanes SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE tenant_id=$1 AND product_id=$2 AND kind=$3",
@@ -158,6 +175,10 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
 
   await assert.rejects(
     asExecutor(db, TENANT_A, tx => assertFence(tx, firstCap)),
+    /PAYOUT_LEASE_LOST/,
+  );
+  await assert.rejects(
+    asExecutor(db, TENANT_A, tx => heartbeat(tx, firstCap)),
     /PAYOUT_LEASE_LOST/,
   );
 
