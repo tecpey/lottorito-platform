@@ -469,17 +469,17 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
               ('private.heartbeat_payout_batch_v11(text,uuid,uuid,text,bigint)'),
               ('private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid))
      )
-     SELECT bool_or(EXISTS (
-       SELECT 1
-         FROM pg_catalog.pg_proc p
-         CROSS JOIN LATERAL pg_catalog.aclexplode(
-           COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
-         ) AS acl
-        WHERE p.oid = pg_catalog.to_regprocedure(signatures.signature)
-          AND acl.grantee = 0
-          AND acl.privilege_type = 'EXECUTE'
-     )) AS any_public_execute
-       FROM signatures`
+     SELECT bool_or(
+       p.proacl IS NULL OR EXISTS (
+         SELECT 1
+           FROM pg_catalog.aclexplode(p.proacl) AS acl
+          WHERE acl.grantee = 0
+            AND acl.privilege_type = 'EXECUTE'
+       )
+     ) AS any_public_execute
+       FROM signatures
+       JOIN pg_catalog.pg_proc p
+         ON p.oid = pg_catalog.to_regprocedure(signatures.signature)`
   )).rows[0].any_public_execute;
   assert.equal(publicExecute, false, "PUBLIC must not execute any V10 or V11 batch capability function");
 
