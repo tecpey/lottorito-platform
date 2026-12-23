@@ -1,6 +1,6 @@
 # Payout Lane Fencing — Bounded Formal Model
 
-**Document ID:** LOT-PAYOUT-001-FORMAL-001 | **Version:** 0.2.0 | **Status:** Experimental bounded model; not a production proof
+**Document ID:** LOT-PAYOUT-001-FORMAL-001 | **Version:** 0.3.0 | **Status:** Experimental bounded model; not a production proof
 
 ## Purpose and boundary
 
@@ -36,9 +36,9 @@ No TLC `VIEW` or state projection is used. No projection-congruence claim is mad
 
 ## Negative control
 
-The CI workflow runs the correct model with `FenceGuardEnabled = TRUE`, then runs the same transition system with the token equality guard disabled. The second run must produce a counterexample violating `NoStaleEffectAccepted`. The workflow fails if the baseline times out, the mutant times out, or the mutant does not produce that exact invariant violation.
+The CI workflow runs the correct model with `FenceGuardEnabled = TRUE` and `PriorBatchGuardEnabled = TRUE`. It then runs two mutants: (1) token equality disabled, which must violate `NoStaleEffectAccepted`; and (2) prior-batch serialization disabled, which must violate `NoUnresolvedBatchOverlap`. The workflow fails if the baseline times out, either mutant times out, or either mutant fails to produce its exact expected invariant violation.
 
-A baseline PASS is only a bounded result for this exact model, configuration, toolchain, and commit. A timeout is INCONCLUSIVE, never PASS. The negative control checks sensitivity to removal of the token guard; it does not prove completeness of the abstraction.
+A baseline PASS is only a bounded result for this exact model, configuration, toolchain, and commit. A timeout is INCONCLUSIVE, never PASS. These negative controls check sensitivity to removal of the token guard and prior-batch serialization guard; they do not prove completeness of the abstraction.
 
 ## Reproducibility
 
