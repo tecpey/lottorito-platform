@@ -98,6 +98,7 @@ before(async () => {
   pool = new Pool({ connectionString: DATABASE_URL, max: 8 });
   const admin = await pool.connect();
   try {
+    await admin.query("CREATE SCHEMA IF NOT EXISTS platform; CREATE SCHEMA IF NOT EXISTS app_data;");
     for (const migration of PRE_V11) await admin.query(MIG(migration));
     await admin.query(
       "INSERT INTO public.payout_batch_runs (tenant_id,product_id,batch_id,run_date,kind,status,started_by) VALUES ($1,$2,$3::uuid,'2026-12-22',$4,'running','legacy-worker')",
