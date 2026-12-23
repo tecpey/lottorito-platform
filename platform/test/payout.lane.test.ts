@@ -141,7 +141,7 @@ test("V11 backfills a drained V10 running batch and recovers the same logical ba
   assert.equal(result.runDate, "2026-12-22");
   assert.equal(result.existing, true);
   assert.equal(result.recovered, true);
-  assert.equal(result.fencingToken, 1);
+  assert.equal(result.fencingToken, '1');
   assert.equal(result.attemptNo, 2);
   const attempts = await db.query<{ status: string; fencing_token: string }>(
     "SELECT status,fencing_token::text FROM public.payout_batch_attempts WHERE tenant_id=$1 AND product_id=$2 AND batch_id=$3::uuid ORDER BY attempt_no",
