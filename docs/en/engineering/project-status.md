@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.70.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.80.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
 
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
@@ -8,6 +8,7 @@
 - Technology decisions were landed as Accepted (LOT-TECH-ADR-002 via PR #118, register LDR-081, v2.10.0): modular monolith + workers; PostgreSQL 18.x system of record with RLS defense-in-depth; Stage-A transactional outbox only; managed-container pilot without Kubernetes; Fastify v5 + TypeScript on Node.js LTS (weighted decision matrix 4.55 vs NestJS 4.20). LOT-003 closed with evidence.
 - Platform skeleton landed via PR #119 (`platform/`): Fastify v5 + TypeScript strict build, session-only tenant resolution (AsyncLocalStorage), tenant-scoped transaction pool with per-transaction `SET LOCAL` RLS context, negative cross-tenant suite (10 tests).
 - LOT-005 first slice landed via PR #120: planned extraction of P-02 into `platform/` — V1 restored (was missing from the #119 landing, honest-fix noted), V2 ledger baseline (`NUMERIC(38,0)` minor units, per-currency balancing, two-layer idempotency, transactional outbox, immutability triggers, FORCE RLS, NOLOGIN non-BYPASSRLS roles; documented GUC-based identity deviation), LedgerService TS wrapper (money as strings), and 18/18 local tests including 8 ledger integration tests on real PostgreSQL semantics via PGlite (balanced posting + outbox, idempotent duplicates, fingerprint-reuse rejection, unbalanced rejection, immutability, GUC fail-closed, tenant-B invisibility, wrong-product rejection). Landing record: `docs/en/engineering/ledger-landing-lot005.md` (LOT-OPS-005).
+- Outbox delivery worker landed via PR #122 (V3 migration + OutboxRelay TS worker; lease + fencing token + dead-letter + consumer-inbox idempotency extracted from P-03D; 28/28 local tests via PGlite). ADR-003 Stage A is now complete end-to-end; broker/workflow engine remain explicitly not selected. Landing record LOT-OPS-005 v1.1.0 lands in this PR after being accidentally omitted from #121 (honest-fix noted in the record).
 - All evidence remains synthetic-only; no production access, real money flow or deployment occurred. Next recorded slices: outbox worker (P-03C/D pattern), credential broker (P-01 hardening gate), DORA/OTel instrumentation (ADR-005).
 
 > Landing note (2026-12-23): the six Live-Chat continuation sections below were authored on the docs-chain lineage (PRs #84–#89, dated 2026-12-02) and are appended as historical status at chain landing; LDR IDs renumbered (044→078, 045→079, 046→080).
