@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/wordmark-dark.svg">
+    <img src="assets/logo/wordmark.svg" alt="Lottorito" width="280">
+  </picture>
+</p>
+
 <div align="center">
 
 # Lottorito
@@ -5,6 +12,14 @@
 ### Global infrastructure for independent Lottery & Affiliate products
 
 **One platform foundation. Two independent product domains. A connected ecosystem when needed.**
+
+</div>
+
+- Persian documentation: docs/fa/README.md
+- English documentation: docs/en/README.md
+- Agent operating guide: AGENTS.md
+- Verified project status: docs/en/engineering/project-status.md
+- Brand assets and usage rules: assets/logo/README.md
 
 [English](#english) · [فارسی](#فارسی) · [Product documentation](docs/en/README.md) · [Project status](docs/en/engineering/project-status.md)
 

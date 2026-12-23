@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/logo/wordmark-dark.svg">
+    <img src="../../assets/logo/wordmark.svg" alt="Lottorito" width="240">
+  </picture>
+</p>
+
 # Lottorito — English Documentation
 
 **Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 3.3.0 | **Status:** Maintained index
@@ -6,6 +13,9 @@ This directory is the authoritative English documentation space for Lottorito. T
 
 ## Product direction
 
+Until automated CI validation is implemented, reviewers must manually verify parity between both language versions for every change.
+
+Official brand assets and usage rules: [assets/logo](../../assets/logo/README.md).
 Lottorito's strategic direction is a global, modular, API-first, multi-tenant infrastructure platform supporting two independently usable product families:
 
 1. **Affiliate & Agent Infrastructure** — partner programs, affiliate and agent networks, campaign tracking, attribution, commission policies, financial records, reconciliation, and operational reporting.
