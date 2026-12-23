@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۱.۲.۰ | **وضعیت:** سیاست مالک پذیرفته شده؛ Primitiveهای دیتابیس در شاخه بازبینی مستقل آماده شده‌اند؛ اتصال Runtime و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۱.۲.۱ | **وضعیت:** سیاست مالک پذیرفته شده؛ DB و Runtime مبتنی بر TypeScript در PR شماره ۱۴۳ به‌صورت یکپارچه و Draft قرار دارند و CI آن‌ها موفق شده؛ اتصال Scheduler و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## ۱. هدف و مرجعیت
 
@@ -10,7 +10,7 @@
 
 **NoNewBatchWhilePriorLaneIsUnresolved — تا وقتی نوار اجرای قبلی تعیین‌تکلیف نشده، Batch جدید آغاز نشود.** اگر Batch روزانه قبلی برای همان Tenant/Product/Pipeline همچنان حل‌نشده باشد، Batch روز بعد نباید شروع شود. اگر Lease کارگر آن منقضی شده باشد، ابتدا باید Attempt منقضی ثبت و همان Batch منطقی با Attempt جدید و Fencing Token بزرگ‌تر، به‌شکل امن بازیابی شود. اگر بازیابی امن ممکن نباشد، فقط اپراتور مجاز می‌تواند با ثبت دلیل و شواهد آن را تعیین‌تکلیف کند. هیچ کار مربوط به روز ازدست‌رفته‌ای نباید بی‌صدا حذف، جایگزین یا موفق فرض شود.
 
-این سیاست پذیرفته شده است. Schema مشخص، جریان Retry/Waiver، پیکربندی Lease و اتصال Runtime در ادامه تا زمان راستی‌آزمایی و بازبینی مستقل، پیشنهاد محسوب می‌شوند.
+سیاست مالک پذیرفته شده است. Schema افزایشی V11 و سرویس Runtime مبتنی بر TypeScript اکنون به‌صورت یکپارچه در PR شماره ۱۴۳ با وضعیت Draft وجود دارند و آزمون‌های CI تعریف‌شده را با موفقیت گذرانده‌اند؛ بااین‌حال Candidate ادغام‌نشده و در انتظار بازبینی است و پیاده‌سازی فعال Production محسوب نمی‌شود. Runtime هنوز به Scheduler/Server متصل نشده، Credential یا مرز Pool مربوط به Worker تولیدی اثبات نشده و Cutover Production انجام نشده است. مدت Lease باید برای هر Tenant/Product/Pipeline صریحاً پیکربندی شود و مقدار پیش‌فرض Production مصوبی ندارد. اختیار و جریان Retry/Waiver طبق Issue شماره ۱۴۵ همچنان باز است.
 
 ## ۲. خط مبنای V10 و عیب‌های تأییدشده
 
@@ -164,6 +164,10 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 **آخرین شواهد دقیق یکپارچگی:** اجرای PostgreSQL Integration با شناسه 51430344209 روی Head شاخه Candidate برابر 8dd0ca136a96b200fb73abaccfeef51a8e47788f با PASS کامل شد. GitHub Actions، Merge Commit با SHA برابر e17a8e8e57a644ff439b64dd8ee3a46d6dfa4fa6 را Checkout کرد؛ والدهای آن 2661a4e5b9b42967f96228b44c4be54cc3533cad (شاخه DB) و 8dd0ca136a96b200fb73abaccfeef51a8e47788f (شاخه Candidate) هستند. اجرای Documentation Governance با شناسه 51430344025 نیز روی همان Head موفق شد. محیط آزمون Node.js 26.13 و PostgreSQL 18.7 بود. Build/Compile موفق شد؛ مجموعه PGlite شامل ۱۴۵ تست (۱۳۸ موفق، صفر ناموفق، ۷ Skip) و مجموعه PostgreSQL واقعی چندنشستی شامل ۷ از ۷ تست موفق، صفر ناموفق و صفر Skip بود. SHA-256 فایل شواهد CI برابر 34a195abed84cd33d97ca532f8832ff5f03b8ea86bd60eb82277d7a2f7c5d12d است و Manifest نتیجه POSTGRES_TEST_EXIT_CODE=0 و POSTGRES_TEST_OUTCOME=PASS را ثبت می‌کند.
 
 هفت تست PostgreSQL واقعی شامل بازیابی V10 و Fence کردن Attempt منقضی، دقت Bigint Fencing Token، Claim هم‌زمان در Sessionهای مستقل، تکمیل کامل Runtime و اتصال Recon به Attempt دقیق، رد اثر Worker منقضی روی Payout/Journal/Outbox/Escalation، مسدودشدن Lane پس از Batch ناموفق و مرز مجوزهای توسعه‌یافته V10/V11 است. تست آخر هر پنج Capability Function نسخه V11، لغو سه Entry Point نسخه V10، نبود PUBLIC EXECUTE برای هشت تابع مرتبط، نبود دسترسی مستقیم Executor به چهار جدول Lane و NOLOGIN/NOSUPERUSER/NOBYPASSRLS بودن نقش‌های ledger_owner و ledger_executor را بررسی می‌کند.
+
+**آخرین راستی‌آزمایی روی Head دقیق (Candidate با مستندات به‌روزشده):** اجرای PostgreSQL Integration با شناسه 51430970484 روی Head مورد انتظار Candidate برابر `7adb0e7cece5bf4a4d4175cbf84b951d1401a33e` با PASS کامل شد. Job، Merge Commit با SHA برابر `38866783c815f16fe33375125c6cf6247ed44cad` را Checkout کرد؛ والدهای آن شاخه DB با SHA `2661a4e5b9b42967f96228b44c4be54cc3533cad` و Candidate با SHA `7adb0e7cece5bf4a4d4175cbf84b951d1401a33e` هستند. اجرای Documentation Governance با شناسه 51430970815 نیز روی همان Head دقیق موفق شد. محیط آزمون Node.js 26.13 و PostgreSQL 18.7 بود؛ Build/Compile موفق شد؛ مجموعه PGlite شامل ۱۴۵ تست (۱۳۸ موفق، صفر ناموفق، ۷ Skip) و مجموعه PostgreSQL واقعی چندنشستی شامل ۷ از ۷ تست موفق، صفر ناموفق و صفر Skip بود. Digest فایل ZIP شواهد Workflow برابر `sha256:d2bbcdea1c8e718f328a8b41939cfff053de994622e3860ed3bfe39f7404dda6` است. شش Commit از Candidate قبلیِ آزموده‌شده در سطح کد، یعنی `8dd0ca136a96b200fb73abaccfeef51a8e47788f` تا Head فعلی، فقط شش فایل مستندات دوزبانه را تغییر داده‌اند؛ در این فاصله هیچ Source مربوط به Runtime یا Test تغییر نکرده است. این شواهد همچنان فقط اعتبارسنجی CI برای Candidate دارای وضعیت Draft است.
+
+**مرز امنیتی باز:** Policyهای Tenant-login در V4 هویت را از `session_user` حل می‌کنند؛ اما Capabilityهای `SECURITY DEFINER` در V11 از تنظیمات تراکنشی `app.tenant_id` و `app.product_id` استفاده می‌کنند. تست ACL نسخه V11 ثابت نمی‌کند کدام Loginهای Production می‌توانند نقش `ledger_executor` را بگیرند و هنوز مسیر Credential/Pool مربوط به Worker تولیدی در مخزن اثبات نشده است. جزئیات در Issue شماره ۱۴۴ ثبت شده است.
 
 **محدودیت دامنه:** این نتیجه Candidate یکپارچه کد در CI را تأیید می‌کند، نه تمرین مهاجرت یا استقرار Production. پیوستگی Due Occurrence (موفقیت D / سررسید ثبت‌نشده D+1 / درخواست D+2) اثبات نشده و در Issue #142 پیگیری می‌شود؛ مرز اعتماد هویت Tenant مبتنی بر Shared Executor/Custom GUC نیز در Issue #144 باز است. اختیار Retry/Waiver اپراتور در Issue #145 تعیین‌تکلیف نشده و Cutover Scheduler Production نیز انجام نشده است. PR #143 همچنان Draft است و هیچ Merge یا Deploy انجام نشده است.
 ## ۸. ماتریس پذیرش
