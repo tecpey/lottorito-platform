@@ -52,26 +52,44 @@ export async function buildServer(opts: BuildOptions): Promise<FastifyInstance> 
   // hook; webhook/health scopes registered outside never do — per the
   // Fastify encapsulation pattern cited in ADR-009.
   app.register(async function authenticatedScope(scope) {
-    scope.addHook('onRequest', async (request, reply) => {
-      const auth = request.headers.authorization;
-      if (!auth?.startsWith('Bearer ')) {
-        return reply.code(401).send({ error: 'missing bearer token' });
-      }
-      const session = await opts.verifySession(auth.slice(7).trim());
-      if (!session) {
-        return reply.code(401).send({ error: 'invalid session' });
-      }
-      let ctx: TenantContext;
-      try {
-        ctx = tenantFromSession(session);
-      } catch (err) {
-        return reply.code(401).send({ error: (err as Error).message });
-      }
-      // bind AsyncLocalStorage context for downstream handlers
-      await runWithTenant(ctx, async () => {
-        // store on request for sync access in handlers
+    /*
+     * This must remain a callback-style Fastify hook. After asynchronous
+     * session verification, run the lifecycle continuation (done) inside
+     * AsyncLocalStorage.run(). Fastify's hook runner invokes the next hook
+     * synchronously from done; downstream hooks/handlers then create their
+     * async resources inside the tenant scope.
+     *
+     * Do not convert this to an async hook that only awaits runWithTenant()
+     * around a short callback: that scope ends before Fastify continues.
+     */
+    scope.addHook('onRequest', (request, reply, done) => {
+      const authenticate = async (): Promise<void> => {
+        const auth = request.headers.authorization;
+        if (!auth?.startsWith('Bearer ')) {
+          reply.code(401).send({ error: 'missing bearer token' });
+          return;
+        }
+
+        const session = await opts.verifySession(auth.slice(7).trim());
+        if (!session) {
+          reply.code(401).send({ error: 'invalid session' });
+          return;
+        }
+
+        let ctx: TenantContext;
+        try {
+          ctx = tenantFromSession(session);
+        } catch (err) {
+          reply.code(401).send({ error: (err as Error).message });
+          return;
+        }
+
         request.tenant = ctx;
-        // no async work here; context is available synchronously via request.tenant
+        runWithTenant(ctx, () => done());
+      };
+
+      void authenticate().catch((err: unknown) => {
+        done(err instanceof Error ? err : new Error('session verification failed'));
       });
     });
 
@@ -84,9 +102,10 @@ export async function buildServer(opts: BuildOptions): Promise<FastifyInstance> 
         productScope: tenant?.productScope,
       };
     });
-  for (const plugin of opts.authenticatedPlugins ?? []) {
-    await scope.register(plugin);
-  }
+
+    for (const plugin of opts.authenticatedPlugins ?? []) {
+      await scope.register(plugin);
+    }
   });
 
   return app;
