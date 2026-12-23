@@ -7,7 +7,7 @@
 
 # Lottorito Brand &amp; Visual Identity Specification
 
-**Document ID:** `LOT-BRAND-001` | **Version:** 1.0.0 | **Status:** Implemented Base Asset Specification
+**Document ID:** LOT-BRAND-001 | **Version:** 1.0.0 | **Status:** Implemented Base Asset Specification
 
 ---
 
