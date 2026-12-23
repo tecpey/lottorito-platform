@@ -8,6 +8,7 @@ on:
       - 'formal/PayoutLaneFencing.tla'
       - 'formal/PayoutLaneFencing.cfg'
       - 'formal/PayoutLaneFencingNoFenceMutant.cfg'
+      - 'formal/PayoutLaneFencingNoPriorBatchGuardMutant.cfg'
       - 'docs/en/engineering/payout-lane-fencing-formal-model.md'
       - 'docs/fa/engineering/payout-lane-fencing-formal-model.md'
       - '.github/workflows/payout-lane-fencing-model.yml'
@@ -114,6 +115,7 @@ jobs:
             ${{ runner.temp }}/java-version.txt
             ${{ runner.temp }}/payout-lane-tlc/baseline.log
             ${{ runner.temp }}/payout-lane-tlc/mutant.log
+            ${{ runner.temp }}/payout-lane-tlc/prior-batch-mutant.log
             ${{ runner.temp }}/payout-lane-tlc/manifest.txt
           if-no-files-found: warn
           retention-days: 90

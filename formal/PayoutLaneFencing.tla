@@ -2,7 +2,7 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Workers, Dates, Attempts, EffectKinds,
-          LeaseDuration, MaxTime, FenceLimit, FenceGuardEnabled
+          LeaseDuration, MaxTime, FenceLimit, FenceGuardEnabled, PriorBatchGuardEnabled
 
 EmptyWorker == "empty-worker"
 EmptyDate == 0
@@ -19,6 +19,7 @@ ASSUME /\ Workers # {}
        /\ MaxTime \in Nat
        /\ FenceLimit \in Nat \ {0}
        /\ FenceGuardEnabled \in BOOLEAN
+       /\ PriorBatchGuardEnabled \in BOOLEAN
 
 AttemptStates == {"unused", "running", "expired", "failed", "succeeded"}
 BatchStates == {"idle", "running", "failed", "succeeded", "waived"}
@@ -43,7 +44,7 @@ Init ==
       effects         |-> {} ]
 
 StartBatch(d, w, a) ==
-  /\ s.batchStatus \in {"idle", "succeeded", "waived"}
+  /\ (PriorBatchGuardEnabled => s.batchStatus \in {"idle", "succeeded", "waived"})
   /\ d \in Dates
   /\ (s.laneDate = EmptyDate \/ d > s.laneDate)
   /\ w \in Workers
