@@ -248,7 +248,10 @@ test("stale V11 worker cannot mutate payout, journal, outbox, or escalation afte
   const before = (await db.query(
     `SELECT state,
        (SELECT count(*)::int FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2) AS journals,
-       (SELECT count(*)::int FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2) AS outbox,
+       (SELECT count(*)::int FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2) AS ledger_outbox,
+       (SELECT count(*)::int FROM public.payout_outbox WHERE tenant_id=$1 AND product_id=$2) AS payout_outbox,
+       (SELECT count(*)::int FROM public.payout_recon_runs WHERE tenant_id=$1 AND product_id=$2) AS recon_runs,
+       (SELECT count(*)::int FROM public.payout_recon_breaks WHERE tenant_id=$1 AND product_id=$2) AS recon_breaks,
        (SELECT count(*)::int FROM public.payout_escalations WHERE tenant_id=$1 AND product_id=$2) AS escalations
        FROM public.payout_instructions WHERE payout_id=$3::uuid`,
     [TENANT, PRODUCT, payoutId],
@@ -270,7 +273,10 @@ test("stale V11 worker cannot mutate payout, journal, outbox, or escalation afte
   const after = (await db.query(
     `SELECT state,
        (SELECT count(*)::int FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2) AS journals,
-       (SELECT count(*)::int FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2) AS outbox,
+       (SELECT count(*)::int FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2) AS ledger_outbox,
+       (SELECT count(*)::int FROM public.payout_outbox WHERE tenant_id=$1 AND product_id=$2) AS payout_outbox,
+       (SELECT count(*)::int FROM public.payout_recon_runs WHERE tenant_id=$1 AND product_id=$2) AS recon_runs,
+       (SELECT count(*)::int FROM public.payout_recon_breaks WHERE tenant_id=$1 AND product_id=$2) AS recon_breaks,
        (SELECT count(*)::int FROM public.payout_escalations WHERE tenant_id=$1 AND product_id=$2) AS escalations
        FROM public.payout_instructions WHERE payout_id=$3::uuid`,
     [TENANT, PRODUCT, payoutId],
