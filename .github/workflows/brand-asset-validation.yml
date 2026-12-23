@@ -1,0 +1,42 @@
+name: Brand asset validation
+
+on:
+  pull_request:
+    paths:
+      - "README.md"
+      - "docs/en/README.md"
+      - "docs/fa/README.md"
+      - "docs/en/product/brand-and-visual-identity.md"
+      - "docs/fa/product/brand-and-visual-identity.md"
+      - "assets/logo/**"
+      - "scripts/check_brand_contrast.py"
+      - "scripts/check_svg_assets.py"
+      - ".github/workflows/brand-asset-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "assets/logo/**"
+      - "scripts/check_brand_contrast.py"
+      - "scripts/check_svg_assets.py"
+      - ".github/workflows/brand-asset-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brand-asset-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-brand-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate SVG static-asset safety
+        run: python3 scripts/check_svg_assets.py
+
+      - name: Validate WCAG palette calculations and bilingual documentation
+        run: python3 scripts/check_brand_contrast.py
