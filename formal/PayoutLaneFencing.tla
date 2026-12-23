@@ -2,8 +2,11 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Workers, Dates, Attempts, EffectKinds,
-          EmptyWorker, EmptyDate, EmptyAttempt,
           LeaseDuration, MaxTime, MaxFence
+
+EmptyWorker == "empty-worker"
+EmptyDate == "empty-date"
+EmptyAttempt == "empty-attempt"
 
 ASSUME /\ Workers # {}
        /\ Dates \subseteq Nat
