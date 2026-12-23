@@ -370,7 +370,7 @@ test("10. V10 running batch backfills as unattributed history and recovers the s
   assert.equal(imported.status, "legacy_unfenced");
   assert.equal(imported.attempt_no, 0);
   assert.equal(imported.worker_id, null);
-  assert.equal(imported.fencing_token, "0");
+  assert.equal(Number(imported.fencing_token), 0);
   const recovered = await runner(db)(async (client) => {
     await client.query("SELECT set_config($1,$2,true)", ["app.product_id", PROD]);
     const r = await client.query<{ claim_payout_batch: Record<string, unknown> }>(

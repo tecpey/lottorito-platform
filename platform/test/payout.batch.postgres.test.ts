@@ -33,6 +33,7 @@ let pool: Pool | undefined;
 before(async () => {
   if (!DATABASE_URL) return;
   pool = new Pool({ connectionString: DATABASE_URL, max: 8 });
+  await pool.query("CREATE SCHEMA IF NOT EXISTS platform; CREATE SCHEMA IF NOT EXISTS app_data;");
   for (const migration of MIGRATIONS) {
     const sql = readFileSync(join(HERE, "..", "..", "db", "migrations", migration), "utf8");
     await pool.query(sql);

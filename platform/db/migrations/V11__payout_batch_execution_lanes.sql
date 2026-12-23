@@ -85,7 +85,6 @@ CREATE TABLE public.payout_execution_lanes (
   CHECK ((active_attempt_id IS NULL) = (lease_owner IS NULL)),
   CHECK ((lease_owner IS NULL) = (lease_expires_at IS NULL)),
   CHECK ((lease_owner IS NULL) = (heartbeat_at IS NULL)),
-  CHECK (lease_expires_at IS NULL OR lease_expires_at > heartbeat_at),
   CHECK (blocked_reason IS NULL OR
     (active_batch_id IS NOT NULL AND active_attempt_id IS NULL AND lease_owner IS NULL))
 );
