@@ -1,0 +1,22 @@
+{
+  "name": "@lottorito/platform-skeleton",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lottorito platform skeleton — Fastify v5 + TypeScript, PostgreSQL system of record, RLS defense-in-depth, per-ADR LOT-TECH-ADR-002.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "dev": "tsc -p tsconfig.json --watch & node --watch dist/server.js",
+    "test": "node --test dist/test/"
+  },
+  "dependencies": {
+    "fastify": "^5.12.0",
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0"
+  }
+}
