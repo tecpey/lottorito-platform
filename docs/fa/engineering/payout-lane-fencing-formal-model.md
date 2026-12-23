@@ -1,51 +1,56 @@
 # Fence کردن Lane پرداخت — مدل رسمی محدودشده
 
-**شناسه سند:** LOT-PAYOUT-001-FORMAL-001 | **نسخه:** ۰.۱.۰ | **وضعیت:** مدل آزمایشی؛ نه اثبات Production
+**شناسه سند:** LOT-PAYOUT-001-FORMAL-001 | **نسخه:** ۰.۲.۰ | **وضعیت:** مدل محدودشده آزمایشی؛ نه اثبات Production
 
 ## هدف و مرز
 
-این مدل، انتزاع محدودشده TLA+/TLC از سیاست Execution Lane در V11 پرداخت است. عمداً از Migration SQL و پیاده‌سازی Runtime جدا نگه داشته شده است. مدل، فضای حالت کوچکی را برای سریال‌سازی Lane، بازیابی همان Batch منطقی، مالکیت Lease، افزایش Fencing Token و رد نوشتن Worker قدیمی بررسی می‌کند.
+این مدل TLA+/TLC یک Execution Lane پرداخت، دو Worker، دو تاریخ مرتب‌شده کسب‌وکار و سه شناسه محدود Attempt را انتزاع می‌کند. سیاست‌های بررسی‌شده عبارت‌اند از: Batch روز جدید تا تعیین‌تکلیف Batch قبلی آغاز نشود؛ Lease منقضی‌شده برای همان تاریخ منطقی و با Fencing Token بزرگ‌تر بازیابی شود؛ و Attempt قدیمی پس از بازیابی نتواند اثر جانبی Commit کند.
 
-این مدل، اثبات Refinement برای PostgreSQL، Schema نسخه V10، Migration آینده V11، Worker مبتنی بر TypeScript، APIهای Provider یا دفترکل مالی نیست. همچنین Liveness، ایمنی Production، سیاست مجوزدهی، معنای تقویم یا Idempotency اثرات خارجی را اثبات نمی‌کند.
+این مدل، اثبات Refinement برای PostgreSQL، Schema نسخه V10، Migration آینده V11، Workerهای TypeScript، APIهای Provider یا دفترکل مالی نیست. همچنین Liveness، ایمنی Production، سیاست مجوزدهی، معنای تقویم یا Idempotency اثرات خارجی را اثبات نمی‌کند.
 
-## حالت و کنش‌ها
+## حالت و گذارها
 
-مدل شامل یک Execution Lane، دو Worker، دو تاریخ مرتب‌شده کسب‌وکار و سه شناسه محدود Attempt است. Batch منطقی هنگام انقضای Lease به همان تاریخ وابسته می‌ماند و Attempt جدید مالکیت را می‌گیرد. Reclaim توکن Fence را افزایش می‌دهد و Attempt قبلی را Expired می‌کند؛ Worker قدیمی تا زمان اقدام صریح، Attempt/Token محلی قبلی خود را نگه می‌دارد.
+هر Attempt یک Capability تغییرناپذیر دریافت می‌کند: هویت Worker، شناسه Attempt و Fencing Token. مدل عمداً اجازه می‌دهد همان هویت Worker، Lane منقضی‌شده را بازیابی کند. این نکته ضروری است؛ هویت مالک به‌تنهایی نباید اجرای قدیمی را پس از Recovery معتبر نگه دارد.
 
 گذارهای مدل‌شده:
-- شروع تاریخ جدید فقط پس از تعیین‌تکلیف تاریخ قبلی؛
-- Heartbeat فقط وقتی Worker، Attempt، Token و Lease فعلی معتبرند؛
+- شروع تاریخ جدید فقط پس از موفقیت یا Waiver صریح تاریخ قبلی؛
+- Heartbeat فقط برای Attempt و Token جاری و پیش از انقضای Lease؛
 - جلو بردن زمان انتزاعی؛
-- بازیابی Lease منقضی برای همان تاریخ منطقی با Token بزرگ‌تر؛
-- پذیرش اثر فقط در صورت تطبیق Worker/Attempt/Token با Lane فعلی و معتبر بودن Lease؛
-- ثبت تلاش ناموفق Worker قدیمی برای ایجاد اثر؛
-- موفق یا ناموفق کردن Batch جاری؛
-- مدل‌سازی Retry یا Waiver اپراتور مجاز به‌عنوان کنش انتزاعی کنترلی.
+- بازیابی Lease منقضی برای همان تاریخ منطقی، Expired کردن Attempt قبلی و افزایش Fence؛
+- پذیرش یک اثر جانبی نماینده فقط در صورت ثبت Capability مربوط به Worker/Attempt، معتبر بودن Lease و برابر بودن Token ارائه‌شده با Fence جاری Lane؛
+- موفق یا ناموفق کردن Attempt جاری؛
+- مدل‌سازی Retry و Waiver اپراتور به‌عنوان گذارهای کنترلی انتزاعی.
 
-کنش‌های اپراتور صرفاً انتزاعی‌اند. این مدل هویت، Grant نقش‌ها، تأیید دونفره، الزامات شواهد یا ماندگاری Audit را مشخص نمی‌کند.
+`EffectKinds` عمداً یک عضو (`write`) دارد. این عضو مرز مشترک مجوزدهی را که تمام اثرات جانبی دیتابیس باید از آن عبور کنند انتزاع می‌کند؛ اما اثبات نمی‌کند که همه مسیرهای payout، journal، outbox، reconciliation، escalation و finalization واقعاً این مرز را فراخوانی می‌کنند. هر مسیر به آزمون مستقل Runtime/SQL نیاز دارد.
 
-## Invariantهای بررسی‌شده
+## Invariantها
 
-- TypeOK: تمام حالت‌ها در دامنه‌های متناهی مدل باقی می‌مانند.
-- LeaseOwnerConsistency: Lane در وضعیت Running دقیقاً یک Attempt/Owner جاری دارد که Token آن با Fence Lane برابر است؛ Lane غیر Running مالک Lease ندارد.
-- NoUnresolvedBatchOverlap: حداکثر یک تاریخ منطقی حل‌نشده است و آن تاریخ باید تاریخ جاری Lane باشد.
-- NoStaleEffectAccepted: هر اثر پذیرفته‌شده، Token Worker و Fence مشاهده‌شده در لحظه Commit را ثبت می‌کند و این دو مقدار باید برابر باشند.
+- `TypeOK`: حالت مدل در دامنه‌های متناهی تعریف‌شده باقی می‌ماند.
+- `LeaseOwnerConsistency`: Lane در وضعیت Running یک Attempt جاری و Running دارد که Owner و Token آن با Owner و Fence مربوط به Lane برابر است؛ Lane غیر Running مالک ندارد.
+- `NoUnresolvedBatchOverlap`: حداکثر یک تاریخ کسب‌وکار حل‌نشده وجود دارد و آن تاریخ، تاریخ جاری Lane است.
+- `NoStaleEffectAccepted`: Token ثبت‌شده برای هر اثر پذیرفته‌شده، در لحظه Commit با Fence جاری Lane برابر است.
 
-پیکربندی متناهی TLC برای یافتن Counterexample است، نه اثبات قضیه نامحدود. نتیجه موفق فقط یعنی TLC در همین مدل/پیکربندی/Toolchain مشخص، نقضی برای Invariantها نیافته است.
+## Projection و انضباط فضای حالت
 
-## انضباط Projection و کاهش فضای حالت
+از TLC `VIEW` یا Projection حالت استفاده نشده است و هیچ ادعایی درباره Projection Congruence مطرح نمی‌شود. کاهش فضای حالت از طریق انتزاع معنایی انجام شده است (یک نوع اثر جانبی نماینده و مدل محدود دو تاریخ/سه Attempt)، نه با پنهان‌سازی State. هر استفاده آتی از `VIEW` مستلزم تجزیه هر Action Family به Guard، دامنه پارامتر و تابع به‌روزرسانی متغیرهای قابل‌مشاهده و سپس اثبات Projection Congruence است.
 
-از TLC VIEW یا Projection حالت استفاده نشده است. مدل بدون Projection بررسی می‌شود؛ بنابراین هیچ ادعایی درباره Projection Congruence مطرح نیست. هر کاهش بعدی فضای حالت باید ابتدا هر Action Family را به Guard، دامنه پارامتر و به‌روزرسانی متغیرهای قابل‌مشاهده تجزیه کند و سپس پیش از استفاده از VIEW، Projection Congruence را اثبات کند.
+## کنترل منفی
+
+Workflow در CI ابتدا مدل صحیح را با `FenceGuardEnabled = TRUE` اجرا می‌کند و سپس همان سیستم گذار را با Guard برابری Token غیرفعال اجرا خواهد کرد. اجرای دوم باید Counterexampleای تولید کند که Invariant `NoStaleEffectAccepted` را نقض کند. اگر اجرای پایه Timeout شود، Mutant Timeout شود یا Mutant دقیقاً همان نقض Invariant را نشان ندهد، Workflow ناموفق خواهد بود.
+
+PASS مدل پایه فقط نتیجه‌ای محدود به همین مدل، پیکربندی، Toolchain و Commit است. Timeout نتیجه INCONCLUSIVE است، نه PASS. کنترل منفی حساسیت مدل به حذف Guard مربوط به Token را می‌سنجد؛ کامل بودن انتزاع را اثبات نمی‌کند.
 
 ## بازتولیدپذیری
 
-Workflow، Commit دقیق مورد آزمون را Checkout می‌کند، TLA+ Tools 1.7.4 را دریافت و SHA-256 آن را بررسی می‌کند، Hash مدل/پیکربندی و نسخه Java را ثبت و خروجی TLC را نگهداری می‌کند. Timeout نتیجه INCONCLUSIVE است، نه PASS. شکست مدل یا خطای ابزار، Workflow را ناموفق می‌کند.
+Workflow، Commit دقیق مورد آزمون را Checkout می‌کند، SHA-256 فایل JAR مربوط به TLA+ Tools 1.7.4 را بررسی می‌کند، Hash مدل/پیکربندی و نسخه Java را ثبت و هر دو Log مربوط به TLC و Manifest نتیجه را نگهداری می‌کند.
 
-## تعهدات اثبات بعدی
+## تعهدات باقی‌مانده اثبات و پیاده‌سازی
 
-پیش از اتکا به این مدل برای پیاده‌سازی، پوشش گذارها باید مستقلاً بازبینی شود و کنترل‌های منفی زیر اضافه شوند که عمداً:
-۱. شرط برابری Token را از Guard نوشتن حذف کنند؛
-۲. Guard تاریخ حل‌نشده قبلی را از StartBatch حذف کنند؛
-۳. حفظ همان تاریخ منطقی را از ReclaimExpired حذف کنند.
+پیش از پیاده‌سازی SQL/Runtime نسخه V11:
+۱. پوشش گذارها مستقلاً بازبینی و هر Action با مرز دقیق تراکنش SQL تطبیق داده شود؛
+۲. قفل واقعی Lane، ایجاد Attempt، کنترل Fence و اثرات جانبی در PostgreSQL با دو Session هم‌زمان آزموده شود؛
+۳. اثبات شود هر مسیر اثرگذار، Fence را در همان تراکنش Mutation اعتبارسنجی می‌کند؛
+۴. برای رد Token قدیمی در مسیرهای payout state، journal، outbox، reconciliation، escalation و finalization آزمون مستقل اضافه شود؛
+۵. مجوز اپراتور، شواهد Audit برای Retry/Waiver، Cutover همراه Drain کردن Workerهای قدیمی و زمان‌بندی Lease بر اساس داده اندازه‌گیری‌شده تعریف و آزموده شود.
 
-سپس Actionهای مدل باید با مرز تراکنش‌های SQL پیشنهادی V11 و مسیرهای Worker در TypeScript تطبیق داده شوند. این مدل به‌تنهایی مجوز پیاده‌سازی SQL یا Runtime نیست.
+این مدل به‌تنهایی مجوز Migration، تغییر Runtime، Merge یا Deploy نیست.
