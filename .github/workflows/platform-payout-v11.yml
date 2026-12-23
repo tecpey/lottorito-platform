@@ -1,0 +1,133 @@
+name: Platform Payout V11 — PostgreSQL Integration
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [feat/payout-batch-v11-lane-fencing, feat/payout-batch-v11-db-review]
+    paths:
+      - 'platform/db/migrations/V11__payout_execution_lanes.sql'
+      - 'platform/test/payout.lane.test.ts'
+      - 'platform/test/payout.lane.pg.test.ts'
+      - 'platform/src/payout/lease.ts'
+      - 'platform/src/payout/batch-v11.ts'
+      - 'platform/src/payout/service.ts'
+      - 'platform/src/payout/sweeper.ts'
+      - 'platform/src/payout/recon.ts'
+      - 'platform/src/payout/index.ts'
+      - 'platform/test/payout.batch.v11.test.ts'
+      - 'platform/package.json'
+      - 'platform/package-lock.json'
+      - 'docs/en/engineering/payout-batch-v11-lane-fencing.md'
+      - 'docs/fa/engineering/payout-batch-v11-lane-fencing.md'
+      - '.github/workflows/platform-payout-v11.yml'
+  push:
+    branches: [feat/payout-batch-v11-runtime-db, feat/payout-batch-v11-runtime-on-db, feat/payout-batch-v11-db-review]
+    paths:
+      - 'platform/db/migrations/V11__payout_execution_lanes.sql'
+      - 'platform/test/payout.lane.test.ts'
+      - 'platform/test/payout.lane.pg.test.ts'
+      - 'platform/src/payout/lease.ts'
+      - 'platform/src/payout/batch-v11.ts'
+      - 'platform/src/payout/service.ts'
+      - 'platform/src/payout/sweeper.ts'
+      - 'platform/src/payout/recon.ts'
+      - 'platform/src/payout/index.ts'
+      - 'platform/test/payout.batch.v11.test.ts'
+      - 'platform/package.json'
+      - 'platform/package-lock.json'
+      - 'docs/en/engineering/payout-batch-v11-lane-fencing.md'
+      - 'docs/fa/engineering/payout-batch-v11-lane-fencing.md'
+      - '.github/workflows/platform-payout-v11.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-payout-v11-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  payout-v11:
+    name: Node.js 26.13 + PostgreSQL 18.7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: payout-v11-ci-only-not-production
+          POSTGRES_DB: lottorito_platform
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lottorito_platform"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
+    steps:
+      - name: Checkout exact tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CHECKOUT_SHA"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+
+      - name: Install pinned platform dependencies
+        working-directory: platform
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Record exact PostgreSQL server version
+        working-directory: platform
+        env:
+          PAYOUT_TEST_DATABASE_URL: postgres://postgres:payout-v11-ci-only-not-production@127.0.0.1:5432/lottorito_platform
+        run: |
+          node --input-type=module -e 'import { Pool } from "pg"; const p = new Pool({ connectionString: process.env.PAYOUT_TEST_DATABASE_URL }); const r = await p.query("SHOW server_version"); process.stdout.write(r.rows[0].server_version + "\\n"); await p.end();' | tee "$RUNNER_TEMP/postgres-version.txt"
+
+      - name: Build platform and compile tests
+        working-directory: platform
+        run: npm run build
+
+      - name: Run existing platform and PGlite suites
+        working-directory: platform
+        run: npm test
+
+      - name: Run real PostgreSQL multi-session lane tests
+        working-directory: platform
+        env:
+          PAYOUT_TEST_DATABASE_URL: postgres://postgres:payout-v11-ci-only-not-production@127.0.0.1:5432/lottorito_platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          npm run test:postgres 2>&1 | tee "$RUNNER_TEMP/payout-v11-postgres-tests.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          printf 'POSTGRES_TEST_EXIT_CODE=%s\n' "$status" | tee "$RUNNER_TEMP/payout-v11-manifest.txt"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          echo 'POSTGRES_TEST_OUTCOME=PASS' | tee -a "$RUNNER_TEMP/payout-v11-manifest.txt"
+
+      - name: Preserve PostgreSQL integration evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: platform-payout-v11-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/postgres-version.txt
+            ${{ runner.temp }}/payout-v11-postgres-tests.log
+            ${{ runner.temp }}/payout-v11-manifest.txt
+          if-no-files-found: warn
+          retention-days: 90

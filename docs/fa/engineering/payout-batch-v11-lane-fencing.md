@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۲.۰ | **وضعیت:** پیشنهاد طراحی؛ سیاست مالک پذیرفته شده؛ پیاده‌سازی آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۱.۲.۰ | **وضعیت:** سیاست مالک پذیرفته شده؛ Primitiveهای دیتابیس در شاخه بازبینی مستقل آماده شده‌اند؛ اتصال Runtime و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
 
 ## ۱. هدف و مرجعیت
 
@@ -134,6 +134,26 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 - شناسه Batch، وضعیت و JSON مرحله‌های V10 حفظ شوند. Attempt/Audit تاریخی با منشأ صریح Backfill شود؛ Metadata نامعلوم Worker باید Unknown ثبت شود، نه اینکه ساخته شود.
 - مسیرهای قدیمی Worker بدون Fence در Cutover کنترل‌شده لغو یا غیرفعال شوند.
 - ایمنی Migration Production تا اجرای تست Upgrade، Rollback/Forward-Recovery و رقابت چندنشستی روی نسخه پشتیبانی‌شده PostgreSQL تأیید نمی‌شود.
+
+## ۷.۱ اسلایس پیاده‌سازی دیتابیس V11 — پیش‌نویس، غیرقابل استفاده در Production
+
+در شاخه مستقل و متکی به PR طراحی، `feat/payout-batch-v11-db-review`، یک Migration افزایشی V11 و آزمون‌های متمرکز اضافه شده است. این Migration هنوز به Worker مبتنی بر TypeScript متصل نشده است.
+
+موارد پیاده‌سازی‌شده در این پیش‌نویس:
+- جدول‌های پیکربندی Lane، Execution Lane، Attempt و Eventهای Append-only مربوط به Lane.
+- فعال‌سازی اجباری RLS و حذف مجوز نوشتن مستقیم جدول‌ها برای `ledger_executor`؛ توابع محدود `SECURITY DEFINER` از Search Path مورداعتماد `pg_catalog, pg_temp` استفاده می‌کنند.
+- توابع Claim، Heartbeat، Assert کردن Fence درون تراکنش، پایان Terminal و Wrapper آشتی‌دهی متصل به Attempt دقیق. Fencing Tokenها در JSON به‌صورت رشته ده‌دهی برگردانده می‌شوند تا دقت bigint در مصرف‌کننده‌های JavaScript از بین نرود. پاسخ Claim در وضعیت‌های claimed، recovered، busy، blocked و succeeded تاریخ واقعی Batch منطقی (`runDate`) را برمی‌گرداند؛ بنابراین پاسخ Recovery با تاریخ جدید درخواستی Scheduler اشتباه گرفته نمی‌شود. تراکنش طولانی Reconciliation در پایان، Lease را دوباره اعتبارسنجی و در صورت زنده‌بودن تمدید می‌کند؛ اگر Lease در طول تراکنش منقضی شده باشد، کل Reconciliation Rollback می‌شود. Finalization نیز پیش از Commit در انتها دوباره اعتبارسنجی می‌شود.
+- اتصال دقیق Recon به Attempt: ردیف Reconciliation شناسه Batch و Attempt را نگه می‌دارد و Composite Foreign Keyها مانع اتصال Run متعلق به Attempt دیگر می‌شوند. مرز مهم دامنه: تابع V8 که فراخوانی می‌شود همچنان کل جمعیت settled/in-transit در سطح Tenant/Product را اسکن می‌کند؛ لینک V11 انتساب حسابرسی به Attempt اجراکننده است، نه فیلتر کردن داده‌ها به تاریخ همان Batch منطقی.
+- Migration پیش از Preflight/Backfill نسخه V10، قفل‌های تراکنشی `SHARE ROW EXCLUSIVE` را ابتدا روی `payout_recon_runs` و سپس روی `payout_batch_runs` می‌گیرد. این ترتیب، ترتیب قفل موجود Recon→Batch در V10 را حفظ می‌کند و مانع رقابت Mutationهای هم‌زمان ردیف‌های V10 با Snapshot می‌شود. این قفل‌ها جایگزین Drain کردن Workerها یا Fence کردن کار خارجی نیستند؛ توقف و Drain جداگانه همچنان الزامی است. Preflight برای Backfill نسخه V10، وجود چند Batch حل‌نشده در یک Lane یا Batch موفق پس از Batch حل‌نشده را رد می‌کند. ردیف قدیمی Running به‌صورت Attempt جاری با Lease منقضی و Token صفر بازنمایی می‌شود؛ اولین Claim نسخه V11 انقضا را ثبت و همان Batch منطقی را با Token یک بازیابی می‌کند. Workerهای قدیمی باید پیش از Migration متوقف و Drain شوند.
+- هیچ مقدار پیش‌فرضی برای Lease درج نمی‌شود. Claim تا زمان ثبت پیکربندی صریح Lease برای Tenant/Product/Pipeline با Fail-Closed متوقف می‌ماند. تغییر پیکربندی روی همان ردیف Lane قفل و سریال می‌شود و هنگام Running یا Blocked بودن Lane رد می‌شود تا TTL در میانه Attempt تغییر نکند.
+- **مرز اعتماد هویت Tenant:** توابع Definer در V11، Tenant/Product را از زمینه تراکنشی `app.tenant_id` و `app.product_id` در مسیر فعلی Trusted Backend Executor می‌خوانند. این هویت احرازشده‌ی دیتابیس نیست و مرز اعتماد شناخته‌شده‌ی Shared Executor/Custom GUC را نمی‌بندد. نقش‌های LOGIN مربوط به Tenant در V4 عمداً عضو نقش‌های Executor نیستند و Grant اجرای توابع V11 را دریافت نمی‌کنند؛ مسیر فعلی V11 فرض می‌کند فقط Backend مورداعتماد برنامه Credential مربوط به Executor را دارد. صدور Credential اختصاصی هر Tenant و Poolهای جداگانه، جریان کاری مستقلی است که همچنان نیازمند تصمیم مالک است. Credential مشترک Executor و این قابلیت‌های Definer نباید در اختیار Tenant قرار گیرند.
+
+مواردی که صریحاً در این اسلایس پیاده‌سازی نشده‌اند:
+- مجوزدهی Operator برای Retry/Waiver و گردش‌کار Audit آن. Batch ناموفق، Lane را Blocked نگه می‌دارد؛ هیچ مسیر دورزدن یا آزادسازی بی‌صدا وجود ندارد.
+- اتصال TypeScript در `batch.ts`، `service.ts`، `sweeper.ts` و `recon.ts`؛ Entry Pointهای نسخه V10 هنوز لغو نشده‌اند.
+- اثبات هم‌زمانی Production با PostgreSQL، Cutover Runtime، Merge یا Deploy.
+
+آزمون‌های Migration/State با PGlite و مجموعه آزمون دو Session واقعی PostgreSQL 18.7، همراه با آزمون مرز دقت bigint فراتر از بیشینه عدد صحیح امن JavaScript، اضافه شده‌اند. نتیجه فقط بر اساس Workflow اجراشده روی HEAD دقیق شاخه تعیین می‌شود؛ از روی بررسی Source، PASS فرض نمی‌شود. این پیش‌نویس تا زمان اتصال Runtime به Capabilityهای V11 در همان تراکنش هر اثر جانبی و غیرفعال‌سازی مسیر قدیمی بدون Fence در Cutover کنترل‌شده، نباید وارد Production شود.
 
 ## ۸. ماتریس پذیرش
 
