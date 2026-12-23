@@ -19,7 +19,7 @@ on:
       - 'formal/PayoutLaneFencing.tla'
       - 'formal/PayoutLaneFencing.cfg'
       - 'formal/PayoutLaneFencingNoFenceMutant.cfg'
-      - 'formal/PayoutLaneFencingNoPriorBatchGuardMutant.cfg formal/PayoutLaneFencingDifferentBatchRecoveryMutant.cfg'
+      - 'formal/PayoutLaneFencingNoPriorBatchGuardMutant.cfg'
       - 'formal/PayoutLaneFencingDifferentBatchRecoveryMutant.cfg'
       - '.github/workflows/payout-lane-fencing-model.yml'
 
