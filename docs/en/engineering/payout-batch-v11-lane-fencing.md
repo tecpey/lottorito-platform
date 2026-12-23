@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.9.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 1.0.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
 
 ## 1. Purpose and authority
 
@@ -144,7 +144,7 @@ Explicitly not implemented in this slice:
 - TypeScript integration in `batch.ts`, `service.ts`, `sweeper.ts`, and `recon.ts`; the current V10 entry points are not yet revoked.
 - Real PostgreSQL production concurrency proof, runtime cutover, merge, or deployment.
 
-PGlite migration/state tests and a PostgreSQL 18.7 two-session integration suite are included. Their result is determined only by the workflow run on the exact branch HEAD; no test result is inferred from source inspection. This draft must remain separate from production until the runtime calls the V11 capability functions in the same transaction as each side effect and the old unfenced path is disabled during a controlled drain/cutover.
+PGlite migration/state tests and a PostgreSQL 18.7 two-session integration suite are included, including a bigint precision boundary test above JavaScript's maximum safe integer. Their result is determined only by the workflow run on the exact branch HEAD; no test result is inferred from source inspection. This draft must remain separate from production until the runtime calls the V11 capability functions in the same transaction as each side effect and the old unfenced path is disabled during a controlled drain/cutover.
 
 ## 8. Acceptance test matrix
 
