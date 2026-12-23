@@ -2,16 +2,16 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Workers, Dates, Attempts, EffectKinds,
-          NoWorker, NoDate, NoAttempt,
+          EmptyWorker, EmptyDate, EmptyAttempt,
           LeaseDuration, MaxTime, MaxFence
 
 ASSUME /\ Workers # {}
        /\ Dates \subseteq Nat
        /\ Attempts # {}
        /\ EffectKinds # {}
-       /\ NoWorker \notin Workers
-       /\ NoDate \notin Dates
-       /\ NoAttempt \notin Attempts
+       /\ EmptyWorker \notin Workers
+       /\ EmptyDate \notin Dates
+       /\ EmptyAttempt \notin Attempts
        /\ LeaseDuration \in Nat \ {0}
        /\ MaxTime \in Nat
        /\ MaxFence \in Nat \ {0}
@@ -25,16 +25,16 @@ vars == <<s>>
 Init ==
   s =
     [ now             |-> 0,
-      laneDate        |-> NoDate,
+      laneDate        |-> EmptyDate,
       batchStatus     |-> "idle",
-      laneOwner       |-> NoWorker,
-      laneAttempt     |-> NoAttempt,
+      laneOwner       |-> EmptyWorker,
+      laneAttempt     |-> EmptyAttempt,
       fence           |-> 0,
       leaseUntil      |-> 0,
       attemptStatus   |-> [a \in Attempts |-> "unused"],
-      attemptWorker   |-> [a \in Attempts |-> NoWorker],
+      attemptWorker   |-> [a \in Attempts |-> EmptyWorker],
       attemptToken    |-> [a \in Attempts |-> 0],
-      workerAttempt   |-> [w \in Workers |-> NoAttempt],
+      workerAttempt   |-> [w \in Workers |-> EmptyAttempt],
       workerToken     |-> [w \in Workers |-> 0],
       startedDates    |-> {},
       resolvedDates   |-> {},
@@ -44,7 +44,7 @@ Init ==
 StartBatch(d, w, a) ==
   /\ s.batchStatus \in {"idle", "succeeded", "waived"}
   /\ d \in Dates
-  /\ (s.laneDate = NoDate \/ d > s.laneDate)
+  /\ (s.laneDate = EmptyDate \/ d > s.laneDate)
   /\ a \in Attempts
   /\ s.attemptStatus[a] = "unused"
   /\ s.fence < MaxFence
@@ -112,7 +112,7 @@ CommitEffect(w, kind) ==
                  s.workerToken[w], s.fence, kind>>}]
 
 RejectStaleEffect(w, kind) ==
-  /\ s.workerAttempt[w] # NoAttempt
+  /\ s.workerAttempt[w] # EmptyAttempt
   /\ kind \in EffectKinds
   /\ (s.batchStatus # "running"
       \/ s.laneOwner # w
@@ -134,7 +134,7 @@ FinishBatch(w) ==
   /\ s' =
        [s EXCEPT
           !.batchStatus = "succeeded",
-          !.laneOwner = NoWorker,
+          !.laneOwner = EmptyWorker,
           !.leaseUntil = s.now,
           !.attemptStatus =
             [s.attemptStatus EXCEPT ![s.laneAttempt] = "succeeded"],
@@ -149,7 +149,7 @@ FailBatch(w) ==
   /\ s' =
        [s EXCEPT
           !.batchStatus = "failed",
-          !.laneOwner = NoWorker,
+          !.laneOwner = EmptyWorker,
           !.leaseUntil = s.now,
           !.attemptStatus =
             [s.attemptStatus EXCEPT ![s.laneAttempt] = "failed"]]
@@ -177,7 +177,7 @@ OperatorWaive ==
   /\ s' =
        [s EXCEPT
           !.batchStatus = "waived",
-          !.laneOwner = NoWorker,
+          !.laneOwner = EmptyWorker,
           !.leaseUntil = s.now,
           !.resolvedDates = s.resolvedDates \cup {s.laneDate}]
 
@@ -195,16 +195,16 @@ Next ==
 
 TypeOK ==
   /\ s.now \in 0..MaxTime
-  /\ s.laneDate \in (Dates \cup {NoDate})
+  /\ s.laneDate \in (Dates \cup {EmptyDate})
   /\ s.batchStatus \in BatchStates
-  /\ s.laneOwner \in (Workers \cup {NoWorker})
-  /\ s.laneAttempt \in (Attempts \cup {NoAttempt})
+  /\ s.laneOwner \in (Workers \cup {EmptyWorker})
+  /\ s.laneAttempt \in (Attempts \cup {EmptyAttempt})
   /\ s.fence \in 0..MaxFence
   /\ s.leaseUntil \in 0..(MaxTime + LeaseDuration)
   /\ s.attemptStatus \in [Attempts -> AttemptStates]
-  /\ s.attemptWorker \in [Attempts -> (Workers \cup {NoWorker})]
+  /\ s.attemptWorker \in [Attempts -> (Workers \cup {EmptyWorker})]
   /\ s.attemptToken \in [Attempts -> (0..MaxFence)]
-  /\ s.workerAttempt \in [Workers -> (Attempts \cup {NoAttempt})]
+  /\ s.workerAttempt \in [Workers -> (Attempts \cup {EmptyAttempt})]
   /\ s.workerToken \in [Workers -> (0..MaxFence)]
   /\ s.startedDates \subseteq Dates
   /\ s.resolvedDates \subseteq s.startedDates
@@ -217,7 +217,7 @@ LeaseOwnerConsistency ==
     /\ s.attemptStatus[s.laneAttempt] = "running"
     /\ s.attemptWorker[s.laneAttempt] = s.laneOwner
     /\ s.attemptToken[s.laneAttempt] = s.fence
-  ELSE s.laneOwner = NoWorker
+  ELSE s.laneOwner = EmptyWorker
 
 NoUnresolvedBatchOverlap ==
   /\ Cardinality(s.startedDates \ s.resolvedDates) <= 1
