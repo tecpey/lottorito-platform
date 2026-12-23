@@ -3,6 +3,14 @@
 **Document ID:** LOT-OPS-001 | **Version:** 1.180.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
 
 
+## Current verified continuation — LOT-PAYOUT-001 V11 integrated candidate (2026-12-23)
+
+- PR #140 contains the additive V11 DB migration and privilege regression; exact-head DB Integration run 51425688318 passed on SHA 0985702a69df4424e0526f611e78cbb73d6eb381 (Node.js 26.13, PostgreSQL 18.7; PGlite 137 tests: 132 passed, 0 failed, 5 skipped; real PostgreSQL 5/5 passed).
+- PR #143 is an isolated Draft integration candidate based on DB head 2661a4e5b9b42967f96228b44c4be54cc3533cad, porting Runtime source from PR #141 head 3959888bf8ee3ef875d6e2aba216d91b43bd1416. Its branch head was 4fec2a8046bd9575aecc932bdec882d6ba66d0ea.
+- Exact integrated CI run 51426636696 passed on merge checkout 8195ac3758b6bf3c04b82c9c483cd160697c0cd0 (parents: DB 2661a4e5b9b42967f96228b44c4be54cc3533cad, candidate 4fec2a8046bd9575aecc932bdec882d6ba66d0ea); Node.js 26.13, PostgreSQL 18.7; PGlite 145 tests (138 passed, 0 failed, 7 skipped); real PostgreSQL multi-session 7/7 passed, 0 failed, 0 skipped.
+- The seven real-PG tests cover legacy recovery/fencing, bigint token precision, two-session claim serialization, Runtime completion and exact Recon-attempt linkage, stale-worker rejection of payout/journal/outbox/escalation effects, failed-lane blocking, and legacy V10/V11 executor privileges.
+- This is integrated CI evidence only. PR #143 remains Draft; no merge, migration activation, scheduler activation, or deployment. Main remains unchanged.
+- Open blockers: due-occurrence continuity and calendar policy (issue #142); shared-executor/custom-GUC tenant identity trust boundary (issue #144); operator retry/waiver authority; lease TTL/heartbeat policy; production-like migration rehearsal and cutover. No missed-day guarantee or production-readiness claim is made.
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
 
 - Technology decisions were landed as Accepted (LOT-TECH-ADR-002 via PR #118, register LDR-081, v2.10.0): modular monolith + workers; PostgreSQL 18.x system of record with RLS defense-in-depth; Stage-A transactional outbox only; managed-container pilot without Kubernetes; Fastify v5 + TypeScript on Node.js LTS (weighted decision matrix 4.55 vs NestJS 4.20). LOT-003 closed with evidence.
