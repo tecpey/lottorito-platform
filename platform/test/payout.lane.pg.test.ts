@@ -472,9 +472,10 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
      SELECT bool_or(
        p.proacl IS NULL OR EXISTS (
          SELECT 1
-           FROM pg_catalog.aclexplode(p.proacl) AS acl
-          WHERE acl.grantee = 0
-            AND acl.privilege_type = 'EXECUTE'
+           FROM pg_catalog.aclexplode(p.proacl)
+             AS aclrow(grantor oid, grantee oid, privilege_type text, is_grantable boolean)
+          WHERE aclrow.grantee = 0
+            AND aclrow.privilege_type = 'EXECUTE'::text
        )
      ) AS any_public_execute
        FROM signatures
