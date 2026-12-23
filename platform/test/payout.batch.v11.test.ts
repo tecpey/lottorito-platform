@@ -134,7 +134,6 @@ test("V11 runtime executes and links a complete batch, then treats the same date
   assert.equal(first.status, "succeeded");
   assert.equal(first.runDate, "2026-12-23");
   assert.equal(first.attemptNo, 1);
-  assert.equal(first.fencingToken, "1");
   assert.deepEqual(first.stages.map(stage => stage.stage), ["sweep", "recon", "alerts"]);
 
   const attempt = (await db.query<{
@@ -163,7 +162,8 @@ test("V11 runtime executes and links a complete batch, then treats the same date
   assert.equal(repeated.status, "succeeded");
   assert.equal(repeated.existing, true);
   assert.equal(repeated.runDate, "2026-12-23");
-  assert.equal(repeated.attemptId, null);
+  assert.equal("attemptId" in repeated, false);
+  assert.equal("fencingToken" in repeated, false);
 
   const count = await db.query<{ n: number }>(
     "SELECT count(*)::int AS n FROM public.payout_batch_attempts WHERE tenant_id=$1 AND product_id=$2 AND kind=$3",
@@ -184,8 +184,8 @@ test("V11 runtime reports busy without leaking attempt capability and returns th
   assert.equal(result.status, "busy");
   assert.equal(result.runDate, "2026-12-22");
   assert.equal(result.batchId, active.batchId);
-  assert.equal(result.attemptId, null);
-  assert.equal(result.fencingToken, null);
+  assert.equal("attemptId" in result, false);
+  assert.equal("fencingToken" in result, false);
   await db.close();
 });
 
@@ -205,7 +205,11 @@ test("V11 runtime recovers the same expired logical batch even when scheduler re
   assert.equal(result.batchId, active.batchId);
   assert.equal(result.recovered, true);
   assert.equal(result.attemptNo, 2);
-  assert.equal(result.fencingToken, "2");
+  const token = (await db.query<{ fencing_token: string }>(
+    "SELECT fencing_token::text FROM public.payout_batch_attempts WHERE tenant_id=$1 AND product_id=$2 AND kind=$3 AND batch_id=$4::uuid AND attempt_no=2",
+    [TENANT, PRODUCT, KIND, result.batchId],
+  )).rows[0]!;
+  assert.equal(token.fencing_token, "2");
   await db.close();
 });
 
