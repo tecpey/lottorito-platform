@@ -1,15 +1,15 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۱.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۲.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
 
 
 ## اصلاح P0 زمینه‌ی Tenant — ۲۰۲۶-۱۲-۲۳
 
 - نقص زمینه‌ی درخواست Fastify به‌صورت مستقل بازتولید شد: در Hook قبلی، محدوده‌ی AsyncLocalStorage پیش از اجرای Handlerها و سرویس‌های پایین‌دستی پایان می‌یافت.
-- PR پیش‌نویس [#134](https://github.com/tecpey/lottorito-platform/pull/134) با Head برابر `6fcde5b314b87bf1b3a0d7f82b3f1c4b10aeeb16`، Hook از نوع callback در `onRequest` را طوری تغییر می‌دهد که ادامه‌ی Lifecycle فستفای داخل `AsyncLocalStorage.run()` اجرا شود. از `enterWith()` و الگوی ردشده‌ی Promise/response-finish استفاده نشده است.
+- PR پیش‌نویس [#134](https://github.com/tecpey/lottorito-platform/pull/134)، Head پیاده‌سازی و تست `2ec31ae143cf230060f8daed49ed3050d890c030`، Hook از نوع callback در `onRequest` را طوری تغییر می‌دهد که ادامه‌ی Lifecycle فستفای داخل `AsyncLocalStorage.run()` اجرا شود. از `enterWith()` و الگوی ردشده‌ی Promise/response-finish استفاده نشده است.
 - Runner تست HTTP مربوط به Payout دیگر ALS را دستی دوباره bind نمی‌کند و اکنون به Context واقعی درخواست وابسته است. Verifier تست نیز به‌جای نگاشت توکن ناشناخته به نشست معتبر maker، آن را رد می‌کند.
 - تست‌های HTTP با Fastify واقعی برای حفظ Context پس از await، Hookهای preHandler/onSend/onResponse/onError، جعل Header مربوط به Tenant و ۲۴ درخواست درهم‌تنیده‌ی هم‌زمان بین دو Tenant اضافه شده‌اند.
-- CI جدید Runtime پلتفرم اضافه شد. اجرای [51330969298](https://github.com/tecpey/lottorito-platform/actions/runs/51330969298) روی Head پیاده‌سازی `6fcde5b314b87bf1b3a0d7f82b3f1c4b10aeeb16` موفق شد: نصب وابستگی‌های lockشده، Build سخت‌گیرانه‌ی TypeScript و فرمان کامل تست‌های پلتفرم. Commitهای بعدی فقط مستندات وضعیت دوزبانه و فیلترهای مسیر Workflow را تغییر داده‌اند؛ CI روی Head نهایی دقیق در حال اجرای مجدد است.
+- CI جدید Runtime پلتفرم اضافه شد. اجرای [51331687994](https://github.com/tecpey/lottorito-platform/actions/runs/51331687994) روی Head دقیق پیاده‌سازی و تست `2ec31ae143cf230060f8daed49ed3050d890c030` موفق شد: Node.js 26.13.0، npm 11.20.0، نصب وابستگی‌های lockشده، Build سخت‌گیرانه‌ی TypeScript و ۱۲۸ از ۱۲۸ تست پلتفرم (صفر شکست و صفر Skip). Commit بعدی فقط Workflow با شناسه‌ی `68858550c65738dcfc840a70b51946fb0ceecf54` بود که ورودی نامعتبر setup-node را حذف کرد و تغییرات صرفاً مستنداتی را از Triggerهای Runtime CI خارج کرد؛ کد و تست‌های برنامه در آن تغییر نکردند. ویرایش نهایی Workflow هنوز دوباره اجرا نشده است.
 - PR شماره ۱۳۴ همچنان باز و Draft است و منتظر بازبینی مستقل می‌ماند. این موفقیت CI به‌معنی بسته‌شدن گیت P0، مجوز Merge یا آمادگی Production نیست. هیچ Deploy یا داده‌ی Production استفاده نشده است.
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
