@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۱.۰ | **وضعیت:** پیشنهاد طراحی؛ سیاست مالک پذیرفته شده؛ پیاده‌سازی آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۲.۰ | **وضعیت:** پیشنهاد طراحی؛ سیاست مالک پذیرفته شده؛ پیاده‌سازی آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
 
 ## ۱. هدف و مرجعیت
 
@@ -163,3 +163,20 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 - توابع تاریخ/زمان PostgreSQL (`clock_timestamp` در برابر زمان تراکنش): https://www.postgresql.org/docs/19/functions-datetime.html
 - دستور `CREATE FUNCTION` در PostgreSQL، ایمنی `SECURITY DEFINER` و مجوز PUBLIC: https://www.postgresql.org/docs/current/sql-createfunction.html
 - Martin Kleppmann، «How to do distributed locking» (Fencing Token): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+
+
+## ۶.۱ قیود تأییدشده مسیرهای Catch در Runtime
+
+بازبینی تازه‌ی کد روی `main` جزئیات اجرایی دیگری را تأیید می‌کند که باید معیار پذیرش باشند:
+
+- `PayoutBatchService.runDailyBatch` تمام خطاهای Sweep و Reconciliation را Catch می‌کند، شکست Stage را ثبت می‌کند و ادامه می‌دهد. خطای `LeaseLost` باید پیش از این رفتار Fault-Isolation دوباره پرتاب شود؛ در غیر این صورت Worker قدیمی می‌تواند وارد Stageهای بعدی شود.
+- `PayoutSweeper.sweep` هم Catch داخلی پیرامون لغو Payout در وضعیت submitted و هم Catch بیرونی per-item دارد. در وضعیت فعلی هر دو Catch می‌توانند هر Exception را به Escalation یا آیتم Skipped تبدیل کنند. هر دو باید `LeaseLost` را بدون Escalation، Mutation جایگزین یا ادامه پردازش دوباره پرتاب کنند.
+- `PayoutService.payoutEvent` Transition پرداخت و ثبت Journal را در یک تراکنش ترکیب می‌کند. Assert مربوط به Fence باید در همان تراکنش و پیش از اثرات Transition/Journal/Outbox اجرا شود؛ تراکنش Preflight جداگانه کافی نیست.
+- `PayoutSweeper.escalate` تراکنش مستقلی دارد و `private.flag_payout_escalation` را فراخوانی می‌کند. پیش از نوشتن Escalation، همان تراکنش به Assert مستقل Lane Fence نیاز دارد.
+- `PayoutReconService.runReconciliation` تراکنش مستقل دارد و `private.run_payout_reconciliation` را فراخوانی می‌کند که Recon Run و Break می‌نویسد. Fence باید در همان تراکنشِ این Writeها اعتبارسنجی شود و Run ID حاصل به Attempt دقیق متصل گردد.
+- Finalization مربوط به Batch هم‌اکنون لینک Recon و پایان‌دادن Batch در V10 را در یک تراکنش انجام می‌دهد. V11 باید پیش از هر دو Write در همان تراکنش Fence جاری را اعتبارسنجی کند.
+- `oldestStuck` فقط‌خواندنی است. Ingestion سند بانکی/PSP یک عملیات مستقل دریافت شواهد است و صرفاً به‌دلیل اشتراک سرویس Recon، اثر جانبی Batch محسوب نمی‌شود؛ نباید بی‌دلیل Fence شود.
+- انتخاب کاندیداهای Sweeper و Reconciliation در محدوده Tenant/Product است، نه تاریخ. Lane، Pipeline را سریال می‌کند؛ معنای جمعیت فعلی را بی‌صدا به پردازش per-date تغییر نمی‌دهد.
+
+قاعده کنترل جریان دقیق است: `LeaseLost` شکست Stage نیست و نباید به شکست تجاری، آیتم Skipped یا Escalation تبدیل شود. این خطا Worker Attempt جاری را متوقف می‌کند؛ Batch منطقی حل‌نشده باقی می‌ماند تا Lease منقضی و بازیابی امن انجام شود.
+
