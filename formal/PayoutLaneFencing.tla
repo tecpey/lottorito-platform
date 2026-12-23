@@ -2,7 +2,7 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Workers, Dates, Attempts, EffectKinds,
-          LeaseDuration, MaxTime, FenceLimit
+          LeaseDuration, MaxTime, FenceLimit, FenceGuardEnabled
 
 EmptyWorker == "empty-worker"
 EmptyDate == 0
@@ -18,6 +18,7 @@ ASSUME /\ Workers # {}
        /\ LeaseDuration \in Nat \ {0}
        /\ MaxTime \in Nat
        /\ FenceLimit \in Nat \ {0}
+       /\ FenceGuardEnabled \in BOOLEAN
 
 AttemptStates == {"unused", "running", "expired", "failed", "succeeded"}
 BatchStates == {"idle", "running", "failed", "succeeded", "waived"}
@@ -37,17 +38,15 @@ Init ==
       attemptStatus   |-> [a \in Attempts |-> "unused"],
       attemptWorker   |-> [a \in Attempts |-> EmptyWorker],
       attemptToken    |-> [a \in Attempts |-> 0],
-      workerAttempt   |-> [w \in Workers |-> EmptyAttempt],
-      workerToken     |-> [w \in Workers |-> 0],
       startedDates    |-> {},
       resolvedDates   |-> {},
-      effects         |-> {},
-      rejectedEffects |-> {} ]
+      effects         |-> {} ]
 
 StartBatch(d, w, a) ==
   /\ s.batchStatus \in {"idle", "succeeded", "waived"}
   /\ d \in Dates
   /\ (s.laneDate = EmptyDate \/ d > s.laneDate)
+  /\ w \in Workers
   /\ a \in Attempts
   /\ s.attemptStatus[a] = "unused"
   /\ s.fence < FenceLimit
@@ -62,15 +61,15 @@ StartBatch(d, w, a) ==
           !.attemptStatus = [s.attemptStatus EXCEPT ![a] = "running"],
           !.attemptWorker = [s.attemptWorker EXCEPT ![a] = w],
           !.attemptToken = [s.attemptToken EXCEPT ![a] = s.fence + 1],
-          !.workerAttempt = [s.workerAttempt EXCEPT ![w] = a],
-          !.workerToken = [s.workerToken EXCEPT ![w] = s.fence + 1],
           !.startedDates = s.startedDates \cup {d} ]
 
-Heartbeat(w) ==
+Heartbeat(w, a, tok) ==
   /\ s.batchStatus = "running"
   /\ s.laneOwner = w
-  /\ s.workerAttempt[w] = s.laneAttempt
-  /\ s.workerToken[w] = s.fence
+  /\ s.laneAttempt = a
+  /\ s.fence = tok
+  /\ s.attemptWorker[a] = w
+  /\ s.attemptToken[a] = tok
   /\ s.now < s.leaseUntil
   /\ s' = [s EXCEPT !.leaseUntil = s.now + LeaseDuration]
 
@@ -96,69 +95,56 @@ ReclaimExpired(w, a) ==
                 ![s.laneAttempt] = "expired",
                 ![a] = "running"],
           !.attemptWorker = [s.attemptWorker EXCEPT ![a] = w],
-          !.attemptToken = [s.attemptToken EXCEPT ![a] = s.fence + 1],
-          !.workerAttempt = [s.workerAttempt EXCEPT ![w] = a],
-          !.workerToken = [s.workerToken EXCEPT ![w] = s.fence + 1] ]
+          !.attemptToken = [s.attemptToken EXCEPT ![a] = s.fence + 1] ]
 
-CommitEffect(w, kind) ==
+\* A worker acts with the immutable capability captured by its attempt:
+\* (worker, attempt, token). The same worker identity may reclaim the lane;
+\* only the monotonic fencing token distinguishes its stale execution.
+CommitEffect(w, a, tok, kind) ==
   /\ s.batchStatus = "running"
   /\ s.laneOwner = w
-  /\ s.laneAttempt = s.workerAttempt[w]
-  /\ s.fence = s.workerToken[w]
+  /\ s.attemptWorker[a] = w
+  /\ s.attemptToken[a] = tok
   /\ s.now < s.leaseUntil
   /\ kind \in EffectKinds
+  /\ (FenceGuardEnabled => tok = s.fence)
   /\ s' =
        [s EXCEPT
           !.effects =
-            @ \cup
-              {<<s.laneDate, s.laneAttempt, w,
-                 s.workerToken[w], s.fence, kind>>}]
+            @ \cup {<<a, w, tok, s.fence, kind>>}]
 
-RejectStaleEffect(w, kind) ==
-  /\ s.workerAttempt[w] # EmptyAttempt
-  /\ kind \in EffectKinds
-  /\ (s.batchStatus # "running"
-      \/ s.laneOwner # w
-      \/ s.laneAttempt # s.workerAttempt[w]
-      \/ s.fence # s.workerToken[w]
-      \/ s.now >= s.leaseUntil)
-  /\ s' =
-       [s EXCEPT
-          !.rejectedEffects =
-            @ \cup
-              {<<s.workerAttempt[w], w, s.workerToken[w], kind>>}]
-
-FinishBatch(w) ==
+FinishBatch(w, a, tok) ==
   /\ s.batchStatus = "running"
   /\ s.laneOwner = w
-  /\ s.laneAttempt = s.workerAttempt[w]
-  /\ s.fence = s.workerToken[w]
+  /\ s.laneAttempt = a
+  /\ s.fence = tok
+  /\ s.attemptToken[a] = tok
   /\ s.now < s.leaseUntil
   /\ s' =
        [s EXCEPT
           !.batchStatus = "succeeded",
           !.laneOwner = EmptyWorker,
           !.leaseUntil = s.now,
-          !.attemptStatus =
-            [s.attemptStatus EXCEPT ![s.laneAttempt] = "succeeded"],
+          !.attemptStatus = [s.attemptStatus EXCEPT ![a] = "succeeded"],
           !.resolvedDates = s.resolvedDates \cup {s.laneDate}]
 
-FailBatch(w) ==
+FailBatch(w, a, tok) ==
   /\ s.batchStatus = "running"
   /\ s.laneOwner = w
-  /\ s.laneAttempt = s.workerAttempt[w]
-  /\ s.fence = s.workerToken[w]
+  /\ s.laneAttempt = a
+  /\ s.fence = tok
+  /\ s.attemptToken[a] = tok
   /\ s.now < s.leaseUntil
   /\ s' =
        [s EXCEPT
           !.batchStatus = "failed",
           !.laneOwner = EmptyWorker,
           !.leaseUntil = s.now,
-          !.attemptStatus =
-            [s.attemptStatus EXCEPT ![s.laneAttempt] = "failed"]]
+          !.attemptStatus = [s.attemptStatus EXCEPT ![a] = "failed"]]
 
 OperatorRetry(w, a) ==
   /\ s.batchStatus = "failed"
+  /\ w \in Workers
   /\ a \in Attempts
   /\ s.attemptStatus[a] = "unused"
   /\ s.fence < FenceLimit
@@ -171,9 +157,7 @@ OperatorRetry(w, a) ==
           !.leaseUntil = s.now + LeaseDuration,
           !.attemptStatus = [s.attemptStatus EXCEPT ![a] = "running"],
           !.attemptWorker = [s.attemptWorker EXCEPT ![a] = w],
-          !.attemptToken = [s.attemptToken EXCEPT ![a] = s.fence + 1],
-          !.workerAttempt = [s.workerAttempt EXCEPT ![w] = a],
-          !.workerToken = [s.workerToken EXCEPT ![w] = s.fence + 1] ]
+          !.attemptToken = [s.attemptToken EXCEPT ![a] = s.fence + 1] ]
 
 OperatorWaive ==
   /\ s.batchStatus = "failed"
@@ -186,13 +170,13 @@ OperatorWaive ==
 
 Next ==
   \/ \E d \in Dates : \E w \in Workers : \E a \in Attempts : StartBatch(d, w, a)
-  \/ \E w \in Workers : Heartbeat(w)
+  \/ \E w \in Workers : \E a \in Attempts : \E tok \in 0..FenceLimit : Heartbeat(w, a, tok)
   \/ AdvanceTime
   \/ \E w \in Workers : \E a \in Attempts : ReclaimExpired(w, a)
-  \/ \E w \in Workers : \E k \in EffectKinds : CommitEffect(w, k)
-  \/ \E w \in Workers : \E k \in EffectKinds : RejectStaleEffect(w, k)
-  \/ \E w \in Workers : FinishBatch(w)
-  \/ \E w \in Workers : FailBatch(w)
+  \/ \E w \in Workers : \E a \in Attempts : \E tok \in 0..FenceLimit :
+       \E k \in EffectKinds : CommitEffect(w, a, tok, k)
+  \/ \E w \in Workers : \E a \in Attempts : \E tok \in 0..FenceLimit : FinishBatch(w, a, tok)
+  \/ \E w \in Workers : \E a \in Attempts : \E tok \in 0..FenceLimit : FailBatch(w, a, tok)
   \/ \E w \in Workers : \E a \in Attempts : OperatorRetry(w, a)
   \/ OperatorWaive
 
@@ -207,10 +191,9 @@ TypeOK ==
   /\ s.attemptStatus \in [Attempts -> AttemptStates]
   /\ s.attemptWorker \in [Attempts -> (Workers \cup {EmptyWorker})]
   /\ s.attemptToken \in [Attempts -> (0..FenceLimit)]
-  /\ s.workerAttempt \in [Workers -> (Attempts \cup {EmptyAttempt})]
-  /\ s.workerToken \in [Workers -> (0..FenceLimit)]
   /\ s.startedDates \subseteq Dates
   /\ s.resolvedDates \subseteq s.startedDates
+  /\ s.effects \subseteq (Attempts \X Workers \X (0..FenceLimit) \X (0..FenceLimit) \X EffectKinds)
 
 LeaseOwnerConsistency ==
   IF s.batchStatus = "running"
@@ -230,7 +213,7 @@ NoUnresolvedBatchOverlap ==
        ELSE {})
 
 NoStaleEffectAccepted ==
-  \A e \in s.effects : e[4] = e[5]
+  \A e \in s.effects : e[3] = e[4]
 
 Spec == Init /\ [][Next]_vars
 
