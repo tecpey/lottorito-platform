@@ -150,7 +150,7 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 
 مواردی که صریحاً در این اسلایس پیاده‌سازی نشده‌اند:
 - مجوزدهی Operator برای Retry/Waiver و گردش‌کار Audit آن. Batch ناموفق، Lane را Blocked نگه می‌دارد؛ هیچ مسیر دورزدن یا آزادسازی بی‌صدا وجود ندارد.
-- اتصال TypeScript در `batch.ts`، `service.ts`، `sweeper.ts` و `recon.ts`؛ Entry Pointهای نسخه V10 هنوز لغو نشده‌اند.
+- Migration نسخه V11 دسترسی `ledger_executor` به توابع قدیمی `start_payout_batch`، `finish_payout_batch` و `record_payout_recon_run` در V10 را لغو و Capability Functionهای نسخه V11 را مجاز می‌کند. این یک Cutover دسترسی در زمان Migration است، نه اثبات استقرار Runtime یا Scheduler نسخه V11. یک آزمون Regression روی PostgreSQL واقعی باید هر دو سوی این مرز دسترسی را بررسی کند.
 - اثبات هم‌زمانی Production با PostgreSQL، Cutover Runtime، Merge یا Deploy.
 
 آزمون‌های Migration/State با PGlite و مجموعه آزمون دو Session واقعی PostgreSQL 18.7، همراه با آزمون مرز دقت bigint فراتر از بیشینه عدد صحیح امن JavaScript، اضافه شده‌اند. نتیجه فقط بر اساس Workflow اجراشده روی HEAD دقیق شاخه تعیین می‌شود؛ از روی بررسی Source، PASS فرض نمی‌شود. این پیش‌نویس تا زمان اتصال Runtime به Capabilityهای V11 در همان تراکنش هر اثر جانبی و غیرفعال‌سازی مسیر قدیمی بدون Fence در Cutover کنترل‌شده، نباید وارد Production شود.
