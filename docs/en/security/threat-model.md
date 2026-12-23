@@ -1,6 +1,6 @@
 # Lottorito Security Threat Model
 
-**Document ID:** LOT-SEC-TM-001 | **Version:** 0.2.0 | **Status:** Proposed baseline; requires security, product and owner review
+**Document ID:** LOT-SEC-TM-001 | **Version:** 0.3.0 | **Status:** Proposed baseline; requires security, product and owner review
 
 ## 1. Scope and limitations
 This is a system-level threat-model proposal for the intended global, multi-tenant Affiliate & Agent and Lottery platform. It is not a penetration test, security audit, certification, legal assessment or evidence that controls exist. Validate every control against the eventual implementation and deployment.
@@ -42,6 +42,9 @@ Every boundary crossing is an authorization and validation point. Network locati
 Authenticate a principal, then resolve tenant access through authoritative membership or machine-connection records. Never trust tenant, agent, account or product identifiers supplied by a browser/partner without server-side authorization. Make tenant scope mandatory in data-access APIs. Apply scope to databases, replicas, caches, search, object storage, exports, analytics, logs and background jobs. Use tenant-aware unique keys and relationships where appropriate.
 
 PostgreSQL row-level security may provide defense in depth, not replace application authorization. Define safe connection-pool context reset and test transaction boundaries. Choose pool/bridge/silo according to threat, contract, scale and regulation; no topology is pre-approved.
+
+### Payout database identity boundary (V6–V11)
+The V4 `session_user` credential-broker policies apply to six ledger tables; they do not automatically protect the payout-domain tables added in V6–V11. Those payout tables use owner RLS policies based on transaction-local `app.tenant_id` / `app.product_id`, and their SECURITY DEFINER functions execute as `ledger_owner`. The V11 worker capability functions use the same GUC context under the shared `ledger_executor` privilege boundary. A custom GUC is context supplied by the session, not a database-authenticated tenant principal. Therefore the trusted shared-executor model is safe only if the executor credential, login membership, pool and GUC-setting path are private to a trusted backend/worker. Before production, enumerate all real LOGIN roles and transitive SET-role memberships, prove no tenant/client principal can assume or invoke payout capabilities, and run adversarial forged-GUC tests across payout, reconciliation, lane, journal and outbox effects under real non-superuser logins. Issue #144 tracks this unresolved boundary. The current CI ACL test is not a production identity or credential-distribution proof.
 
 Negative tests must prove tenant A cannot read, mutate, infer, export, cache-hit, enqueue or receive tenant B data/events. Platform support access uses explicit audited break-glass workflows, never silent impersonation.
 
