@@ -168,6 +168,14 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
     withExecutor(TENANT_A, client => assertFence(client, first)),
     (error: unknown) => error instanceof Error && error.message.includes("PAYOUT_LEASE_LOST"),
   );
+  await assert.rejects(
+    withExecutor(TENANT_A, client => runRecon(client, first, "20000000-0000-4000-8000-000000000002")),
+    (error: unknown) => error instanceof Error && error.message.includes("PAYOUT_LEASE_LOST"),
+  );
+  await assert.rejects(
+    withExecutor(TENANT_A, client => finish(client, first, "failed")),
+    (error: unknown) => error instanceof Error && error.message.includes("PAYOUT_LEASE_LOST"),
+  );
   const current = {
     batchId: String(next.batchId),
     attemptId: String(next.attemptId),
