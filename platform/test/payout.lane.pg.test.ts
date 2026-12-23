@@ -58,7 +58,7 @@ async function claim(client: PoolClient, date: string, worker: string) {
 
 async function heartbeat(
   client: PoolClient,
-  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string },
 ): Promise<Record<string, unknown>> {
   const r = await client.query(
     "SELECT private.heartbeat_payout_batch_v11($1,$2::uuid,$3::uuid,$4,$5::bigint) AS result",
@@ -69,7 +69,7 @@ async function heartbeat(
 
 async function assertFence(
   client: PoolClient,
-  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string },
 ): Promise<void> {
   await client.query(
     "SELECT private.assert_payout_batch_fence_v11($1,$2::uuid,$3::uuid,$4,$5::bigint)",
@@ -79,7 +79,7 @@ async function assertFence(
 
 async function runRecon(
   client: PoolClient,
-  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string },
   runId: string,
 ): Promise<void> {
   await client.query(
@@ -90,7 +90,7 @@ async function runRecon(
 
 async function finish(
   client: PoolClient,
-  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string },
   status: "succeeded" | "failed",
   reconRunId: string | null = null,
 ): Promise<void> {
@@ -135,18 +135,18 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
   assert.equal(recovered.batchId, LEGACY_BATCH);
   assert.equal(recovered.runDate, "2026-12-22");
   assert.equal(recovered.recovered, true);
-  assert.equal(recovered.fencingToken, 1);
+  assert.equal(recovered.fencingToken, '1');
 
   const first = {
     batchId: String(recovered.batchId),
     attemptId: String(recovered.attemptId),
     workerId: "same-worker",
-    fencingToken: Number(recovered.fencingToken),
+    fencingToken: String(recovered.fencingToken),
   };
   await withExecutor(TENANT_A, async client => {
     const hb = await heartbeat(client, first);
     assert.equal(hb.status, 'running');
-    assert.equal(hb.fencingToken, 1);
+    assert.equal(hb.fencingToken, '1');
     await assertFence(client, first);
   });
   await assert.rejects(
@@ -161,7 +161,7 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
   const next = await withExecutor(TENANT_A, client => claim(client, "2026-12-23", "same-worker"));
   assert.equal(next.status, "claimed");
   assert.equal(next.batchId, LEGACY_BATCH);
-  assert.equal(next.fencingToken, 2);
+  assert.equal(next.fencingToken, '2');
   assert.notEqual(next.attemptId, recovered.attemptId);
 
   await assert.rejects(
@@ -180,7 +180,7 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
     batchId: String(next.batchId),
     attemptId: String(next.attemptId),
     workerId: "same-worker",
-    fencingToken: Number(next.fencingToken),
+    fencingToken: String(next.fencingToken),
   };
   await withExecutor(TENANT_A, client => assertFence(client, current));
   await withExecutor(TENANT_A, client => runRecon(client, current, RECON_RUN));
@@ -235,7 +235,7 @@ test("real PostgreSQL failed batch blocks a later date until explicit resolution
     batchId: String(next.batchId),
     attemptId: String(next.attemptId),
     workerId: "worker-after-success",
-    fencingToken: Number(next.fencingToken),
+    fencingToken: String(next.fencingToken),
   };
   await withExecutor(TENANT_A, client => finish(client, cap, "failed"));
   const blocked = await withExecutor(TENANT_A, client => claim(client, "2026-12-24", "worker-next-day"));
