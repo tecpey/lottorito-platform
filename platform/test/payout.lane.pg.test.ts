@@ -1,6 +1,9 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { Pool, type PoolClient } from "pg";
+import { PayoutService, type QueryClient } from "../src/payout/service.js";
+import { PayoutBatchV11Service } from "../src/payout/batch-v11.js";
+import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -11,6 +14,7 @@ const DATABASE_URL = process.env.PAYOUT_TEST_DATABASE_URL;
 const TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const TENANT_C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const TENANT_D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const PRODUCT = "affiliate_agent";
 const KIND = "daily_batch";
 const LEGACY_BATCH = "10000000-0000-4000-8000-000000000003";
@@ -47,6 +51,35 @@ async function withExecutor<T>(
   } finally {
     client.release();
   }
+}
+
+function runtimeRunner(tenantId: string) {
+  const context: TenantContext = {
+    tenantId,
+    subject: "trusted-payout-batch-worker",
+    productScope: PRODUCT,
+  };
+  return async <T>(fn: (client: QueryClient) => Promise<T>): Promise<T> =>
+    runWithTenant(context, async () => {
+      if (!pool) throw new Error("PostgreSQL test pool is not initialized");
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(
+          "SELECT set_config($1,$2,true), set_config($3,$4,true)",
+          ["app.tenant_id", tenantId, "app.product_id", PRODUCT],
+        );
+        await client.query("SET LOCAL ROLE ledger_executor");
+        const result = await fn(client as unknown as QueryClient);
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+    });
 }
 
 async function claim(client: PoolClient, date: string, worker: string) {
@@ -118,8 +151,8 @@ before(async () => {
     );
     await admin.query(MIG("V11__payout_execution_lanes.sql"));
     await admin.query(
-      "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000),($4,$2,$3,60000,10000),($5,$2,$3,60000,10000)",
-      [TENANT_A, PRODUCT, KIND, TENANT_B, TENANT_C],
+      "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000),($4,$2,$3,60000,10000),($5,$2,$3,60000,10000),($6,$2,$3,60000,10000)",
+      [TENANT_A, PRODUCT, KIND, TENANT_B, TENANT_C, TENANT_D],
     );
   } finally {
     admin.release();
@@ -245,6 +278,43 @@ test("real PostgreSQL serializes simultaneous first claims on two independent se
     first.release();
     second.release();
   }
+});
+
+test("real PostgreSQL V11 runtime completes a batch and links Recon to the exact attempt", { skip: !DATABASE_URL }, async () => {
+  const runner = runtimeRunner(TENANT_D);
+  const service = new PayoutBatchV11Service(
+    new PayoutService(runner),
+    runner,
+    "runtime-pg-worker-D",
+  );
+  const result = await service.runDailyBatch("2026-12-25");
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.runDate, "2026-12-25");
+  assert.equal(result.attemptNo, 1);
+  assert.equal("fencingToken" in result, false);
+
+  const attempt = (await pool!.query(
+    "SELECT attempt_id,status,recon_run_id FROM public.payout_batch_attempts WHERE tenant_id=$1 AND product_id=$2 AND kind=$3 AND batch_id=$4::uuid",
+    [TENANT_D, PRODUCT, KIND, result.batchId],
+  )).rows[0];
+  assert.ok(attempt);
+  assert.equal(attempt.status, "succeeded");
+  assert.ok(attempt.recon_run_id);
+
+  const recon = (await pool!.query(
+    "SELECT batch_id,attempt_id FROM public.payout_recon_runs WHERE run_id=$1::uuid",
+    [attempt.recon_run_id],
+  )).rows[0];
+  assert.equal(recon.batch_id, result.batchId);
+  assert.equal(recon.attempt_id, attempt.attempt_id);
+
+  const lane = (await pool!.query(
+    "SELECT lane_state,active_batch_id,active_attempt_id FROM public.payout_execution_lanes WHERE tenant_id=$1 AND product_id=$2 AND kind=$3",
+    [TENANT_D, PRODUCT, KIND],
+  )).rows[0];
+  assert.equal(lane.lane_state, "idle");
+  assert.equal(lane.active_batch_id, null);
+  assert.equal(lane.active_attempt_id, null);
 });
 
 test("real PostgreSQL failed batch blocks a later date until explicit resolution exists", { skip: !DATABASE_URL }, async () => {
