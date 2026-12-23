@@ -262,3 +262,20 @@ test("real PostgreSQL failed batch blocks a later date until explicit resolution
   assert.equal(blocked.batchId, next.batchId);
   assert.equal(blocked.runDate, "2026-12-23");
 });
+
+test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and grants only V11 capability functions", { skip: !DATABASE_URL }, async () => {
+  const privileges = (await pool!.query(
+    `SELECT
+       has_function_privilege('ledger_executor', 'private.start_payout_batch(date,text,text)', 'EXECUTE') AS legacy_start,
+       has_function_privilege('ledger_executor', 'private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb)', 'EXECUTE') AS legacy_finish,
+       has_function_privilege('ledger_executor', 'private.record_payout_recon_run(uuid,uuid,integer,integer,integer,integer,integer)', 'EXECUTE') AS legacy_recon,
+       has_function_privilege('ledger_executor', 'private.claim_payout_batch_v11(date,text,text)', 'EXECUTE') AS v11_claim,
+       has_function_privilege('ledger_executor', 'private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)', 'EXECUTE') AS v11_finish`,
+  )).rows[0];
+
+  assert.equal(privileges.legacy_start, false);
+  assert.equal(privileges.legacy_finish, false);
+  assert.equal(privileges.legacy_recon, false);
+  assert.equal(privileges.v11_claim, true);
+  assert.equal(privileges.v11_finish, true);
+});
