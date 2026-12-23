@@ -467,7 +467,7 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
               ('private.assert_payout_batch_fence_v11(text,uuid,uuid,text,bigint)'),
               ('private.run_payout_reconciliation_v11(uuid,integer,text,uuid,uuid,text,bigint)'),
               ('private.heartbeat_payout_batch_v11(text,uuid,uuid,text,bigint)'),
-              ('private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid))
+              ('private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)')
      )
      SELECT bool_or(
        p.proacl IS NULL OR (aclrow.grantee = 0 AND aclrow.privilege_type = 'EXECUTE')
