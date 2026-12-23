@@ -137,7 +137,7 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 
 ## ۷.۱ اسلایس پیاده‌سازی دیتابیس V11 — پیش‌نویس، غیرقابل استفاده در Production
 
-در شاخه مستقل و متکی به PR طراحی، `feat/payout-batch-v11-db-review`، یک Migration افزایشی V11 و آزمون‌های متمرکز اضافه شده است. این Migration هنوز به Worker مبتنی بر TypeScript متصل نشده است.
+در شاخه مستقل DB به نام `feat/payout-batch-v11-db-review`، Migration افزایشی V11 و آزمون‌های متمرکز اضافه شده‌اند؛ این شاخه DB به‌تنهایی Migration را به Worker مبتنی بر TypeScript متصل نمی‌کند. Candidate یکپارچه جداگانه و شواهد CI دقیق آن در بخش ۷.۲ ثبت شده‌اند.
 
 موارد پیاده‌سازی‌شده در این پیش‌نویس:
 - جدول‌های پیکربندی Lane، Execution Lane، Attempt و Eventهای Append-only مربوط به Lane.
@@ -157,6 +157,15 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 
 **شواهد روی HEAD دقیق (۲۰۲۶-۱۲-۲۳):** اجرای PostgreSQL Integration با شناسه `51425688318` و اجرای Push با شناسه `51425673296` هر دو روی SHA `0985702a69df4424e0526f611e78cbb73d6eb381` با موفقیت کامل شدند. Job با Node.js 26.13 و PostgreSQL 18.7 اجرا شد. Build/Compile موفق بود؛ مجموعه PGlite شامل ۱۳۷ تست (۱۳۲ موفق، صفر ناموفق، ۵ Skip) و مجموعه PostgreSQL واقعی چندنشستی شامل ۵ تست (۵ موفق، صفر ناموفق، صفر Skip) بود. پنج تست PostgreSQL واقعی شامل بازیابی ردیف قدیمی و Fence کردن Attempt منقضی، دقت Bigint Token، Claim هم‌زمان در دو Session، مسدودشدن تاریخ بعدی پشت Batch شکست‌خورده ثبت‌شده و مرز دسترسی Executor بین V10 و V11 است. این شواهد فقط CI اسلایس دیتابیس را اثبات می‌کند؛ Candidate یکپارچه DB+Runtime، پیوستگی سررسیدها، تمرین مهاجرت Production، Cutover Runtime یا تأیید آمادگی Production را اثبات نمی‌کند.
 
+## ۷.۲ Candidate یکپارچه DB + Runtime — Draft، اعتبارسنجی‌شده در CI، غیرقابل استفاده در Production
+
+یک Candidate مستقل یکپارچه در PR #143 با شاخه integration/payout-batch-v11-db-runtime-candidate ثبت شده است. این شاخه بر Head دیتابیس 2661a4e5b9b42967f96228b44c4be54cc3533cad ساخته شده و Source مربوط به Runtime را از Head شماره 3959888bf8ee3ef875d6e2aba216d91b43bd1416 در PR #141 منتقل می‌کند. Head شاخه Candidate که در CI آزموده شد 4fec2a8046bd9575aecc932bdec882d6ba66d0ea بود.
+
+**شواهد دقیق یکپارچگی:** اجرای PostgreSQL Integration با شناسه 51426636696 با PASS کامل شد. GitHub Actions، Merge Commit با SHA برابر 8195ac3758b6bf3c04b82c9c483cd160697c0cd0 را Checkout کرد؛ والدهای آن 2661a4e5b9b42967f96228b44c4be54cc3533cad (شاخه DB) و 4fec2a8046bd9575aecc932bdec882d6ba66d0ea (شاخه Candidate) هستند. محیط آزمون Node.js 26.13 و PostgreSQL 18.7 بود. Build/Compile موفق شد؛ مجموعه PGlite شامل ۱۴۵ تست (۱۳۸ موفق، صفر ناموفق، ۷ Skip) و مجموعه PostgreSQL واقعی چندنشستی شامل ۷ از ۷ تست موفق، صفر ناموفق و صفر Skip بود.
+
+هفت تست PostgreSQL واقعی شامل بازیابی V10 و Fence کردن Attempt منقضی، دقت Bigint Fencing Token، Claim هم‌زمان در Sessionهای مستقل، تکمیل کامل Runtime و اتصال Recon به Attempt دقیق، رد اثر Worker منقضی روی Payout/Journal/Outbox/Escalation، مسدودشدن Lane پس از Batch ناموفق و مجوزهای تابعی Executor بین V10 و V11 است.
+
+**محدودیت دامنه:** این نتیجه Candidate یکپارچه کد در CI را تأیید می‌کند، نه تمرین مهاجرت یا استقرار Production. پیوستگی Due Occurrence (موفقیت D / سررسید ثبت‌نشده D+1 / درخواست D+2) اثبات نشده است؛ مرز اعتماد هویت Tenant مبتنی بر Shared Executor/Custom GUC نیز بسته نشده و در Issue #144 پیگیری می‌شود. Retry/Waiver اپراتور و Cutover Scheduler Production هم پیاده‌سازی نشده‌اند. PR #143 همچنان Draft است و هیچ Merge یا Deploy انجام نشده است.
 ## ۸. ماتریس پذیرش
 
 مجموعه تعیین‌کننده باید روی PostgreSQL واقعی و حداقل دو اتصال مستقل اجرا شود؛ PGlite فقط مکمل باقی می‌ماند:
