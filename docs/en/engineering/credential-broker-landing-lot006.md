@@ -1,11 +1,11 @@
 # LOT-006 Credential Broker — Per-Tenant DB Roles (P-01 Hardening Gate)
 
-**Document ID:** LOT-OPS-006 | **Version:** 1.0.0 | **Status:** Credential broker slice landed | **Date:** 2026-12-23
+**Document ID:** LOT-OPS-006 | **Version:** 1.1.0 | **Status:** Credential broker slice landed | **Date:** 2026-12-23
 
 ## English
 
 ### Scope
-This record covers the LOT-006 slice: closing the P-01 production-hardening gate by replacing the shared GUC identity for tenant-facing access with **database-authenticated identity** — one DB role per tenant, policies keyed on `session_user`, provisioned through a least-privilege credential broker.
+This record covers the LOT-006 slice: closing the P-01 production-hardening gate by replacing the shared GUC identity on the six ledger tables with **database-authenticated identity** — one DB role per tenant, policies keyed on `session_user`, provisioned through a least-privilege credential broker. This is the verified V4 scope, not a claim that every domain table or SECURITY DEFINER capability in the platform uses session_user.
 
 ### Research basis (deep search, December 2026)
 - The common pattern `USING (tenant_id = current_setting('app.tenant_id'))` trusts a **label the session writes**, not an **identity the database authenticated** — any role with table privilege can forge the GUC (practicaldev/herokuapp, 2026-12).
@@ -20,6 +20,9 @@ This record covers the LOT-006 slice: closing the P-01 production-hardening gate
   - `tenant_role_binding()` — fail-closed reader so callers never read the map directly;
   - `provision_tenant_role(uuid, text)` — SECURITY DEFINER provisioning owned by `creds_owner` (a LOGIN role with CREATEROLE — PG16+ confines CREATEROLE administration to roles it created itself): deterministic role name `lot_<uuid32>_<product>`, least-privilege grants (no TRUNCATE), read-only `ledger_outbox` (evidence rows are born via `post_journal`, never hand-inserted), idempotent map upsert;
   - session_user-keyed policies on the six ledger tables (`TO PUBLIC` + resolver, OR-combining permissively with the existing executor GUC policies — the two identities cross-neutralise forged-GUC and forged-role attacks).
+
+### Boundary limitation discovered in payout V6–V11
+The V4 broker's `session_user` policies cover only the six ledger tables listed above. They do not automatically extend to payout destinations/instructions (V6), payout outbox/escalations (V7), reconciliation (V8), break resolution (V9), batch runs (V10), or execution lanes/attempts (V11). Source review found those payout tables use `ledger_owner` owner policies keyed on transaction-local `app.tenant_id` / `app.product_id`, with SECURITY DEFINER functions consuming that context. The V11 executor ACL test does not prove which real LOGIN principals can assume `ledger_executor`, and no production payout-worker credential/pool path is currently evidenced. Therefore the V4 forged-GUC test result applies to its six ledger tables only; do not generalize it to payout. Issue #144 tracks the full V6–V11 payout identity boundary. Production payout activation remains blocked until role membership, trusted worker credentials/pool, and adversarial forged-GUC tests are demonstrated or a database-authenticated tenant identity model is approved.
 - **TS broker** (`platform/src/tenants/credential-broker.ts`): deterministic role naming, provisioning through V4, idempotent fail-closed resolution via the SECURITY DEFINER reader.
 - **Test harness note**: PGlite exposes no password authentication, so tests emulate a per-tenant LOGIN with `SET LOCAL SESSION AUTHORIZATION` (superuser-only in PostgreSQL — exactly the immutability production logins rely on). Production credential issuance (passwords via secret manager) is **owner-gated** and recorded as the remaining slice in LOT-OPS-006.
 
