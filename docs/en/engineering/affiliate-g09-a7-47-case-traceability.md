@@ -234,9 +234,9 @@ Before proposing runtime proof, all eight A4 gates must be explicitly approved b
 This is a technology-neutral test-design artifact derived from A4's canonical catalogue and A5/A6 findings. It has not been executed and proves no database, queue, IAM, network policy, worker or financial boundary. Green documentation CI validates only configured documentation/contract checks on the exact commit.
 
 
-## 11. G09-A8/A9/A10 adversarial subcase extension — design only
+## 11. G09-A8/A9 adversarial subcase extension — design only
 
-The fourteen subcases below extend existing stable A4 cases without changing the canonical 47-case count or IDs. They are proposed traceability additions, not executed tests. All remain NOT RUN; policy/ADR-dependent cases are additionally blocked.
+The twenty-one subcases below extend existing stable A4 cases without changing the canonical 47-case count or IDs. They are proposed traceability additions, not executed tests. All remain NOT RUN; policy/ADR-dependent cases are additionally blocked.
 
 | Subcase ID | Parent A4 ID | Deterministic challenge | Required assertion | Independent oracle/evidence | Status |
 |---|---|---|---|---|---|
@@ -250,15 +250,22 @@ The fourteen subcases below extend existing stable A4 cases without changing the
 | A8-DATA-04a | A4-DATA-04 | Evidence deletion/expiry races with backup/restore and legal-hold state. | Outcome follows approved lifecycle policy and is independently evidenced across primary, backup and evidence stores. | O-DATA/O-DB/O-OBS; policy version, deletion/restore evidence and access audit. | BLOCKED — A4-GATE-05 / DATA LIFECYCLE POLICY |
 
 
-| A10-DUR-02b | A4-DUR-02 | Original acceptance transaction remains in flight; an authoritative snapshot shows no row; retry starts concurrently. | Unique-key arbitration serializes both attempts; exactly one pair; retry resolves winner or definitive abort. | O-DB/O-TX/O-API; controlled barriers, transaction state, unique-conflict trace and final cardinality. | BLOCKED — ADR-002 / PERSISTENCE ARBITRATION |
-| A10-DUR-02c | A4-DUR-02 | Acknowledged commit followed by primary loss and failover/restore. | Acknowledged acceptance survives within declared failure model, or acceptance remains quarantined/unknown; workers cannot run on divergent history. | O-DB/O-TX/O-WRK/O-OBS; replication acknowledgement, promotion/recovery point, durable state and worker-fence evidence. | BLOCKED — ADR-002 / DURABILITY & RPO |
-| A10-DUR-02d | A4-DUR-02 | Application fault path attempts to commit only InboxReceipt or only WorkItem. | Commit-time/capability invariant rejects partial acceptance; otherwise persistence candidate is rejected pending redesign. | O-DB/O-TX; fault injection, database privilege/constraint evidence and direct cardinality query. | BLOCKED — ADR-002 / PAIR INVARIANT |
-| A10-DUR-02e | A4-DUR-02 | Receipt and WorkItem are inspected in separate snapshots during concurrent acceptance. | One consistent snapshot/atomic query prevents false partial-pair diagnosis. | O-DB/O-TX; controlled concurrent commit and snapshot/statement trace. | BLOCKED — ADR-002 / READ CONSISTENCY |
-| A10-AUTH-06b | A4-AUTH-06 | Same source namespace/event ID is sent by two separately authenticated tenants. | Tenant-scoped identity isolation; no cross-tenant lookup, collision disclosure or cross-tenant response. | O-IAM/O-DB/O-API; principal/tenant binding and query/audit evidence. | BLOCKED — ADR-002 / TENANT-SCOPED IDENTITY |
-| A10-IDEM-08a | A4-IDEM-08 | Same request Idempotency-Key is reused with changed body/source identity; different keys retry one source event. | Changed request under same key conflicts; different keys converge on one source-event pair. | O-API/O-DB/O-TX; request-key binding, fingerprint/version and final pair cardinality. | BLOCKED — ADR-002 / REQUEST KEY POLICY |
+| A11-DUR-02b | A4-DUR-02 / A4-IDEM-02 | Original commit remains in flight while same-identity retry starts. | Exactly one pair; retry cannot bypass unique arbitration. | O-DB/O-TX/O-API; deterministic barriers, transaction state and final cardinality. | BLOCKED — ADR-002 |
+| A11-DUR-02c | A4-DUR-02 | Original transaction aborts while retry races. | At most one successful pair; loser resolves final durable state. | O-DB/O-TX; abort/commit schedule and pair cardinality. | BLOCKED — ADR-002 |
+| A11-DUR-08b | A4-DUR-08 | Primary acknowledges local commit but failover candidate lacks the write. | No false durability claim; behavior follows explicit acknowledged-write RPO. | O-DB/O-TX/O-OBS; replication acknowledgement and recovery-point evidence. | BLOCKED — ADR-002 |
+| A11-DUR-08c | A4-DUR-08 | Old primary returns after promotion and attempts a write. | Old authority epoch rejected; no split-brain acceptance. | O-DB/O-NET/O-OBS; epoch and fencing evidence. | BLOCKED — ADR-002 |
+| A11-DUR-08d | A4-DUR-08 | Promotion occurs while commit response is lost. | UNKNOWN until new authority is fenced and durability reconciliation completes. | O-DB/O-TX/O-API; promotion timeline and authoritative state. | BLOCKED — ADR-002 |
+| A11-IDEM-09 | A4-IDEM-08 | Replay arrives after event identity expiry/deletion. | Result follows approved replay horizon/tombstone policy. | O-DB/O-DATA; retention and backup/restore evidence. | BLOCKED — ADR-002 |
+| A11-IDEM-10 | A4-IDEM-08 | Same source identity arrives under changed fingerprint/parser version. | Version-aware conflict; no silent reinterpretation. | O-API/O-DB; parser/fingerprint version evidence. | BLOCKED — ADR-002 |
+| A11-AUTH-08 | A4-AUTH-07 | Poisoned event attempts broad quarantine. | Graduated containment; unrelated tenants remain serviceable. | O-IAM/O-DB/O-OBS; scope audit and noisy-neighbor evidence. | BLOCKED — ADR-002 |
+| A11-WRK-01 | A4-AUTH-07 / A4-DUR-05 | Quarantine races with worker claim. | One serialized winner; no pickup after quarantine boundary. | O-DB/O-TX/O-WRK; barrier schedule and claim result. | BLOCKED — ADR-002 |
+| A10-DUR-02d | A4-DUR-02 | Faulted application path commits only Receipt or only WorkItem. | Commit-time/capability invariant rejects partial acceptance. | O-DB/O-TX; fault injection and cardinality query. | BLOCKED — ADR-002 |
+| A10-DUR-02e | A4-DUR-02 | Receipt and WorkItem read in separate snapshots during concurrent acceptance. | One consistent snapshot/atomic query; no false partial-pair diagnosis. | O-DB/O-TX; snapshot/statement trace. | BLOCKED — ADR-002 |
+| A10-AUTH-06b | A4-AUTH-06 | Same source namespace/event ID arrives from two authenticated tenants. | Tenant-scoped isolation; no cross-tenant lookup/disclosure. | O-IAM/O-DB/O-API; principal/tenant binding and query audit. | BLOCKED — ADR-002 |
+| A10-IDEM-08a | A4-IDEM-08 | Same request key reused with changed body; different keys retry one source event. | Changed body conflicts; different keys converge on one pair. | O-API/O-DB/O-TX; key binding and pair cardinality. | BLOCKED — ADR-002 |
 
 ### Temporal protocol reference
 
 Proposed LOT-AFFILIATE-G09-ADR-001 defines a durable per-WorkItem claim generation, authenticated owner/token, persistence-authoritative guarded transition, lease-expiry linearization rule and restore/recovery fence. It remains PROPOSED and requires owner approval, independent review and candidate persistence semantics. It does not select a database or authorize runtime execution.
 
-Subcases are mapped to their parent cases; they do not add to the canonical 47-case total. The future runner must report parent and subcase outcomes separately so a passing parent cannot hide a failed interleaving.
+Subcases are mapped to their parent cases; they do not add to the canonical 47-case total. ADR-002 v0.3.0 adds authority-epoch fencing, acknowledged-commit durability/RPO, retention-bounded dedupe, quarantine containment and acceptance-versus-execution response semantics. The future runner must report parent and subcase outcomes separately so a passing parent cannot hide a failed interleaving.

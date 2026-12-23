@@ -202,6 +202,10 @@ This ADR is **PROPOSED**. It is not an approved architecture decision, implement
 - PostgreSQL INSERT / ON CONFLICT (illustrative candidate semantics only): https://www.postgresql.org/docs/current/sql-insert.html
 - PostgreSQL Transaction Isolation: https://www.postgresql.org/docs/current/transaction-iso.html
 - PostgreSQL Constraints: https://www.postgresql.org/docs/current/ddl-constraints.html
+- PostgreSQL High Availability and replication/failover: https://www.postgresql.org/docs/current/high-availability.html
+- PostgreSQL synchronous replication: https://www.postgresql.org/docs/current/warm-standby.html
+- PostgreSQL failover and old-primary STONITH/fencing caution: https://www.postgresql.org/docs/current/warm-standby-failover.html
+- PostgreSQL asynchronous commit durability window: https://www.postgresql.org/docs/current/wal-async-commit.html
 - AWS Prescriptive Guidance, Transactional Outbox: https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html
 - Google Cloud Spanner, Unknown Commit Status and safe retry guidance: https://docs.cloud.google.com/spanner/docs/queues/queues-at-most-once
 - NIST SP 800-204D, Software Supply Chain Security in DevSecOps CI/CD Pipelines: https://csrc.nist.gov/pubs/sp/800/204/d/final
@@ -256,59 +260,32 @@ All remain **NOT RUN** and require relevant owner/technology decisions.
 Google Spanner guidance explicitly describes UNKNOWN commit status and recommends a subsequent database read; it also explains why blind automatic retry can duplicate business effects. This is provider-specific guidance, not a universal guarantee for any future Lottorito persistence engine. PostgreSQL documentation demonstrates that snapshots and conflict handling vary by isolation level and statement shape; separate statements can observe different committed snapshots under Read Committed. AWS outbox guidance confirms downstream publication can be duplicated and consumers need idempotency. These references reinforce candidate-proof requirements; none selects a vendor or proves Lottorito behavior.
 
 
-## 16. Adversarial review linkage (G09-A11)
+### 16.9 G09-A11 adversarial review linkage
 
 The same-workflow adversarial self-review is recorded in [G09-A11](affiliate-g09-a11-adr002-adversarial-review.md). It is not independent approval. The following findings block approval of this ADR until resolved with owner decisions, independent review and candidate-specific evidence: A11-F01 (commit durability across failover), A11-F02 (single-writer authority epoch and split-brain fencing), A11-F03 (negative reconciliation read versus in-flight commit), A11-F06 (retention-bounded idempotency), plus High findings A11-F04/F05/F07/F08. Nine proposed A11 subcases are NOT RUN. This linkage does not authorize runtime execution or waive any A4 gate.
 
+
 ## 17. A11 closure requirements — authority, durability, retention and containment
 
-The following are mandatory candidate-evaluation requirements. They are not a choice of vendor or a declaration that a mechanism already exists.
+The following are mandatory candidate-evaluation requirements, not a vendor choice or a claim that a mechanism exists.
 
 ### 17.1 Single-writer authority and epoch fencing
-
-Introduce a logical **Persistence Authority Epoch/Incarnation**, distinct from WorkItem Claim Generation. A candidate must establish:
-- an epoch/incarnation that is monotonic and never reused across promotion and restore;
-- one and only one active write authority at a time;
-- every acceptance write and reconciliation decision bound to the current epoch;
-- stale-epoch writes rejected at an independently enforced boundary;
-- promotion blocked until the old writer is terminated or externally fenced at network/storage/compute level;
-- an old primary that returns after promotion remains read-only/quarantined until its state is reconciled and it is explicitly re-admitted;
-- restore cannot silently roll authority epoch backward.
-
-A database-local counter alone is not proof if two isolated primaries can each advance it. The candidate must explain the root of authority, split-brain exclusion, epoch persistence/recovery and how fencing remains effective during control-plane/network partitions. If single-writer authority cannot be proven, ingress and workers fail closed.
+Introduce a logical Persistence Authority Epoch/Incarnation distinct from WorkItem Claim Generation. The candidate must prove: monotonic non-reusable epoch across promotion/restore; exactly one active writer; every ingress write and reconciliation decision bound to the active epoch; stale-epoch writes rejected at an independently enforced boundary; promotion blocked until the old writer is terminated or externally fenced at network/storage/compute level; old primary remains read-only/quarantined on rejoin until reconciliation and explicit re-admission; and restore cannot roll the epoch backward. A database-local counter is insufficient if isolated primaries can each advance it. If single-writer authority cannot be proven, ingress and workers fail closed.
 
 ### 17.2 Acknowledged-commit durability contract
-
-Define exactly what a success acknowledgement promises under a named failure model. Candidate evidence must specify local durable-flush semantics, replication/consensus acknowledgement point, which replicas are eligible for promotion, recovery-point selection, acknowledged-write RPO for each supported failure class, and behavior when the durability acknowledgement is uncertain.
-
-Do not infer zero data loss from a “synchronous” label. For any failure class in which an acknowledged acceptance could disappear, either exclude that class from the promise and document the bounded loss semantics, or prevent success acknowledgement/worker execution until the required durability condition is met. Never silently convert a lost acknowledged pair into a fresh acceptance after failover.
+Define the success acknowledgement against an explicit failure model. Candidate evidence must specify local durable flush, replication/consensus acknowledgement point, promotion-eligible replicas, recovery-point selection, acknowledged-write RPO per supported failure class, and behavior when durability acknowledgement is uncertain. Do not infer zero loss from a “synchronous” label. If acknowledged acceptance may disappear in a failure class, either exclude that class from the durability promise and document bounded loss, or withhold success acknowledgement/worker execution until the required durability condition holds. Never silently turn a lost acknowledged pair into a new acceptance after failover.
 
 ### 17.3 Retention-bounded idempotency
-
-The source-event deduplication guarantee is bounded by the lifetime of its identity evidence. The owner must define the replay horizon from a real source contract and business/legal requirements. Retain a minimal non-sensitive identity tombstone at least for that horizon, including the applicable backup/restore and tenant-offboarding lifecycle. If replay is unbounded, either retain the deduplication tombstone indefinitely under an approved privacy/legal basis or explicitly weaken the guarantee. Request Idempotency-Key retention is a separate policy and must not be used as a substitute for source-event identity retention. No numeric duration is selected.
+Source-event dedupe is bounded by the lifetime of identity evidence. Owner must define replay horizon from a real source contract and business/legal requirements. Retain a minimal non-sensitive identity tombstone at least for that horizon, including backup/restore and tenant-offboarding lifecycle. If replay is unbounded, retain the tombstone indefinitely under an approved privacy/legal basis or explicitly weaken the guarantee. Request-key retention is separate. No numeric duration is selected.
 
 ### 17.4 Quarantine containment and worker exclusion
-
-Containment scope must be graduated and evidence-driven: event identity first; installation/source partition only when necessary; tenant-wide containment only when demonstrated blast radius requires it. An untrusted event must not be able to trigger broad quarantine by itself. Quarantine requires authenticated authority, immutable audit, reason/evidence reference, review/expiry policy and controlled recovery. Independently enforce that quarantined or structurally inconsistent pairs are ineligible for worker claim; race quarantine against claim and prove a single serialization outcome. Unaffected tenants must remain serviceable.
+Containment is graduated and evidence-driven: event identity first; installation/source partition only when necessary; tenant-wide only when demonstrated blast radius requires it. An untrusted event cannot trigger broad quarantine alone. Quarantine requires authenticated authority, immutable audit, reason/evidence reference, review/expiry and controlled recovery. Independently enforce that quarantined/inconsistent pairs cannot be claimed by workers; race quarantine against claim and prove one serialization outcome. Unaffected tenants remain serviceable.
 
 ### 17.5 Acceptance response semantics
+A successful ingress response means only **durably accepted/recorded under the declared durability contract**; it does not mean claimed, processed, qualified, commission-calculated or financially posted. Return a stable opaque acceptance reference. Duplicate retries derive the same reference from durable state and never create/enqueue a second WorkItem. Post-acceptance quarantine does not rewrite history or imply completion; response/status resources distinguish accepted, quarantined, processing and completed without leaking internal worker/security details.
 
-A successful ingress response means only **durably accepted/recorded under the declared durability contract**. It does not mean claimed, processed, qualified, commission-calculated or financially posted. Return a stable opaque acceptance reference. Duplicate retries derive the same acceptance reference from durable state and must not create or enqueue a second WorkItem. A post-acceptance quarantine must not rewrite history or be misreported as processing completion; response and status resources must distinguish accepted, quarantined, processing and completed states without leaking internal worker/security details.
-
-### 17.6 A11 findings and required subcases
-
-The eight A11 findings remain open until an independent reviewer and owner accept evidence:
-- A11-F01: acknowledged durability across failover — Critical;
-- A11-F02: single-writer authority epoch and split-brain fencing — Critical;
-- A11-F03: negative read versus in-flight commit — Critical;
-- A11-F04: pair cardinality and referential invariants — High;
-- A11-F05: fingerprint profile/version — High;
-- A11-F06: retention-bounded idempotency — Critical;
-- A11-F07: quarantine blast radius/DoS — High;
-- A11-F08: acceptance versus execution response semantics — High.
-
-The nine A11 subcases are defined in LOT-AFFILIATE-G09-A11-001 and must be represented in the executable manifest. The additional C20–C23 cases in §16.7 must also be represented. Canonical A4 remains 47 cases; all extensions are subcases and all remain NOT RUN/BLOCKED until approved and executed.
+### 17.6 A11 blockers
+A11-F01..F08 remain open: acknowledged durability/RPO (Critical); authority epoch/split-brain fencing (Critical); negative read versus in-flight commit (Critical); pair cardinality/referential invariants (High); fingerprint versioning (High); retention-bounded idempotency (Critical); quarantine blast radius/DoS (High); acceptance versus execution semantics (High). Nine A11 subcases and A10-DUR-02d, A10-DUR-02e, A10-AUTH-06b and A10-IDEM-08a must appear in the executable manifest. Canonical A4 remains 47; all extensions remain NOT RUN/BLOCKED.
 
 ### 17.7 Approval blockers
-
-ADR-002 cannot be approved until: authority epoch and fencing root are defined; acknowledged-commit durability/RPO is explicit; in-flight attempts are fenced/arbitrated; identity retention/replay horizon is approved; pair cardinality and tenant/installation linkage are enforceable; fingerprint versioning is approved; quarantine scope and worker exclusion are defined; response semantics are reflected in the wire contract; and every relevant A11/A10 subcase has independent evidence. Documentation CI alone closes none of these.
+ADR-002 cannot be approved until authority epoch/fencing root, acknowledged durability/RPO, in-flight attempt arbitration, identity retention/replay horizon, pair cardinality and tenant/installation linkage, fingerprint versioning, quarantine scope/worker exclusion and wire-response semantics are decided and independently evidenced. Documentation CI alone closes none of these.

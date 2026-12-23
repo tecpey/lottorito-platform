@@ -202,6 +202,10 @@ ADR-002 فقط زمانی از PROPOSED خارج شود که:
 - PostgreSQL INSERT / ON CONFLICT (صرفاً Semantics نمونه برای ارزیابی): https://www.postgresql.org/docs/current/sql-insert.html
 - PostgreSQL Transaction Isolation: https://www.postgresql.org/docs/current/transaction-iso.html
 - PostgreSQL Constraints: https://www.postgresql.org/docs/current/ddl-constraints.html
+- PostgreSQL High Availability و Replication/Failover: https://www.postgresql.org/docs/current/high-availability.html
+- PostgreSQL Synchronous Replication: https://www.postgresql.org/docs/current/warm-standby.html
+- PostgreSQL Failover و هشدار Fencing/STONITH برای Primary قدیمی: https://www.postgresql.org/docs/current/warm-standby-failover.html
+- PostgreSQL پنجره Durability در Asynchronous Commit: https://www.postgresql.org/docs/current/wal-async-commit.html
 - AWS Prescriptive Guidance، الگوی Transactional Outbox: https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html
 - Google Cloud Spanner، Unknown Commit Status و راهنمای Retry ایمن: https://docs.cloud.google.com/spanner/docs/queues/queues-at-most-once
 - NIST SP 800-204D، امنیت زنجیره تأمین نرم‌افزار در DevSecOps CI/CD: https://csrc.nist.gov/pubs/sp/800/204/d/final
@@ -256,59 +260,32 @@ Retry با هویت یکسان فقط زمانی Duplicate نامیده شود �
 راهنمای منتشرشده Google Spanner صراحتاً UNKNOWN Commit Status را شرح می‌دهد و Read بعدی از Database را توصیه می‌کند؛ همچنین خطر تکرار اثر کسب‌وکار با Retry خودکار کور را توضیح می‌دهد. این فقط نمونه‌ای از راهنمایی اختصاصی Provider است و تضمین عمومی برای هر Persistence Engine آینده Lottorito نیست. مستندات PostgreSQL نشان می‌دهد Snapshot تراکنش و Conflict Handling با Isolation Level و شکل Statement تغییر می‌کند؛ از جمله دو Statement جدا در Read Committed ممکن است Snapshotهای Commit‌شده متفاوتی ببینند. راهنمای AWS Outbox نیز تأیید می‌کند انتشار پایین‌دستی ممکن است تکراری باشد و Consumerها باید Idempotent باشند. این منابع نیاز به Proof برای Candidate را تقویت می‌کنند؛ هیچ‌کدام Vendor انتخاب نمی‌کند یا رفتار Lottorito را اثبات می‌کند.
 
 
-## ۱۶. پیوند بازبینی خصمانه (G09-A11)
+### ۱۶.۹ پیوند بازبینی خصمانه G09-A11
 
 گزارش خودبازبینی خصمانه در همان جریان در [G09-A11](affiliate-g09-a11-adr002-adversarial-review.md) ثبت شده است و تأیید مستقل محسوب نمی‌شود. یافته‌های زیر تا زمان تعیین تکلیف با تصمیم مالک، بازبینی مستقل و شواهد مختص Candidate مانع تصویب این ADR هستند: A11-F01 (Durability Commit در Failover)، A11-F02 (Epoch مرجع تک‌نویسنده و Fencing در برابر Split-brain)، A11-F03 (Race بین Read منفی تطبیق و Commit درحال‌اجرا)، A11-F06 (Idempotency محدود به Retention)، و یافته‌های با شدت بالا A11-F04/F05/F07/F08. نه Subcase پیشنهادی A11 همگی NOT RUN هستند. این پیوند مجوز اجرای Runtime ایجاد نمی‌کند و هیچ Gate مربوط به A4 را حذف نمی‌کند.
 
+
 ## ۱۷. الزامات بستن A11 — مرجعیت، Durability، Retention و مهار
 
-موارد زیر الزامات اجباری ارزیابی Candidate هستند؛ نه انتخاب Vendor و نه ادعای وجود مکانیزمی در حال حاضر.
+موارد زیر الزامات اجباری ارزیابی Candidate هستند، نه انتخاب Vendor یا ادعای وجود مکانیزم.
 
 ### ۱۷.۱ مرجعیت تک‌نویسنده و Fencing مبتنی بر Epoch
-
-یک **Persistence Authority Epoch/Incarnation** منطقی و مستقل از WorkItem Claim Generation تعریف و ارزیابی شود. Candidate باید موارد زیر را اثبات کند:
-- Epoch/Incarnation یکنواخت افزایشی و غیرقابل‌بازیافت در Promotion و Restore؛
-- در هر لحظه دقیقاً یک مرجع فعال مجاز به Write؛
-- اتصال تمام Writeهای پذیرش و تصمیم‌های Reconciliation به Epoch جاری؛
-- رد Write با Epoch قدیمی در یک مرز Enforcement مستقل؛
-- توقف Promotion تا Termination یا Fencing بیرونی Writer قدیمی در سطح Network/Storage/Compute؛
-- Primary قدیمی پس از بازگشت از Promotion تا Reconciliation و پذیرش مجدد صریح، Read-only/Quarantined بماند؛
-- Restore نتواند Epoch مرجعیت را بی‌صدا به عقب برگرداند.
-
-یک Counter محلی Database اثبات کافی نیست اگر دو Primary جداافتاده بتوانند هرکدام آن را افزایش دهند. Candidate باید ریشه مرجعیت، جلوگیری از Split-brain، Persistence/Recovery مربوط به Epoch و پایداری Fencing هنگام Partition در Control Plane/Network را توضیح دهد. اگر مرجعیت تک‌نویسنده اثبات نشود، Ingress و Worker باید Fail closed شوند.
+یک Persistence Authority Epoch/Incarnation منطقی و مستقل از WorkItem Claim Generation تعریف شود. Candidate باید Epoch یکنواخت افزایشی و غیرقابل‌بازیافت در Promotion/Restore، دقیقاً یک Writer فعال، اتصال تمام Writeهای Ingress و تصمیم‌های Reconciliation به Epoch فعال، رد Epoch قدیمی در مرز Enforcement مستقل، توقف Promotion تا Termination یا Fencing بیرونی Writer قدیمی در سطح Network/Storage/Compute، Read-only/Quarantined ماندن Primary قدیمی پس از بازگشت تا Reconciliation و پذیرش مجدد، و جلوگیری از Rollback شدن Epoch در Restore را اثبات کند. Counter محلی Database کافی نیست اگر Primaryهای جداافتاده بتوانند هرکدام آن را افزایش دهند. اگر مرجعیت تک‌نویسنده اثبات نشود، Ingress و Worker باید Fail closed شوند.
 
 ### ۱۷.۲ قرارداد Durability برای Commit تأییدشده
-
-دقیقاً تعریف شود پاسخ موفق تحت کدام Failure Model چه وعده‌ای می‌دهد. شواهد Candidate باید Semantics مربوط به Flush پایدار محلی، نقطه Acknowledgement مربوط به Replication/Consensus، Replicaهای مجاز برای Promotion، انتخاب Recovery Point، RPO مربوط به Write تأییدشده برای هر کلاس خرابی پشتیبانی‌شده و رفتار هنگام نامعلوم‌بودن تأیید Durability را مشخص کنند.
-
-از برچسب «Synchronous» تضمین اتلاف صفر استنباط نشود. در هر کلاس خرابی که پذیرش تأییدشده ممکن است ناپدید شود، یا آن کلاس از وعده Durability خارج و Semantics اتلاف محدود مستند شود، یا تا تحقق شرط Durability لازم، پاسخ موفق/اجرای Worker متوقف بماند. جفت تأییدشده ازدست‌رفته پس از Failover هرگز بی‌صدا به پذیرش جدید تبدیل نشود.
+پاسخ موفق باید نسبت به Failure Model صریح تعریف شود. شواهد Candidate باید Flush پایدار محلی، نقطه Acknowledgement مربوط به Replication/Consensus، Replicaهای مجاز Promotion، انتخاب Recovery Point، RPO مربوط به Write تأییدشده برای هر کلاس خرابی و رفتار هنگام نامعلوم‌بودن Durability را مشخص کنند. از برچسب Synchronous تضمین اتلاف صفر استنباط نشود. اگر پذیرش تأییدشده در یک کلاس خرابی ممکن است ناپدید شود، یا آن کلاس از وعده Durability خارج و اتلاف محدود مستند شود، یا تا تحقق شرط Durability لازم پاسخ موفق/اجرای Worker متوقف بماند. جفت تأییدشده ازدست‌رفته پس از Failover هرگز بی‌صدا به پذیرش جدید تبدیل نشود.
 
 ### ۱۷.۳ Idempotency محدود به Retention
-
-تضمین Dedup مربوط به Source Event به عمر شواهد هویت آن محدود است. مالک باید Replay Horizon را بر اساس قرارداد واقعی منبع و نیازهای کسب‌وکار/حقوقی تعیین کند. حداقل یک Tombstone هویتیِ کمینه و فاقد داده حساس، دست‌کم تا آن افق و با لحاظ Backup/Restore و Offboarding Tenant نگهداری شود. اگر Replay نامحدود است، یا Tombstone تحت مبنای مصوب حریم خصوصی/حقوقی نامحدود نگهداری شود یا تضمین صریحاً محدود گردد. Retention مربوط به Request Idempotency-Key Policy جداگانه‌ای است و جایگزین Retention هویت Source Event نیست. هیچ مدت عددی انتخاب نشده است.
+Dedup مربوط به Source Event به عمر شواهد هویت محدود است. مالک باید Replay Horizon را بر اساس قرارداد واقعی منبع و نیازهای کسب‌وکار/حقوقی تعیین کند. Tombstone هویتی حداقلی و فاقد داده حساس دست‌کم تا آن افق، با احتساب Backup/Restore و Offboarding Tenant نگهداری شود. اگر Replay نامحدود است، Tombstone تحت مبنای مصوب حریم خصوصی/حقوقی نامحدود نگهداری یا تضمین صریحاً محدود شود. Retention مربوط به Request Key جداست. هیچ مدت عددی انتخاب نشده است.
 
 ### ۱۷.۴ دامنه Quarantine و منع Claim توسط Worker
-
-دامنه مهار باید مرحله‌ای و مبتنی بر شواهد باشد: ابتدا Event Identity؛ سپس Installation/Source Partition فقط در صورت نیاز؛ و مهار کل Tenant فقط وقتی دامنه اثر آن اثبات شده باشد. Event غیرقابل‌اعتماد نباید به‌تنهایی بتواند Quarantine گسترده ایجاد کند. Quarantine به Authority احراز‌شده، Audit تغییرناپذیر، دلیل/ارجاع Evidence، Policy بازبینی/انقضا و Recovery کنترل‌شده نیاز دارد. مستقل از مسیر Ingress اعمال شود که جفت Quarantined یا دارای ساختار ناسازگار قابل Claim توسط Worker نیست؛ Race بین Quarantine و Claim اجرا و یک نتیجه Serialization اثبات شود. Tenantهای نامرتبط باید فعال بمانند.
+مهار باید مرحله‌ای و مبتنی بر شواهد باشد: ابتدا Event Identity؛ سپس Installation/Source Partition فقط در صورت نیاز؛ و Tenant-wide فقط با اثبات دامنه اثر. Event غیرقابل‌اعتماد به‌تنهایی نباید Quarantine گسترده ایجاد کند. Quarantine به Authority احراز‌شده، Audit تغییرناپذیر، دلیل/Evidence، بازبینی/انقضا و Recovery کنترل‌شده نیاز دارد. جفت Quarantined/ناسازگار باید مستقلاً از Claim توسط Worker منع شود؛ Race بین Quarantine و Claim اجرا و یک نتیجه Serialization اثبات شود. Tenantهای نامرتبط باید فعال بمانند.
 
 ### ۱۷.۵ Semantics پاسخ Acceptance
+پاسخ موفق Ingress فقط به‌معنای **پذیرش/ثبت پایدار طبق قرارداد Durability اعلام‌شده** است؛ نه Claim، Processing، Qualification، محاسبه کمیسیون یا ثبت مالی. Acceptance Reference پایدار و Opaque برگردانده شود. Retry تکراری همان Reference را از State پایدار استخراج کند و هرگز WorkItem دوم نسازد/Enqueue نکند. Quarantine پس از پذیرش تاریخچه را بازنویسی نمی‌کند و به‌معنای Completion نیست؛ Response/Status باید Accepted، Quarantined، Processing و Completed را بدون افشای جزئیات داخلی Worker/Security تفکیک کند.
 
-پاسخ موفق Ingress فقط به‌معنای **پذیرش/ثبت پایدار طبق قرارداد Durability اعلام‌شده** است. این پاسخ به‌معنای Claim، Processing، Qualification، محاسبه کمیسیون یا ثبت مالی نیست. یک Acceptance Reference پایدار و Opaque برگردانده شود. Retry تکراری همان Reference را از State پایدار استخراج کند و نباید WorkItem دوم بسازد یا Enqueue کند. Quarantine پس از پذیرش نباید تاریخچه را بازنویسی کند یا به‌اشتباه Completion پردازش گزارش شود؛ پاسخ و Status Resource باید Accepted، Quarantined، Processing و Completed را بدون افشای جزئیات داخلی Worker/Security تفکیک کنند.
-
-### ۱۷.۶ یافته‌ها و Subcaseهای A11
-
-هشت یافته A11 تا زمان پذیرش شواهد توسط بازبین مستقل و مالک باز هستند:
-- A11-F01: Durability پذیرش تأییدشده در Failover — بحرانی؛
-- A11-F02: Authority Epoch تک‌نویسنده و Fencing در برابر Split-brain — بحرانی؛
-- A11-F03: Race میان Read منفی و Commit درحال‌اجرا — بحرانی؛
-- A11-F04: Cardinality جفت و Invariantهای Referential — زیاد؛
-- A11-F05: پروفایل/نسخه Fingerprint — زیاد؛
-- A11-F06: Idempotency محدود به Retention — بحرانی؛
-- A11-F07: دامنه Quarantine و DoS — زیاد؛
-- A11-F08: تفکیک پاسخ Acceptance از Execution — زیاد.
-
-نه Subcase مربوط به A11 در سند LOT-AFFILIATE-G09-A11-001 تعریف شده و باید در Manifest اجرایی منعکس شوند. موارد تکمیلی C20 تا C23 بخش ۱۶.۷ نیز باید در Manifest ثبت شوند. تعداد Canonical در A4 همان ۴۷ باقی می‌ماند؛ تمام موارد توسعه‌ای Subcase هستند و تا تصویب و اجرا NOT RUN/BLOCKED باقی می‌مانند.
+### ۱۷.۶ موانع A11
+A11-F01 تا F08 باز هستند: Durability/RPO پذیرش تأییدشده (بحرانی)؛ Authority Epoch/Fencing در برابر Split-brain (بحرانی)؛ Read منفی در برابر Commit درحال‌اجرا (بحرانی)؛ Cardinality/Referential جفت (زیاد)؛ Versioning مربوط به Fingerprint (زیاد)؛ Idempotency محدود به Retention (بحرانی)؛ دامنه Quarantine/DoS (زیاد)؛ تفکیک Acceptance از Execution (زیاد). نه Subcase مربوط به A11 و چهار مورد A10-DUR-02d، A10-DUR-02e، A10-AUTH-06b و A10-IDEM-08a باید در Manifest اجرایی باشند. تعداد Canonical در A4 همان ۴۷ است؛ همه توسعه‌ها NOT RUN/BLOCKED هستند.
 
 ### ۱۷.۷ موانع تصویب
-
-ADR-002 تا زمانی تصویب نشود که: Epoch و ریشه Fencing تعریف شود؛ Durability/RPO مربوط به Commit تأییدشده صریح باشد؛ Attemptهای درحال‌اجرا Fence/Arbitrate شوند؛ Retention هویت و Replay Horizon تصویب شود؛ Cardinality جفت و Binding Tenant/Installation قابل اعمال باشد؛ Versioning مربوط به Fingerprint تصویب شود؛ دامنه Quarantine و منع Claim توسط Worker تعریف شود؛ Semantics پاسخ در Wire Contract منعکس شود؛ و تمام Subcaseهای مرتبط A11/A10 با شواهد مستقل تعیین تکلیف شوند. CI مستندات به‌تنهایی هیچ‌کدام را نمی‌بندد.
+ADR-002 تا تعیین و اثبات مستقل Authority Epoch/Fencing، Durability/RPO، Arbitration Attemptهای درحال‌اجرا، Retention هویت/Replay Horizon، Cardinality جفت و Binding Tenant/Installation، Versioning Fingerprint، Scope قرنطینه/منع Claim Worker و Semantics پاسخ Wire تصویب نشود. CI مستندات به‌تنهایی هیچ‌یک را نمی‌بندد.
