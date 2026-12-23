@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.4.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.5.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
 
 ## 1. Purpose and authority
 
@@ -136,7 +136,7 @@ Implemented in this draft:
 - Claim, heartbeat, in-transaction fence assertion, terminal finish, and a batch-attempt-bound reconciliation wrapper.
 - Exact attempt linkage for Recon: the reconciliation row carries the batch and attempt identity; composite foreign keys prevent attaching a run from another attempt.
 - V10 backfill preflight rejects multiple unresolved batches per lane and a succeeded batch after an unresolved batch. A legacy running row is represented by a running attempt with an already-expired lease and token 0; the first V11 claim records its expiry and recovers the same logical batch with token 1. Old workers must be stopped and drained before migration.
-- No lease defaults are seeded. A claim fails closed until an explicit tenant/product/pipeline lease configuration exists.
+- No lease defaults are seeded. A claim fails closed until an explicit tenant/product/pipeline lease configuration exists. Config updates serialize on the same Lane row and are rejected while it is running or blocked, preventing TTL changes mid-attempt.
 
 Explicitly not implemented in this slice:
 - Operator retry/waiver authorization and audit workflow. A failed batch leaves the lane blocked; there is no bypass or silent release.
