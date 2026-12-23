@@ -19,6 +19,7 @@ import {
   BatchLeaseLost,
   heartbeatBatchLease,
   isBatchLeaseControlError,
+  isBatchLeaseLost,
   type BatchLeaseContext,
 } from "./lease.js";
 import { DEFAULT_THRESHOLDS, type BatchAlertThresholds, type BatchStageOutcome } from "./batch.js";
@@ -90,10 +91,9 @@ export class PayoutBatchV11Service {
     const sweeper = new PayoutSweeper(service, runner);
     const recon = new PayoutReconService(runner);
     this.stages = {
-      sweep: (lease, heartbeat) => sweeper.sweepWithLease(lease, heartbeat),
-      reconcile: lease => recon.runReconciliationWithLease(lease),
-      oldestStuck: () => sweeper.oldestStuck(),
-      ...stageOverrides,
+      sweep: stageOverrides.sweep ?? ((lease, heartbeat) => sweeper.sweepWithLease(lease, heartbeat)),
+      reconcile: stageOverrides.reconcile ?? (lease => recon.runReconciliationWithLease(lease)),
+      oldestStuck: stageOverrides.oldestStuck ?? (() => sweeper.oldestStuck()),
     };
   }
 
@@ -149,11 +149,11 @@ export class PayoutBatchV11Service {
     const lease: BatchLeaseContext = {
       kind: "daily_batch",
       batchId: claim.batchId,
-      attemptId: claim.attemptId,
+      attemptId: claim.attemptId!,
       workerId: this.workerId,
       fencingToken: claim.fencingToken,
       runDate: claim.runDate,
-      heartbeatIntervalMs: claim.heartbeatIntervalMs,
+      heartbeatIntervalMs: claim.heartbeatIntervalMs!,
     };
 
     // Monotonic local time is used only to pace heartbeats. Lease expiry and
@@ -252,27 +252,32 @@ export class PayoutBatchV11Service {
     };
 
     await heartbeat(true);
-    await this.runner(async client => {
-      await setProductScope(client);
-      await client.query(
-        `SELECT private.finish_payout_batch_v11(
-          $1, $2::uuid, $3::uuid, $4, $5::bigint, $6,
-          $7::jsonb, $8::jsonb, $9::jsonb, $10::uuid
-        )`,
-        [
-          lease.kind,
-          lease.batchId,
-          lease.attemptId,
-          lease.workerId,
-          lease.fencingToken,
-          status,
-          JSON.stringify(Object.fromEntries(outcomes.map(stage => [stage.stage, stage]))),
-          JSON.stringify(counters),
-          JSON.stringify(oldest),
-          reconResult?.runId ?? null,
-        ],
-      );
-    });
+    try {
+      await this.runner(async client => {
+        await setProductScope(client);
+        await client.query(
+          `SELECT private.finish_payout_batch_v11(
+            $1, $2::uuid, $3::uuid, $4, $5::bigint, $6,
+            $7::jsonb, $8::jsonb, $9::jsonb, $10::uuid
+          )`,
+          [
+            lease.kind,
+            lease.batchId,
+            lease.attemptId,
+            lease.workerId,
+            lease.fencingToken,
+            status,
+            JSON.stringify(Object.fromEntries(outcomes.map(stage => [stage.stage, stage]))),
+            JSON.stringify(counters),
+            JSON.stringify(oldest),
+            reconResult?.runId ?? null,
+          ],
+        );
+      });
+    } catch (error) {
+      if (isBatchLeaseLost(error)) throw new BatchLeaseLost(error);
+      throw error;
+    }
 
     return {
       batchId: lease.batchId,
@@ -283,7 +288,7 @@ export class PayoutBatchV11Service {
       attemptId: lease.attemptId,
       attemptNo: claim.attemptNo!,
       fencingToken: lease.fencingToken,
-      leaseExpiresAt: claim.leaseExpiresAt,
+      leaseExpiresAt: claim.leaseExpiresAt!,
       stages: outcomes,
       alerts,
     };
