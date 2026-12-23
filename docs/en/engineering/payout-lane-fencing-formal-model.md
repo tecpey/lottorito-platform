@@ -1,51 +1,56 @@
 # Payout Lane Fencing — Bounded Formal Model
 
-**Document ID:** LOT-PAYOUT-001-FORMAL-001 | **Version:** 0.1.0 | **Status:** Experimental model; not a production proof
+**Document ID:** LOT-PAYOUT-001-FORMAL-001 | **Version:** 0.2.0 | **Status:** Experimental bounded model; not a production proof
 
 ## Purpose and boundary
 
-This model is a bounded TLA+/TLC abstraction of the V11 payout execution-lane policy. It is intentionally separate from the SQL migration and runtime implementation. It checks a small state space for lane serialization, same-logical-batch recovery, lease ownership, fencing-token advancement, and stale-worker write rejection.
+This TLA+/TLC model abstracts one payout execution lane, two workers, two ordered business dates, and three bounded attempt identities. It checks that a newer daily batch cannot start while a prior batch remains unresolved, an expired lease is recovered for the same logical date with a strictly higher fencing token, and a stale attempt cannot commit an effect after recovery.
 
-The model is not a refinement proof of PostgreSQL, the V10 schema, a future V11 migration, the TypeScript worker, provider APIs, or the financial ledger. It does not establish liveness, production safety, authorization policy, calendar semantics, or external-effect idempotency.
+It is not a refinement proof of PostgreSQL, the V10 schema, a future V11 migration, TypeScript workers, provider APIs, or the financial ledger. It does not establish liveness, production safety, authorization policy, calendar semantics, or external-effect idempotency.
 
-## State and actions
+## State and transitions
 
-The model contains one execution lane, two workers, two ordered business dates, and three bounded attempt identities. A logical batch remains associated with its date while a lease expires and a new attempt takes ownership. Reclaim increments the fencing token and marks the prior attempt expired; the old worker retains its local attempt/token until it explicitly acts.
+Each attempt receives an immutable capability tuple: worker identity, attempt identity, and fencing token. The model deliberately permits the same worker identity to reclaim an expired lane. This is important: owner identity alone must not make an old execution valid after recovery.
 
 The modeled transitions are:
-- start a new date only after the previous date is resolved;
-- heartbeat only while the current worker, attempt, token and lease are valid;
+- start a new date only after the previous date is succeeded or explicitly waived;
+- heartbeat only for the current attempt and fencing token before lease expiry;
 - advance abstract time;
-- reclaim an expired lease for the same logical date with a higher token;
-- accept an effect only when the worker/attempt/token match the current lane and the lease is unexpired;
-- record a rejected stale effect attempt;
-- finish or fail the current batch;
-- model an authorized operator retry or waiver as abstract control actions.
+- reclaim an expired lease for the same logical date, mark the previous attempt expired, and increment the fence;
+- accept a representative side effect only if the worker/attempt capability is recorded, the lease is live, and the presented token equals the current lane fence;
+- finish or fail the current attempt;
+- model operator retry and waiver as abstract control transitions.
 
-The operator actions are abstractions only. This model does not specify identity, role grants, four-eyes approval, evidence requirements, or audit persistence.
+`EffectKinds` is intentionally a singleton (`write`). It abstracts the common authorization boundary that every database side effect must pass; it does not prove that payout, journal, outbox, reconciliation, escalation, and finalization code paths all invoke that boundary. Each of those paths needs separate runtime/SQL tests.
 
-## Invariants checked
+## Invariants
 
-- TypeOK: all modeled state remains in its finite domains.
-- LeaseOwnerConsistency: a running lane has exactly one current attempt/owner whose token equals the lane fence; a non-running lane has no lease owner.
-- NoUnresolvedBatchOverlap: at most one logical date is unresolved, and it is the current lane date.
-- NoStaleEffectAccepted: each accepted effect records the worker token and lane fence observed at commit, and those values must match.
+- `TypeOK`: modeled state remains in its finite domains.
+- `LeaseOwnerConsistency`: a running lane has a current running attempt whose owner and attempt token match the lane owner and fence; non-running lanes have no owner.
+- `NoUnresolvedBatchOverlap`: at most one business date is unresolved, and it is the current lane date.
+- `NoStaleEffectAccepted`: every accepted effect records the presented token equal to the lane fence observed at commit.
 
-The finite TLC configuration is a counterexample-finding exercise, not an unbounded theorem. A passing run means only that TLC found no invariant violation in this exact bounded model/configuration/toolchain.
+## Projection and state-space discipline
 
-## Projection and reduction discipline
+No TLC `VIEW` or state projection is used. No projection-congruence claim is made. State-space size is reduced by semantic abstraction (one representative effect kind and a bounded two-date/three-attempt model), not by hiding state. Any future `VIEW` use requires action-family factorization into guard, parameter domain, and observable-state update, followed by a projection-congruence proof.
 
-No TLC VIEW or state projection is used. The model is checked without a projection, so no projection-congruence claim is being made. Any later state-space reduction must first factor each action family into guard, parameter domain, and observable-state update, then prove projection congruence before using VIEW.
+## Negative control
+
+The CI workflow runs the correct model with `FenceGuardEnabled = TRUE`, then runs the same transition system with the token equality guard disabled. The second run must produce a counterexample violating `NoStaleEffectAccepted`. The workflow fails if the baseline times out, the mutant times out, or the mutant does not produce that exact invariant violation.
+
+A baseline PASS is only a bounded result for this exact model, configuration, toolchain, and commit. A timeout is INCONCLUSIVE, never PASS. The negative control checks sensitivity to removal of the token guard; it does not prove completeness of the abstraction.
 
 ## Reproducibility
 
-The workflow checks out the exact tested commit, downloads TLA+ Tools 1.7.4, verifies its SHA-256 digest, records model/config hashes and Java version, and preserves TLC output. A timeout is INCONCLUSIVE, not PASS. A model failure or tool error fails the workflow.
+The workflow checks out the exact tested commit, verifies the TLA+ Tools 1.7.4 JAR SHA-256, records model/config hashes and Java version, and preserves both TLC logs and an outcome manifest.
 
-## Next proof obligations
+## Remaining proof and implementation obligations
 
-Before treating this model as a basis for implementation, independently review its transition coverage and add negative controls that deliberately remove:
-1. the token equality from the write guard;
-2. the unresolved-prior-date guard from StartBatch;
-3. same-logical-date preservation from ReclaimExpired.
+Before V11 SQL/runtime implementation:
+1. independently review transition coverage and map each abstract action to exact SQL transaction boundaries;
+2. test the actual PostgreSQL lane lock, attempt creation, fencing checks, and side effects under two concurrent sessions;
+3. prove that every side-effecting path validates the fence in the same transaction as its mutation;
+4. add separate tests for stale-token rejection on payout state, journal, outbox, reconciliation, escalation, and finalization;
+5. define and test operator authorization, retry/waiver audit evidence, worker-drain cutover, and lease timing from measured workload data.
 
-Then compare the model's abstract actions against the proposed V11 SQL transaction boundaries and TypeScript worker paths. No SQL or runtime implementation is authorized by this model alone.
+This model alone does not authorize migration, runtime changes, merge, or deployment.
