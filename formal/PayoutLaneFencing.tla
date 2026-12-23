@@ -5,7 +5,7 @@ CONSTANTS Workers, Dates, Attempts, EffectKinds,
           LeaseDuration, MaxTime, FenceLimit
 
 EmptyWorker == "empty-worker"
-EmptyDate == "empty-date"
+EmptyDate == -1
 EmptyAttempt == "empty-attempt"
 
 ASSUME /\ Workers # {}
