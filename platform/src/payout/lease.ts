@@ -58,7 +58,7 @@ function validateLease(lease: BatchLeaseContext): void {
       || !lease.workerId.trim()
       || lease.workerId.length > 128
       || !/^(0|[1-9][0-9]*)$/.test(lease.fencingToken)
-      || !/^\\d{4}-\\d{2}-\\d{2}$/.test(lease.runDate)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(lease.runDate)
       || !Number.isSafeInteger(lease.heartbeatIntervalMs)
       || lease.heartbeatIntervalMs <= 0) {
     throw new BatchLeaseControlError("invalid payout batch lease context");
