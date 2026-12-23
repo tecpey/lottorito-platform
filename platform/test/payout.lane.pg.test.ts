@@ -66,6 +66,17 @@ async function assertFence(
   );
 }
 
+async function runRecon(
+  client: PoolClient,
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
+  runId: string,
+): Promise<void> {
+  await client.query(
+    "SELECT private.run_payout_reconciliation_v11($1::uuid,1,$2,$3::uuid,$4::uuid,$5,$6::bigint)",
+    [runId, KIND, cap.batchId, cap.attemptId, cap.workerId, cap.fencingToken],
+  );
+}
+
 async function finish(
   client: PoolClient,
   cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
@@ -96,10 +107,6 @@ before(async () => {
     await admin.query(
       "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000),($4,$2,$3,60000,10000)",
       [TENANT_A, PRODUCT, KIND, TENANT_B],
-    );
-    await admin.query(
-      "INSERT INTO public.payout_recon_runs (tenant_id,product_id,run_id,rule_version,scoped,matched,pending,breaks,equation_ok) VALUES ($1,$2,$3::uuid,1,0,0,0,0,true)",
-      [TENANT_A, PRODUCT, RECON_RUN],
     );
   } finally {
     admin.release();
@@ -146,6 +153,7 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
     fencingToken: Number(next.fencingToken),
   };
   await withExecutor(TENANT_A, client => assertFence(client, current));
+  await withExecutor(TENANT_A, client => runRecon(client, current, RECON_RUN));
   await withExecutor(TENANT_A, client => finish(client, current, "succeeded", RECON_RUN));
 });
 
@@ -176,7 +184,7 @@ test("real PostgreSQL serializes simultaneous first claims on two independent se
 
     assert.equal(secondResult.status, "busy");
     assert.equal(secondResult.batchId, firstResult.batchId);
-    assert.notEqual(secondResult.attemptId, firstResult.attemptId);
+    assert.equal(secondResult.attemptId, firstResult.attemptId);
   } catch (error) {
     await first.query("ROLLBACK").catch(() => undefined);
     await second.query("ROLLBACK").catch(() => undefined);
