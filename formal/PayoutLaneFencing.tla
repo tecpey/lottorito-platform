@@ -47,10 +47,10 @@ Init ==
       effects         |-> {} ]
 
 NextDueDate ==
-  IF Dates \ s.resolvedDates = {}
+  IF Dates \ s.startedDates = {}
   THEN EmptyDate
-  ELSE CHOOSE d \in (Dates \ s.resolvedDates) :
-         \A other \in (Dates \ s.resolvedDates) : d <= other
+  ELSE CHOOSE d \in (Dates \ s.startedDates) :
+         \A other \in (Dates \ s.startedDates) : d <= other
 
 StartBatch(d, w, a) ==
   /\ (PriorBatchGuardEnabled => s.batchStatus \in {"idle", "succeeded", "waived"})
