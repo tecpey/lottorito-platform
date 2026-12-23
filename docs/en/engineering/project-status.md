@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.100.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.110.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
 
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
@@ -11,6 +11,7 @@
 - Outbox delivery worker landed via PR #122 (V3 migration + OutboxRelay TS worker; lease + fencing token + dead-letter + consumer-inbox idempotency extracted from P-03D; 28/28 local tests via PGlite). ADR-003 Stage A is now complete end-to-end; broker/workflow engine remain explicitly not selected. Landing record LOT-OPS-005 v1.1.0 lands in this PR after being accidentally omitted from #121 (honest-fix noted in the record).
 - Credential broker landed via this PR (LOT-OPS-006 v1.0.0): V4 migration adds per-tenant DB roles keyed on session_user through STABLE SECURITY DEFINER resolvers — database-authenticated identity replaces the shared GUC label for tenant-facing access (P-01 hardening gate). 8/8 broker tests incl. forged-GUC, SET ROLE cross-tenant, tamper protection and WITH CHECK negatives; 36/36 total suite green via PGlite. Production credential issuance and per-tenant PgBouncer pools are owner-gated.
 - DORA stage-1 instrumentation landed via this PR (LOT-OPS-007 v1.0.0): five-metric computation layer (2024/2025 model — recovery time on throughput side, rework rate included, 2025-range positioning instead of fixed tiers) + read-only GitHub collector; first live report computed from this repo (13 deployments/30d, median lead time ~2 min, CFR/rework 0 — small-sample caveat recorded). 7/7 DORA tests, 43/43 total suite green. Stage-2 runtime OTel is owner-gated on the observability vendor decision per ADR-004.
+- Withdrawal-path negative suite + V5 sufficiency gate landed via this PR (LOT-OPS-008 v1.0.0, LOT-PAYOUT-001 precondition): the attack matrix exposed that post_journal had NO balance-sufficiency gate (single overdraw and concurrent double-spend both possible) — closed at the database level with a statement-level advisory-lock trigger (deterministic global lock order, derived non-negativity, opt-in via allow_negative_balance so existing flows stay byte-identical; LOT-PAYOUT-001 requires payout accounts to set FALSE). 9/9 negative tests incl. concurrent double-spend exactly-one-winner; 52/52 total suite green via PGlite.
 - All evidence remains synthetic-only; no production access, real money flow or deployment occurred. Next recorded slices: outbox worker (P-03C/D pattern), credential broker (P-01 hardening gate), DORA/OTel instrumentation (ADR-005).
 
 > Landing note (2026-12-23): the six Live-Chat continuation sections below were authored on the docs-chain lineage (PRs #84–#89, dated 2026-12-02) and are appended as historical status at chain landing; LDR IDs renumbered (044→078, 045→079, 046→080).
