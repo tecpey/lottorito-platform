@@ -12,7 +12,7 @@ on:
       - 'platform/package-lock.json'
       - '.github/workflows/platform-payout-v11.yml'
   push:
-    branches: [feat/payout-batch-v11-runtime-db]
+    branches: [feat/payout-batch-v11-runtime-db, feat/payout-batch-v11-db-review]
     paths:
       - 'platform/db/migrations/V11__payout_execution_lanes.sql'
       - 'platform/test/payout.lane.test.ts'
