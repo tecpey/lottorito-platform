@@ -29,7 +29,7 @@ import { dirname, join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { buildServer } from "../src/server.js";
 import { payoutRoutes, PayoutService, type QueryClient } from "../src/payout/index.js";
-import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
+import { requireTenant, type TenantContext } from "../src/tenants/context.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIG = (f: string) => readFileSync(join(HERE, "..", "..", "db", "migrations", f), "utf8");
@@ -79,15 +79,16 @@ async function seedPayable(db: PGlite, amount: string) {
 
 let sessionCtx: TenantContext = CTX;
 
-/** The payout service runs each op inside a tenant tx on the PGlite db;
- * the runner re-binds the ALS context (the server hook only spans itself). */
+/** The payout service runs each op inside a tenant tx on the PGlite db.
+ * The ALS context comes from the REAL server hook (LDR-094 fix) — no manual
+ * re-binding here, so these tests exercise the production context path. */
 function makeService(db: PGlite): PayoutService {
   return new PayoutService(async <T>(fn: (c: QueryClient) => Promise<T>) => {
-    const ctx = sessionCtx;
+    const ctx = requireTenant(); // must already be bound by the request hook
     return db.transaction(async (tx: Tx) => {
       await tx.query("SELECT set_config($1,$2,true)", ["app.tenant_id", ctx.tenantId]);
       await tx.query("SET LOCAL ROLE ledger_executor");
-      return runWithTenant(ctx, () => fn(tx));
+      return fn(tx);
     });
   });
 }
