@@ -5,8 +5,6 @@ on:
     paths:
       - "platform/**"
       - "db/migrations/**"
-      - "docs/en/engineering/project-status.md"
-      - "docs/fa/engineering/project-status.md"
       - ".github/workflows/platform-runtime.yml"
   push:
     branches:
@@ -39,7 +37,6 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 26.13.0
-          package-manager-cache: false
 
       - name: Install locked platform dependencies
         working-directory: platform
