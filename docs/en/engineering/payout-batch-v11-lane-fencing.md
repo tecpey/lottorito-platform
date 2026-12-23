@@ -102,6 +102,21 @@ PostgreSQL row locks are held until transaction end and block conflicting row-lo
 
 No provider/rail call is added by this slice. Any future external side effect needs its own idempotency and downstream fencing/authorization contract.
 
+## 6.1 Verified runtime catch-path constraints
+
+A fresh source review on `main` confirms additional integration details that must be treated as acceptance criteria:
+
+- `PayoutBatchService.runDailyBatch` catches all errors from sweep and reconciliation, records a stage failure, and continues. A `LeaseLost` exception must be rethrown before this fault-isolation behavior; otherwise a stale Worker can continue into later stages.
+- `PayoutSweeper.sweep` has both an inner catch around the submitted-payout cancellation and an outer per-item catch. Today either catch can convert an arbitrary exception into an escalation or a skipped item. Both must rethrow `LeaseLost` without escalation, fallback mutation, or continued processing.
+- `PayoutService.payoutEvent` composes payout transition and journal posting in one transaction. The fence assertion must execute in that same transaction before the transition/journal/outbox effects; a separate preflight transaction is insufficient.
+- `PayoutSweeper.escalate` uses its own transaction and calls `private.flag_payout_escalation`. That transaction needs its own lane-fence assertion before the escalation write.
+- `PayoutReconService.runReconciliation` uses its own transaction and invokes `private.run_payout_reconciliation`, which writes recon runs and breaks. The fence must be asserted in the same transaction as those writes, and the resulting run ID must be attached to the exact attempt.
+- Batch finalization already links Recon and finishes the V10 batch in one transaction. V11 must assert the current fence before either write in that transaction.
+- `oldestStuck` is read-only. Statement ingestion is a separate evidence-ingestion operation, not automatically a batch-owned side effect; it must not be fenced merely because it shares the Recon service.
+- Sweeper candidate selection and reconciliation are Tenant/Product scoped, not date-scoped. The Lane serializes the pipeline; it does not silently change the current population semantics into per-date processing.
+
+The required control-flow rule is precise: `LeaseLost` is not a stage failure and must not be converted into a business failure, skipped item, or escalation. It aborts the current Worker attempt; the logical batch remains unresolved for lease expiry and safe recovery.
+
 ## 7. Migration and rollout safeguards
 
 - Add V11; do not rewrite V10 history.
@@ -144,19 +159,4 @@ This design does not establish a production scheduler, production database, real
 - PostgreSQL `CREATE FUNCTION`, safe `SECURITY DEFINER` search path and PUBLIC grants: https://www.postgresql.org/docs/current/sql-createfunction.html
 - Martin Kleppmann, “How to do distributed locking” (fencing tokens): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
 
-
-## 7.1 Verified runtime catch-path constraints
-
-A fresh source review on `main` confirms additional integration details that must be treated as acceptance criteria:
-
-- `PayoutBatchService.runDailyBatch` catches all errors from sweep and reconciliation, records a stage failure, and continues. A `LeaseLost` exception must be rethrown before this fault-isolation behavior; otherwise a stale Worker can continue into later stages.
-- `PayoutSweeper.sweep` has both an inner catch around the submitted-payout cancellation and an outer per-item catch. Today either catch can convert an arbitrary exception into an escalation or a skipped item. Both must rethrow `LeaseLost` without escalation, fallback mutation, or continued processing.
-- `PayoutService.payoutEvent` composes payout transition and journal posting in one transaction. The fence assertion must execute in that same transaction before the transition/journal/outbox effects; a separate preflight transaction is insufficient.
-- `PayoutSweeper.escalate` uses its own transaction and calls `private.flag_payout_escalation`. That transaction needs its own lane-fence assertion before the escalation write.
-- `PayoutReconService.runReconciliation` uses its own transaction and invokes `private.run_payout_reconciliation`, which writes recon runs and breaks. The fence must be asserted in the same transaction as those writes, and the resulting run ID must be attached to the exact attempt.
-- Batch finalization already links Recon and finishes the V10 batch in one transaction. V11 must assert the current fence before either write in that transaction.
-- `oldestStuck` is read-only. Statement ingestion is a separate evidence-ingestion operation, not automatically a batch-owned side effect; it must not be fenced merely because it shares the Recon service.
-- Sweeper candidate selection and reconciliation are Tenant/Product scoped, not date-scoped. The Lane serializes the pipeline; it does not silently change the current population semantics into per-date processing.
-
-The required control-flow rule is precise: `LeaseLost` is not a stage failure and must not be converted into a business failure, skipped item, or escalation. It aborts the current Worker attempt; the logical batch remains unresolved for lease expiry and safe recovery.
 
