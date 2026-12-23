@@ -146,6 +146,8 @@ Explicitly not implemented in this slice:
 
 PGlite migration/state tests and a PostgreSQL 18.7 two-session integration suite are included, including a bigint precision boundary test above JavaScript's maximum safe integer. Their result is determined only by the workflow run on the exact branch HEAD; no test result is inferred from source inspection. This draft must remain separate from production until the runtime calls the V11 capability functions in the same transaction as each side effect and the old unfenced path is disabled during a controlled drain/cutover.
 
+**Exact-head evidence (2026-12-23):** PostgreSQL Integration run `51425688318` and push run `51425673296` both completed successfully on `0985702a69df4424e0526f611e78cbb73d6eb381`. The job ran Node.js 26.13 and PostgreSQL 18.7. Build/compile passed; the PGlite-inclusive suite reported 137 tests (132 passed, 0 failed, 5 skipped); the real PostgreSQL multi-session suite reported 5 tests (5 passed, 0 failed, 0 skipped). The five real-PostgreSQL checks cover legacy-row recovery/stale-attempt fencing, bigint token precision, two-session concurrent first claims, blocking a later date behind a recorded failed batch, and the V10-to-V11 executor privilege boundary. This is database-slice CI evidence only: it is not a combined DB+Runtime candidate, schedule-continuity proof, production migration rehearsal, runtime cutover, or production-readiness approval.
+
 ## 8. Acceptance test matrix
 
 The decisive suite must run against real PostgreSQL using at least two independent connections (PGlite remains supplemental):
