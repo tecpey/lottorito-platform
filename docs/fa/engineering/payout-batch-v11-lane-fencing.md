@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۲.۰ | **وضعیت:** پیشنهاد طراحی؛ سیاست مالک پذیرفته شده؛ پیاده‌سازی آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۳.۰ | **وضعیت:** سیاست مالک پذیرفته شده؛ Primitiveهای دیتابیس در شاخه بازبینی مستقل آماده شده‌اند؛ اتصال Runtime و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
 
 ## ۱. هدف و مرجعیت
 
@@ -134,6 +134,25 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 - شناسه Batch، وضعیت و JSON مرحله‌های V10 حفظ شوند. Attempt/Audit تاریخی با منشأ صریح Backfill شود؛ Metadata نامعلوم Worker باید Unknown ثبت شود، نه اینکه ساخته شود.
 - مسیرهای قدیمی Worker بدون Fence در Cutover کنترل‌شده لغو یا غیرفعال شوند.
 - ایمنی Migration Production تا اجرای تست Upgrade، Rollback/Forward-Recovery و رقابت چندنشستی روی نسخه پشتیبانی‌شده PostgreSQL تأیید نمی‌شود.
+
+## ۷.۱ اسلایس پیاده‌سازی دیتابیس V11 — پیش‌نویس، غیرقابل استفاده در Production
+
+در شاخه مستقل و متکی به PR طراحی، `feat/payout-batch-v11-runtime-db`، یک Migration افزایشی V11 و آزمون‌های متمرکز اضافه شده است. این Migration هنوز به Worker مبتنی بر TypeScript متصل نشده است.
+
+موارد پیاده‌سازی‌شده در این پیش‌نویس:
+- جدول‌های پیکربندی Lane، Execution Lane، Attempt و Eventهای Append-only مربوط به Lane.
+- فعال‌سازی اجباری RLS و حذف مجوز نوشتن مستقیم جدول‌ها برای `ledger_executor`؛ توابع محدود `SECURITY DEFINER` از Search Path مورداعتماد `pg_catalog, pg_temp` استفاده می‌کنند.
+- توابع Claim، Heartbeat، Assert کردن Fence درون تراکنش، پایان Terminal و Wrapper آشتی‌دهی متصل به Attempt دقیق.
+- اتصال دقیق Recon به Attempt: ردیف Reconciliation شناسه Batch و Attempt را نگه می‌دارد و Composite Foreign Keyها مانع اتصال Run متعلق به Attempt دیگر می‌شوند.
+- Preflight برای Backfill نسخه V10، وجود چند Batch حل‌نشده در یک Lane یا Batch موفق پس از Batch حل‌نشده را رد می‌کند. ردیف قدیمی Running به‌صورت Attempt جاری با Lease منقضی و Token صفر بازنمایی می‌شود؛ اولین Claim نسخه V11 انقضا را ثبت و همان Batch منطقی را با Token یک بازیابی می‌کند. Workerهای قدیمی باید پیش از Migration متوقف و Drain شوند.
+- هیچ مقدار پیش‌فرضی برای Lease درج نمی‌شود. Claim تا زمان ثبت پیکربندی صریح Lease برای Tenant/Product/Pipeline با Fail-Closed متوقف می‌ماند.
+
+مواردی که صریحاً در این اسلایس پیاده‌سازی نشده‌اند:
+- مجوزدهی Operator برای Retry/Waiver و گردش‌کار Audit آن. Batch ناموفق، Lane را Blocked نگه می‌دارد؛ هیچ مسیر دورزدن یا آزادسازی بی‌صدا وجود ندارد.
+- اتصال TypeScript در `batch.ts`، `service.ts`، `sweeper.ts` و `recon.ts`؛ Entry Pointهای نسخه V10 هنوز لغو نشده‌اند.
+- اثبات هم‌زمانی Production با PostgreSQL، Cutover Runtime، Merge یا Deploy.
+
+آزمون‌های Migration/State با PGlite و مجموعه آزمون دو Session واقعی PostgreSQL 18.7 اضافه شده‌اند. نتیجه فقط بر اساس Workflow اجراشده روی HEAD دقیق شاخه تعیین می‌شود؛ از روی بررسی Source، PASS فرض نمی‌شود. این پیش‌نویس تا زمان اتصال Runtime به Capabilityهای V11 در همان تراکنش هر اثر جانبی و غیرفعال‌سازی مسیر قدیمی بدون Fence در Cutover کنترل‌شده، نباید وارد Production شود.
 
 ## ۸. ماتریس پذیرش
 
