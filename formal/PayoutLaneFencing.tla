@@ -2,7 +2,7 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Workers, Dates, Attempts, EffectKinds,
-          LeaseDuration, MaxTime, FenceLimit, FenceGuardEnabled, PriorBatchGuardEnabled, SameBatchRecoveryGuardEnabled
+          LeaseDuration, MaxTime, FenceLimit, FenceGuardEnabled, PriorBatchGuardEnabled, SameBatchRecoveryGuardEnabled, DueDateGuardEnabled
 
 EmptyWorker == "empty-worker"
 EmptyDate == 0
@@ -10,6 +10,7 @@ EmptyAttempt == "empty-attempt"
 
 ASSUME /\ Workers # {}
        /\ Dates \subseteq Nat
+       /\ Dates # {}
        /\ Attempts # {}
        /\ EffectKinds # {}
        /\ EmptyWorker \notin Workers
@@ -21,6 +22,7 @@ ASSUME /\ Workers # {}
        /\ FenceGuardEnabled \in BOOLEAN
        /\ PriorBatchGuardEnabled \in BOOLEAN
        /\ SameBatchRecoveryGuardEnabled \in BOOLEAN
+       /\ DueDateGuardEnabled \in BOOLEAN
 
 AttemptStates == {"unused", "running", "expired", "failed", "succeeded"}
 BatchStates == {"idle", "running", "failed", "succeeded", "waived"}
@@ -44,9 +46,16 @@ Init ==
       resolvedDates   |-> {},
       effects         |-> {} ]
 
+NextDueDate ==
+  IF Dates \ s.resolvedDates = {}
+  THEN EmptyDate
+  ELSE CHOOSE d \in (Dates \ s.resolvedDates) :
+         \A other \in (Dates \ s.resolvedDates) : d <= other
+
 StartBatch(d, w, a) ==
   /\ (PriorBatchGuardEnabled => s.batchStatus \in {"idle", "succeeded", "waived"})
   /\ d \in Dates
+  /\ (DueDateGuardEnabled => d = NextDueDate)
   /\ (s.laneDate = EmptyDate \/ d > s.laneDate)
   /\ w \in Workers
   /\ a \in Attempts
@@ -215,6 +224,11 @@ NoUnresolvedBatchOverlap ==
        IF s.batchStatus \in {"running", "failed"}
        THEN {s.laneDate}
        ELSE {})
+
+NoDueDateSkipped ==
+  \A d \in s.startedDates :
+    \A earlier \in Dates :
+      earlier < d => earlier \in s.startedDates
 
 NoStaleEffectAccepted ==
   \A e \in s.effects : e[3] = e[4]
