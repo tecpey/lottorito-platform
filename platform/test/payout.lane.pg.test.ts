@@ -443,12 +443,71 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
        has_function_privilege('ledger_executor', 'private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb)', 'EXECUTE') AS legacy_finish,
        has_function_privilege('ledger_executor', 'private.record_payout_recon_run(uuid,uuid,integer,integer,integer,integer,integer)', 'EXECUTE') AS legacy_recon,
        has_function_privilege('ledger_executor', 'private.claim_payout_batch_v11(date,text,text)', 'EXECUTE') AS v11_claim,
-       has_function_privilege('ledger_executor', 'private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)', 'EXECUTE') AS v11_finish`,
+       has_function_privilege('ledger_executor', 'private.assert_payout_batch_fence_v11(text,uuid,uuid,text,bigint)', 'EXECUTE') AS v11_assert,
+       has_function_privilege('ledger_executor', 'private.run_payout_reconciliation_v11(uuid,integer,text,uuid,uuid,text,bigint)', 'EXECUTE') AS v11_recon,
+       has_function_privilege('ledger_executor', 'private.heartbeat_payout_batch_v11(text,uuid,uuid,text,bigint)', 'EXECUTE') AS v11_heartbeat,
+       has_function_privilege('ledger_executor', 'private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)', 'EXECUTE') AS v11_finish`
   )).rows[0];
 
   assert.equal(privileges.legacy_start, false);
   assert.equal(privileges.legacy_finish, false);
   assert.equal(privileges.legacy_recon, false);
   assert.equal(privileges.v11_claim, true);
+  assert.equal(privileges.v11_assert, true);
+  assert.equal(privileges.v11_recon, true);
+  assert.equal(privileges.v11_heartbeat, true);
   assert.equal(privileges.v11_finish, true);
+
+  const publicExecute = (await pool!.query(
+    `WITH signatures(signature) AS (
+       VALUES ('private.start_payout_batch(date,text,text)'),
+              ('private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb)'),
+              ('private.record_payout_recon_run(uuid,uuid,integer,integer,integer,integer,integer)'),
+              ('private.claim_payout_batch_v11(date,text,text)'),
+              ('private.assert_payout_batch_fence_v11(text,uuid,uuid,text,bigint)'),
+              ('private.run_payout_reconciliation_v11(uuid,integer,text,uuid,uuid,text,bigint)'),
+              ('private.heartbeat_payout_batch_v11(text,uuid,uuid,text,bigint)'),
+              ('private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid))
+     )
+     SELECT bool_or(EXISTS (
+       SELECT 1
+         FROM pg_catalog.pg_proc p
+         CROSS JOIN LATERAL pg_catalog.aclexplode(
+           COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+         ) AS acl
+        WHERE p.oid = pg_catalog.to_regprocedure(signatures.signature)
+          AND acl.grantee = 0
+          AND acl.privilege_type = 'EXECUTE'
+     )) AS any_public_execute
+       FROM signatures`
+  )).rows[0].any_public_execute;
+  assert.equal(publicExecute, false, "PUBLIC must not execute any V10 or V11 batch capability function");
+
+  const directTablePrivilege = (await pool!.query(
+    `SELECT bool_or(has_table_privilege('ledger_executor', t.relation, p.privilege)) AS any_direct_privilege
+       FROM (VALUES
+         ('public.payout_execution_lane_config'::text),
+         ('public.payout_batch_attempts'::text),
+         ('public.payout_execution_lanes'::text),
+         ('public.payout_execution_lane_events'::text)
+       ) AS t(relation)
+       CROSS JOIN (VALUES
+         ('SELECT'::text), ('INSERT'::text), ('UPDATE'::text), ('DELETE'::text),
+         ('TRUNCATE'::text), ('REFERENCES'::text), ('TRIGGER'::text)
+       ) AS p(privilege)`
+  )).rows[0].any_direct_privilege;
+  assert.equal(directTablePrivilege, false, "executor must use narrow functions, not direct lane-table privileges");
+
+  const roles = (await pool!.query(
+    `SELECT rolname, rolcanlogin, rolsuper, rolbypassrls
+       FROM pg_catalog.pg_roles
+      WHERE rolname IN ('ledger_owner', 'ledger_executor')
+      ORDER BY rolname`
+  )).rows;
+  assert.equal(roles.length, 2);
+  for (const role of roles) {
+    assert.equal(role.rolcanlogin, false, "role must remain NOLOGIN");
+    assert.equal(role.rolsuper, false, "role must remain NOSUPERUSER");
+    assert.equal(role.rolbypassrls, false, "role must remain NOBYPASSRLS");
+  }
 });
