@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.1.0 | **Status:** Design proposal; owner policy accepted; implementation not started | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.2.0 | **Status:** Runtime implementation CI-validated on a draft PR; not merged or production | **Date:** 2026-12-23
 
 ## 1. Purpose and authority
 
@@ -138,8 +138,30 @@ This design does not establish a production scheduler, production database, real
 
 ## 10. References
 
-- PostgreSQL 18, `SELECT` locking clauses: https://www.postgresql.org/docs/current/sql-select.html
+- PostgreSQL 18, `SELECT` locking clauses: https://www.postgresql.org/docs/18/sql-select.html
 - PostgreSQL 18, explicit row-level locking: https://www.postgresql.org/docs/18/explicit-locking.html
-- PostgreSQL date/time functions (`clock_timestamp` vs transaction timestamp): https://www.postgresql.org/docs/19/functions-datetime.html
-- PostgreSQL `CREATE FUNCTION`, safe `SECURITY DEFINER` search path and PUBLIC grants: https://www.postgresql.org/docs/current/sql-createfunction.html
+- PostgreSQL date/time functions (`clock_timestamp` vs transaction timestamp): https://www.postgresql.org/docs/18/functions-datetime.html
+- PostgreSQL `CREATE FUNCTION`, safe `SECURITY DEFINER` search path and PUBLIC grants: https://www.postgresql.org/docs/18/sql-createfunction.html
 - Martin Kleppmann, “How to do distributed locking” (fencing tokens): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+
+
+## 11. Implementation and verification snapshot — 2026-12-23
+
+**Implementation branch:** `feat/payout-batch-v11-runtime`  
+**Draft PR:** [#139](https://github.com/tecpey/lottorito-platform/pull/139), stacked on documentation PR #138  
+**Exact tested commit:** `112a3f9b5ad76d0a178b65186ba49c51819cd122`  
+**CI run:** [51351283739 — PASS](https://github.com/tecpey/lottorito-platform/actions/runs/51351283739)
+
+Verified on that exact SHA:
+
+- Strict TypeScript build passed.
+- Complete platform test suite: **131/131 passed, 0 failed**.
+- Real PostgreSQL integration ran against **PostgreSQL 18.7**, default isolation `READ COMMITTED`; worker transactions explicitly used `READ COMMITTED`.
+- Two independent PostgreSQL sessions demonstrated Lane-row lock serialization. A later-date claim was blocked while the prior batch remained unresolved; a same-date concurrent claim returned busy.
+- After database-side lease expiry, recovery reused the same logical Batch with Attempt 2 and fencing token 2. The old token was rejected. Successful finish released the Lane.
+- PGlite regression tests covered V10 backfill, ambiguous-backfill rejection, attempt/stage history, typed Recon linkage, stale payout mutation rejection with unchanged journal/outbox counts, and stale Recon rejection.
+- Direct table reads of Lane/Attempt/Event/fencing metadata are revoked from `ledger_executor`; scoped definer functions are the access boundary.
+
+**Important limits:** this is a branch-level synthetic test result, not a production migration or release. No live scheduler, external payout rail, provider call, custody operation, or production database was exercised. Operator retry/waiver resolution remains intentionally unimplemented; a failed batch remains blocked. Worker identity authority, business calendar/missed-date handling, production TTL selection and cutover remain open. No TLA+ proof has yet been completed for the V11 state machine.
+
+The first CI attempt failed on test/schema assumptions and an invalid constraint that prevented representing an expired lease. Those issues were corrected; only the subsequent exact-head run above is the passing evidence.

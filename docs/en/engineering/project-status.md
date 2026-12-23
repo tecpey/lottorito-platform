@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.180.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.181.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
 
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
@@ -399,3 +399,14 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 - PRs #51–#59 form a separate P-04–P-08 stack, diverged from the P-03C/P-03D family at common P-03 head 45b37700cb2b9ad633158ba8d5f00b8c7f0553d5. P-04 has its own disposable schema/database and does not import P-02/P-03 schema, but shared governance/status files overlap. Reconcile branch ancestry and shared docs deliberately; do not blindly retarget/rebase or claim integrated regression. The next gate is a single-candidate regression across P-02/P-03C/P-03D/P-04–P-08.
 - PR #41 is an older provider-event fixture on a different P-02 model; use it only as research input, never cherry-pick its shared custom-GUC tenant/product model into the current session_user-derived identity model.
 - No PR merge, main update, production provider, KMS, transport, accounting policy, destructive migration or deployment is authorized. All evidence above is synthetic only.
+
+
+## Current continuation — LOT-PAYOUT-001-BATCH-V11 runtime validation (2026-12-23)
+
+- Draft PR [#139](https://github.com/tecpey/lottorito-platform/pull/139), branch `feat/payout-batch-v11-runtime`, is stacked on the bilingual design PR #138. Latest tested head: `112a3f9b5ad76d0a178b65186ba49c51819cd122`.
+- CI [run 51351283739](https://github.com/tecpey/lottorito-platform/actions/runs/51351283739) passed on that exact SHA: strict TypeScript build; **131/131 platform tests, 0 failures**; real PostgreSQL **18.7** multi-session test under READ COMMITTED.
+- The PostgreSQL test held the Lane lock in one session and observed a competing session wait. The later-date request returned blocked; a same-date concurrent request returned busy. After DB-side expiry, the same logical batch was recovered as Attempt 2 with fencing token 2; the old token was rejected; successful finish released the Lane.
+- PGlite tests additionally verify V10 legacy import, migration refusal when a lane has multiple unresolved batches, stage/attempt audit events, typed per-attempt Recon linkage, and that stale Payout/Reconciliation calls have no Payout state, Journal, or Outbox effect.
+- V11 denies `ledger_executor` direct reads of Lane/Attempt/Event/fencing metadata; scoped SECURITY DEFINER functions use `search_path = pg_catalog, pg_temp`, explicit schema qualification and selective execute grants. V10 unfenced batch entry points are revoked during the migration; rollout requires old workers stopped and drained first.
+- Boundaries: PR remains Draft and unmerged. V11 has not been applied to production. There is no live scheduler, provider rail, real disbursement, custody operation or production readiness claim. Operator retry/waiver resolution is not implemented; a failed batch remains blocked. Worker identity authority, business calendar/missed-date policy, production TTL/cutover, and TLA+ proof remain open.
+- Next gate: build the canonical TLA+ state machine and prove the lane/fencing invariants with TLC plus negative controls. Do not use TLC VIEW unless projection congruence is proven for each action family.

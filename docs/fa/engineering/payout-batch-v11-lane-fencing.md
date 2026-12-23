@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۱.۰ | **وضعیت:** پیشنهاد طراحی؛ سیاست مالک پذیرفته شده؛ پیاده‌سازی آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۲.۰ | **وضعیت:** پیاده‌سازی Runtime در CI روی PR پیش‌نویس تأیید شده؛ Merge و Production نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
 
 ## ۱. هدف و مرجعیت
 
@@ -158,8 +158,30 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 
 ## ۱۰. منابع
 
-- PostgreSQL 18، قفل‌گذاری در `SELECT`: https://www.postgresql.org/docs/current/sql-select.html
+- PostgreSQL 18، قفل‌گذاری در `SELECT`: https://www.postgresql.org/docs/18/sql-select.html
 - PostgreSQL 18، قفل‌گذاری صریح ردیف‌ها: https://www.postgresql.org/docs/18/explicit-locking.html
-- توابع تاریخ/زمان PostgreSQL (`clock_timestamp` در برابر زمان تراکنش): https://www.postgresql.org/docs/19/functions-datetime.html
-- دستور `CREATE FUNCTION` در PostgreSQL، ایمنی `SECURITY DEFINER` و مجوز PUBLIC: https://www.postgresql.org/docs/current/sql-createfunction.html
+- توابع تاریخ/زمان PostgreSQL (`clock_timestamp` در برابر زمان تراکنش): https://www.postgresql.org/docs/18/functions-datetime.html
+- دستور `CREATE FUNCTION` در PostgreSQL، ایمنی `SECURITY DEFINER` و مجوز PUBLIC: https://www.postgresql.org/docs/18/sql-createfunction.html
 - Martin Kleppmann، «How to do distributed locking» (Fencing Token): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+
+
+## ۱۱. snapshot پیاده‌سازی و راستی‌آزمایی — ۲۰۲۶-۱۲-۲۳
+
+**شاخه پیاده‌سازی:** `feat/payout-batch-v11-runtime`  
+**PR پیش‌نویس:** [#139](https://github.com/tecpey/lottorito-platform/pull/139)، مبتنی بر PR مستندات #138  
+**Commit دقیق آزموده‌شده:** `112a3f9b5ad76d0a178b65186ba49c51819cd122`  
+**اجرای CI:** [51351283739 — PASS](https://github.com/tecpey/lottorito-platform/actions/runs/51351283739)
+
+شواهد تأییدشده روی همان SHA:
+
+- Strict TypeScript Build موفق شد.
+- مجموعه کامل تست‌های پلتفرم: **۱۳۱ از ۱۳۱ موفق، صفر شکست**.
+- تست یکپارچه واقعی روی **PostgreSQL 18.7** اجرا شد؛ سطح Isolation پیش‌فرض `READ COMMITTED` بود و تراکنش‌های Worker نیز صریحاً از همین سطح استفاده کردند.
+- دو Session مستقل PostgreSQL، سریال‌سازی روی قفل ردیف Lane را نشان دادند. Claim تاریخ بعدی تا زمان تعیین‌تکلیف Batch قبلی مسدود شد و Claim هم‌زمان همان تاریخ پاسخ busy گرفت.
+- پس از انقضای Lease با ساعت دیتابیس، بازیابی همان Batch منطقی را با Attempt شماره ۲ و Fencing Token شماره ۲ انجام داد. Token قدیمی رد شد و Finish موفق Lane را آزاد کرد.
+- تست‌های Regression در PGlite، Backfill از V10، رد Backfill مبهم، تاریخچه Attempt/Stage، پیوند نوع‌دار Recon، رد تغییر Payout توسط Worker قدیمی همراه با ثابت‌ماندن شمار Journal/Outbox و رد Recon قدیمی را پوشش دادند.
+- دسترسی مستقیم `ledger_executor` به جدول‌های Lane/Attempt/Event و Metadata مربوط به Fencing لغو شده است؛ مرز دسترسی، توابع محدود و دارای Definer است.
+
+**محدودیت‌های مهم:** این نتیجه، شواهد تست مصنوعی در یک شاخه است، نه Migration یا انتشار Production. Scheduler عملیاتی، Rail پرداخت خارجی، فراخوانی Provider، عملیات حضانت یا دیتابیس Production آزموده نشده‌اند. تعیین‌تکلیف اپراتوری Retry/Waiver عمداً هنوز پیاده‌سازی نشده است؛ Batch شکست‌خورده مسدود می‌ماند. مرجع هویت Worker، تقویم کسب‌وکار و روزهای ازدست‌رفته، انتخاب TTL عملیاتی و روش Cutover همچنان باز هستند. هنوز اثبات TLA+ برای ماشین حالت V11 انجام نشده است.
+
+اولین اجرای CI به‌دلیل فرض نادرست در تست/Schema و یک Constraint نامعتبر که نمایش Lease منقضی را غیرممکن می‌کرد، شکست خورد. این موارد اصلاح شدند؛ تنها اجرای دقیق Commit بالا، مدرک PASS محسوب می‌شود.

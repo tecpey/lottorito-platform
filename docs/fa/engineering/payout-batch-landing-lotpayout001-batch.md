@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH — Daily Batch Coordinator with Freshness Alerts
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH | **نسخه:** 1.0.0 | **وضعیت:** هماهنگ‌کننده‌ی batch شبانه فرود آمد (مجموعه ۶تستی، ۱۲۵/۱۲۵ کل) | **تاریخ:** 2026-12-23
+**شناسه سند:** LOT-PAYOUT-001-BATCH | **نسخه:** 1.0.1 | **وضعیت:** هماهنگ‌کننده‌ی batch شبانه فرود آمد (مجموعه ۶تستی، ۱۲۵/۱۲۵ کل) | **تاریخ:** 2026-12-23
 
 ## فارسی
 
@@ -44,3 +44,8 @@ FORCE RLS covers the table owner, so the definer functions needed ALTER FUNCTION
 
 ### Remaining (English)
 Scope-level checker authorization; broker relay per the V3 contract; batch HTTP routes (optional).
+
+
+## ادامه V11 — ۲۰۲۶-۱۲-۲۳
+
+V10 همچنان خط مبنای تاریخی توصیف‌شده در بالا است. پیاده‌سازی افزایشی Runtime در PR پیش‌نویس [#139](https://github.com/tecpey/lottorito-platform/pull/139) و بر اساس سند [LOT-PAYOUT-001-BATCH-V11](payout-batch-v11-lane-fencing.md) در حال بازبینی است. CI روی SHA دقیق [51351283739](https://github.com/tecpey/lottorito-platform/actions/runs/51351283739) موفق شد: ۱۳۱/۱۳۱ تست پلتفرم و اثبات چندنشستی Fencing روی PostgreSQL 18.7. PR هنوز Merge نشده؛ Migration Production یا فعال‌سازی Scheduler انجام نشده است. تعیین‌تکلیف اپراتوری Retry/Waiver و اثبات رسمی TLA+ همچنان باز هستند.

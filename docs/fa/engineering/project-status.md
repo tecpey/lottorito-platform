@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۶۰.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۶۱.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
 
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
@@ -398,3 +398,14 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 - PRهای ۵۱ تا ۵۹ یک زنجیره مستقل P-04 تا P-08 تشکیل می‌دهند که از Head مشترک P-03 یعنی 45b37700cb2b9ad633158ba8d5f00b8c7f0553d5 از خانواده P-03C/P-03D منشعب شده‌اند. P-04 دیتابیس و Schema موقت مستقل خود را دارد و Schemaهای P-02/P-03 را Import نمی‌کند، اما فایل‌های حاکمیتی و وضعیت مشترک هم‌پوشانی دارند. Ancestry شاخه‌ها و مستندات مشترک را آگاهانه تطبیق بده؛ Base را کورکورانه تغییر نده و Rebase نکن. دروازه بعدی، اجرای Regression یکپارچه P-02/P-03C/P-03D/P-04 تا P-08 روی یک Candidate واحد است.
 - PR شماره ۴۱ یک Fixture قدیمی Provider Event با مدل متفاوت P-02 است؛ فقط ورودی تحقیق است و نباید مدل Tenant/Product مبتنی بر GUC مشترک آن وارد مدل هویت فعلی مشتق‌شده از session_user شود.
 - هیچ Merge، تغییر main، Provider عملیاتی، KMS، انتقال شبکه، سیاست حسابداری، Migration مخرب یا Deploy مجاز نیست. تمام شواهد بالا فقط مربوط به آزمایش‌های ساختگی‌اند.
+
+
+## ادامه جاری — راستی‌آزمایی Runtime مربوط به LOT-PAYOUT-001-BATCH-V11 (۲۰۲۶-۱۲-۲۳)
+
+- PR پیش‌نویس [#139](https://github.com/tecpey/lottorito-platform/pull/139) در شاخه `feat/payout-batch-v11-runtime` و به‌صورت Stack روی PR دوزبانه طراحی #138 قرار دارد. آخرین Head آزموده‌شده: `112a3f9b5ad76d0a178b65186ba49c51819cd122`.
+- اجرای CI [51351283739](https://github.com/tecpey/lottorito-platform/actions/runs/51351283739) روی همان SHA موفق شد: Strict TypeScript Build؛ **۱۳۱ از ۱۳۱ تست پلتفرم، صفر شکست**؛ تست چندنشستی واقعی PostgreSQL **18.7** با سطح READ COMMITTED.
+- تست PostgreSQL در یک Session قفل Lane را نگه داشت و انتظار Session رقیب را مشاهده کرد. درخواست تاریخ بعدی blocked و درخواست هم‌زمان همان تاریخ busy شد. پس از انقضای Lease با ساعت دیتابیس، همان Batch منطقی به‌صورت Attempt دوم با Fencing Token شماره ۲ بازیابی شد؛ Token قدیمی رد شد و Finish موفق Lane را آزاد کرد.
+- تست‌های PGlite همچنین Import تاریخچه V10، رد Migration در صورت وجود چند Batch حل‌نشده در یک Lane، رویدادهای Audit مربوط به Attempt/Stage، پیوند نوع‌دار Recon برای هر Attempt و بی‌اثر بودن فراخوانی‌های Payout/Recon توسط Worker قدیمی بر وضعیت Payout و شمار Journal/Outbox را بررسی می‌کنند.
+- V11 دسترسی مستقیم `ledger_executor` به جدول‌های Lane/Attempt/Event و Metadata مربوط به Fencing را می‌بندد؛ توابع SECURITY DEFINER محدود از `search_path = pg_catalog, pg_temp`، نام‌گذاری صریح Schema و Grant انتخابی استفاده می‌کنند. مسیرهای Batch بدون Fence در V10 در Migration لغو می‌شوند؛ Rollout نیازمند توقف و Drain کامل Workerهای قدیمی است.
+- مرزها: PR همچنان Draft و Mergeنشده است. V11 روی Production اعمال نشده است. Scheduler عملیاتی، Rail Provider، پرداخت واقعی، عملیات حضانت یا آمادگی Production ادعا نمی‌شود. Retry/Waiver اپراتوری پیاده‌سازی نشده و Batch شکست‌خورده مسدود می‌ماند. اختیار هویت Worker، تقویم کسب‌وکار/روزهای ازدست‌رفته، TTL/Cutover Production و اثبات TLA+ همچنان باز هستند.
+- دروازه بعدی: ساخت ماشین حالت canonical در TLA+ و اثبات invariantهای Lane/Fencing با TLC و کنترل‌های منفی. تا زمانی که projection congruence برای هر خانواده کنش اثبات نشده، از TLC VIEW استفاده نشود.

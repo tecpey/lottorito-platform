@@ -1,17 +1,17 @@
 /**
- * Daily batch coordinator — LOT-PAYOUT-001-BATCH.
+ * Daily batch coordinator — LOT-PAYOUT-001-BATCH / V11.
  *
- * Research basis (2026 deep search):
- *   - Idempotent batch: running the same job twice produces the same end
- *     state (narcismiclaus 2026-01) — the (run_date, kind) unique key makes
- *     a re-run a no-op that reports the existing batch.
- *   - Record each run with inputs, outcomes and counters (oneuptime
- *     2026-01); ALERT ON DATA, NOT ONLY JOB STATUS (aicassindra 2026-10):
- *     oldest_stuck seconds are recorded per run and evaluated against
- *     thresholds — a successful batch with stale data still alerts.
- *   - Fault isolation per stage: one stage failing must not abort the
- *     others (spring batch skipLimit pattern); the batch still finishes
- *     with status='failed' when a required stage failed.
+ * A logical batch is stable by (tenant, product, run_date, kind). An
+ * execution lane serializes the pipeline across run dates. A valid lease
+ * returns busy; an expired lease recovers the SAME logical batch with a
+ * strictly higher fencing token. An unresolved prior batch blocks later
+ * dates. Every batch-owned side effect asserts the lease in its own
+ * transaction; LeaseLost is a hard stop, not an ordinary stage failure.
+ *
+ * Stage isolation remains intentional for ordinary operational failures:
+ * required stage failures produce a failed batch, while alerts do not.
+ * Failed batches remain lane-blocking until an authorized resolution
+ * policy is implemented; this module deliberately provides no waiver path.
  */
 import type { PayoutService, QueryClient } from "./service.js";
 import { PayoutReconService, type ReconRunResult } from "./recon.js";
