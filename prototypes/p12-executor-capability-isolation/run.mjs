@@ -390,14 +390,14 @@ try {
     }
     const payoutSeeds = [
       [b2.tenant_a,b2.ids.payout_a1,b2.ids.destination_a,fpA,"requested",traceA1,"p12-a1"],
-      [b2.tenant_a,b2.ids.payout_a2,b2.ids.destination_a,fpA,"in_transit",traceA2,"p12-a2"],
-      [b2.tenant_a,b2.ids.payout_a3,b2.ids.destination_a,fpA,"in_transit",traceA3,"p12-a3"],
-      [b2.tenant_b,b2.ids.payout_b1,b2.ids.destination_b,fpB,"in_transit",traceB1,"p12-b1"],
+      [b2.tenant_a,b2.ids.payout_a2,b2.ids.destination_a,fpA,"requested",traceA2,"p12-a2"],
+      [b2.tenant_a,b2.ids.payout_a3,b2.ids.destination_a,fpA,"requested",traceA3,"p12-a3"],
+      [b2.tenant_b,b2.ids.payout_b1,b2.ids.destination_b,fpB,"requested",traceB1,"p12-b1"],
     ];
     for (const [tenant,payout,destination,fingerprint,state,trace,key] of payoutSeeds) {
       await client.query(
         "INSERT INTO public.payout_instructions (tenant_id,product_id,payout_id,requester,amount_minor,currency_code,destination_id,destination_fingerprint,state,idempotency_key,trace_ref) VALUES ($1,$2,$3,$4,1000,'USD',$5,$6,$7,$8,$9)",
-        [tenant,b2.product,payout,"p12-requester-"+key,destination,fingerprint,state,key,trace],
+        [tenant,b2.product,payout,"p12-requester-"+key,destination,fingerprint,state,key,null],
       );
     }
     for (const [tenant,entry,reference] of [
@@ -439,6 +439,22 @@ try {
     await worker.query("BEGIN");
     await setTenantContext(b2.tenant_a);
 
+    const drivePayout = async (payoutId,prefix,traceRef) => {
+      const approved = (await worker.query(
+        "SELECT private.apply_payout_transition($1::uuid,'approve',$2::text,$3::jsonb) AS result",
+        [payoutId,prefix+"-approver",JSON.stringify({ttl_hours:12})],
+      )).rows[0].result;
+      const submitted = (await worker.query(
+        "SELECT private.apply_payout_transition($1::uuid,'submit',$2::text,$3::jsonb) AS result",
+        [payoutId,prefix+"-submitter","{}"],
+      )).rows[0].result;
+      const inTransit = (await worker.query(
+        "SELECT private.apply_payout_transition($1::uuid,'ack',$2::text,$3::jsonb) AS result",
+        [payoutId,prefix+"-acknowledger",JSON.stringify({trace_ref:traceRef})],
+      )).rows[0].result;
+      assert.deepEqual([approved,submitted,inTransit],["approved","submitted","in_transit"]);
+      return [approved,submitted,inTransit];
+    };
     const destinationVerified = (await worker.query(
       "SELECT private.apply_destination_transition($1::uuid,'verify',$2::text,$3::jsonb) AS result",
       [b2.ids.destination_a,"p12-claimed-destination-verifier","{}"],
@@ -450,19 +466,24 @@ try {
     assert.equal(destinationVerified,"pending_verification");
     assert.equal(destinationApproved,"approved");
 
-    const payoutApproved = (await worker.query(
-      "SELECT private.apply_payout_transition($1::uuid,'approve',$2::text,$3::jsonb) AS result",
-      [b2.ids.payout_a1,"p12-claimed-payout-approver",JSON.stringify({ttl_hours:12})],
+    const payoutA1Transitions = await drivePayout(b2.ids.payout_a1,"p12-claimed-payout",traceA1);
+    await drivePayout(b2.ids.payout_a2,"p12-claimed-payout-a2",traceA2);
+    await drivePayout(b2.ids.payout_a3,"p12-claimed-payout-a3",traceA3);
+
+    await setTenantContext(b2.tenant_b);
+    const destinationBVerified = (await worker.query(
+      "SELECT private.apply_destination_transition($1::uuid,'verify',$2::text,$3::jsonb) AS result",
+      [b2.ids.destination_b,"p12-claimed-destination-b-verifier","{}"],
     )).rows[0].result;
-    const payoutSubmitted = (await worker.query(
-      "SELECT private.apply_payout_transition($1::uuid,'submit',$2::text,$3::jsonb) AS result",
-      [b2.ids.payout_a1,"p12-claimed-submitter","{}"],
+    const destinationBApproved = (await worker.query(
+      "SELECT private.apply_destination_transition($1::uuid,'approve',$2::text,$3::jsonb) AS result",
+      [b2.ids.destination_b,"p12-claimed-destination-b-approver","{}"],
     )).rows[0].result;
-    const payoutInTransit = (await worker.query(
-      "SELECT private.apply_payout_transition($1::uuid,'ack',$2::text,$3::jsonb) AS result",
-      [b2.ids.payout_a1,"p12-claimed-acknowledger",JSON.stringify({trace_ref:traceA1})],
-    )).rows[0].result;
-    assert.deepEqual([payoutApproved,payoutSubmitted,payoutInTransit],["approved","submitted","in_transit"]);
+    assert.equal(destinationBVerified,"pending_verification");
+    assert.equal(destinationBApproved,"approved");
+    const payoutB1Transitions = await drivePayout(b2.ids.payout_b1,"p12-claimed-payout-b1",traceB1);
+    await setTenantContext(b2.tenant_a);
+    const [payoutApproved,payoutSubmitted,payoutInTransit] = payoutA1Transitions;
 
     const escalation = (await worker.query(
       "SELECT private.flag_payout_escalation($1::uuid,'in_transit_stale','in_transit',3600,$2::jsonb) AS result",
