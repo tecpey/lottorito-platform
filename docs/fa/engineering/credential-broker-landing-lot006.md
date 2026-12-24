@@ -1,6 +1,6 @@
 # LOT-006 برورکر اعتبارنامه — نقش‌های DB per-tenant (گیت سخت‌سازی P-01)
 
-**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۳.۵ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک بازتولید شد؛ گیت تفکیک Capability و هویت Runtime باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
+**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۳.۶ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک بازتولید شد؛ گیت تفکیک Capability و هویت Runtime باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## فارسی
 
@@ -145,3 +145,8 @@ All evidence remains synthetic-only. The original slice used PGlite; the V19 pro
 ### Characterization قابلیت Broker — Provisioning برای Tenant دلخواه
 
 سوئیت Characterization PostgreSQL 18.7 با ۱۷/۱۷ موفقیت همچنین اثبات کرد LOGIN مشترک Backend می‌تواند تابع provision_tenant_role را برای UUID دلخواه Tenant D اجرا کند. تابع SECURITY DEFINER یک Role قطعی NOLOGIN و یک Binding در tenant_role_map ایجاد کرد. چون Role فاقد LOGIN است، این مورد تصاحب Credential نیست؛ بلکه اختیار Provisioning غیرمجاز Broker در اختیار LOGIN API است و امکان آلودگی Namespace مربوط به Role/Map و مصرف منابع را ایجاد می‌کند. LOGIN مربوط به API نباید مجوزهای EXECUTE مربوط به Broker را به ارث ببرد. هویت مستقل Broker باید مجوزسنجی Tenant مقصد، صدور قابل Audit، کنترل نرخ و اتصال به Secret Manager داشته باشد. اجرا 51653458541؛ Commit برابر 7115f608241ddcaa3bfb6955ad8a04116ecf5072؛ آرتیفکت 17796200477؛ SHA-256 فایل ZIP برابر 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. این نتیجه Characterization خصمانه است، نه PASS امنیتی.
+
+
+### اعتبارسنجی Primitive مربوط به Membership در PostgreSQL
+
+سوئیت ایزولهٔ PG18.7 اکنون تأیید می‌کند عضویت یک LOGIN در Role نشانگر که با INHERIT FALSE و SET FALSE اعطا شده، همچنان با pg_has_role(...,'MEMBER') قابل تشخیص است، اما نه مجوزهای Role را به ارث می‌دهد و نه SET ROLE را مجاز می‌کند. این قابلیت می‌تواند طبقه‌بندی اعتماد را از اعطای Capabilityهای سرویس جدا کند. این نتیجه دلیلی برای عضوکردن LOGIN مشترک API در نشانگر نیست؛ چنین کاری اختیار GUC بین‌Tenant را که قبلاً بازتولید شده حفظ می‌کند. نشانگرهای Ledger، Outbox و Broker باید جدا و فقط به هویت سرویس مستقل و احرازشده اختصاص یابند. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
