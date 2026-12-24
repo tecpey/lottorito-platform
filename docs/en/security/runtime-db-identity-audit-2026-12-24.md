@@ -1,6 +1,6 @@
 # Runtime Database Identity Audit — PostgreSQL 18.7 / LOT-OPS-006
 
-**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.1.0 | **Status:** Static source audit and capability-matrix draft complete; runtime identity gate remains OPEN | **Date:** 2026-12-24
+**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.1.1 | **Status:** Static source audit and capability-matrix draft complete; runtime identity gate remains OPEN | **Date:** 2026-12-24
 
 ## 1. Scope and evidence boundary
 
