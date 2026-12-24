@@ -509,11 +509,14 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
           'flag_payout_escalation','run_payout_reconciliation',
           'propose_break_resolution','approve_break_resolution',
           'apply_break_resolution','reject_break_resolution',
-          'record_payout_recon_run'
+          'record_payout_recon_run',
+          'claim_payout_batch_v11','assert_payout_batch_fence_v11',
+          'run_payout_reconciliation_v11','heartbeat_payout_batch_v11',
+          'finish_payout_batch_v11'
         ])
       ORDER BY p.proname, signature`
   )).rows;
-  assert.equal(outboxAccess.length, 11);
+  assert.equal(outboxAccess.length, 16);
   const outboxSchemaUsage = (await pool!.query(
     "SELECT pg_catalog.has_schema_privilege('outbox_executor','private','USAGE') AS allowed"
   )).rows[0].allowed;
@@ -534,12 +537,50 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
           'flag_payout_escalation','run_payout_reconciliation',
           'propose_break_resolution','approve_break_resolution',
           'apply_break_resolution','reject_break_resolution',
-          'record_payout_recon_run'
+          'record_payout_recon_run',
+          'claim_payout_batch_v11','assert_payout_batch_fence_v11',
+          'run_payout_reconciliation_v11','heartbeat_payout_batch_v11',
+          'finish_payout_batch_v11'
         ])`
   )).rows;
-  assert.equal(appFunctionAccess.length, 11);
+  assert.equal(appFunctionAccess.length, 16);
   for (const access of appFunctionAccess) {
     assert.equal(access.allowed, false, `lottorito_app must not execute ${access.signature}`);
+  }
+
+  const domainGrants = (await pool!.query(
+    `SELECT p.proname, pg_catalog.has_function_privilege('ledger_executor', p.oid, 'EXECUTE') AS allowed
+       FROM pg_catalog.pg_proc p
+       JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'private'
+        AND p.proname = ANY (ARRAY[
+          'apply_destination_transition','apply_payout_transition',
+          'flag_payout_escalation','run_payout_reconciliation',
+          'propose_break_resolution','approve_break_resolution',
+          'apply_break_resolution','reject_break_resolution'
+        ])
+      ORDER BY p.proname`
+  )).rows;
+  assert.equal(domainGrants.length, 8);
+  for (const grant of domainGrants) {
+    assert.equal(grant.allowed, true, `ledger_executor must retain explicit domain capability ${grant.proname}`);
+  }
+
+  const laneGrants = (await pool!.query(
+    `SELECT p.proname, pg_catalog.has_function_privilege('ledger_executor', p.oid, 'EXECUTE') AS allowed
+       FROM pg_catalog.pg_proc p
+       JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'private'
+        AND p.proname = ANY (ARRAY[
+          'claim_payout_batch_v11','assert_payout_batch_fence_v11',
+          'run_payout_reconciliation_v11','heartbeat_payout_batch_v11',
+          'finish_payout_batch_v11'
+        ])
+      ORDER BY p.proname`
+  )).rows;
+  assert.equal(laneGrants.length, 5);
+  for (const grant of laneGrants) {
+    assert.equal(grant.allowed, true, `ledger_executor must execute V11 capability ${grant.proname}`);
   }
 
   const publicExecute = (await pool!.query(
@@ -559,7 +600,10 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
           'flag_payout_escalation','run_payout_reconciliation',
           'propose_break_resolution','approve_break_resolution',
           'apply_break_resolution','reject_break_resolution',
-          'record_payout_recon_run'
+          'record_payout_recon_run',
+          'claim_payout_batch_v11','assert_payout_batch_fence_v11',
+          'run_payout_reconciliation_v11','heartbeat_payout_batch_v11',
+          'finish_payout_batch_v11'
         ])`
   )).rows[0].any_public_execute;
   assert.equal(publicExecute, false, "PUBLIC must not execute any of the eleven Payout SECURITY DEFINER functions");
