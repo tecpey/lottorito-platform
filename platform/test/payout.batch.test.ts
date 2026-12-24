@@ -252,7 +252,7 @@ test("5b. finalization preserves prior audit keys on collision and retains takeo
   const started = await raw(db,
     "SELECT private.start_payout_batch($1,'daily_batch','zombie') AS j", ["2026-12-27"]);
   const first = (started[0] ?? {}).j as { batchId: string; attempt: number };
-  await rawSuper(db,
+  await raw(db,
     "UPDATE public.payout_batch_runs SET started_at = clock_timestamp() - interval '16 minutes' WHERE batch_id = $1",
     [first.batchId]);
   const takeoverRows = await raw(db,
