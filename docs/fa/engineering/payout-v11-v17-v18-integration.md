@@ -58,7 +58,7 @@ Wrapper مربوط به V11 به‌طور مستقل Lane، UUID تلاش، Work
 
 ## ۵. بستن سطح ACL در P-12
 
-Migration، یازده نام تابع خصوصی Payout شناسایی‌شده در ممیزی P-12 را پیدا می‌کند و مجوز اجرا را از `PUBLIC`، `lottorito_app` و `outbox_executor` می‌گیرد.
+Migration، یازده نام تابع خصوصی Payout شناسایی‌شده در ممیزی P-12 **به‌علاوه پنج تابع جدید Capability مربوط به Lane در V11** را پیدا می‌کند و مجوز اجرا را برای هر شانزده تابع از `PUBLIC`، `lottorito_app` و `outbox_executor` می‌گیرد.
 
 سپس:
 - مجوز `ledger_executor` برای مسیرهای Legacy و بدون Fencing در شروع Batch، پایان Batch و ثبت پیوند Reconciliation را لغو می‌کند؛
