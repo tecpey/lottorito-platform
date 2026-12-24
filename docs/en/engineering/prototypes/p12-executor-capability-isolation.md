@@ -1,12 +1,22 @@
 # P-12 — Executor Capability Isolation
 
-**Document ID:** LOT-PROT-P12-001 | **Version:** 0.1.0 | **Status:** Diagnostic harness, Phase A only; CI verification pending | **Review date:** 2026-12-25
+**Document ID:** LOT-PROT-P12-001 | **Version:** 0.1.0 | **Status:** Diagnostic harness, Phase A only; PostgreSQL 18.7 Phase A CI verified; 11 PUBLIC EXECUTE exposures reproduced (not a security pass) | **Review date:** 2026-12-25
 
 **Experiment:** LOT-PROT-P12-001  
 **Status:** Diagnostic harness, Phase A only  
 **Base:** `f9cc3886979385bf4adfdb7adf820a17b1fe5676`  
 **Migration baseline:** V1–V10 and V12–V16 (15 files), pinned to the SHA-256 manifest emitted by the P-11 PostgreSQL 18.7 run.  
 **Database:** PostgreSQL 18.7; **Node.js:** 26.13.0; **node-postgres:** 8.23.1.
+
+## Verification record — 2026-12-25
+
+- GitHub Actions PR run: [51678755986 — success](https://github.com/tecpey/lottorito-platform/actions/runs/51678755986), on exact source commit `309eef42ab3333459518fa1f0a95882338a8ad27`.
+- Evidence artifact: [p12-executor-capability-isolation-51678755986-1](https://github.com/tecpey/lottorito-platform/actions/runs/51678755986/artifacts/17805554587), SHA-256 `06a0e6612b6af443f113e142679fc386e28845419270dbe20ffc18584313d2da`.
+- Runner source SHA-256: `598122bcc654b57112c576ada440835fb71333bdb825ed4f8e0b3d6a7e16514b`.
+- PostgreSQL 18.7 (server_version_num 180007), Node.js v26.13.0, node-postgres 8.23.1.
+- All 15 migration files matched their pinned P-11 SHA-256 values.
+- Result: all 11 identified private Payout SECURITY DEFINER functions have a PUBLIC EXECUTE ACL entry; effective EXECUTE was confirmed for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles. `outbox_executor` also has USAGE on schema `private`.
+- Interpretation: this confirms a database ACL exposure in the frozen Main baseline. It does not prove a production worker can authenticate as `outbox_executor`, nor does it test invocation of the Payout functions against business fixtures. Phase B remains open.
 
 ## Purpose
 
