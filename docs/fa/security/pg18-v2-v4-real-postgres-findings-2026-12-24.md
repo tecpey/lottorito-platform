@@ -21,15 +21,15 @@
 
 - مخزن: tecpey/lottorito-platform
 - شاخه: security/pg18-v2-v4-tenant-ledger-proof
-- Commit آزموده‌شده: c320a01592eb26295cdf0b2e266fdd91bcc27c69
-- اجرای Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/51644194413
-- Artifact: pg18-v2-v4-tenant-ledger-security-51644194413-1
-- SHA-256 فایل ZIP: 376dc221667b6ad47b1194ba1df22458adaa204aaf4c84fe14e24fadebd78207
+- Commit آزموده‌شده: bdf25ecb23ebe080f29f691d09aecb52deb9c4f8
+- اجرای Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/51644949804
+- Artifact: pg18-v2-v4-tenant-ledger-security-51644949804-1
+- SHA-256 فایل ZIP: b585b456f1b79b5494005711d2845f6bf3e9b270886a04d9723356cb8339c238
 - سرور PostgreSQL: 18.7 (Debian 18.7-1.pgdg12+5)
 - Node.js: v26.13.0
 - npm: 11.20.0
 - کلاینت PostgreSQL: 16.16؛ نسخهٔ سرور جداگانه و به‌صورت 18.7 ثبت شد.
-- SHA-256 فایل تست: 1c2cbd86ce817fcc16c0e9d1d2b74da82a3fd50a913e8c538a6ce3006ebe7236
+- SHA-256 فایل تست: 60fee62af5cec33e769ea824acb661ba5efe06c49c0a47b42b80b4fd6caded79
 
 مقادیر SHA-256 Migrationها:
 
@@ -50,7 +50,7 @@
 
 توضیح ایستا: سیاست RLS مربوط به Executor در V2 از نوع permissive و مبتنی بر GUC تراکنش است. V4 یک سیاست permissive دیگر اضافه می‌کند که بر اساس session_user هویت Tenant را تعیین می‌کند. PostgreSQL سیاست‌های permissive قابل‌اعمال را با OR ترکیب می‌کند. درون تابع post_journal، current_user به ledger_executor تغییر می‌کند، اما session_user همچنان Tenant A است. بنابراین سیاست Executor مبتنی بر GUC می‌تواند ردیف‌های Tenant B را مجاز کند، حتی اگر سیاست هویت Tenant فقط Tenant A را مجاز بداند.
 
-اثر اثبات‌شده: نشست Tenant A توانست تابع ثبت را با زمینهٔ Tenant B با موفقیت فراخوانی کند. در اجرای اول، Assertion پس از مشاهدهٔ موفقیت غیرمنتظره متوقف شد و شمار مستقل ردیف‌های قبل و بعد در خروجی چاپ نشد. نسخهٔ اصلاح‌شدهٔ Harness این شمارش‌ها را نیز ثبت می‌کند.
+اثر اثبات‌شده: نشست Tenant A توانست تابع ثبت را با زمینهٔ Tenant B با موفقیت فراخوانی کند. اجرای اصلاح‌شده اختلاف دقیق وضعیت Tenant B را اندازه گرفت: financial_effects از ۰ به ۱، ledger_journals از ۰ به ۱، ledger_lines از ۰ به ۲ و ledger_outbox از ۰ به ۱ رسید. بنابراین تابع ثبت، از نشست احراز‌شدهٔ Tenant A یک Journal کامل و رویداد Outbox برای Tenant B Commit کرد.
 
 ### F-02 — مجوز مستقیم DML برای حساب‌های Ledger
 
@@ -58,7 +58,7 @@
 
 توضیح ایستا: V4 هنگام Provisioning به نقش Tenant مجوز UPDATE و DELETE روی ledger_accounts می‌دهد. V2، RLS را فعال و FORCE می‌کند، اما برای ledger_accounts تریگر جلوگیری از تغییرات ندارد. سیاست هویت Tenant فقط تغییر را به داده‌های همان Tenant محدود می‌کند؛ این سیاست، تعریف حساب را immutable نمی‌کند.
 
-محدوده: اجرای اول UPDATE را مستقیماً اثبات کرد. آزمون اصلاح‌شده، DELETE حسابی را که هیچ ارجاعی ندارد نیز جداگانه بررسی می‌کند. در گزارش اجرای اول نباید DELETE را اثبات‌شده اعلام کرد.
+محدوده: اجرای اصلاح‌شده DELETE را نیز اثبات کرد: یک حساب بدون ارجاع با rowCount=1 حذف شد. هر دو عملیات UPDATE و DELETE در تراکنش‌های فقط-rollback اجرا شدند و دیتابیس آزمایشی پس از هر پروب به وضعیت قبلی بازگشت.
 
 ### F-03 — امکان ساخت مستقیم رکوردهای Ledger توسط Tenant
 
@@ -94,6 +94,6 @@
 - شواهد تکمیل‌شده از دیتابیس ایزولهٔ CI هستند، نه Production.
 - اعتبارنامه‌های Production، دادهٔ زندهٔ Tenant، مسیر شبکهٔ Production یا هویت واقعی Worker مستقر آزموده نشده‌اند.
 - این گزارش ادعای استخراج داده یا وقوع Incident در Production نیست.
-- تشخیص اختلاف وضعیت در A2، آزمون DELETE در B1 و اجرای نهایی روی آخرین SHA هنوز نیازمند تکمیل هستند.
+- HEAD شاخه پس از اجرای اثبات فقط از نظر سخت‌سازی teardown تفاوت دارد؛ اجرای نهایی CI روی آخرین HEAD هنوز در انتظار است. خود یافته‌های امنیتی روی SHA ثبت‌شده به‌طور کامل اثبات شده‌اند.
 - صرفاً بر اساس این اثبات نمونه‌ای، Merge، Deploy یا Migration در Production انجام نشود.
 - مسیر مجوزدهی Tenant/Ledger در V1 تا V4 تا زمان اصلاح و اثبات مستقل مجدد، مانع انتشار (Release Blocker) تلقی شود.
