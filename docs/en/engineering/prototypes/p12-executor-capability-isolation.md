@@ -1,6 +1,6 @@
 # P-12 — Executor Capability Isolation
 
-**Document ID:** LOT-PROT-P12-001 | **Version:** 0.1.0 | **Status:** Diagnostic harness, Phase A only; PostgreSQL 18.7 Phase A CI verified; 11 PUBLIC EXECUTE exposures reproduced (not a security pass) | **Review date:** 2026-12-25
+**Document ID:** LOT-PROT-P12-001 | **Version:** 0.2.0 | **Status:** Diagnostic harness, Phase A only; PostgreSQL 18.7 Phase A CI verified; 11 PUBLIC EXECUTE exposures reproduced (not a security pass) | **Review date:** 2026-12-25
 
 **Experiment:** LOT-PROT-P12-001  
 **Status:** Diagnostic harness, Phase A only  
@@ -9,6 +9,14 @@
 **Database:** PostgreSQL 18.7; **Node.js:** 26.13.0; **node-postgres:** 8.23.1.
 
 ## Verification record — 2026-12-25
+
+- GitHub Actions PR run: [51679188450 — success](https://github.com/tecpey/lottorito-platform/actions/runs/51679188450), on exact source commit `6080603570b3272c971253059c6da2af5899b584`.
+- Evidence artifact: [p12-executor-capability-isolation-51679188450-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679188450/artifacts/17806161498), SHA-256 `d7d0e6627975c9ba54ea93918b48caafe53b1099dc208ad8d6393f45f4c682b7`.
+- Runner source SHA-256: `9e8a7f684c2ee45846b8aa96e1dfb0c9221f83ad2edc24be802b8da704a18ff0`.
+- PostgreSQL 18.7 (server_version_num 180007), Node.js v26.13.0, node-postgres 8.23.1; all 15 pinned migration hashes matched.
+- All 11 identified private Payout SECURITY DEFINER functions have PUBLIC EXECUTE; effective EXECUTE was confirmed for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles. `outbox_executor` also has USAGE on `private`.
+- P12-B1 directly invoked `private.start_payout_batch(date,text,text)` from a disposable LOGIN session as `outbox_executor`. With synthetic Tenant A and B GUC contexts, each call created a running batch; replay returned the same batch ID with `existing=true`. `SET ROLE ledger_executor` and direct SELECT on `payout_batch_runs` were denied with SQLSTATE `42501`. The transaction was rolled back and the post-rollback query confirmed zero persisted rows.
+- This proves direct SQL invocation of this one Payout function in the disposable database. It does not prove a production worker can authenticate as `outbox_executor`, and does not test the remaining ten Payout functions.
 
 - GitHub Actions PR run: [51678755986 — success](https://github.com/tecpey/lottorito-platform/actions/runs/51678755986), on exact source commit `309eef42ab3333459518fa1f0a95882338a8ad27`.
 - Evidence artifact: [p12-executor-capability-isolation-51678755986-1](https://github.com/tecpey/lottorito-platform/actions/runs/51678755986/artifacts/17805554587), SHA-256 `06a0e6612b6af443f113e142679fc386e28845419270dbe20ffc18584313d2da`.
@@ -41,9 +49,9 @@ The harness asserts that the 11 identified private Payout SECURITY DEFINER funct
 
 A successful CI run means the pinned Main ACL exposure was reproduced and its grant provenance was captured. It does **not** mean the platform is secure, that a production worker can authenticate as `outbox_executor`, or that a payout function was invoked against business data.
 
-## Phase B — not yet implemented
+## Phase B — partially implemented
 
-A separate adversarial execution phase must test real LOGIN sessions in a disposable database, function entry and SQLSTATE, valid synthetic business fixtures, transaction/savepoint rollback, and negative controls. It must distinguish direct function EXECUTE from SET ROLE and must not infer runtime reachability from catalog privilege checks alone.
+Phase B1 now tests a real LOGIN session in the disposable database for one valid Payout batch operation, with idempotent replay, negative controls and rollback. Remaining work is to test the other ten Payout functions with valid domain fixtures, record each function's state transition and SQLSTATE, and verify all effects are rolled back. Production worker authentication and runtime wiring remain unverified. Direct function EXECUTE must remain distinct from SET ROLE; catalog privileges alone are not proof of runtime reachability.
 
 ## Reproduction
 
