@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.11 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.12 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
@@ -441,3 +441,10 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 - CI [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673) passed 18/18, 0 skipped. Tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. This validates a capability-free trust-marker primitive, not a complete role architecture or remediation.
 - Critical constraint: do not grant the Ledger marker to the tenant-facing API LOGIN. If that API is a member of the marker V19 still trusts its GUC context and the previously reproduced cross-tenant Ledger posting remains possible. Use distinct marker roles for Ledger, Outbox and Broker, each assigned only to its dedicated authenticated service identity; markers must own no objects and carry no object privileges.
 - No migration/runtime fix, ADR, PR, merge, production migration or deployment. The four cross-tenant capability characterizations remain expected-positive until an approved design is implemented and the assertions can be inverted to denial.
+
+
+## Security architecture research — PgBouncer identity preservation (2026-12-24)
+
+- Researched official PgBouncer behavior for the per-tenant LOGIN target. PgBouncer can retain distinct PostgreSQL backend identities with per-(database,user) pools when no forced database `user=` is configured; a forced user collapses the backend identity and defeats tenant-specific `session_user` isolation. Per-user pool capacity must be bounded and measured.
+- Transaction pooling releases a server connection at transaction end and does not support session-level SET/RESET. TenantPool's `set_config(..., true)` is transaction-local, but its compatibility with the chosen PgBouncer release is still unproven and must be tested end-to-end before adoption. No PgBouncer version/configuration has been selected; this is research, not implementation.
+- References: https://www.pgbouncer.org/config ; https://www.pgbouncer.org/features.html
