@@ -1,6 +1,6 @@
 # ممیزی هویت دیتابیسی Runtime — PostgreSQL 18.7 / LOT-OPS-006
 
-**شناسه سند:** LOT-SEC-RUNTIME-DB-001 | **نسخه:** ۱.۰.۰ | **وضعیت:** ممیزی ایستای منبع تکمیل شد؛ گیت معماری و هویت Runtime همچنان باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
+**شناسه سند:** LOT-SEC-RUNTIME-DB-001 | **نسخه:** ۱.۱.۰ | **وضعیت:** ممیزی ایستای منبع و پیش‌نویس ماتریس قابلیت‌ها تکمیل شد؛ گیت هویت Runtime باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## ۱. دامنه و مرز شواهد
 
@@ -77,6 +77,20 @@ V19 عمداً از دو مدل اعتماد پشتیبانی می‌کند؛ ا
    - اثبات اینکه Startup/Readiness در صورت LOGIN اشتباه، Superuser، `BYPASSRLS`، عضویت مفقود یا قابلیت تغییر Role مفقود، Fail-Closed می‌شود.
 ۴. فقط پس از اثبات Adapter، زنجیرهٔ کامل Migrationهای پشتیبانی‌شده (از جمله V17/V18 در صورت کاربرد) یکپارچه و سوئیت امنیتی مجدداً اجرا شود.
 ۵. اعتبارنامه‌های Deployment و پیکربندی Production همچنان تحت کنترل مالک باقی بمانند؛ Passwordهای CI نباید به‌عنوان اعتبارنامهٔ Production استفاده شوند.
+
+## ۴الف. تفکیک Capability و یافته‌های تکمیلی منبع
+
+تحلیل تکمیلی در [LOT-SEC-RUNTIME-DB-MATRIX-001](runtime-db-identity-capability-matrix-2026-12-24.md) ثبت شده است. این تحلیل گیت‌های دیگری را شناسایی می‌کند که پیش از انتخاب یا پیاده‌سازی مدل هویت Runtime باید حل شوند:
+
+- Predicate مربوط به Session مورد اعتماد در V19 عضویت در lottorito_app را بررسی می‌کند؛ اما همین Role مجوزهای EXECUTE برای Posting، Outbox و Broker را نیز دارد. نشانگر هویت و قابلیت‌های اختصاصی سرویس باید جدا شوند.
+- سقف Restrictive در V19 شش Relation مربوط به Ledger را پوشش می‌دهد، نه outbox_delivery_state، consumer_inbox یا consumer_effects را. تا زمان هویت‌محور شدن این جدول‌ها و توابع، نباید توابع Outbox به LOGINهای Tenant اعطا شوند.
+- TenantPool مقدار app.tenant_id را تنظیم می‌کند، نه app.product_id را. Class بررسی‌شدهٔ OutboxRelay نیز پیش از فراخوانی توابعی که به Context نیاز دارند، تراکنش یا هیچ‌یک از دو GUC را برقرار نمی‌کند.
+- PayoutService یک SELECT مستقیم روی ledger_accounts انجام می‌دهد؛ اما Capability خواندن فقط‌خواندنی برای App مشترک یا Runner واقعی اثبات نشده است. دادن SET به ledger_executor راه‌حل قابل قبول نیست، زیرا آن Role مجوز INSERT مستقیم روی Ledger دارد.
+- V4 نقش creds_owner را با LOGIN و CREATEROLE می‌سازد و توابع Broker را برای lottorito_app قابل اجرا می‌کند. LOGIN مربوط به Owner و Capability مربوط به Broker در Runtime باید جدا شوند.
+- تابع tenant_role_binding در V4 همچنان SECURITY DEFINER است و Search Path آن pg_temp را در انتها قرار نمی‌دهد؛ ارجاع به tenant_role_map نیز بدون نام Schema است. رفتار مستندشدهٔ PostgreSQL دربارهٔ جست‌وجوی Schema موقت، اجرای Negative Test با Temporary Table مخرب و سخت‌سازی تابع را ضروری می‌کند.
+- مسیر /readyz بدون DB Probe می‌تواند ready گزارش کند؛ Startup/Readiness باید در نبود بررسی هویت و Capability به‌صورت Fail-Closed عمل کند.
+
+این موارد یافته‌های سطح منبع و گیت‌های طراحی‌اند. سایه‌اندازی tenant_role_binding هنوز به‌عنوان Exploit بازتولید نشده است. گزینهٔ Hybrid در ماتریس، موقت است و به‌عنوان ADR تصویب نشده است.
 
 ## ۵. فهرست منابع بررسی‌شده
 
