@@ -24,7 +24,7 @@
 - PostgreSQL 18.7 با server_version_num برابر 180007، Node.js نسخه v26.13.0 و node-postgres نسخه 8.23.1.
 - هر ۱۵ Migration دقیقاً با مقادیر SHA-256 منجمدشده در شواهد P-11 مطابقت داشتند.
 - نتیجه: هر ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای ACL شامل PUBLIC EXECUTE هستند؛ مجوز مؤثر EXECUTE برای `outbox_executor`، `lottorito_app` و Roleهای مصنوعی Tenant A/B تأیید شد. همچنین `outbox_executor` روی Schema با نام `private` مجوز USAGE دارد.
-- تفسیر: این نتیجه Exposure در سطح ACL دیتابیس را در خط مبنای منجمد Main تأیید می‌کند. اما احراز هویت موفق Worker عملیاتی با هویت `outbox_executor` یا اجرای توابع Payout روی Fixture تجاری را اثبات نمی‌کند. فاز B همچنان باز است.
+- تفسیر: این نتیجه Exposure در سطح ACL دیتابیس را در خط مبنای منجمد Main تأیید می‌کند، اما احراز هویت Worker عملیاتی با هویت `outbox_executor` را ثابت نمی‌کند. در P12-B1 فقط تابع `start_payout_batch` با Contextهای ساختگی Tenant A/B اجرا شده است؛ ده تابع دیگر Payout و جریان‌های کامل تجاری هنوز آزمایش نشده‌اند. فاز B تا تکمیل این پوشش، جزئی باقی می‌ماند.
 
 ## هدف
 
