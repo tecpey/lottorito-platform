@@ -69,7 +69,7 @@ jobs:
       - name: Record exact PostgreSQL server version
         working-directory: platform
         run: |
-          node --input-type=module -e 'import { Pool } from "pg"; const p = new Pool({ connectionString: process.env.PAYOUT_TEST_DATABASE_URL }); const r = await p.query("SHOW server_version"); process.stdout.write(r.rows[0].server_version + "\\n"); await p.end();' | tee "$RUNNER_TEMP/postgres-version.txt"
+          node --input-type=module -e 'import { Pool } from "pg"; const p = new Pool({ connectionString: process.env.PAYOUT_TEST_DATABASE_URL }); const r = await p.query("SHOW server_version"); process.stdout.write(r.rows[0].server_version + "\n"); await p.end();' | tee "$RUNNER_TEMP/postgres-version.txt"
 
       - name: Build platform and compile tests
         working-directory: platform
