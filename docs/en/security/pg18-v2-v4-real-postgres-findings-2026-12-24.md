@@ -73,6 +73,15 @@ Impact demonstrated: Direct database privileges permit bypassing the controlled 
 - Direct forged-GUC SELECT by Tenant A did not expose Tenant B's accounts.
 - The V1–V4 migration chain applied successfully to PostgreSQL 18.7.
 
+### Primary references
+
+- PostgreSQL 18, [Row Security Policies](https://www.postgresql.org/docs/18/ddl-rowsecurity.html)
+- PostgreSQL 18, [CREATE POLICY](https://www.postgresql.org/docs/18/sql-createpolicy.html)
+- PostgreSQL 18, [SET SESSION AUTHORIZATION](https://www.postgresql.org/docs/18/sql-set-session-authorization.html)
+- OWASP Developer Guide, [Secure Database Access](https://devguide.owasp.org/en/04-design/02-web-app-checklist/03-secure-database-access/)
+- AWS Security Blog, [Security practices in AWS multi-tenant SaaS environments](https://aws.amazon.com/blogs/security/security-practices-in-aws-multi-tenant-saas-environments/)
+- AWS Prescriptive Guidance, [Managed PostgreSQL for multi-tenant SaaS applications](https://docs.aws.amazon.com/prescriptive-guidance/latest/saas-multitenant-managed-postgresql/)
+
 ## Standards and industry design basis
 
 - PostgreSQL 18 documents that applicable permissive RLS policies combine with OR, restrictive policies combine with AND, and a restrictive policy still needs at least one applicable permissive policy to grant rows. This is the direct database semantic behind F-01.
