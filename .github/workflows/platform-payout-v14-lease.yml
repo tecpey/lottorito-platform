@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'platform/db/migrations/V17__payout_batch_atomic_fencing.sql'
+      - 'platform/db/migrations/V18__preserve_payout_recon_audit_link.sql'
       - 'platform/src/payout/batch.ts'
       - 'platform/test/batch.lease.test.ts'
       - 'platform/test/payout.batch.test.ts'
