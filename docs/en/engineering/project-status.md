@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.6 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.7 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
@@ -413,7 +413,7 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 ## Security continuation — Outbox tenant-boundary reproduction (2026-12-24)
 
 - Added a red-team characterization to the isolated branch's PostgreSQL 18.7 suite. A real Tenant B event was created by its authenticated TCP LOGIN; the shared-backend LOGIN (member of lottorito_app) forged Tenant B GUCs, claimed the event through V3 SECURITY DEFINER claim_outbox_events, and acknowledged it. This is a reproduced cross-tenant authorization failure in the isolated CI database, not a production incident.
-- CI [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902) passed 14/14 because the characterization expects the known bypass. It must not be reported as a security PASS. Tested commit 99200ed1aa1eb20a207937889f8431da90730efc; artifact [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956); SHA-256 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85.
+- CI [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855) passed 15/15 because the characterization expects the known bypass. It must not be reported as a security PASS. Tested commit 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2; artifact [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678); SHA-256 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157.
 - V19's six-ledger-relation restrictive ceiling remains useful and its previous 13/13 proof is unchanged, but it does not cover V3 outbox_delivery_state / consumer_inbox / consumer_effects or V16 outbox_requeue_audit. V3 functions are SECURITY DEFINER under outbox_executor, consume caller-writable GUCs, and grant EXECUTE to lottorito_app.
 - The shared-GUC model cannot provide database-enforced tenant isolation against SQL injection or compromise under that shared LOGIN. Keep the architecture decision unapproved; propose per-tenant/product identities for tenant-facing financial access and a separately authenticated, narrow, auditable Outbox worker boundary. Separate marker roles from service capabilities.
 - Next: harden Outbox RLS/function identity; invert the red-team assertion to denial; test all claim/ack/nack/consume/metrics/requeue paths and forged tenant/product; prove API cannot use Outbox or Broker functions and Outbox cannot post/provision; build real transaction adapters and fail-closed readiness. No PR, merge, production migration or deployment.
