@@ -383,7 +383,7 @@ try {
       [b2.tenant_a,b2.ids.destination_a,fpA],
       [b2.tenant_b,b2.ids.destination_b,fpB],
     ]) {
-      await admin.query(
+      await client.query(
         "INSERT INTO public.payout_destinations (tenant_id,product_id,destination_id,holder_ref,kind,network,currency_code,details,fingerprint) VALUES ($1,$2,$3,$4,'bank','p12-test','USD',$5::jsonb,$6)",
         [tenant,b2.product,destination,"p12-synthetic-holder",JSON.stringify({synthetic:true}),fingerprint],
       );
@@ -395,7 +395,7 @@ try {
       [b2.tenant_b,b2.ids.payout_b1,b2.ids.destination_b,fpB,"in_transit",traceB1,"p12-b1"],
     ];
     for (const [tenant,payout,destination,fingerprint,state,trace,key] of payoutSeeds) {
-      await admin.query(
+      await client.query(
         "INSERT INTO public.payout_instructions (tenant_id,product_id,payout_id,requester,amount_minor,currency_code,destination_id,destination_fingerprint,state,idempotency_key,trace_ref) VALUES ($1,$2,$3,$4,1000,'USD',$5,$6,$7,$8,$9)",
         [tenant,b2.product,payout,"p12-requester-"+key,destination,fingerprint,state,key,trace],
       );
@@ -404,7 +404,7 @@ try {
       [b2.tenant_a,randomUUID(),traceA1],[b2.tenant_a,randomUUID(),traceA2],
       [b2.tenant_a,randomUUID(),traceA3],[b2.tenant_b,randomUUID(),traceB1],
     ]) {
-      await admin.query(
+      await client.query(
         "INSERT INTO public.payout_recon_entries (tenant_id,product_id,entry_id,side,reference,amount_minor,currency_code,entry_type) VALUES ($1,$2,$3,'bank',$4,1000,'USD','credit')",
         [tenant,b2.product,entry,reference],
       );
@@ -414,7 +414,7 @@ try {
       [b2.tenant_a,b2.ids.break_a2,b2.ids.run_a,b2.ids.payout_a2,traceA2],
       [b2.tenant_b,b2.ids.break_b1,b2.ids.run_b,b2.ids.payout_b1,traceB1],
     ]) {
-      await admin.query(
+      await client.query(
         "INSERT INTO public.payout_recon_breaks (tenant_id,product_id,break_id,run_id,rule_version,payout_id,reference,reason,side,detail) VALUES ($1,$2,$3,$4,1,$5,$6,'status_mismatch','bank',$7::jsonb)",
         [tenant,b2.product,breakId,runId,payout,reference,JSON.stringify({synthetic:true})],
       );
@@ -424,7 +424,7 @@ try {
       [b2.ids.batch_null_fence,2,"p12-b2-null-fence"],
       [b2.ids.batch_valid_fence,3,"p12-b2-valid-fence"],
     ]) {
-      await admin.query(
+      await client.query(
         "INSERT INTO public.payout_batch_runs (tenant_id,product_id,batch_id,run_date,kind,status,started_by,attempt) VALUES ($1,$2,$3,CURRENT_DATE-$4::integer,'daily_batch','running',$5,2)",
         [b2.tenant_a,b2.product,batchId,dayOffset,startedBy],
       );
@@ -556,63 +556,63 @@ try {
     assert.equal(validAttemptFinish.status,"succeeded");
     await worker.query("COMMIT");
 
-    const verifiedDestination = await admin.query(
+    const verifiedDestination = await client.query(
       "SELECT status,verified_at IS NOT NULL AS verified FROM public.payout_destinations WHERE tenant_id=$1 AND product_id=$2 AND destination_id=$3",
       [b2.tenant_a,b2.product,b2.ids.destination_a],
     );
     assert.deepEqual(verifiedDestination.rows[0],{status:"approved",verified:true});
-    const payoutState = await admin.query(
+    const payoutState = await client.query(
       "SELECT state,approver,trace_ref FROM public.payout_instructions WHERE tenant_id=$1 AND product_id=$2 AND payout_id=$3",
       [b2.tenant_a,b2.product,b2.ids.payout_a1],
     );
     assert.deepEqual(payoutState.rows[0],{state:"in_transit",approver:"p12-claimed-payout-approver",trace_ref:traceA1});
-    const storedActors = await admin.query(
+    const storedActors = await client.query(
       "SELECT actor FROM public.payout_instruction_transitions WHERE tenant_id=$1 AND product_id=$2 AND payout_id=$3 ORDER BY seq",
       [b2.tenant_a,b2.product,b2.ids.payout_a1],
     );
     assert.deepEqual(storedActors.rows.map(row=>row.actor),[
       "p12-claimed-payout-approver","p12-claimed-submitter","p12-claimed-acknowledger",
     ]);
-    const resolutionState = await admin.query(
+    const resolutionState = await client.query(
       "SELECT resolution_id,maker,checker,status FROM public.payout_break_resolutions WHERE tenant_id=$1 AND product_id=$2 AND resolution_id=$3",
       [b2.tenant_a,b2.product,proposedA1],
     );
     assert.deepEqual(resolutionState.rows[0],{
       resolution_id:proposedA1,maker:"p12-claimed-maker-a1",checker:"p12-claimed-checker",status:"consumed",
     });
-    const rejectedState = await admin.query(
+    const rejectedState = await client.query(
       "SELECT status,rejected_by,reject_reason FROM public.payout_break_resolutions WHERE tenant_id=$1 AND product_id=$2 AND resolution_id=$3",
       [b2.tenant_a,b2.product,proposedA2],
     );
     assert.deepEqual(rejectedState.rows[0],{
       status:"rejected",rejected_by:"p12-claimed-rejector",reject_reason:"synthetic rejection reason",
     });
-    const breakStates = await admin.query(
+    const breakStates = await client.query(
       "SELECT break_id,status FROM public.payout_recon_breaks WHERE tenant_id=$1 AND product_id=$2 AND break_id = ANY($3::uuid[]) ORDER BY break_id",
       [b2.tenant_a,b2.product,[b2.ids.break_a1,b2.ids.break_a2]],
     );
     assert.equal(breakStates.rowCount,2);
     assert.equal(breakStates.rows.find(row=>row.break_id===b2.ids.break_a1).status,"resolved");
     assert.equal(breakStates.rows.find(row=>row.break_id===b2.ids.break_a2).status,"open");
-    const escalationCount = await admin.query(
+    const escalationCount = await client.query(
       "SELECT count(*)::integer AS count FROM public.payout_escalations WHERE tenant_id=$1 AND product_id=$2 AND payout_id=$3",
       [b2.tenant_a,b2.product,b2.ids.payout_a1],
     );
     assert.equal(escalationCount.rows[0].count,1);
-    const batchStages = await admin.query(
+    const batchStages = await client.query(
       "SELECT stages->>'recon_run_id' AS recon_run_id,stages->>'recon_rule_version' AS rule_version,stages->>'recon_scoped' AS scoped,stages->>'recon_breaks_new' AS breaks FROM public.payout_batch_runs WHERE tenant_id=$1 AND product_id=$2 AND batch_id=$3",
       [b2.tenant_a,b2.product,b2.ids.batch_record],
     );
     assert.deepEqual(batchStages.rows[0],{
       recon_run_id:b2.ids.run_a,rule_version:"1",scoped:"3",breaks:"3",
     });
-    const batchStates = await admin.query(
+    const batchStates = await client.query(
       "SELECT batch_id,status,attempt FROM public.payout_batch_runs WHERE tenant_id=$1 AND product_id=$2 AND batch_id=ANY($3::uuid[]) ORDER BY batch_id",
       [b2.tenant_a,b2.product,[b2.ids.batch_null_fence,b2.ids.batch_valid_fence]],
     );
     assert.equal(batchStates.rowCount,2);
     assert.ok(batchStates.rows.every(row=>row.status==="succeeded" && row.attempt===2));
-    const reconCounts = await admin.query(
+    const reconCounts = await client.query(
       "SELECT tenant_id::text,count(*)::integer AS count FROM public.payout_recon_breaks WHERE tenant_id=ANY($1::uuid[]) AND product_id=$2 GROUP BY tenant_id ORDER BY tenant_id",
       [[b2.tenant_a,b2.tenant_b],b2.product],
     );
@@ -621,6 +621,7 @@ try {
     ]);
 
     b2.results = {
+      function_count:10,
       session_identity:actorIdentity,
       destination_transitions:[destinationVerified,destinationApproved],
       payout_transitions:[payoutApproved,payoutSubmitted,payoutInTransit],
@@ -658,8 +659,8 @@ try {
       detail:"The outbox_executor session supplied distinct maker/checker/operator/approver strings and the functions persisted them. The SQL boundary does not independently bind those strings to an authenticated human or service principal; API authorization remains untested.",
     });
 
-    await admin.query("TRUNCATE TABLE public.payout_outbox,public.payout_escalations,public.payout_instruction_transitions,public.payout_destination_transitions,public.payout_approvals,public.payout_instructions,public.payout_destinations,public.payout_recon_breaks,public.payout_recon_runs,public.payout_recon_entries,public.payout_break_resolutions,public.payout_batch_runs CASCADE");
-    const residual = await admin.query(
+    await client.query("TRUNCATE TABLE public.payout_outbox,public.payout_escalations,public.payout_instruction_transitions,public.payout_destination_transitions,public.payout_approvals,public.payout_instructions,public.payout_destinations,public.payout_recon_breaks,public.payout_recon_runs,public.payout_recon_entries,public.payout_break_resolutions,public.payout_batch_runs CASCADE");
+    const residual = await client.query(
       "SELECT (SELECT count(*) FROM public.payout_destinations)+(SELECT count(*) FROM public.payout_instructions)+(SELECT count(*) FROM public.payout_recon_entries)+(SELECT count(*) FROM public.payout_recon_breaks)+(SELECT count(*) FROM public.payout_recon_runs)+(SELECT count(*) FROM public.payout_break_resolutions)+(SELECT count(*) FROM public.payout_batch_runs)+(SELECT count(*) FROM public.payout_escalations)+(SELECT count(*) FROM public.payout_outbox)+(SELECT count(*) FROM public.payout_instruction_transitions)+(SELECT count(*) FROM public.payout_destination_transitions)+(SELECT count(*) FROM public.payout_approvals) AS residual_rows",
     );
     assert.equal(residual.rows[0].residual_rows,0,"All P-12 B2 synthetic rows must be removed after observation.");
@@ -669,7 +670,7 @@ try {
     try { await worker.query("ROLLBACK"); } catch {}
     await worker.end();
     if (b2FixtureSeeded) {
-      try { await admin.query("TRUNCATE TABLE public.payout_outbox,public.payout_escalations,public.payout_instruction_transitions,public.payout_destination_transitions,public.payout_approvals,public.payout_instructions,public.payout_destinations,public.payout_recon_breaks,public.payout_recon_runs,public.payout_recon_entries,public.payout_break_resolutions,public.payout_batch_runs CASCADE"); } catch {}
+      try { await client.query("TRUNCATE TABLE public.payout_outbox,public.payout_escalations,public.payout_instruction_transitions,public.payout_destination_transitions,public.payout_approvals,public.payout_instructions,public.payout_destinations,public.payout_recon_breaks,public.payout_recon_runs,public.payout_recon_entries,public.payout_break_resolutions,public.payout_batch_runs CASCADE"); } catch {}
     }
   }
 
@@ -691,7 +692,7 @@ try {
     "This is diagnostic evidence, not a remediation or production approval.",
     "",
   ].join("\n"));
-  console.log(JSON.stringify({experiment:report.experiment,phase:report.phase,assertions:report.assertions,migrations:report.migrations.length,payoutFunctions:report.expected_payout_exposure.length,directInvocation:report.direct_invocation?.tenant_calls?.length ?? 0,b2Functions:Object.keys(report.payout_function_invocations ?? {}).length,cleanup:report.cleanup ?? null},null,2));
+  console.log(JSON.stringify({experiment:report.experiment,phase:report.phase,assertions:report.assertions,migrations:report.migrations.length,payoutFunctions:report.expected_payout_exposure.length,directInvocation:report.direct_invocation?.tenant_calls?.length ?? 0,b2Functions:report.payout_function_invocations?.function_count ?? 0,cleanup:report.cleanup ?? null},null,2));
 } finally {
   await client.end();
 }
