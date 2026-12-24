@@ -144,6 +144,7 @@ export class PayoutBatchService {
       sweep_skipped: sweepResult?.skipped.length ?? 0,
       recon_scoped: reconResult?.scoped ?? 0,
       recon_matched: reconResult?.matched ?? 0,
+      recon_pending: reconResult?.pending ?? 0,
       recon_breaks: reconResult?.breaks ?? 0,
       alerts_fired: alerts.length,
     };
