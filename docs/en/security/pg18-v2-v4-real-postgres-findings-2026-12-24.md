@@ -1,6 +1,6 @@
 # PostgreSQL 18.7 Tenant/Ledger Security Findings and V19 Candidate Proof
 
-**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.0 | **Status:** V19 Ledger candidate proof passed; shared-backend Outbox bypass reproduced in isolated CI; not approved for Production.
+**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.1 | **Status:** V19 Ledger candidate proof passed; shared-backend Outbox bypass reproduced in isolated CI; not approved for Production.
 
 Assessment date: 2026-12-24
 
@@ -177,11 +177,11 @@ This follow-up supersedes any broad reading of the V19 positive Outbox control: 
 
 A new real PostgreSQL 18.7 characterization test used Tenant B's password-authenticated TCP LOGIN to create a real journal/outbox event. The separate lottorito_backend_ci LOGIN, a member of lottorito_app, forged app.tenant_id and app.product_id for Tenant B, successfully claimed that event through V3 SECURITY DEFINER claim_outbox_events, and acknowledged it. The cross-tenant state transition is reproduced.
 
-- Run: [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902)
-- Artifact: [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956)
-- Tested commit: 99200ed1aa1eb20a207937889f8431da90730efc
-- Artifact ZIP SHA-256: 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85
-- Suite result: 14/14 passed because the red-team characterization expects this known bypass. This is NOT a security PASS.
+- Run: [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855)
+- Artifact: [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678)
+- Tested commit: 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2
+- Artifact ZIP SHA-256: 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157
+- Suite result: 15/15 passed because the red-team characterization expects this known bypass. This is NOT a security PASS.
 - Exact migration inventory: V1–V10, V12–V16, V19; V11 absent, V17/V18 absent.
 
 V3 delivery-state RLS relies on caller-writable GUCs; SECURITY DEFINER Outbox functions execute as outbox_executor and are executable by lottorito_app. V19's restrictive ceiling does not cover outbox_delivery_state, consumer_inbox, consumer_effects or the V16 requeue audit table. Therefore the V19 six-ledger-relation result remains valid within scope, but it does not close the overall tenant/ledger/Outbox security gate.
