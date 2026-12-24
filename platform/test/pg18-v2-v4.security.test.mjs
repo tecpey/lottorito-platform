@@ -165,14 +165,12 @@ test("setup: apply the exact available migration chain through V19 and establish
   // reintroduce the direct DML grants removed by the migration.
   await provisionTenant(TENANT_A, ROLE_A, "ci-tenant-a-only-not-production");
 
-  await admin.query(`DO $
-    BEGIN
-      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${ROLE_BACKEND}') THEN
-        CREATE ROLE ${ROLE_BACKEND} LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
-          PASSWORD 'ci-backend-only-not-production';
-      END IF;
-    END
-  $`);
+  const backendRole = await admin.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [ROLE_BACKEND]);
+  if (backendRole.rowCount === 0) {
+    await admin.query("CREATE ROLE lottorito_backend_ci LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD 'ci-backend-only-not-production'");
+  } else {
+    await admin.query("ALTER ROLE lottorito_backend_ci LOGIN PASSWORD 'ci-backend-only-not-production'");
+  }
   await admin.query(`GRANT lottorito_app TO ${ROLE_BACKEND}`);
 
   await a.connect();
