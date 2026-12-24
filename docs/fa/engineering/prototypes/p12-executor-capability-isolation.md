@@ -1,6 +1,6 @@
 # P-12 — جداسازی قابلیت‌های Executor
 
-**شناسه سند:** LOT-PROT-P12-001 | **نسخه:** ۰.۱.۰ | **وضعیت:** Harness تشخیصی، فقط فاز A؛ فاز A روی PostgreSQL 18.7 تأیید شد؛ ۱۱ Exposure مربوط به PUBLIC EXECUTE بازتولید شد (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
+**شناسه سند:** LOT-PROT-P12-001 | **نسخه:** ۰.۲.۰ | **وضعیت:** Harness تشخیصی، فقط فاز A؛ فاز A روی PostgreSQL 18.7 تأیید شد؛ ۱۱ Exposure مربوط به PUBLIC EXECUTE بازتولید شد (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
 
 **آزمایش:** LOT-PROT-P12-001  
 **وضعیت:** Harness تشخیصی، فقط فاز A  
@@ -9,6 +9,14 @@
 **دیتابیس:** PostgreSQL 18.7؛ **Node.js:** 26.13.0؛ **node-postgres:** 8.23.1.
 
 ## رکورد راستی‌آزمایی — ۲۰۲۶-۱۲-۲۵
+
+- اجرای PR در GitHub Actions: [51679188450 — موفق](https://github.com/tecpey/lottorito-platform/actions/runs/51679188450)، روی Commit دقیق `6080603570b3272c971253059c6da2af5899b584`.
+- Artifact شواهد: [p12-executor-capability-isolation-51679188450-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679188450/artifacts/17806161498)، با SHA-256 برابر `d7d0e6627975c9ba54ea93918b48caafe53b1099dc208ad8d6393f45f4c682b7`.
+- SHA-256 منبع Runner: `9e8a7f684c2ee45846b8aa96e1dfb0c9221f83ad2edc24be802b8da704a18ff0`.
+- PostgreSQL 18.7 با server_version_num برابر 180007، Node.js نسخه v26.13.0 و node-postgres نسخه 8.23.1؛ هر ۱۵ Migration با Hashهای منجمدشده مطابقت داشتند.
+- هر ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای PUBLIC EXECUTE هستند؛ مجوز مؤثر EXECUTE برای `outbox_executor`، `lottorito_app` و Tenantهای مصنوعی A/B تأیید شد. `outbox_executor` روی Schema با نام `private` نیز مجوز USAGE دارد.
+- در P12-B1 تابع `private.start_payout_batch(date,text,text)` از یک نشست LOGIN موقت و فقط آزمایشی با هویت `outbox_executor` مستقیماً فراخوانی شد. با Contextهای GUC ساختگی Tenant A و B، هر فراخوانی یک Batch در وضعیت running ایجاد کرد؛ Replay همان Batch ID را با `existing=true` برگرداند. تلاش برای `SET ROLE ledger_executor` و SELECT مستقیم از `payout_batch_runs` با SQLSTATE برابر `42501` رد شد. تراکنش Rollback شد و Query پس از Rollback صفر ردیف ماندگار را تأیید کرد.
+- این نتیجه اجرای مستقیم SQL همین یک تابع Payout را در دیتابیس موقت اثبات می‌کند؛ احراز هویت Worker عملیاتی با هویت `outbox_executor` یا اجرای ده تابع دیگر را اثبات نمی‌کند.
 
 - اجرای PR در GitHub Actions: [51678755986 — موفق](https://github.com/tecpey/lottorito-platform/actions/runs/51678755986)، روی Commit دقیق `309eef42ab3333459518fa1f0a95882338a8ad27`.
 - Artifact شواهد: [p12-executor-capability-isolation-51678755986-1](https://github.com/tecpey/lottorito-platform/actions/runs/51678755986/artifacts/17805554587)، با SHA-256 برابر `06a0e6612b6af443f113e142679fc386e28845419270dbe20ffc18584313d2da`.
@@ -41,9 +49,9 @@ Harness بررسی می‌کند که ۱۱ تابع خصوصی Payout از نو�
 
 موفقیت CI به معنی بازتولید Exposure مربوط به ACL در Main منجمدشده و ثبت منشأ Grantها است. این نتیجه به معنی امن‌بودن پلتفرم، احراز هویت موفق Worker عملیاتی با هویت `outbox_executor` یا اجرای تابع Payout روی داده تجاری نیست.
 
-## فاز B — هنوز پیاده‌سازی نشده است
+## فاز B — بخشی پیاده‌سازی شده است
 
-فاز اجرای خصمانه باید در دیتابیس موقت، نشست‌های واقعی LOGIN، ورود به بدنه تابع و SQLSTATE، Fixtureهای معتبر مصنوعی، Rollback تراکنش/Savepoint و کنترل‌های منفی را آزمایش کند. باید EXECUTE مستقیم تابع را از SET ROLE جدا کند و صرفاً از روی مجوز Catalog درباره دسترسی Runtime نتیجه‌گیری نکند.
+فاز B1 اکنون برای یک عملیات معتبر Batch، نشست LOGIN واقعی در دیتابیس موقت، Replay Idempotent، کنترل‌های منفی و Rollback را آزمایش می‌کند. کار باقیمانده شامل آزمایش ده تابع دیگر Payout با Fixtureهای معتبر دامنه، ثبت انتقال وضعیت و SQLSTATE هر تابع و Rollback تمام آثار است. احراز هویت Worker عملیاتی و سیم‌کشی Runtime هنوز تأیید نشده‌اند. EXECUTE مستقیم تابع باید از SET ROLE جدا بماند؛ مجوزهای Catalog به‌تنهایی اثبات دسترسی Runtime نیستند.
 
 ## بازتولید
 
