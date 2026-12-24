@@ -1,0 +1,195 @@
+# ماتریس هویت دیتابیس و قابلیت‌های Runtime
+
+**شناسه سند:** LOT-SEC-RUNTIME-DB-MATRIX-001  
+**نسخه:** ۰.۱.۰  
+**وضعیت:** پیش‌نویس برای بازبینی معماری — هیچ تصمیم معماری تصویب نشده است  
+**تاریخ:** ۲۰۲۶-۱۲-۲۴  
+**مبنای بررسی:** security/pg18-v2-v4-tenant-ledger-proof در Commit برابر با 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
+**اسناد مرتبط:** LOT-SEC-RUNTIME-DB-001؛ LOT-OPS-006؛ LDR-101
+
+## ۱. هدف و مرز تصمیم
+
+این سند یافته‌های ممیزی ایستای Runtime را به یک مدل صریح قابلیت‌ها و گزینه‌های معماری قابل‌آزمون تبدیل می‌کند. این سند تحلیل است، نه ADR و نه مجوز پیاده‌سازی، Merge، Migration یا Deploy.
+
+مسئله فقط انتخاب میان یک LOGIN مشترک یا یک LOGIN برای هر Tenant نیست. طراحی باید پنج مفهوم را از هم جدا کند:
+
+۱. **هویت احرازشده:** مقدار session_user در PostgreSQL که از احراز هویت دیتابیس به دست می‌آید.  
+۲. **Role مؤثر در اجرا:** مقدار current_user که با SET ROLE یا SECURITY DEFINER می‌تواند تغییر کند.  
+۳. **مجموعه قابلیت‌ها:** مجوزهای Table، Schema، Sequence و Function که Role مؤثر در اختیار دارد.  
+۴. **Context مربوط به Tenant/Product:** زمینهٔ تراکنشی که برنامه و RLS از آن استفاده می‌کنند.  
+۵. **مدرک Authorization:** نگاشت یا کنترل مورد اعتمادی که مشخص می‌کند Session دیتابیس مجاز به دسترسی به کدام Tenant/Product است.
+
+ادغام این ابعاد در یک Role یا یک GUC، ریسک اصلی معماری است.
+
+## ۲. مبنای منبع تأییدشده
+
+فایل‌های زیر در Commit مبنا دریافت و بررسی شدند. SHA هر Blob برای بازتولید مستقل بررسی ثبت شده است.
+
+| منبع | واقعیت تأییدشده | SHA فایل |
+|---|---|---|
+| platform/src/tenants/pool.ts | یک connectionString؛ آغاز تراکنش؛ تنظیم فقط app.tenant_id؛ بدون انتخاب Role یا GUC محصول | b5c28cc0d843f0c819cebe7701b1421adca6fbeb |
+| platform/src/tenants/credential-broker.ts | Helperهای Provision/Resolve نقش؛ بدون دریافت Secret یا اتصال به Pool در این ماژول | 1805c38076eeb53daea266a4b2d503007f5798da |
+| platform/src/tenants/context.ts | هویت Tenant از Session تأییدشده می‌آید؛ productScope یکی از affiliate_agent، lottery یا lottorito است | cc0f55eb6fd10d28ff49c8d18bc2314d6d8cfb18 |
+| platform/src/server.ts | Factory با نام buildServer؛ probePool اختیاری؛ بدون Listener یا Composition Root؛ در نبود probePool مسیر readyz مقدار ready برمی‌گرداند | 262a5ff5f30406d787afd773dd6b8859dbbddc5a |
+| platform/src/payout/service.ts | استفاده از PayoutTxRunner تزریق‌شده؛ اجرای SELECT مستقیم روی ledger_accounts؛ تنظیم GUC محصول در خود Service | fbbfac299cefce3f67d431fb3db50bfc34b20ea9 |
+| platform/src/outbox/relay.ts | Callbackهای connect/release تزریق‌شده؛ فراخوانی claim/ack/nack بدون BEGIN، تنظیم Context با SET LOCAL یا Wrapper تراکنش در همین Class | e7be898ef90b1465d186cabd9002e0a938fbc8b0 |
+| platform/db/migrations/V1__tenant_rls_baseline.sql | نقش lottorito_app دارای NOLOGIN، NOINHERIT، NOSUPERUSER و NOBYPASSRLS است | c55feb378973f04dcccb5af01887e560202c1102 |
+| platform/db/migrations/V2__ledger_baseline.sql | مالک post_journal نقش ledger_executor است؛ مجوز EXECUTE به app داده شده؛ SELECT روی ledger_accounts به ledger_executor داده شده، نه lottorito_app | a842f3d9b91aff3c0207d94cf0852a9ce6eec6d3 |
+| platform/db/migrations/V3__outbox_delivery_baseline.sql | توابع Outbox از نوع SECURITY DEFINER و متعلق به outbox_executor هستند؛ EXECUTE به lottorito_app و outbox_executor داده شده؛ RLS وضعیت تحویل بر GUC متکی است | 8757270846526c46ecfc16bfd1fddd3159cff92b |
+| platform/db/migrations/V4__tenant_credential_broker.sql | creds_owner با LOGIN و CREATEROLE ساخته می‌شود؛ نقش Tenant با NOLOGIN ساخته می‌شود؛ توابع Broker برای lottorito_app قابل اجرا هستند | b32b138687ff904cd547f09576c6d855a87cdc22 |
+| platform/db/migrations/V19__ledger_tenant_identity_ceiling.sql | سقف هویتی Restrictive روی شش Relation مربوط به Ledger اعمال می‌شود؛ مسیر مورد اعتماد با عضویت session_user در lottorito_app انتخاب می‌شود | d85c2e93c7c157ec01f93a3f0832dd5b4978055d |
+| platform/test/pg18-v2-v4.security.test.mjs | تست LOGIN واقعی از طریق TCP؛ Harness نقش Tenant را از NOLOGIN به LOGIN تغییر می‌دهد؛ تست Backend مورد اعتماد هر دو GUC مربوط به Tenant و Product را صریحاً تنظیم می‌کند | 12849973261b714cb7d228b8ca7a4dccc2e86c69 |
+
+## ۳. یافته‌های مهم
+
+### F-01 — نشانگر هویت مورد اعتماد با قابلیت‌های برنامه ادغام شده است
+
+در V19 هر session_user که عضو lottorito_app باشد، Session دارای Context مورد اعتماد مبتنی بر GUC تلقی می‌شود. اما lottorito_app فقط یک نشانگر نیست: از طریق V2، V3 و V4 مجوز EXECUTE برای post_journal، توابع Outbox و توابع Provision/Binding مربوط به Credential Broker را دریافت کرده است.
+
+پیامدها:
+- عضویت LOGIN مربوط به API در lottorito_app، در صورت فعال بودن Inherit، یک بستهٔ گسترده از قابلیت‌ها را نیز به آن می‌دهد.
+- عضویت Worker مربوط به Outbox در همان Role ممکن است قابلیت Posting و Broker را نیز در اختیارش بگذارد.
+- بررسی MEMBER در V19 صرفاً طبقه‌بندی هویت است؛ اثبات نمی‌کند فراخواننده قابلیت اختصاصی همان سرویس را دارد.
+- Backend مشترک مورد اعتماد می‌تواند مقادیر GUC مربوط به Tenant/Product را انتخاب کند. این مدل در صورت تنظیم صحیح Context توسط برنامه، در برابر فراموش‌شدن Predicateها دفاع ایجاد می‌کند؛ اما در برابر SQL مخرب یا Compromise شدن همان LOGIN مشترک، مرز Tenant را در خود دیتابیس حفظ نمی‌کند.
+
+**اصلاح معماری لازم:** نشانگر صفر-مجوز برای Context مورد اعتماد باید از Roleهای Capability جدا شود. نشانگر نباید هیچ مجوز Object یا Function داشته باشد. عضویت آن می‌تواند با INHERIT FALSE و SET FALSE تنظیم شود، در حالی که همچنان از طریق MEMBER قابل تشخیص است. هر سرویس فقط Capability Roleهای صریح خود را دریافت کند. پیش از اتکا به این رفتار، معنای این عضویت‌ها باید روی PostgreSQL 18.7 اثبات شود.
+
+### F-02 — V19 سقف هویتی را به جدول‌های وضعیت تحویل Outbox گسترش نداده است
+
+V19 روی ledger_accounts، financial_effects، posting_requests، ledger_journals، ledger_lines و ledger_outbox، Policy محدودکنندهٔ هویت اضافه می‌کند. این Policy روی outbox_delivery_state، consumer_inbox و consumer_effects اضافه نشده است. جدول‌های V3 همچنان Policyهای RLS مبتنی بر GUC دارند.
+
+توابع فعلی Outbox در V3 از نوع SECURITY DEFINER و متعلق به outbox_executor هستند و Tenant/Product را از GUC می‌خوانند. در حال حاضر LOGINهای Tenant مستقیماً مجوز اجرای این توابع را ندارند؛ اما در طراحی آینده نباید این توابع را به LOGINهای Tenant اعطا کنیم، مگر آنکه جدول‌های وضعیت تحویل و قرارداد Context توابع نیز به هویت احرازشده متصل شده باشند.
+
+**اصلاح معماری لازم:** یا Outbox را به‌عنوان یک سرویس صریحاً مورد اعتماد و مجزا نگه داریم که با Context مورد اعتماد و قابل ممیزی چند Tenant را پردازش می‌کند؛ یا پیش از اعطای توابع به LOGINهای Tenant، RLS هویت‌محور و قرارداد توابع را برای تمام جدول‌های Outbox توسعه دهیم. این دو مدل اعتماد نباید به‌صورت ضمنی با هم مخلوط شوند.
+
+### F-03 — Context تراکنش در Adapterهای بررسی‌شده ناقص است
+
+TenantPool تراکنش را آغاز و app.tenant_id را تنظیم می‌کند، اما app.product_id را تنظیم نمی‌کند. PayoutService مقدار product_id را در Runner تزریق‌شده تنظیم می‌کند؛ این رفتار محلی Service است و تضمین عمومی TenantPool نیست.
+
+OutboxRelay توابع claim_outbox_events، ack_outbox_event و nack_outbox_event را از طریق یک PoolClient تزریق‌شده و خام فراخوانی می‌کند. این Class تراکنش آغاز نمی‌کند و هیچ‌یک از دو GUC را تنظیم نمی‌کند. توابع SQL به Context مربوط به Tenant/Product نیاز دارند. requireTenant() در AsyncLocalStorage به‌صورت خودکار State مربوط به Session دیتابیس را تنظیم نمی‌کند.
+
+**اصلاح معماری لازم:** هر عملیات دیتابیسی که به Context تراکنشی وابسته است باید از یک Adapter تراکنشی واحد عبور کند که:
+- تراکنش را آغاز کند؛
+- Tenant و Product را فقط از Context سمت سرورِ تأییدشده یا Job مورد اعتماد Worker استخراج کند؛
+- هر دو GUC لازم را با معنای Local و محدود به تراکنش تنظیم کند؛
+- در صورت نیاز فقط Role مؤثرِ تأییدشده را برقرار کند؛
+- عملیات را اجرا کند؛
+- Commit یا Rollback کند؛
+- پس از پایان تراکنش Client را آزاد کند.
+
+Adapter نباید Tenant/Product را از Header یا Body تحت کنترل Client بپذیرد. اگر سرویس عمداً چند Tenant را پردازش می‌کند، مجوز Job برای Tenant و ردپای Audit باید صریح باشند.
+
+### F-04 — دسترسی مستقیم PayoutService به Ledger با قابلیت مشترک اثبات نشده است
+
+تابع accountId در PayoutService مستقیماً از ledger_accounts خواندن انجام می‌دهد. در V2 مجوز SELECT این جدول به ledger_executor داده شده است؛ Grantهای بررسی‌شدهٔ V2/V4 آن را برای lottorito_app برقرار نمی‌کنند. تست مثبت Backend در CI مربوط به V19 مسیر post_journal و توابع Outbox را اثبات می‌کند، نه SELECT مستقیم accountId را.
+
+دادن امکان SET به ledger_executor برای LOGIN عمومی API راه‌حل قابل قبول نیست: ledger_executor مالک تابع Posting است و مجوز INSERT مستقیم روی جدول‌های مالی دارد که برای اجرای همان تابع لازم است. فراخواننده‌ای که بتواند به این Role تغییر کند، می‌تواند تابع اعتبارسنجی‌شدهٔ Posting را دور بزند و مستقیماً در Ledger بنویسد.
+
+**اصلاح معماری لازم:** اگر سرویس مشترک باید این خواندن را انجام دهد، از Capability مجزای Read-only استفاده شود؛ برای مثال Role با SELECT فقط و Policy صریح RLS. DML مستقیم برای LOGINهای برنامه ممنوع بماند. گزینهٔ دیگر، اجرای خواندن از طریق تابع SECURITY DEFINER محدود و اختصاصی است.
+
+### F-05 — مالکیت و مجوزهای Credential Broker باید از هم جدا شوند
+
+V4 نقش creds_owner را با LOGIN و CREATEROLE ایجاد می‌کند. این Role مالک کد Provisioning از نوع SECURITY DEFINER است و می‌تواند Roleهایی را که ایجاد کرده مدیریت کند. برای مالک یک تابع SECURITY DEFINER نیازی به LOGIN نیست. توابع Provisioning و Binding نیز برای lottorito_app قابل اجرا هستند؛ در نتیجه مدیریت Broker با گروه قابلیت عمومی برنامه ادغام شده است.
+
+V4 نقش‌های Tenant را با NOLOGIN ایجاد می‌کند. تست PostgreSQL در CI صریحاً نقش‌های آزمایشی Tenant را برای بررسی هویت واقعی session_user به LOGIN تبدیل می‌کند. این رفتار فقط مخصوص تست است؛ صدور Secret در Production، چرخش Password و فعال‌سازی LOGINهای Tenant در ماژول Broker بررسی‌شده پیاده‌سازی نشده‌اند.
+
+**اصلاح معماری لازم:** مالک SECURITY DEFINER باید NOLOGIN باشد؛ یک سرویس Broker جداگانه و محدود فقط EXECUTE توابع تأییدشدهٔ Broker را دریافت کند؛ CREATEROLE از LOGINهای Runtime حذف شود؛ صدور، چرخش، ابطال و Invalidate کردن Pool به‌صورت Out-of-band تعریف شوند. Password مربوط به Tenant نباید در رکوردهای برنامه یا Chat ذخیره یا Log شود.
+
+### F-06 — یک search_path مربوط به SECURITY DEFINER هنوز نیازمند بررسی هدفمند است
+
+V19 توابع resolve_tenant_id، resolve_product_id و provision_tenant_role را به Search Pathهایی منتقل می‌کند که pg_temp صریحاً در انتهای آن‌ها قرار دارد. اما تابع tenant_role_binding در V4 همچنان SECURITY DEFINER است و Search Path آن pg_catalog, private_creds است؛ ارجاع به tenant_role_map نیز بدون نام Schema انجام می‌شود.
+
+طبق مستندات PostgreSQL، اگر Schema موقت صریحاً در انتهای Search Path قرار نگیرد، به‌طور پیش‌فرض ابتدا جست‌وجو می‌شود. بنابراین یک Relation موقت می‌تواند نام Relation بدون Schema را در تابع SECURITY DEFINER سایه‌اندازی کند. قابلیت بهره‌برداری دقیق و امکان دسترسی مهاجم نیازمند Negative Test متمرکز روی PostgreSQL 18.7 است؛ تا آن زمان این یک یافتهٔ امنیتی در سطح منبع است، نه Exploit بازتولیدشده.
+
+**اصلاح معماری لازم:** تابع باید با ارجاع کامل private_creds.tenant_role_map و Search Path امنی که به pg_temp ختم می‌شود جایگزین شود؛ سپس با ساخت Temporary Table مخرب هم‌نام اثبات شود تابع فقط Mapping محافظت‌شده را می‌خواند. تمام توابع SECURITY DEFINER در زنجیرهٔ کامل Migrationهای پشتیبانی‌شده نیز باید ممیزی شوند.
+
+### F-07 — Readiness می‌تواند بدون بررسی هویت دیتابیس ready اعلام شود
+
+server.ts در صورت نبود probePool مقدار ready برمی‌گرداند. در استقرار آینده، Readiness نباید موفق تلقی شود مگر آنکه اتصال دیتابیس، ویژگی‌های LOGIN احرازشده، عضویت نشانگر مورد انتظار، Grantهای Capability و وضعیت Migrationهای لازم بررسی شده باشند.
+
+## ۴. ماتریس Capability — هدف پیشنهادی، نه پیاده‌سازی فعلی
+
+| مؤلفه | LOGIN دیتابیس | نشانگر Context مورد اعتماد | Capability مجاز | موارد صریحاً ممنوع |
+|---|---|---|---|---|
+| API مربوط به Tenant | LOGIN اختصاصی api_runtime | فقط در مسیر GUC مشترک؛ در مسیر LOGIN مستقل Tenant بدون نشانگر | عملیات برنامه با Scope Tenant؛ توابع محدود خواندن/Posting | Provisioning Broker، مدیریت Outbox، DML مستقیم Ledger، SET به Executor |
+| اجرای Payout | LOGIN اختصاصی payout_runtime یا LOGIN مستقل Tenant/Product | وابسته به مدل اعتماد Ledger | توابع چرخهٔ Payout؛ تابع Posting متوازن؛ خواندن فقط حساب | INSERT/UPDATE/DELETE مستقیم Ledger؛ مدیریت Broker |
+| Worker مربوط به Outbox | LOGIN اختصاصی outbox_worker | فقط در مدل Worker مورد اعتمادِ چند-Tenant | فقط توابع Claim/Ack/Nack/Requeue | post_journal، Provisioning اعتبارنامه، DML مستقیم جدول |
+| Credential Broker | LOGIN اختصاصی broker_runtime در مسیر Management | خیر | Provision/Resolve/Rotate/Revoke اعتبارنامه‌های تأییدشدهٔ Tenant | Queryهای تجاری Tenant، Ledger Posting، Outbox Delivery |
+| هویت DB مربوط به Tenant/Product | در صورت انتخاب این مدل، یک LOGIN برای هر Tenant/Product | خیر | SELECT محدود به Tenant و تابع Posting اعتبارسنجی‌شده | عضویت در هر Role مورد اعتماد، Executor، Broker، Owner یا Tenant دیگر |
+| Migration/Deployment | هویت موقت Migration | بدون نشانگر Runtime | فقط Migration تأییدشدهٔ Schema/Role | استفادهٔ مجدد توسط API، Payout، Outbox یا Broker در Runtime |
+
+تمام LOGINهای Runtime باید NOSUPERUSER، NOBYPASSRLS، NOCREATEDB، NOCREATEROLE و NOREPLICATION باشند، مگر آنکه استثنایی محدود و مستند با بررسی مستقل توجیه شود. Roleهای مالک Object و SECURITY DEFINER باید NOLOGIN باشند. عضویت Roleها باید صریح باشد و معنای MEMBER، USAGE و SET جداگانه آزموده شود؛ از ویژگی INHERIT یک Role به‌تنهایی نباید نتیجه‌گیری کرد.
+
+## ۵. گزینه‌های معماری
+
+### گزینه A — یک LOGIN مشترک Backend مورد اعتماد با Context مبتنی بر GUC
+
+از نظر عملیاتی ساده‌ترین گزینه و نزدیک‌ترین مدل به TenantPool فعلی است. اگر تمام عملیات در Adapter تراکنشی صحیح اجرا شوند، در برابر فراموش‌شدن Predicateهای Tenant دفاع ایجاد می‌کند. اما در برابر SQL مخرب یا Compromise شدن هویت مشترک سرویس، ایزولاسیون Tenant در سطح دیتابیس ایجاد نمی‌کند؛ زیرا همان سرویس می‌تواند GUC مربوط به Tenant دیگر را تنظیم کند. این مدل همچنین به تفکیک Capabilityها و LOGIN مستقل برای API، Payout، Outbox و Broker نیاز دارد.
+
+فقط در جایی استفاده شود که خود سرویس صریحاً به‌عنوان مرز اعتماد چند-Tenant پذیرفته شده باشد.
+
+### گزینه B — LOGIN احرازشدهٔ مستقل برای هر Tenant/Product
+
+دیتابیس session_user را به Tenant/Product نگاشت می‌کند و RLS هویت ردیف را از همان Mapping احرازشده می‌گیرد. این مدل برای دسترسی مالی Tenant-facing مرز قوی‌تری است و SQL Injection در Session مربوط به Tenant A را از تغییر session_user به Tenant B بازمی‌دارد.
+
+هزینه‌های آن شامل صدور/چرخش/ابطال اعتبارنامه، مدیریت Pool محدود، چرخهٔ عمر Pool برای هر Tenant/Product، ظرفیت Connection و مدیریت Secretهای غیرفعال یا چرخش‌یافته است. ماژول فعلی Broker هنوز این کنترل‌ها را پیاده‌سازی نکرده است. همچنین جدول‌های وضعیت تحویل Outbox باید پیش از فراخوانی توابع Outbox توسط LOGINهای Tenant، محافظت هویت‌محور دریافت کنند.
+
+### گزینه C — مدل ترکیبی اعتماد (توصیهٔ موقت)
+
+برای Ledger مالی و دسترسی Payout مربوط به Tenant، جایی که جداسازی Tenant در سطح دیتابیس لازم است، از LOGIN مستقل Tenant/Product استفاده شود. عملیات پس‌زمینهٔ چند-Tenant مانند Outbox Dispatch پشت یک LOGIN اختصاصی و مستقل Worker با Capability محدود به Function و Dispatch صریح و قابل ممیزی Tenant قرار گیرد. Provisioning اعتبارنامه نیز پشت هویت Broker جداگانه باشد. داده‌های عمومی و غیرمالی برنامه می‌توانند فقط در صورت پذیرش صریح محدودیت‌های Threat Model از LOGIN مشترک سرویس استفاده کنند.
+
+این یک هدف پیشنهادی است، نه تصمیم تصویب‌شده. اجرای آن به طراحی Credential Broker/Secret Manager و قرارداد امنیتی Outbox وابسته است. نباید با عضو کردن سادهٔ تمام سرویس‌ها در lottorito_app پیاده‌سازی شود.
+
+## ۶. برنامهٔ اثبات لازم
+
+پیش از تأیید پیاده‌سازی، یک Harness یکپارچه‌سازی PostgreSQL 18.7 موقت ساخته شود که Adapter واقعی و LOGINهای واقعی را اجرا کند، نه فقط Helperهای مستقیم را.
+
+۱. ویژگی‌های LOGIN برای Roleهای API، Payout، Outbox، Broker، Tenant و Owner بررسی شود.  
+۲. برای عضویت نشانگر، MEMBER=true و در صورت نیاز USAGE=false و SET=false اثبات شود.  
+۳. اثبات شود هر Capability Group فقط Grantهای مستندشدهٔ خود را دارد.  
+۴. اثبات شود LOGIN مربوط به API نمی‌تواند توابع Broker یا Outbox Administration را اجرا کند.  
+۵. اثبات شود LOGIN مربوط به Outbox نمی‌تواند Journal ثبت کند یا Role مربوط به Tenant را Provision کند.  
+۶. اثبات شود LOGIN مربوط به Broker نمی‌تواند جدول‌های تجاری Tenant را Query کند یا Journal ثبت کند.  
+۷. اثبات شود SELECT مستقیم Tenant A، Tenant B یا Product دیگر را نمی‌بیند.  
+۸. اثبات شود post_journal برای Tenant A با GUC جعلی قادر به ثبت برای Tenant B یا Product دیگر نیست.  
+۹. اثبات شود LOGIN برنامه نمی‌تواند روی هیچ‌یک از شش جدول Ledger، INSERT/UPDATE/DELETE مستقیم انجام دهد.  
+۱۰. اثبات شود Lookup حساب Payout از طریق Capability فقط‌خواندنی تأییدشده موفق و بدون آن ناموفق است.  
+۱۱. اثبات شود claim/ack/nack/requeue هرکدام در تراکنش کامل با Context مربوط به Tenant/Product اجرا می‌شوند.  
+۱۲. اثبات شود LOGIN مستقل Tenant نمی‌تواند outbox_delivery_state، consumer_inbox یا consumer_effects مربوط به Tenant دیگر را تغییر دهد.  
+۱۳. استفادهٔ مجدد از Pool و تراکنش‌های هم‌زمان A/B بدون نشت Tenant، Product یا Role مؤثر اثبات شود.  
+۱۴. Rollback، خطای Connection، Cancellation و Timeout باید Client پاک تحویل دهند یا آن را نابود کنند.  
+۱۵. Startup/Readiness در صورت LOGIN اشتباه، عضویت غیرمنتظره، SUPERUSER/BYPASSRLS، Migration مفقود، DB Probe مفقود یا Capability لازمِ مفقود Fail-Closed شود.  
+۱۶. چرخش اعتبارنامهٔ Tenant باید Credential قبلی و Poolهای قدیمی را باطل کند، بدون آنکه Tenantهای نامرتبط مختل شوند.  
+۱۷. Negative Control مربوط به Temporary Table مخرب برای tenant_role_binding اجرا شود.  
+۱۸. زنجیرهٔ کامل Migrationهای پشتیبانی‌شده، در صورت کاربرد همراه V17/V18، اجرا شود و فهرست دقیق Migrationها، نسخه PostgreSQL، Commit تست، SHA Artifact و نتیجهٔ تمام تست‌ها ثبت شود.
+
+هیچ تستی نباید برای مسیری که واقعاً اجرا نکرده PASS گزارش کند. Timeout، تست Skipشده، نبود Adapter یا هویت Mockشده اثبات امنیتی موفق محسوب نمی‌شود.
+
+## ۷. گیت‌های تصمیم
+
+هیچ معماری‌ای با این سند تصویب نمی‌شود. موارد زیر به بازبینی صریح نیاز دارند:
+- آیا انتظار داریم ایزولاسیون دیتابیس در برابر اجرای SQL مخرب تحت هویت سرویس برنامه نیز مقاومت کند، یا فقط خطاهای Context و Predicate ناخواسته را پوشش دهد؟
+- کدام مؤلفه‌ها عمداً چند-Tenant هستند و کدام باید در سطح PostgreSQL هویت Tenant داشته باشند؟
+- آیا پلتفرم می‌تواند Credential مستقل Tenant/Product فراهم کند، بدون آنکه Process مربوط به API دسترسی نامحدود به Secret تمام Tenantها داشته باشد؟
+- حالت Pooler مصوب چیست و هویت احرازشدهٔ کاربر دیتابیس چگونه حفظ می‌شود؟
+- مالک صدور، چرخش، ابطال و غیرفعال‌سازی اضطراری Credentialهای Broker کیست؟
+- کدام سرویس مجاز به خواندن تنظیمات حساب و کدام سرویس مجاز به Posting Journal است؟
+
+## ۸. مراجع پژوهشی
+
+- PostgreSQL 18 — Row Security Policies: https://www.postgresql.org/docs/18/ddl-rowsecurity.html
+- PostgreSQL 18 — Role Membership: https://www.postgresql.org/docs/18/role-membership.html
+- PostgreSQL 18 — GRANT و گزینه‌های Membership: https://www.postgresql.org/docs/18/sql-grant.html
+- PostgreSQL 18 — هویت Session و pg_has_role: https://www.postgresql.org/docs/18/functions-info.html
+- PostgreSQL 18 — CREATE FUNCTION و Search Path امن برای SECURITY DEFINER: https://www.postgresql.org/docs/18/sql-createfunction.html
+- PostgreSQL 18 — ویژگی‌های Role و CREATEROLE: https://www.postgresql.org/docs/18/role-attributes.html
+- PgBouncer — حالت‌های Pooling و محدودیت‌های Session State: https://www.pgbouncer.org/features.html و https://www.pgbouncer.org/config.html
+
+## ۹. طبقه‌بندی شواهد
+
+- **واقعیت‌های تأییدشدهٔ منبع:** محتوای فایل‌ها و SHAهای بخش ۲.
+- **شواهد CI قبلاً تأییدشده:** نتیجهٔ ۱۳/۱۳ تست PostgreSQL 18.7 مربوط به V19 روی Commit برابر با 5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f. این اثبات فقط تست‌های فهرست‌شدهٔ خودش را پوشش می‌دهد.
+- **نتیجه‌گیری منطقی:** هویت GUC مشترک نمی‌تواند Tenantها را درون یک LOGIN مورد اعتماد از هم متمایز کند؛ سقف Restrictive مربوط به V19 جدول‌های وضعیت تحویل V3 را پوشش نمی‌دهد؛ Class فعلی OutboxRelay Context تراکنشی لازم را برقرار نمی‌کند.
+- **فرضیه‌های اثبات‌نشده و نیازمند Negative Test:** سایه‌اندازی Temporary Table مخرب روی tenant_role_binding؛ رفتار دقیق Pooler/Authentication در استقرار نهایی.
+- **موارد اثبات‌نشده:** هویت LOGIN در Production، چرخهٔ عمر Secret در Production، Composition Root کامل برنامه، کنترل Readiness در Runtime، اثبات Migration همراه V17/V18 و تأیید انتشار.
+
