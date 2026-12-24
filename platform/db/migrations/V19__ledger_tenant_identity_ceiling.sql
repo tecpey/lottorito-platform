@@ -121,17 +121,6 @@ CREATE POLICY ledger_outbox_identity_ceiling
   USING (private_creds.ledger_context_ceiling(tenant_id, product_id))
   WITH CHECK (private_creds.ledger_context_ceiling(tenant_id, product_id));
 
--- ---------- Remove broker-held DML grant option ----------
--- creds_owner only needs SELECT grant option to provision tenant read access.
-REVOKE INSERT, UPDATE, DELETE ON TABLE
-  public.ledger_accounts, public.financial_effects, public.posting_requests,
-  public.ledger_journals, public.ledger_lines, public.ledger_outbox
-  FROM creds_owner;
-GRANT SELECT ON TABLE
-  public.ledger_accounts, public.financial_effects, public.posting_requests,
-  public.ledger_journals, public.ledger_lines, public.ledger_outbox
-  TO creds_owner WITH GRANT OPTION;
-
 -- No PUBLIC write path should exist on the ledger relations.
 REVOKE INSERT, UPDATE, DELETE ON TABLE
   public.ledger_accounts, public.financial_effects, public.posting_requests,
@@ -180,6 +169,17 @@ BEGIN
 END
 $$;
 
+-- The old broker was the grantor for V4's tenant DML. Revoke those
+-- dependent grants first; only then remove the broker's grant option.
+REVOKE INSERT, UPDATE, DELETE ON TABLE
+  public.ledger_accounts, public.financial_effects, public.posting_requests,
+  public.ledger_journals, public.ledger_lines, public.ledger_outbox
+  FROM creds_owner;
+GRANT SELECT ON TABLE
+  public.ledger_accounts, public.financial_effects, public.posting_requests,
+  public.ledger_journals, public.ledger_lines, public.ledger_outbox
+  TO creds_owner WITH GRANT OPTION;
+
 -- ---------- Harden future and repeated tenant provisioning ----------
 CREATE OR REPLACE FUNCTION private_creds.provision_tenant_role(
     p_tenant_id uuid,
@@ -211,12 +211,6 @@ BEGIN
 
     -- Read access remains tenant-scoped by the V4 permissive identity policy
     -- and the V19 restrictive identity ceiling.
-    EXECUTE format(
-      'REVOKE INSERT, UPDATE, DELETE ON TABLE
-         public.ledger_accounts, public.financial_effects, public.posting_requests,
-         public.ledger_journals, public.ledger_lines, public.ledger_outbox FROM %I',
-      v_role
-    );
     EXECUTE format(
       'GRANT SELECT ON TABLE
          public.ledger_accounts, public.financial_effects, public.posting_requests,
