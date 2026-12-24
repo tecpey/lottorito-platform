@@ -1,7 +1,7 @@
 # ماتریس هویت دیتابیس و قابلیت‌های Runtime
 
 **شناسه سند:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**نسخه:** ۰.۲.۱  
+**نسخه:** ۰.۲.۲  
 **وضعیت:** پیش‌نویس بازبینی معماری — دورزدن Outbox توسط Backend مشترک بازتولید شده؛ هیچ تصمیم معماری تصویب نشده است  
 **تاریخ:** ۲۰۲۶-۱۲-۲۴  
 **مبنای بررسی:** security/pg18-v2-v4-tenant-ledger-proof در Commit برابر با 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
@@ -197,10 +197,17 @@ server.ts در صورت نبود probePool مقدار ready برمی‌گردا�
  
 ## F-08 — بازتولید Claim/Ack بین Tenantها در Outbox با Backend مشترک
 
-آزمون خصمانه PostgreSQL 18.7 روی Commit 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2 اثبات کرد یک LOGIN احرازشده با رمز که عضو lottorito_app است می‌تواند GUCهای Tenant B را تنظیم کند، تابع SECURITY DEFINER به نام claim_outbox_events در V3 را فراخوانی کند، رویداد واقعی Tenant B را Claim کند و آن را Acknowledge نماید. اجرای CI [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855) با ۱۵/۱۵ موفق شد، زیرا آزمون Characterization عمداً انتظار این دورزدن را دارد و آن را ثبت می‌کند؛ این نتیجه PASS امنیتی نیست. آرتیفکت [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678) با SHA-256 برابر 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157 است.
+آزمون خصمانه PostgreSQL 18.7 روی Commit 379fef7f1e220c98e0fc517109b0134fda8c5d9b اثبات کرد یک LOGIN احرازشده با رمز که عضو lottorito_app است می‌تواند GUCهای Tenant B را تنظیم کند، تابع SECURITY DEFINER به نام claim_outbox_events در V3 را فراخوانی کند، رویداد واقعی Tenant B را Claim کند و آن را Acknowledge نماید. اجرای CI [51652615400](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400) با ۱۶/۱۶ موفق شد، زیرا آزمون Characterization عمداً انتظار این دورزدن را دارد و آن را ثبت می‌کند؛ این نتیجه PASS امنیتی نیست. آرتیفکت [17796110065](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400/artifacts/17796110065) با SHA-256 برابر 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a است.
 
 این نتیجه شکاف منبعی F-02 را تأیید می‌کند: جدول‌های Delivery در Outbox نسخهٔ V3 و جدول Audit مربوط به Requeue در V16، سقف هویتی Restrictive نسخهٔ V19 را دریافت نکرده‌اند. توابع Outbox متعلق به outbox_executor هستند، GUCهای قابل‌نوشتن توسط فراخواننده را مصرف می‌کنند و مجوز EXECUTE به lottorito_app نیز دارند. بنابراین LOGIN مشترک Backend در این مسیر اختیار چند-Tenant دارد، حتی اگر V19 از شش Relation مربوط به Ledger محافظت کند.
 
 **اثر بر تصمیم معماری:** اگر الزام این است که حتی هنگام SQL Injection یا تسلط مهاجم بر LOGIN مشترک API نیز جداسازی Tenant در سطح دیتابیس برقرار بماند، مدل GUC مشترک مورد اعتماد برای عملیات Tenant-facing و Outbox قابل قبول نیست. برای عملیات Tenant-facing، هویت احرازشدهٔ مستقل Tenant/Product ترجیح دارد؛ برای Outbox باید مرز Worker مستقل و محدودی طراحی شود که GUC دلخواه فراخواننده را مدرک هویت Tenant تلقی نکند. اختیار Dispatch چند-Tenant Worker باید صریح، قابل Audit و فاقد Capabilityهای Broker یا Posting Ledger باشد. هنوز هیچ تصمیم معماری تصویب نشده است.
 
 **تست‌های الزامی:** این مورد تا زمان اصلاح به‌عنوان Characterization خصمانه حفظ شود و سپس Assertion آن به رد دسترسی معکوس گردد. Negative Control برای claim، ack، nack، consume، metrics و requeue افزوده شود؛ جعل Tenant و Product جداگانه آزموده شود؛ عدم دسترسی API LOGIN به توابع Worker اثبات شود؛ عدم توانایی Outbox LOGIN برای Posting یا Provisioning Credential ثابت شود؛ Claim هم‌زمان Tenant A/B و Pool Reuse با Sessionهای احرازشده آزموده شوند.
+
+
+## F-09 — مسیر Backend مورد اعتماد در V19، Posting بین Tenantها در Ledger را نیز مجاز می‌کند
+
+آزمون خصمانهٔ سوم روی PostgreSQL 18.7 اثبات کرد LOGIN مشترک Backend، وقتی تابع ledger_context_ceiling آن را عضو lottorito_app طبقه‌بندی می‌کند، می‌تواند GUCهای Tenant B را تنظیم کند و از مسیر post_journal یک Journal متوازن برای Tenant B ثبت نماید. سقف Restrictive در V19 از LOGINهای مستقل Tenant که session_user آن‌ها به Mapping خودشان Resolve می‌شود محافظت می‌کند؛ اما در برابر LOGIN مشترکی که صراحتاً برای ارائهٔ Context مبتنی بر GUC مورد اعتماد قرار گرفته، حفاظت ایجاد نمی‌کند. همان اجرای Characterization با ۱۶/۱۶، مسیر Ledger به‌علاوه Claim/Ack در Outbox، Metrics مربوط به Dead-letter و Requeue ممیزی‌شده را شامل می‌شود. اجرا: [51652615400](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400)؛ آرتیفکت [17796110065](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400/artifacts/17796110065)؛ SHA-256 فایل ZIP برابر 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a. این مورد محدودیت بازتولیدشدهٔ مدل اعتماد Backend مشترک است، نه نقص شاخهٔ LOGIN مستقل Tenant در تست شش جدول.
+
+**پیامد معماری:** اگر الزام امنیتی شامل محصورماندن Tenant در برابر SQL Injection یا تسلط مهاجم بر LOGIN دیتابیس API است، دسترسی مالی Tenant-facing باید از هویت‌های دیتابیسی احرازشده و مستقل Tenant/Product استفاده کند؛ LOGIN مشترک API نباید عضو Role نشانگر GUC مورد اعتماد باشد. عملیات پس‌زمینهٔ چند-Tenant باید جداگانه احراز هویت و محدود شود. Worker مشترک Outbox تا وقتی Dispatch هر Tenant مستقلاً به هویت متصل نشده باشد، همچنان اختیار چند-Tenant دارد؛ این اختیار نباید Posting یا Provisioning Credential را نیز شامل شود. هنوز هیچ ADR تصویب نشده است.
