@@ -1,7 +1,16 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.188.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-25
 
+
+## Security continuation — P-11 platform role reachability (2026-12-25)
+
+- A dedicated diagnostic branch, research/p11-platform-role-reachability, was created from main at f9cc3886979385bf4adfdb7adf820a17b1fe5676. It adds a synthetic-only PostgreSQL 18.7 harness that applies the exact 15 migrations present on that base (V1–V10 and V12–V16; V11 is absent) and records migration SHA-256, server version, Node.js/pg versions, source commit, role membership, role reachability, SECURITY DEFINER owners/EXECUTE ACLs, table ACLs and RLS policies.
+- The harness is diagnostic, not a security pass. A green run means the current behaviors and adversarial exposures were reproduced. No platform migration, runtime implementation, production database or credential was changed.
+- Source-level review identified two critical V4/V2 concerns that the real PostgreSQL harness must characterize: (1) broad direct INSERT/UPDATE grants to Tenant Roles on ledger tables, including ledger_accounts, can bypass post_journal and permit changing allow_negative_balance; (2) inside SECURITY DEFINER post_journal, current_user becomes ledger_executor while session_user remains Tenant A, making both the executor GUC and PUBLIC session_user permissive policies applicable. OR composition can therefore allow a forged Tenant B GUC to reach Tenant B rows, contrary to the earlier V4 cross-neutralisation explanation.
+- PostgreSQL 18 CREATEROLE semantics also create an implicit ADMIN membership from creds_owner to each role it creates (expected ADMIN=true, INHERIT=false, SET=false under the default createrole_self_grant setting). This corrects the V4 comment that creds_owner is never a member of Tenant Roles; the role can use its ADMIN option to grant itself SET.
+- The bilingual P-01 prototype note and LDR-084 record were qualified so the prior cross-neutralisation conclusion is not repeated as a verified security property. The P-11 workflow and PostgreSQL execution evidence remain pending; do not activate Tenant Login, Outbox workers or payout execution based on this diagnostic work.
+- Scope is limited to disposable synthetic PostgreSQL. Production authentication, secret-manager issuance, PgBouncer, TenantPool/OutboxRelay runtime wiring, API actor authorization and external penetration testing remain unverified.
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
 
