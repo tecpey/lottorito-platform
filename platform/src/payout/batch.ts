@@ -111,8 +111,9 @@ export class PayoutBatchService {
     try {
       reconResult = await this.recon.runReconciliation();
       stages.push({ stage: "recon", ok: true, detail: {
-        runId: reconResult.runId, scoped: reconResult.scoped,
-        matched: reconResult.matched, breaks: reconResult.breaks } });
+        runId: reconResult.runId, ruleVersion: reconResult.ruleVersion,
+        scoped: reconResult.scoped, matched: reconResult.matched,
+        pending: reconResult.pending, breaks: reconResult.breaks } });
     } catch (err) {
       requiredFailure = true;
       stages.push({ stage: "recon", ok: false, detail: { error: (err as Error).message } });
@@ -143,6 +144,7 @@ export class PayoutBatchService {
       sweep_skipped: sweepResult?.skipped.length ?? 0,
       recon_scoped: reconResult?.scoped ?? 0,
       recon_matched: reconResult?.matched ?? 0,
+      recon_pending: reconResult?.pending ?? 0,
       recon_breaks: reconResult?.breaks ?? 0,
       alerts_fired: alerts.length,
     };
