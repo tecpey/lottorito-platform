@@ -1,7 +1,19 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.0 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.1 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
 
+
+## Current verified continuation — V14 atomic attempt fencing (2026-12-24)
+
+- Baseline inspected: `main` at `f9cc3886979385bf4adfdb7adf820a17b1fe5676`; this branch is isolated from main.
+- Stage-9 review confirmed the unresolved V14 findings from PR #150: the real runtime called finish with five arguments (therefore NULL attempt); finish checked an unlocked row then updated by batch_id only; concurrent expired takeovers were not compare-and-set.
+- Additive migration `platform/db/migrations/V17__payout_batch_atomic_fencing.sql` preserves V14 history. It locks the logical batch row before lease evaluation, rechecks status/attempt/started_at in the takeover UPDATE, returns the current attempt in every response, removes the nullable/defaulted finish-token path, locks before finish validation, and updates only the matching running attempt.
+- `platform/src/payout/batch.ts` now validates the returned attempt and passes it as the sixth argument to finish. The focused PGlite suite adds runtime-level token propagation and rejection of the old five-argument call.
+- A real-PostgreSQL 18.7 multi-session suite adds three races: two concurrent expired takeovers admit one rescuer; stale finish waits behind takeover then loses; takeover waiting behind a current finisher cannot reopen a terminal batch.
+- Workflow `.github/workflows/platform-payout-v14-lease.yml` builds the platform, runs the focused PGlite suite and runs the real-PostgreSQL suite. Exact-head CI is pending; no PASS is claimed yet.
+- Remaining V14 limits: the 15-minute lease is hard-coded and has no heartbeat/renewal; the legacy V14 model fences finalization only, not sweep/reconciliation side effects. Applying V17 requires draining old workers first because old five-argument finish calls will fail closed.
+- V11 Lane fencing remains on stale Draft PR #143 and is not on main. Due-occurrence continuity (#142), database-authenticated payout-worker identity (#144), operator retry/waiver (#145), outbox event-age metrics (#153) and outbox requeue actor authorization (#154) remain open.
+- No merge, deployment, migration activation, scheduler activation or production-readiness claim occurred. Main remains `f9cc3886979385bf4adfdb7adf820a17b1fe5676`.
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
 
