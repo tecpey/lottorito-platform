@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.7 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.8 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
@@ -417,3 +417,11 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 - V19's six-ledger-relation restrictive ceiling remains useful and its previous 13/13 proof is unchanged, but it does not cover V3 outbox_delivery_state / consumer_inbox / consumer_effects or V16 outbox_requeue_audit. V3 functions are SECURITY DEFINER under outbox_executor, consume caller-writable GUCs, and grant EXECUTE to lottorito_app.
 - The shared-GUC model cannot provide database-enforced tenant isolation against SQL injection or compromise under that shared LOGIN. Keep the architecture decision unapproved; propose per-tenant/product identities for tenant-facing financial access and a separately authenticated, narrow, auditable Outbox worker boundary. Separate marker roles from service capabilities.
 - Next: harden Outbox RLS/function identity; invert the red-team assertion to denial; test all claim/ack/nack/consume/metrics/requeue paths and forged tenant/product; prove API cannot use Outbox or Broker functions and Outbox cannot post/provision; build real transaction adapters and fail-closed readiness. No PR, merge, production migration or deployment.
+
+
+## Security continuation — shared-backend cross-tenant Ledger and Outbox authority (2026-12-24)
+
+- Expanded the PostgreSQL 18.7 red-team suite to 16 tests. Three explicit characterizations proved the shared-backend LOGIN (member of lottorito_app) can: post a balanced Tenant B journal through V19's trusted GUC branch; claim and acknowledge a Tenant B Outbox event; and read Tenant B dead-letter metrics and requeue a Tenant B dead event, inserting the Tenant B audit row.
+- CI [51652615400](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400) passed 16/16 because those characterization tests intentionally expect the observed authority. This is NOT a security PASS. Tested commit 379fef7f1e220c98e0fc517109b0134fda8c5d9b; artifact [17796110065](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400/artifacts/17796110065); SHA-256 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a.
+- This confirms that V19's per-tenant LOGIN protection does not constrain a shared LOGIN explicitly trusted to provide GUC context. If SQL injection under the API LOGIN must remain tenant-confined, the shared trusted-GUC model is unsuitable for tenant-facing financial operations. Recommended target: per-tenant/product authenticated LOGINs for API financial access; separate narrow Outbox worker identity; separate Broker and migration identities; no broad lottorito_app capability bundle on the API LOGIN.
+- No runtime or migration fix has been implemented. Next work must design the identity graph, then test denial of all three paths plus the full Outbox function surface, direct ledger reads, PayoutService runner, Pool reuse, role rotation/revocation and fail-closed readiness. Keep the red-team tests until the assertions can be inverted to denial. No PR, merge, production migration or deployment.
