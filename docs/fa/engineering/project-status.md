@@ -1,7 +1,16 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۸.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۵
 
+
+## ادامه امنیتی — قابلیت دسترسی نقش‌های پلتفرم P-11 (۲۰۲۶-۱۲-۲۵)
+
+- شاخه تشخیصی مستقل research/p11-platform-role-reachability از main با Commit مبنای f9cc3886979385bf4adfdb7adf820a17b1fe5676 ساخته شد. این شاخه Harness صرفاً ساختگی برای PostgreSQL 18.7 اضافه می‌کند که دقیقاً ۱۵ Migration موجود در آن مبنا را اجرا می‌کند (V1 تا V10 و V12 تا V16؛ نسخه V11 در این مبنا وجود ندارد) و SHA-256 هر Migration، نسخه سرور، نسخه Node.js/pg، Commit منبع، عضویت Roleها، قابلیت دسترسی Role، مالکیت/EXECUTE توابع SECURITY DEFINER، ACL جداول و Policyهای RLS را ثبت می‌کند.
+- این Harness تشخیصی است، نه قبولی امنیتی. سبزشدن اجرا یعنی رفتارهای فعلی و افشاهای خصمانه بازتولید شده‌اند. هیچ Migration پلتفرم، پیاده‌سازی Runtime، دیتابیس Production یا Credential عملیاتی تغییر نکرده است.
+- بازبینی منبع دو نگرانی بحرانی در V2/V4 را شناسایی کرده که Harness واقعی PostgreSQL باید مشخصه‌سازی کند: (۱) مجوزهای گسترده INSERT/UPDATE به Tenant Roleها روی جداول Ledger، از جمله ledger_accounts، که می‌تواند post_journal را دور بزند و تغییر allow_negative_balance را ممکن کند؛ (۲) درون SECURITY DEFINER به نام post_journal، مقدار current_user به ledger_executor تغییر می‌کند، درحالی‌که session_user همچنان Tenant A است؛ بنابراین هر دو Policy permissive مربوط به GUC اجرایی و session_user عمومی قابل اعمال می‌شوند. ترکیب OR در نتیجه می‌تواند GUC جعلی Tenant B را به ردیف‌های Tenant B برساند؛ برخلاف توضیح قبلی V4 درباره خنثی‌سازی متقابل.
+- معناشناسی CREATEROLE در PostgreSQL 18 همچنین از creds_owner به هر Role ساخته‌شده توسط آن، عضویت ضمنی ADMIN ایجاد می‌کند (با تنظیم پیش‌فرض createrole_self_grant، انتظار ADMIN=true، INHERIT=false و SET=false است). این موضوع توضیح V4 مبنی بر اینکه creds_owner هرگز عضو Tenant Roleها نمی‌شود را اصلاح می‌کند؛ این Role می‌تواند با استفاده از ADMIN به خودش SET اعطا کند.
+- یادداشت دوزبانه Prototype P-01 و رکورد LDR-084 اصلاح شدند تا نتیجه قبلی cross-neutralisation به‌عنوان ویژگی امنیتی تأییدشده تکرار نشود. Workflow مربوط به P-11 و شواهد اجرای PostgreSQL هنوز در انتظارند؛ بر اساس این کار تشخیصی Tenant Login، Workerهای Outbox یا اجرای پرداخت را فعال نکنید.
+- محدوده فقط PostgreSQL موقت و داده ساختگی است. احراز هویت Production، صدور Secret Manager، PgBouncer، سیم‌کشی Runtime در TenantPool/OutboxRelay، مجوز Actor در API و تست نفوذ بیرونی همچنان راستی‌آزمایی نشده‌اند.
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
 
