@@ -1,6 +1,6 @@
 # ممیزی هویت دیتابیسی Runtime — PostgreSQL 18.7 / LOT-OPS-006
 
-**شناسه سند:** LOT-SEC-RUNTIME-DB-001 | **نسخه:** ۱.۱.۱ | **وضعیت:** ممیزی ایستای منبع و پیش‌نویس ماتریس قابلیت‌ها تکمیل شد؛ گیت هویت Runtime باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
+**شناسه سند:** LOT-SEC-RUNTIME-DB-001 | **نسخه:** ۱.۲.۰ | **وضعیت:** ممیزی ایستا و بازتولید دورزدن مرز Tenant در Outbox روی PostgreSQL 18.7 تکمیل شد؛ گیت هویت Runtime و Outbox باز هستند | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## ۱. دامنه و مرز شواهد
 
@@ -113,3 +113,22 @@ V19 عمداً از دو مدل اعتماد پشتیبانی می‌کند؛ ا
 - PostgreSQL 18، [System Information Functions](https://www.postgresql.org/docs/18/functions-info.html): معناشناسی `session_user` و `current_user`.
 
 **مرز انتشار:** این ممیزی هیچ کد اجرایی را تغییر نمی‌دهد و مجوزی برای Migration، Merge، صدور اعتبارنامهٔ Production یا Deployment صادر نمی‌کند.
+
+ 
+## RTA-06 — بازتولید دسترسی Outbox بین Tenantها در PostgreSQL واقعی
+
+**طبقه‌بندی:** شکست بازتولیدشدهٔ مرز مجوزدهی در دیتابیس ایزولهٔ CI؛ نه رخداد Production.
+
+یک آزمون خصمانه به سوئیت PostgreSQL 18.7 افزوده و روی موجودی دقیق Migrationهای موجود تا V19 اجرا شد. Tenant B با LOGIN واقعی TCP و احراز هویت رمزدار، یک Journal و رویداد Outbox ایجاد کرد. سپس LOGIN مستقل lottorito_backend_ci که عضو lottorito_app است، GUCهای تراکنشی app.tenant_id و app.product_id را روی مقادیر Tenant B تنظیم کرد و با موفقیت تابع claim_outbox_events را فراخواند؛ پس از آن همان رویداد Tenant B را با Lease Token برگشتی Acknowledge کرد. این نتیجه مستقیماً نشان می‌دهد هویت مشترک Backend مورد اعتماد می‌تواند با جعل GUC از مرز Tenant در Outbox عبور کند.
+
+- اجرای CI: [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902)
+- آرتیفکت: [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956)
+- Commit آزموده‌شده: 99200ed1aa1eb20a207937889f8431da90730efc
+- SHA-256 فایل ZIP آرتیفکت: 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85
+- PostgreSQL Server: 18.7؛ Node: v26.13.0؛ npm: 11.20.0
+- نتیجه: ۱۴/۱۴ تست موفق، شامل یک آزمون خصمانهٔ Characterization که عمداً بازتولید آسیب‌پذیری را تأیید می‌کند. سبز بودن Job به معنی بازتولید موفق دورزدن است، نه پذیرش امنیتی.
+- موجودی Migration: V1 تا V10، V12 تا V16 و V19. فایل V11 موجود نیست و V17/V18 در این شاخه/اجرا حضور ندارند.
+
+**توضیح منبع:** جدول‌های وضعیت تحویل Outbox در V3 از RLS مبتنی بر GUC برای outbox_executor استفاده می‌کنند؛ توابع SECURITY DEFINER مربوط به Claim/Ack با هویت همین Role اجرا شده و Tenant/Product را از current_setting می‌خوانند. V3 مجوز EXECUTE این توابع را به lottorito_app نیز اعطا می‌کند. سقف هویتی Restrictive در V19 فقط روی شش Relation مربوط به Ledger اعمال شده، نه روی outbox_delivery_state، consumer_inbox، consumer_effects یا Relation مربوط به Audit در V16. بنابراین آزمون، تغییر واقعی وضعیت Outbox بین Tenantها را بازتولید کرد، در حالی که Negative Controlهای Ledger در V19 همچنان موفق‌اند.
+
+**مهار لازم:** عضویت در lottorito_app را در برابر SQL Injection یا تسلط مهاجم بر LOGIN مشترک API، مرز ایزولاسیون Tenant تلقی نکنید. قابلیت Worker مربوط به Outbox را به LOGIN مشترک API یا LOGINهای Tenant به‌صورت ضمنی اعطا نکنید. Role نشانگر سرویس را از مجوزهای EXECUTE جدا کنید؛ قرارداد هویت Outbox را طوری طراحی کنید که Context بین‌Tenant با GUC قابل جعل پذیرفته نشود؛ Policyهای هویتی Restrictive و/یا هویت مستقل Worker برای هر Tenant را طبق Threat Model مصوب اضافه کنید؛ سپس آزمون Characterization را به Assertion رد دسترسی تبدیل و کل سوئیت LOGIN واقعی را دوباره اجرا کنید. هیچ سیستم Production بررسی یا اصلاح نشده است.
