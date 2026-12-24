@@ -1,7 +1,7 @@
 # ماتریس هویت دیتابیس و قابلیت‌های Runtime
 
 **شناسه سند:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**نسخه:** ۰.۲.۳  
+**نسخه:** ۰.۲.۴  
 **وضعیت:** پیش‌نویس بازبینی معماری — دورزدن Outbox توسط Backend مشترک بازتولید شده؛ هیچ تصمیم معماری تصویب نشده است  
 **تاریخ:** ۲۰۲۶-۱۲-۲۴  
 **مبنای بررسی:** security/pg18-v2-v4-tenant-ledger-proof در Commit برابر با 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
@@ -218,3 +218,8 @@ server.ts در صورت نبود probePool مقدار ready برمی‌گردا�
 چهارمین Characterization واقعی PostgreSQL 18.7 نشان داد LOGIN مشترک Backend که عضو lottorito_app است می‌تواند تابع private_creds.provision_tenant_role را برای UUID دلخواه Tenant D اجرا کند. تابع SECURITY DEFINER متعلق به creds_owner یک Role قطعی با ویژگی‌های NOLOGIN/NOSUPERUSER/NOBYPASSRLS و یک Binding در tenant_role_map ایجاد کرد. چون Role جدید NOLOGIN است، این نتیجه تصاحب Credential یا دسترسی احرازشده به Tenant D را اثبات نمی‌کند؛ اما قابلیت Provisioning غیرمجاز Broker از هویت مشترک API، از جمله آلودگی Namespace مربوط به Role/Map و امکان مصرف منابع را اثبات می‌کند. اعتبارسنجی ورودی تابع، مجوز فراخواننده نیست. مجوزهای EXECUTE مربوط به Provisioning/Binding باید از lottorito_app حذف شوند؛ از LOGIN مستقل Broker با مجوزسنجی Tenant مقصد، Audit و کنترل نرخ/سوءاستفاده استفاده شود.
 
 سوئیت ۱۷/۱۷ روی Commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072 این یافته را به‌علاوه Posting بین‌Tenant در Ledger، Claim/Ack در Outbox، Metrics مربوط به Dead-letter و Requeue ممیزی‌شده شامل می‌شود. اجرا: [51653458541](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541)؛ آرتیفکت [17796200477](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541/artifacts/17796200477)؛ SHA-256 فایل ZIP برابر 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. این اجرا Characterization موفق است، نه پذیرش امنیتی.
+
+
+## F-11 — Membership نشانگر اعتماد خالص اعتبارسنجی شد، اما به‌تنهایی جداسازی Tenant ایجاد نمی‌کند
+
+Characterization با LOGIN واقعی روی PostgreSQL 18.7 تأیید کرد دستور GRANT marker TO login WITH INHERIT FALSE, SET FALSE مقدار pg_has_role(login, marker, 'MEMBER')=true را ایجاد می‌کند، در حالی که USAGE و SET برابر false هستند؛ مجوزهای Schema که فقط به نشانگر داده شده‌اند به LOGIN ارث نمی‌رسند و SET ROLE با خطای 42501 رد می‌شود. این نتیجه استفاده از نشانگر فاقد Capability را برای طبقه‌بندی Worker مورد اعتماد مستقل، بدون تجمیع مجوزهای سرویس در آن Role، پشتیبانی می‌کند. محدودیت حیاتی: اگر LOGIN مشترک API مربوط به Tenantها عضو نشانگر Ledger شود، شاخهٔ GUC در V19 همچنان Context بین‌Tenant Ledger را مجاز می‌کند. بنابراین API نباید عضو این نشانگر باشد. برای Ledger، Outbox و Broker نشانگرهای مستقل لازم است که فقط به هویت سرویس جداگانه و احرازشده اختصاص یابند. نشانگر نباید مالک هیچ Objectی باشد و نباید مجوز Object داشته باشد. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
