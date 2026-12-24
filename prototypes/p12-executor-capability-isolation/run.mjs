@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -73,6 +73,8 @@ await client.connect();
 try {
   const db = (await client.query("SELECT current_database() AS database, current_user AS current_user, current_setting('server_version') AS version, current_setting('server_version_num') AS version_num")).rows[0];
   assert.match(db.version, /^18\.7(?:\s|$)/, "P-12 requires PostgreSQL 18.7.");
+  assert.equal(process.version, "v26.13.0", "P-12 requires Node.js 26.13.0.");
+  await client.query("CREATE SCHEMA IF NOT EXISTS platform");
   report.database = db;
   const lock = JSON.parse(readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"));
   const pgVersion = lock.packages?.["node_modules/pg"]?.version ?? "unknown";
