@@ -8,6 +8,7 @@ on:
       - 'platform/db/migrations/V17__payout_batch_atomic_fencing.sql'
       - 'platform/src/payout/batch.ts'
       - 'platform/test/batch.lease.test.ts'
+      - 'platform/test/payout.batch.test.ts'
       - 'platform/test/batch.lease.pg.test.ts'
       - 'platform/package.json'
       - '.github/workflows/platform-payout-v14-lease.yml'
@@ -76,6 +77,10 @@ jobs:
       - name: Run focused PGlite lease suite
         working-directory: platform
         run: node --test dist/test/batch.lease.test.js
+
+      - name: Run existing batch coordinator regression suite
+        working-directory: platform
+        run: node --test dist/test/payout.batch.test.js
 
       - name: Run real PostgreSQL multi-session lease races
         working-directory: platform
