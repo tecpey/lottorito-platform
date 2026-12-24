@@ -69,6 +69,15 @@ async function withTransaction(client, fn) {
   }
 }
 
+async function withRollback(client, fn) {
+  await client.query("BEGIN");
+  try {
+    return await fn();
+  } finally {
+    await client.query("ROLLBACK");
+  }
+}
+
 async function setContext(client, tenantId) {
   await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
   await client.query("SELECT set_config('app.product_id', $1, true)", [PRODUCT]);
@@ -160,7 +169,7 @@ test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", as
 });
 
 test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unreferenced account", async () => {
-  const update = await withTransaction(a, async () => {
+  const update = await withRollback(a, async () => {
     const result = await a.query(
       "UPDATE public.ledger_accounts SET account_type = 'income' WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
       [TENANT_A, PRODUCT, ACCOUNT_A_DEBIT],
@@ -169,7 +178,7 @@ test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unref
   });
   assert.equal(update, 0, "Tenant A was able to mutate its ledger account classification");
 
-  const deletion = await withTransaction(a, async () => {
+  const deletion = await withRollback(a, async () => {
     const result = await a.query(
       "DELETE FROM public.ledger_accounts WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
       [TENANT_A, PRODUCT, ACCOUNT_A_CREDIT],
