@@ -480,7 +480,7 @@ guardedTest("trusted backend outbox control: V19 ceiling preserves outbox claim 
   }
 });
 
-guardedTest("red-team characterization: shared backend can finish another tenant payout batch through the PUBLIC V14 definer overload", async () => {
+guardedTest("conditional red-team characterization: shared backend can finish another tenant batch if private schema USAGE is granted", async () => {
   const batchId = randomUUID();
   await admin.query(
     `INSERT INTO public.payout_batch_runs
@@ -489,40 +489,53 @@ guardedTest("red-team characterization: shared backend can finish another tenant
     [TENANT_B, PRODUCT, batchId],
   );
 
-  const privileges = await trustedBackend.query(
+  // The actual shared API LOGIN currently lacks USAGE on schema private.
+  // However, the V14 overload has default PUBLIC EXECUTE. Probe the
+  // conditional exposure by temporarily granting only schema USAGE in this
+  // disposable CI database, then revoke it in finally.
+  const privileges = await admin.query(
     `SELECT
        has_function_privilege(
-         session_user,
+         $1,
          'private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb,integer)'::regprocedure,
          'EXECUTE'
        ) AS can_execute,
-       pg_has_role(session_user, 'ledger_owner', 'MEMBER') AS is_ledger_owner_member,
-       has_table_privilege(session_user, 'public.payout_batch_runs', 'UPDATE') AS has_direct_update`,
+       has_schema_privilege($1, 'private', 'USAGE') AS private_schema_usage,
+       pg_has_role($1, 'ledger_owner', 'MEMBER') AS is_ledger_owner_member,
+       has_table_privilege($1, 'public.payout_batch_runs', 'UPDATE') AS has_direct_update`,
+    [ROLE_BACKEND],
   );
   assert.equal(privileges.rows[0].can_execute, true,
-    "new V14 SECURITY DEFINER overload is expected to be PUBLIC-executable until fixed");
+    "V14 SECURITY DEFINER overload currently inherits default PUBLIC EXECUTE");
+  assert.equal(privileges.rows[0].private_schema_usage, false,
+    "actual shared API currently cannot resolve private functions");
   assert.equal(privileges.rows[0].is_ledger_owner_member, false);
   assert.equal(privileges.rows[0].has_direct_update, false);
 
-  const result = await withTransaction(trustedBackend, async () => {
-    await setContext(trustedBackend, TENANT_B, PRODUCT);
-    return trustedBackend.query(
-      `SELECT private.finish_payout_batch(
-         $1, 'failed', '{"stage":"forged-by-shared-api"}'::jsonb,
-         '{"tampered":true}'::jsonb, '[]'::jsonb, 1
-       ) AS result`,
-      [batchId],
-    );
-  });
-  assert.equal(result.rows[0].result.status, "failed");
+  await admin.query(`GRANT USAGE ON SCHEMA private TO ${ROLE_BACKEND}`);
+  try {
+    const result = await withTransaction(trustedBackend, async () => {
+      await setContext(trustedBackend, TENANT_B, PRODUCT);
+      return trustedBackend.query(
+        `SELECT private.finish_payout_batch(
+           $1, 'failed', '{"stage":"forged-by-shared-api"}'::jsonb,
+           '{"tampered":true}'::jsonb, '[]'::jsonb, 1
+         ) AS result`,
+        [batchId],
+      );
+    });
+    assert.equal(result.rows[0].result.status, "failed");
 
-  const persisted = await admin.query(
-    "SELECT status, stages, counters FROM public.payout_batch_runs WHERE tenant_id=$1 AND product_id=$2 AND batch_id=$3",
-    [TENANT_B, PRODUCT, batchId],
-  );
-  assert.equal(persisted.rows[0].status, "failed");
-  assert.deepEqual(persisted.rows[0].stages, { stage: "forged-by-shared-api" });
-  assert.deepEqual(persisted.rows[0].counters, { tampered: true });
+    const persisted = await admin.query(
+      "SELECT status, stages, counters FROM public.payout_batch_runs WHERE tenant_id=$1 AND product_id=$2 AND batch_id=$3",
+      [TENANT_B, PRODUCT, batchId],
+    );
+    assert.equal(persisted.rows[0].status, "failed");
+    assert.deepEqual(persisted.rows[0].stages, { stage: "forged-by-shared-api" });
+    assert.deepEqual(persisted.rows[0].counters, { tampered: true });
+  } finally {
+    await admin.query(`REVOKE USAGE ON SCHEMA private FROM ${ROLE_BACKEND}`);
+  }
 });
 
 guardedTest("RLS: every ledger relation remains ENABLE+FORCE with a restrictive identity ceiling", async () => {
