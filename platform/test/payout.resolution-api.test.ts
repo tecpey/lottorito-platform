@@ -31,6 +31,17 @@ import { payoutRoutes, resolutionRoutes, PayoutService, PayoutReconService,
          BreakResolutionService, type QueryClient } from "../src/payout/index.js";
 import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
 
+/** Source-declared control block for a statement (section 7.2 contract). */
+function declaredControl(rows: Array<{ amountMinor: string; entryType: "credit" | "debit" }>) {
+  return {
+    declaredRowCount: rows.length,
+    declaredControlTotalMinor: rows
+      .reduce((a, r) => a + BigInt(r.amountMinor) * (r.entryType === "credit" ? 1n : -1n), 0n)
+      .toString(),
+  };
+}
+
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIG = (f: string) => readFileSync(join(HERE, "..", "..", "db", "migrations", f), "utf8");
 
@@ -51,7 +62,8 @@ async function makeDb() {
   for (const f of ["V1__tenant_rls_baseline.sql", "V2__ledger_baseline.sql",
                    "V4__tenant_credential_broker.sql", "V5__withdrawal_sufficiency_gate.sql",
                    "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
-                   "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql"]) {
+                   "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
+                   "V13__recon_control_information.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -133,7 +145,7 @@ async function makeBreak(db: PGlite, svc: PayoutService, recon: PayoutReconServi
   await svc.payoutEvent(p.payoutId, "submit", "system");
   await svc.payoutEvent(p.payoutId, "ack", "rail", { trace_ref: trace });
   await recon.ingestStatement({ source: "bank", externalRef: `stmt-${trace}`,
-    businessDate: "2026-12-23",
+    currencyCode: "USD", control: { declaredRowCount: 1, declaredControlTotalMinor: amount }, businessDate: "2026-12-23",
     rows: [{ reference: trace, amountMinor: amount, currencyCode: "USD",
              valueDate: "2026-12-23", entryType: "credit" as const }] });
   await recon.runReconciliation();

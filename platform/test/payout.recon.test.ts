@@ -30,6 +30,17 @@ import { PayoutReconService, RULE_VERSION } from "../src/payout/recon.js";
 import { PayoutService, type QueryClient as SvcClient } from "../src/payout/service.js";
 import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
 
+/** Source-declared control block for a statement (section 7.2 contract). */
+function declaredControl(rows: Array<{ amountMinor: string; entryType: "credit" | "debit" }>) {
+  return {
+    declaredRowCount: rows.length,
+    declaredControlTotalMinor: rows
+      .reduce((a, r) => a + BigInt(r.amountMinor) * (r.entryType === "credit" ? 1n : -1n), 0n)
+      .toString(),
+  };
+}
+
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIG = (f: string) => readFileSync(join(HERE, "..", "..", "db", "migrations", f), "utf8");
 
@@ -47,7 +58,7 @@ async function makeDb() {
   for (const f of ["V1__tenant_rls_baseline.sql", "V2__ledger_baseline.sql",
                    "V4__tenant_credential_broker.sql", "V5__withdrawal_sufficiency_gate.sql",
                    "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
-                   "V8__payout_reconciliation.sql"]) {
+                   "V8__payout_reconciliation.sql", "V13__recon_control_information.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -123,10 +134,10 @@ test("1. idempotent ingestion: re-sent file recognized by checksum", async () =>
   const recon = new PayoutReconService(runner(db));
   const rows = bankRows("tr-x", "1000");
   const a = await recon.ingestStatement({ source: "bank", externalRef: "stmt-1",
-    businessDate: "2026-12-23", rows });
+    currencyCode: "USD", control: declaredControl(rows), businessDate: "2026-12-23", rows });
   assert.equal(a.deduplicated, false);
   const b = await recon.ingestStatement({ source: "bank", externalRef: "stmt-1",
-    businessDate: "2026-12-23", rows });
+    currencyCode: "USD", control: declaredControl(rows), businessDate: "2026-12-23", rows });
   assert.equal(b.deduplicated, true);
   assert.equal(b.statementId, a.statementId);
   const n = await raw(db, "SELECT count(*)::int AS n FROM public.payout_recon_entries");
@@ -139,6 +150,8 @@ test("2. control totals validated BEFORE matching: empty file must be empty-tota
   const recon = new PayoutReconService(runner(db));
   await assert.rejects(
     recon.ingestStatement({ source: "bank", externalRef: "bad", businessDate: "2026-12-23",
+      currencyCode: "USD",
+      control: { declaredRowCount: 1, declaredControlTotalMinor: "0" },
       rows: [{ reference: "r", amountMinor: "0", currencyCode: "USD", entryType: "credit" }] }),
     /amount_minor > 0|check/i);
   const n = await raw(db, "SELECT count(*)::int AS n FROM public.payout_recon_entries");
@@ -157,7 +170,7 @@ test("3. read-only over the payout domain: run leaves state and ledger untouched
   const linesBefore = await raw(db, "SELECT count(*)::int AS n FROM public.ledger_lines");
   const recon = new PayoutReconService(runner(db));
   await recon.ingestStatement({ source: "bank", externalRef: "stmt-3",
-    businessDate: "2026-12-23", rows: bankRows("tr-3", "1000") });
+    currencyCode: "USD", control: declaredControl(bankRows("tr-3", "1000")), businessDate: "2026-12-23", rows: bankRows("tr-3", "1000") });
   const res = await recon.runReconciliation();
   assert.equal(res.ruleVersion, RULE_VERSION);
   const after = await raw(db,
@@ -177,7 +190,7 @@ test("4. settled + matching bank credit -> matched; equation holds", async () =>
   await svc.payoutEvent(payoutId, "settle", "system", { trace_ref: "tr-4" });
   const recon = new PayoutReconService(runner(db));
   await recon.ingestStatement({ source: "bank", externalRef: "stmt-4",
-    businessDate: "2026-12-23", rows: bankRows("tr-4", "1000") });
+    currencyCode: "USD", control: declaredControl(bankRows("tr-4", "1000")), businessDate: "2026-12-23", rows: bankRows("tr-4", "1000") });
   const res = await recon.runReconciliation();
   assert.equal(res.matched, 1);
   assert.equal(res.breaks, 0);
@@ -210,7 +223,7 @@ test("6. settled with a different bank amount -> amount_mismatch", async () => {
   await svc.payoutEvent(payoutId, "settle", "system", { trace_ref: "tr-6" });
   const recon = new PayoutReconService(runner(db));
   await recon.ingestStatement({ source: "bank", externalRef: "stmt-6",
-    businessDate: "2026-12-23", rows: bankRows("tr-6", "900") });
+    currencyCode: "USD", control: declaredControl(bankRows("tr-6", "900")), businessDate: "2026-12-23", rows: bankRows("tr-6", "900") });
   const res = await recon.runReconciliation();
   assert.equal(res.breaks, 1);
   const breaks = await recon.openBreaks();
@@ -227,7 +240,7 @@ test("7. in_transit + bank evidence -> status_mismatch (human decides)", async (
   await svc.payoutEvent(payoutId, "ack", "rail", { trace_ref: "tr-7" });
   const recon = new PayoutReconService(runner(db));
   await recon.ingestStatement({ source: "bank", externalRef: "stmt-7",
-    businessDate: "2026-12-23", rows: bankRows("tr-7", "1000") });
+    currencyCode: "USD", control: declaredControl(bankRows("tr-7", "1000")), businessDate: "2026-12-23", rows: bankRows("tr-7", "1000") });
   const res = await recon.runReconciliation();
   assert.equal(res.breaks, 1);
   const breaks = await recon.openBreaks();
@@ -274,7 +287,7 @@ test("10. bank credit with no payout -> bank_only (full-outer semantics)", async
   const db = await makeDb();
   const recon = new PayoutReconService(runner(db));
   await recon.ingestStatement({ source: "bank", externalRef: "stmt-10",
-    businessDate: "2026-12-23", rows: bankRows("tr-orphan", "500") });
+    currencyCode: "USD", control: declaredControl(bankRows("tr-orphan", "500")), businessDate: "2026-12-23", rows: bankRows("tr-orphan", "500") });
   const res = await recon.runReconciliation();
   assert.equal(res.breaks, 1);
   const breaks = await recon.openBreaks();
