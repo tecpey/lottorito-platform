@@ -68,3 +68,11 @@ jobs:
       - name: Apply exact platform migrations and run role-reachability experiment
         working-directory: platform
         run: node ../prototypes/p11-platform-role-reachability/run.mjs
+      - name: Upload immutable PostgreSQL evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: p11-platform-role-reachability-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/p11/
+          if-no-files-found: warn
+          retention-days: 30
