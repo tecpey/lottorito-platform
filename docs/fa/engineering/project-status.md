@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۷ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۸ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
 
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
@@ -416,3 +416,11 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 - سقف Restrictive شش Relation مربوط به Ledger در V19 همچنان مفید است و اثبات قبلی ۱۳/۱۳ آن تغییر نکرده؛ اما این سقف جدول‌های outbox_delivery_state / consumer_inbox / consumer_effects در V3 یا outbox_requeue_audit در V16 را پوشش نمی‌دهد. توابع V3 از نوع SECURITY DEFINER و متعلق به outbox_executor هستند، GUCهای قابل‌نوشتن توسط فراخواننده را مصرف می‌کنند و مجوز EXECUTE به lottorito_app دارند.
 - مدل GUC مشترک نمی‌تواند در برابر SQL Injection یا تسلط مهاجم بر همان LOGIN مشترک، ایزولاسیون Tenant را در سطح دیتابیس تضمین کند. تصمیم معماری همچنان تصویب‌نشده باقی بماند؛ پیشنهاد، هویت مستقل Tenant/Product برای دسترسی مالی Tenant-facing و مرز Worker مربوط به Outbox با هویت مستقل، محدود و قابل Audit است. Role نشانگر هویت باید از Capabilityهای سرویس جدا شود.
 - گام بعد: سخت‌سازی RLS/هویت توابع Outbox؛ معکوس‌کردن Assertion خصمانه به رد دسترسی؛ آزمون تمام مسیرهای claim/ack/nack/consume/metrics/requeue و جعل Tenant/Product؛ اثبات ناتوانی API در اجرای توابع Outbox یا Broker و ناتوانی Outbox در Posting/Provisioning؛ ساخت Adapter تراکنشی واقعی و Readiness از نوع Fail-Closed. هیچ PR، Merge، Migration در Production یا Deployment انجام نشده است.
+
+
+## ادامهٔ امنیت — اختیار بین‌Tenant Backend مشترک در Ledger و Outbox (۲۰۲۶-۱۲-۲۴)
+
+- سوئیت خصمانهٔ PostgreSQL 18.7 به ۱۶ تست گسترش یافت. سه Characterization صریح اثبات کردند LOGIN مشترک Backend (عضو lottorito_app) می‌تواند: از شاخهٔ GUC مورد اعتماد V19 یک Journal متوازن برای Tenant B ثبت کند؛ رویداد Outbox متعلق به Tenant B را Claim و Acknowledge کند؛ و Metrics مربوط به Dead-letter متعلق به Tenant B را بخواند و رویداد Dead آن را Requeue کند و ردیف Audit متعلق به Tenant B را درج نماید.
+- اجرای CI [51652615400](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400) با ۱۶/۱۶ موفق شد، چون آزمون‌های Characterization عمداً اختیار مشاهده‌شده را انتظار دارند. این نتیجه PASS امنیتی نیست. Commit آزموده‌شده 379fef7f1e220c98e0fc517109b0134fda8c5d9b؛ آرتیفکت [17796110065](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400/artifacts/17796110065)؛ SHA-256 برابر 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a.
+- این نتیجه تأیید می‌کند حفاظت V19 برای LOGIN مستقل Tenant، LOGIN مشترکی را که صراحتاً برای ارائهٔ Context مبتنی بر GUC مورد اعتماد قرار گرفته محدود نمی‌کند. اگر SQL Injection تحت LOGIN API باید به Tenant خودش محدود بماند، مدل GUC مشترک برای عملیات مالی Tenant-facing مناسب نیست. هدف پیشنهادی: LOGINهای احرازشدهٔ مستقل Tenant/Product برای دسترسی مالی API؛ هویت مستقل و محدود Worker مربوط به Outbox؛ هویت‌های جداگانهٔ Broker و Migration؛ و حذف بستهٔ Capability گستردهٔ lottorito_app از LOGIN مربوط به API.
+- هنوز هیچ اصلاح Runtime یا Migration پیاده‌سازی نشده است. کار بعدی باید گراف هویت را طراحی کند و سپس رد هر سه مسیر به‌علاوه کل سطح توابع Outbox، خواندن مستقیم Ledger، Runner مربوط به PayoutService، استفادهٔ مجدد Pool، چرخش/ابطال Role و Readiness از نوع Fail-Closed را بیازماید. آزمون‌های خصمانه تا زمان معکوس‌شدن Assertionها به رد دسترسی حفظ شوند. هیچ PR، Merge، Migration در Production یا Deployment انجام نشده است.
