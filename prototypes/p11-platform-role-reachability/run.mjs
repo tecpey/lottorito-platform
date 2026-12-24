@@ -74,7 +74,7 @@ try {
   );
   const serverVersion = server.rows[0].version;
   await admin.query("CREATE SCHEMA IF NOT EXISTS platform");
-  assert.match(serverVersion, /^18\.7(?:\\s|$)/, "Experiment is pinned to PostgreSQL 18.7.");
+  assert.match(serverVersion, /^18\.7(?:\s|$)/, "Experiment is pinned to PostgreSQL 18.7.");
   const lock = JSON.parse(readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"));
   const pgVersion = lock.packages?.["node_modules/pg"]?.version ?? "unknown";
   let commit = process.env.GITHUB_SHA ?? "local-unresolved";
