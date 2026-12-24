@@ -240,6 +240,35 @@ BEGIN
       v_role
     );
 
+    IF pg_catalog.pg_has_role(v_role, 'lottorito_app', 'MEMBER')
+       OR pg_catalog.pg_has_role(v_role, 'ledger_executor', 'MEMBER')
+       OR pg_catalog.pg_has_role(v_role, 'outbox_executor', 'MEMBER') THEN
+      RAISE EXCEPTION 'tenant role % inherits a trusted role; refusing provisioning', v_role
+        USING ERRCODE = '42501';
+    END IF;
+
+    IF pg_catalog.has_table_privilege(v_role, 'public.ledger_accounts', 'INSERT')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_accounts', 'UPDATE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_accounts', 'DELETE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.financial_effects', 'INSERT')
+       OR pg_catalog.has_table_privilege(v_role, 'public.financial_effects', 'UPDATE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.financial_effects', 'DELETE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.posting_requests', 'INSERT')
+       OR pg_catalog.has_table_privilege(v_role, 'public.posting_requests', 'UPDATE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.posting_requests', 'DELETE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_journals', 'INSERT')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_journals', 'UPDATE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_journals', 'DELETE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_lines', 'INSERT')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_lines', 'UPDATE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_lines', 'DELETE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_outbox', 'INSERT')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_outbox', 'UPDATE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.ledger_outbox', 'DELETE') THEN
+      RAISE EXCEPTION 'tenant role % retains direct ledger DML; refusing provisioning', v_role
+        USING ERRCODE = '42501';
+    END IF;
+
     INSERT INTO private_creds.tenant_role_map (tenant_id, product_id, role_name)
     VALUES (p_tenant_id, p_product_id, v_role)
     ON CONFLICT (tenant_id, product_id) DO UPDATE SET role_name = EXCLUDED.role_name;
