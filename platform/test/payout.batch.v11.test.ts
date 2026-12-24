@@ -22,6 +22,7 @@ const CLEARING = "11111111-1111-4111-8111-111111111103";
 const MIGRATIONS = [
   "V1__tenant_rls_baseline.sql",
   "V2__ledger_baseline.sql",
+  "V3__outbox_delivery_baseline.sql",
   "V4__tenant_credential_broker.sql",
   "V5__withdrawal_sufficiency_gate.sql",
   "V6__payout_domain_baseline.sql",
