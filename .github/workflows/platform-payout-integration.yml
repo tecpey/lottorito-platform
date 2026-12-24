@@ -84,7 +84,16 @@ jobs:
 
       - name: Run platform and PGlite regression suites
         working-directory: platform
-        run: npm test
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          npm test 2>&1 | tee "$RUNNER_TEMP/payout-integration-pglite-tests.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          printf 'PGLITE_TEST_EXIT_CODE=%s\\n' "$status" | tee "$RUNNER_TEMP/payout-integration-pglite-manifest.txt"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          echo 'PGLITE_TEST_OUTCOME=PASS' | tee -a "$RUNNER_TEMP/payout-integration-pglite-manifest.txt"
 
       - name: Run real PostgreSQL integrated lane, fencing, ACL and audit tests
         working-directory: platform
@@ -95,8 +104,13 @@ jobs:
           set -euo pipefail
           {
             echo "SOURCE_SHA=$(git rev-parse HEAD)"
+            echo "RUNNER_OS=$RUNNER_OS"
+            echo "RUNNER_ARCH=$RUNNER_ARCH"
             echo "NODE_VERSION=$(node --version)"
+            echo "PG_DRIVER_VERSION=$(node -p "require('./node_modules/pg/package.json').version")"
+            echo "PGLITE_VERSION=$(node -p "require('./node_modules/@electric-sql/pglite/package.json').version")"
             echo "MIGRATION_SHA256=$(sha256sum db/migrations/V17__payout_execution_lane_integration.sql | cut -d' ' -f1)"
+            echo "PACKAGE_JSON_SHA256=$(sha256sum package.json | cut -d' ' -f1)"
             echo "PACKAGE_LOCK_SHA256=$(sha256sum package-lock.json | cut -d' ' -f1)"
           } | tee "$RUNNER_TEMP/payout-integration-provenance.txt"
           set +e
@@ -115,6 +129,8 @@ jobs:
           path: |
             ${{ runner.temp }}/postgres-version.txt
             ${{ runner.temp }}/payout-integration-provenance.txt
+            ${{ runner.temp }}/payout-integration-pglite-tests.log
+            ${{ runner.temp }}/payout-integration-pglite-manifest.txt
             ${{ runner.temp }}/payout-integration-postgres-tests.log
             ${{ runner.temp }}/payout-integration-manifest.txt
           if-no-files-found: warn
