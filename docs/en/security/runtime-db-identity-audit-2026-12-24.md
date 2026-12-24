@@ -1,6 +1,6 @@
 # Runtime Database Identity Audit — PostgreSQL 18.7 / LOT-OPS-006
 
-**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.2.4 | **Status:** Static audit plus PostgreSQL 18.7 Outbox cross-tenant bypass reproduction complete; runtime identity and Outbox gates remain OPEN | **Date:** 2026-12-24
+**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.2.5 | **Status:** Static audit and PostgreSQL 18.7 shared-backend Ledger/Outbox/Broker findings plus conditional payout-batch path characterized; runtime integration gates remain OPEN | **Date:** 2026-12-24
 
 ## 1. Scope and evidence boundary
 
