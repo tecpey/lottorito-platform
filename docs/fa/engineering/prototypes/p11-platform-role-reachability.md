@@ -14,7 +14,7 @@
 - Artifact شواهد تغییرناپذیر: [p11-platform-role-reachability-51674823511-1](https://github.com/tecpey/lottorito-platform/actions/runs/51674823511/artifacts/17804132745)، با اندازه ۶٬۱۲۷ بایت و نگهداری ۳۰روزه.
 - PostgreSQL: نسخه 18.7 (Debian 18.7-1.pgdg12+5)، مقدار server_version_num برابر 180007؛ مقدار createrole_self_grant خالی و مطابق پیش‌فرض بود.
 - Node.js: نسخه v26.13.0؛ node-postgres: نسخه 8.23.1.
-- SHA-256 منبع تست: 334a456a1a0c9d4db21c1c6b41a6f0b5b3e62e4b7f0f3dbfda6db4f2c2a8c1f3.
+- SHA-256 منبع تست: 334a456a4683d83d7ce20a627d96e34055b662e4e7ca58cf164ab5f5b12a4753.
 - Migrationهای دقیق: ۱۵ فایل، V1 تا V10 و V12 تا V16؛ SHA-256 هر فایل SQL در گزارش Artifact ثبت شده است.
 - خط مبنای Roleهای تعریف‌شده در Migration پیش از فعال‌سازی تست ثبت شد: lottorito_app دارای NOLOGIN؛ creds_owner دارای LOGIN + CREATEROLE + NOINHERIT؛ ledger_executor و outbox_executor دارای NOLOGIN. Tenant Roleهای ساخته‌شده توسط V4 نیز NOLOGIN بودند.
 - نتیجه: ۵ مورد EXPOSURE_CONFIRMED، دو مورد NEGATIVE_CONTROL_PASS و دو Snapshot از Catalog با وضعیت OBSERVED. سبزشدن Workflow به این معناست که یافته‌های مورد انتظار با موفقیت بازتولید شدند؛ این نتیجه قبولی امنیتی نیست.
