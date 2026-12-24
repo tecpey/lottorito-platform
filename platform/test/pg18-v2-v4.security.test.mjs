@@ -378,6 +378,42 @@ guardedTest("red-team characterization: shared backend can provision an arbitrar
   assert.equal(persisted.rows[0].product_id, PRODUCT);
 });
 
+// PostgreSQL 16+ membership options allow a role to act as a pure trust
+// marker: MEMBER remains true while inherited privileges and SET ROLE are false.
+guardedTest("role semantics: no-INHERIT/no-SET marker membership conveys no marker capabilities", async () => {
+  const markerRole = "lottorito_trust_marker_ci";
+  await admin.query(`CREATE ROLE ${markerRole} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`);
+  await admin.query("CREATE SCHEMA marker_capability_probe");
+  await admin.query(`GRANT USAGE ON SCHEMA marker_capability_probe TO ${markerRole}`);
+  await admin.query(`GRANT ${markerRole} TO ${ROLE_BACKEND} WITH INHERIT FALSE, SET FALSE`);
+
+  try {
+    const membership = await trustedBackend.query(
+      `SELECT
+         pg_has_role(session_user, '${markerRole}', 'MEMBER') AS is_member,
+         pg_has_role(session_user, '${markerRole}', 'USAGE') AS inherits_privileges,
+         pg_has_role(session_user, '${markerRole}', 'SET') AS can_set_role,
+         has_schema_privilege(session_user, 'marker_capability_probe', 'USAGE') AS has_marker_capability`,
+    );
+    assert.equal(membership.rows[0].is_member, true);
+    assert.equal(membership.rows[0].inherits_privileges, false);
+    assert.equal(membership.rows[0].can_set_role, false);
+    assert.equal(membership.rows[0].has_marker_capability, false);
+
+    let setRoleError = null;
+    try {
+      await trustedBackend.query(`SET ROLE ${markerRole}`);
+    } catch (error) {
+      setRoleError = error;
+    }
+    assert.equal(setRoleError?.code, "42501", "marker membership must not permit SET ROLE");
+  } finally {
+    await admin.query(`REVOKE ${markerRole} FROM ${ROLE_BACKEND}`);
+    await admin.query("DROP SCHEMA marker_capability_probe");
+    await admin.query(`DROP ROLE ${markerRole}`);
+  }
+});
+
 guardedTest("ACL: existing and future tenant roles are read/post-only; broker/app roles hold no ledger DML", async () => {
   const tables = [
     "public.ledger_accounts", "public.financial_effects", "public.posting_requests",
