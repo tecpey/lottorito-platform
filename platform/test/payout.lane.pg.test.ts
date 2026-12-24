@@ -513,8 +513,32 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
       ORDER BY p.proname, signature`
   )).rows;
   assert.equal(outboxAccess.length, 11);
+  const outboxSchemaUsage = (await pool!.query(
+    "SELECT pg_catalog.has_schema_privilege('outbox_executor','private','USAGE') AS allowed"
+  )).rows[0].allowed;
+  assert.equal(outboxSchemaUsage, true,
+    "the negative function test must not pass merely because outbox_executor lacks schema USAGE");
   for (const access of outboxAccess) {
     assert.equal(access.allowed, false, `outbox_executor must not execute ${access.signature}`);
+  }
+  const appFunctionAccess = (await pool!.query(
+    `SELECT p.oid::regprocedure::text AS signature,
+            pg_catalog.has_function_privilege('lottorito_app', p.oid, 'EXECUTE') AS allowed
+       FROM pg_catalog.pg_proc p
+       JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'private'
+        AND p.proname = ANY (ARRAY[
+          'start_payout_batch','finish_payout_batch',
+          'apply_destination_transition','apply_payout_transition',
+          'flag_payout_escalation','run_payout_reconciliation',
+          'propose_break_resolution','approve_break_resolution',
+          'apply_break_resolution','reject_break_resolution',
+          'record_payout_recon_run'
+        ])`
+  )).rows;
+  assert.equal(appFunctionAccess.length, 11);
+  for (const access of appFunctionAccess) {
+    assert.equal(access.allowed, false, `lottorito_app must not execute ${access.signature}`);
   }
 
   const publicExecute = (await pool!.query(
