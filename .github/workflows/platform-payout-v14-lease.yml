@@ -5,6 +5,7 @@ on:
   pull_request:
     branches: [main, 'fix/payout-v14-atomic-attempt-fencing']
     paths:
+      - 'platform/db/migrations/V14__batch_lease_takeover.sql'
       - 'platform/db/migrations/V17__payout_batch_atomic_fencing.sql'
       - 'platform/db/migrations/V18__preserve_payout_recon_audit_link.sql'
       - 'platform/src/payout/batch.ts'
