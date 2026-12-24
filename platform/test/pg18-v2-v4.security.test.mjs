@@ -36,6 +36,9 @@ const ACCOUNT_B_CREDIT = "22222222-2222-4222-8222-222222222202";
 const admin = new Client({ connectionString: ADMIN_URL });
 const a = new Client({ connectionString: TENANT_A_URL });
 const b = new Client({ connectionString: TENANT_B_URL });
+let adminConnected = false;
+let tenantAConnected = false;
+let tenantBConnected = false;
 
 async function applyMigration(file) {
   const sql = await readFile(new URL(`../db/migrations/${file}`, import.meta.url), "utf8");
@@ -102,6 +105,7 @@ async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
 
 test("setup: apply exact V1-V4 migrations and establish real tenant LOGINs", async () => {
   await admin.connect();
+  adminConnected = true;
   await admin.query("CREATE SCHEMA IF NOT EXISTS platform");
   const version = await admin.query("SHOW server_version_num");
   assert.ok(Number(version.rows[0].server_version_num) === 180007,
@@ -130,7 +134,9 @@ test("setup: apply exact V1-V4 migrations and establish real tenant LOGINs", asy
   await provisionTenant(TENANT_B, roleB, "ci-tenant-b-only-not-production");
 
   await a.connect();
+  tenantAConnected = true;
   await b.connect();
+  tenantBConnected = true;
   const identityA = await a.query("SELECT session_user, current_user");
   const identityB = await b.query("SELECT session_user, current_user");
   assert.equal(identityA.rows[0].session_user, roleA);
@@ -276,5 +282,9 @@ test("B2: Tenant A cannot create an unbalanced journal through direct table INSE
 });
 
 test("teardown: close all PostgreSQL connections", async () => {
-  await Promise.allSettled([a.end(), b.end(), admin.end()]);
+  const closing = [];
+  if (tenantAConnected) closing.push(a.end());
+  if (tenantBConnected) closing.push(b.end());
+  if (adminConnected) closing.push(admin.end());
+  await Promise.allSettled(closing);
 });
