@@ -175,7 +175,7 @@ V19 therefore closes the tested six-ledger-relation authorization paths in this 
 
 This follow-up supersedes any broad reading of the V19 positive Outbox control: that control proves the trusted backend can execute the tested Outbox function, not that it is tenant-confined.
 
-A new real PostgreSQL 18.7 characterization test used Tenant B's password-authenticated TCP LOGIN to create a real journal/outbox event. The separate lottorito_backend_ci LOGIN, a member of lottorito_app, forged app.tenant_id and app.product_id for Tenant B, successfully claimed that event through V3 SECURITY DEFINER claim_outbox_events, and acknowledged it. The cross-tenant state transition is reproduced.
+A new real PostgreSQL 18.7 characterization test used Tenant B's password-authenticated TCP LOGIN to create a real journal/outbox event. The separate lottorito_backend_ci LOGIN, a member of lottorito_app, forged app.tenant_id and app.product_id for Tenant B, successfully claimed that event through V3 SECURITY DEFINER claim_outbox_events, and acknowledged it. A second characterization proved cross-tenant read access to dead-letter metrics and the V16 audited requeue function, including insertion into Tenant B's requeue-audit table. The cross-tenant state transitions are reproduced.
 
 - Run: [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855)
 - Artifact: [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678)
