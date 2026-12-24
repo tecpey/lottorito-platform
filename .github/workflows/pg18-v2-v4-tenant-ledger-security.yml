@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pg18-v2-v4-security-${{ github.ref }}
+  group: pg18-v2-v4-security-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -82,7 +82,9 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run real PostgreSQL tenant and ledger security tests
         working-directory: platform
-        run: node --test --test-reporter spec test/pg18-v2-v4.security.test.mjs 2>&1 | tee ../evidence/test-output.txt
+        run: |
+          set -o pipefail
+          node --test --test-reporter spec test/pg18-v2-v4.security.test.mjs 2>&1 | tee ../evidence/test-output.txt
         env:
           NODE_OPTIONS: --disable-warning=ExperimentalWarning
       - name: Upload immutable test evidence
