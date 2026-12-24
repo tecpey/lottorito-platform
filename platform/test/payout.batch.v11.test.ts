@@ -135,8 +135,9 @@ async function claimDirect(db: PGlite, runDate: string, workerId: string) {
   });
 }
 
-test("V11 runtime executes and links a complete batch, then treats the same date as idempotent", async () => {
+test("V11 runtime executes and links a complete batch, then treats the same date as idempotent", async (t) => {
   const db = await makeDb();
+  t.after(() => db.close());
   const runner = makeRunner(db);
   const service = new PayoutBatchV11Service(new PayoutService(runner), runner, "runtime-worker-A");
 
@@ -181,11 +182,11 @@ test("V11 runtime executes and links a complete batch, then treats the same date
     [TENANT, PRODUCT, KIND],
   );
   assert.equal(count.rows[0]!.n, 1, "same-date terminal replay must not create another attempt");
-  await db.close();
 });
 
-test("V11 runtime reports busy without leaking attempt capability and returns the active logical date", async () => {
+test("V11 runtime reports busy without leaking attempt capability and returns the active logical date", async (t) => {
   const db = await makeDb();
+  t.after(() => db.close());
   const active = await claimDirect(db, "2026-12-22", "runtime-worker-A");
   assert.equal(active.status, "claimed");
 
@@ -197,11 +198,11 @@ test("V11 runtime reports busy without leaking attempt capability and returns th
   assert.equal(result.batchId, active.batchId);
   assert.equal("attemptId" in result, false);
   assert.equal("fencingToken" in result, false);
-  await db.close();
 });
 
-test("V11 runtime recovers the same expired logical batch even when scheduler requests a newer date", async () => {
+test("V11 runtime recovers the same expired logical batch even when scheduler requests a newer date", async (t) => {
   const db = await makeDb();
+  t.after(() => db.close());
   const active = await claimDirect(db, "2026-12-22", "runtime-worker-A");
   assert.equal(active.status, "claimed");
   await db.exec(
@@ -221,11 +222,11 @@ test("V11 runtime recovers the same expired logical batch even when scheduler re
     [TENANT, PRODUCT, KIND, result.batchId],
   )).rows[0]!;
   assert.equal(token.fencing_token, "2");
-  await db.close();
 });
 
-test("stale V11 worker cannot mutate payout, journal, outbox, or escalation after recovery", async () => {
+test("stale V11 worker cannot mutate payout, journal, outbox, or escalation after recovery", async (t) => {
   const db = await makeDb();
+  t.after(() => db.close());
   const runner = makeRunner(db);
   const service = new PayoutService(runner);
   const payoutId = await makeStuckPayout(db, service, "stale-v11");
@@ -292,11 +293,11 @@ test("stale V11 worker cannot mutate payout, journal, outbox, or escalation afte
     [TENANT, PRODUCT, payoutId],
   )).rows[0];
   assert.deepEqual(after, before, "stale attempt must have zero payout/ledger/outbox/escalation effect");
-  await db.close();
 });
 
-test("V11 runtime leaves a failed batch blocked and refuses to start the next date", async () => {
+test("V11 runtime leaves a failed batch blocked and refuses to start the next date", async (t) => {
   const db = await makeDb();
+  t.after(() => db.close());
   const runner = makeRunner(db);
   const service = new PayoutBatchV11Service(
     new PayoutService(runner),
@@ -318,11 +319,11 @@ test("V11 runtime leaves a failed batch blocked and refuses to start the next da
   assert.equal(blocked.status, "blocked");
   assert.equal(blocked.runDate, "2026-12-23");
   assert.equal(blocked.batchId, failed.batchId);
-  await db.close();
 });
 
-test("V11 runtime treats LeaseLost as a hard stop and does not finalize the attempt", async () => {
+test("V11 runtime treats LeaseLost as a hard stop and does not finalize the attempt", async (t) => {
   const db = await makeDb();
+  t.after(() => db.close());
   const runner = makeRunner(db);
   const service = new PayoutBatchV11Service(
     new PayoutService(runner),
@@ -347,5 +348,4 @@ test("V11 runtime treats LeaseLost as a hard stop and does not finalize the atte
   )).rows[0]!;
   assert.equal(batch.status, "running");
   assert.equal(attempt.status, "running");
-  await db.close();
 });
