@@ -75,6 +75,15 @@
 - SELECT مستقیم Tenant A با GUC جعلی، حساب‌های Tenant B را افشا نکرد.
 - زنجیرهٔ Migrationهای V1 تا V4 روی PostgreSQL 18.7 با موفقیت اعمال شد.
 
+### مراجع اصلی
+
+- PostgreSQL 18، [سیاست‌های Row Security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html)
+- PostgreSQL 18، [دستور CREATE POLICY](https://www.postgresql.org/docs/18/sql-createpolicy.html)
+- PostgreSQL 18، [دستور SET SESSION AUTHORIZATION](https://www.postgresql.org/docs/18/sql-set-session-authorization.html)
+- راهنمای OWASP، [دسترسی امن به پایگاه داده](https://devguide.owasp.org/en/04-design/02-web-app-checklist/03-secure-database-access/)
+- AWS Security Blog، [روش‌های امنیتی در SaaS چندمستاجری](https://aws.amazon.com/blogs/security/security-practices-in-aws-multi-tenant-saas-environments/)
+- AWS Prescriptive Guidance، [PostgreSQL مدیریت‌شده برای SaaS چندمستاجری](https://docs.aws.amazon.com/prescriptive-guidance/latest/saas-multitenant-managed-postgresql/)
+
 ## مبنای استانداردها و الگوهای صنعتی
 
 - مستندات PostgreSQL 18 تصریح می‌کند سیاست‌های permissive قابل‌اعمال با OR ترکیب می‌شوند، سیاست‌های restrictive با AND، و سیاست restrictive بدون حداقل یک سیاست permissive قابل‌اعمال به‌تنهایی دسترسی ایجاد نمی‌کند. این معناشناسی دقیقاً مبنای فنی F-01 است.
