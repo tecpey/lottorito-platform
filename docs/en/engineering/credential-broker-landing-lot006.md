@@ -1,6 +1,6 @@
 # LOT-006 Credential Broker — Per-Tenant DB Roles (P-01 Hardening Gate)
 
-**Document ID:** LOT-OPS-006 | **Version:** 1.3.5 | **Status:** V19 candidate proof passed; runtime capability separation and identity gates remain open; no deployable runtime verified | **Date:** 2026-12-24
+**Document ID:** LOT-OPS-006 | **Version:** 1.3.6 | **Status:** V19 candidate proof passed; runtime capability separation and identity gates remain open; no deployable runtime verified | **Date:** 2026-12-24
 
 ## English
 
@@ -145,3 +145,8 @@ The expanded PostgreSQL 18.7 suite also reproduced a Tenant B journal post by th
 ### Broker capability characterization — arbitrary tenant provisioning
 
 The 17/17 PostgreSQL 18.7 characterization suite also proved that the shared-backend LOGIN can invoke provision_tenant_role for an arbitrary Tenant D UUID. The SECURITY DEFINER function created a deterministic NOLOGIN role and a tenant_role_map binding. Because the role is NOLOGIN, this is not credential takeover; it is unauthorized broker provisioning authority exposed to the API LOGIN, with role/map namespace pollution and resource-consumption potential. The API LOGIN must not inherit broker EXECUTE grants. A distinct broker identity needs explicit target-tenant authorization, auditable issuance, rate controls and secret-manager integration. Run 51653458541; commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072; artifact 17796200477; ZIP SHA-256 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. This is a red-team characterization result, not a security PASS.
+
+
+### PostgreSQL role-membership primitive validated
+
+The isolated PG18.7 suite now verifies that a dedicated marker membership granted with INHERIT FALSE and SET FALSE is still detectable with pg_has_role(...,'MEMBER') while it conveys neither inherited privileges nor SET ROLE. This can separate trust classification from service capability grants. It is not a reason to grant the marker to the shared API LOGIN: that would preserve the cross-tenant GUC authority already reproduced. Keep Ledger, Outbox and Broker markers separate and assigned only to dedicated service identities. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
