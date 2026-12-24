@@ -10,6 +10,15 @@
 
 ## Verification record — 2026-12-25
 
+### Callability distinction completed — 2026-12-25
+
+- PR run: [51679883329 — success](https://github.com/tecpey/lottorito-platform/actions/runs/51679883329), on exact commit `b13fdb0cf44f33dd52c5a63a4c67165401cee83a`.
+- Artifact: [p12-executor-capability-isolation-51679883329-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679883329/artifacts/17806184127), ZIP SHA-256 `1da4996d09b80a8f8437d848a5f37b38d1513f7d192ab3008b731c125669c0ac`.
+- Runner source SHA-256: `35d2ab7c38b484511bbb2fac5d3394f2a241c15d0f76c5155020ffed1088807b`; PostgreSQL 18.7, Node.js v26.13.0 and node-postgres 8.23.1.
+- All 15 migrations matched their P-11 hashes. All 11 private Payout functions have PUBLIC EXECUTE and function-level EXECUTE for the inspected roles; however, private.USAGE is present only for ledger_executor and outbox_executor.
+- Independent test-only LOGIN sessions for lottorito_app and p12_tenant_a were denied when resolving private.start_payout_batch, with SQLSTATE 42501. Function EXECUTE alone therefore does not imply callability.
+- B1 direct invocation by outbox_executor still succeeded; the two synthetic Tenant A/B contexts each created a batch, replay returned the same ID, and rollback left no persisted batch.
+
 - GitHub Actions PR run: [51679357612 — success](https://github.com/tecpey/lottorito-platform/actions/runs/51679357612), on exact source commit `84a66fa2e19c9d36630da2a0d6abea33ff2ece87`.
 - Evidence artifact: [p12-executor-capability-isolation-51679357612-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679357612/artifacts/17805984075), SHA-256 `692e90d10a70ce83bb593e09f69d1895c5de27bde9f1eac1937eab4986461d5a`.
 - Runner source SHA-256: `d292e221ad88aa06468d9b82098b198461c4be96938ac434989b13b0658474ce`.
