@@ -1,6 +1,6 @@
 # Runtime Database Identity Audit — PostgreSQL 18.7 / LOT-OPS-006
 
-**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.2.3 | **Status:** Static audit plus PostgreSQL 18.7 Outbox cross-tenant bypass reproduction complete; runtime identity and Outbox gates remain OPEN | **Date:** 2026-12-24
+**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.2.4 | **Status:** Static audit plus PostgreSQL 18.7 Outbox cross-tenant bypass reproduction complete; runtime identity and Outbox gates remain OPEN | **Date:** 2026-12-24
 
 ## 1. Scope and evidence boundary
 
@@ -144,3 +144,8 @@ A third PostgreSQL 18.7 red-team characterization used the same authenticated sh
 A fourth real PostgreSQL 18.7 characterization showed that the shared-backend LOGIN, through its lottorito_app membership, can execute private_creds.provision_tenant_role for an arbitrary Tenant D UUID. The SECURITY DEFINER function owned by creds_owner created a deterministic role with NOLOGIN, NOSUPERUSER and NOBYPASSRLS, and inserted the tenant_role_map row. The created role cannot authenticate because it is NOLOGIN; this is not tenant credential takeover. It is nevertheless unauthorized broker provisioning authority exposed to the API LOGIN, with role/map namespace pollution and resource-exhaustion potential. The function validates parameter shape but does not independently authorize the caller for the target tenant. Remove broker EXECUTE from lottorito_app; put provisioning behind a distinct broker LOGIN/function boundary with explicit authorization and audit.
 
 The 17/17 suite on commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072 includes four red-team characterizations: shared-backend Ledger posting, Outbox claim/ack, Outbox metrics/requeue, and arbitrary tenant-role provisioning. Run https://github.com/tecpey/lottorito-platform/actions/runs/51653458541; artifact 17796200477; ZIP SHA-256 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. The green result means the expected authority paths were reproduced, not that they are secure.
+
+
+### RTA-09 — PostgreSQL 18.7 confirms non-inheriting, non-SET trust-marker semantics
+
+A real LOGIN membership test granted a dedicated marker role with INHERIT FALSE and SET FALSE. PostgreSQL 18.7 returned MEMBER=true, USAGE=false and SET=false; a schema privilege granted only to the marker was not available to the LOGIN, and SET ROLE failed with 42501. This supports a capability-free marker design, provided the marker owns no objects and is granted no service capabilities. It does not mitigate the shared-GUC bypass if the tenant-facing API LOGIN is itself made a member of the Ledger trust marker. Keep separate markers for Ledger, Outbox and Broker trust boundaries. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
