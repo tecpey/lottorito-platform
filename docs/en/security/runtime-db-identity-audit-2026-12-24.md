@@ -1,6 +1,6 @@
 # Runtime Database Identity Audit — PostgreSQL 18.7 / LOT-OPS-006
 
-**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.2.0 | **Status:** Static audit plus PostgreSQL 18.7 Outbox cross-tenant bypass reproduction complete; runtime identity and Outbox gates remain OPEN | **Date:** 2026-12-24
+**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.2.1 | **Status:** Static audit plus PostgreSQL 18.7 Outbox cross-tenant bypass reproduction complete; runtime identity and Outbox gates remain OPEN | **Date:** 2026-12-24
 
 ## 1. Scope and evidence boundary
 
@@ -121,12 +121,12 @@ These are source-level findings and design gates. The tenant_role_binding shadow
 
 A red-team characterization test was added to the existing PostgreSQL 18.7 suite and executed against the exact available migration inventory through V19. Tenant B created a real ledger journal/outbox event using its password-authenticated TCP LOGIN. The separate lottorito_backend_ci TCP LOGIN, a member of lottorito_app, then set transaction-local app.tenant_id and app.product_id to Tenant B and successfully called claim_outbox_events; it subsequently acknowledged the same Tenant B event with the returned lease token. The result directly demonstrates that the shared trusted-backend identity can cross the Outbox tenant boundary by forging GUC context.
 
-- CI run: [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902)
-- Artifact: [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956)
-- Tested commit: 99200ed1aa1eb20a207937889f8431da90730efc
-- Artifact ZIP SHA-256: 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85
+- CI run: [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855)
+- Artifact: [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678)
+- Tested commit: 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2
+- Artifact ZIP SHA-256: 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157
 - PostgreSQL server: 18.7; Node: v26.13.0; npm: 11.20.0
-- Result: 14/14 tests passed, including one explicitly named red-team characterization. The green job means the expected bypass was reproduced; it is NOT a security acceptance result.
+- Result: 15/15 tests passed, including one explicitly named red-team characterization. The green job means the expected bypass was reproduced; it is NOT a security acceptance result.
 - Migration inventory: V1–V10, V12–V16, V19. V11 is absent; V17/V18 are absent from this branch/run.
 
 **Source explanation:** V3 Outbox delivery-state tables use GUC-based RLS for outbox_executor; the SECURITY DEFINER claim/ack functions execute as that role and read tenant/product from current_setting. V3 grants EXECUTE on those functions to lottorito_app. V19's restrictive identity ceiling is applied to six Ledger relations, not outbox_delivery_state, consumer_inbox, consumer_effects, or the V16 requeue audit relation. The test therefore reproduces a real cross-tenant Outbox state transition even though V19's Ledger negative controls continue to pass.
