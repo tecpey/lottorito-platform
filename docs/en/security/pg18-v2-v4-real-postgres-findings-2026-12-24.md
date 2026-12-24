@@ -73,6 +73,30 @@ Impact demonstrated: Direct database privileges permit bypassing the controlled 
 - Direct forged-GUC SELECT by Tenant A did not expose Tenant B's accounts.
 - The V1–V4 migration chain applied successfully to PostgreSQL 18.7.
 
+## Standards and industry design basis
+
+- PostgreSQL 18 documents that applicable permissive RLS policies combine with OR, restrictive policies combine with AND, and a restrictive policy still needs at least one applicable permissive policy to grant rows. This is the direct database semantic behind F-01.
+- PostgreSQL documents that SECURITY DEFINER executes with the function owner's effective privileges; current_user changes for permission checks while session_user remains the authenticated session identity.
+- OWASP secure database guidance calls for least-privilege database access, distinct credentials for distinct trust boundaries, and stored procedures that can remove direct base-table permissions.
+- AWS SaaS guidance recognizes pool, bridge and silo isolation patterns. Pool/RLS can be operationally efficient, but tenant isolation must be centrally and correctly enforced; there is no universal model that removes the need to define trust boundaries.
+
+## Recommended architecture candidate — not yet approved
+
+The current defect is not safely repaired by merely changing a comment or revoking one grant. The system currently mixes two trust models: tenant-authenticated database identities and a trusted executor whose RLS policy relies on caller-set GUCs. They must not share the same SECURITY DEFINER execution identity.
+
+**Preferred candidate if per-tenant database LOGINs remain the selected model:**
+
+1. Keep the existing GUC-scoped executor entrypoint separate and executable only by the trusted backend database identity. Tenant LOGIN roles must not execute it.
+2. Introduce a tenant-authenticated posting entrypoint whose SECURITY DEFINER owner is a dedicated NOLOGIN, NOINHERIT, NOBYPASSRLS role that is not a table owner and is not a member of ledger_executor.
+3. The tenant entrypoint must derive tenant_id and product_id from the private session_user mapping. It must not accept tenant identity from function arguments or trust app.tenant_id/app.product_id.
+4. Factor common posting logic into a tightly permissioned SECURITY INVOKER helper, or prove an equivalent design. Under the tenant wrapper, the effective user must remain the dedicated tenant-poster owner, so the executor-only GUC policies do not become applicable; the PUBLIC tenant-identity policy must constrain every row read and write.
+5. Revoke tenant-role INSERT/UPDATE/DELETE on ledger_accounts, financial_effects, posting_requests, ledger_journals and ledger_lines. Grant only the tenant-facing function capability and the minimum justified read surface. Keep account-definition changes behind a separately authorized and audited platform workflow.
+6. Audit every SECURITY DEFINER function, its owner, EXECUTE grants, search_path, table grants and applicable RLS policies. A fix to post_journal alone is not proof of the complete database boundary.
+
+**Architecture decision still open:** the long-term SaaS may use (A) pooled trusted application connections with GUC context, or (B) per-tenant authenticated database LOGINs. AWS recognizes both pooled and silo/bridge trade-offs. Option B gives the database a tenant-authenticated session identity but adds credential, rotation, pool sizing and connection-lifecycle costs. Option A can be sound only when the application is the trusted boundary, clients cannot issue arbitrary SQL, tenant context is derived from authenticated server state, and transaction-local context cannot leak. The current hybrid—tenant LOGINs invoking executor-owned GUC functions while also receiving direct ledger DML—is not acceptable.
+
+**Validation gate before implementation:** model the policy applicability matrix; prove positive tenant and trusted-worker paths; prove forged-GUC attempts in both directions are denied; prove all direct tenant financial DML is denied; test the complete ordered migration chain, not only V1–V4; and verify runtime identity/pool composition. No migration or runtime change is approved by this report.
+
 ## Remediation direction — proposal only
 
 No migration or runtime change is approved or implemented by this report.
