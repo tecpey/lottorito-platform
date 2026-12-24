@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.10 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.11 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
@@ -433,3 +433,11 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 - CI [51653458541](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541) passed 17/17 because the characterization tests intentionally expect these capabilities. This is NOT a security PASS. Tested commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072; artifact [17796200477](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541/artifacts/17796200477); SHA-256 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517.
 - Root cause: lottorito_app conflates trusted-GUC classification with posting, Outbox and broker EXECUTE grants. V19's shared-backend branch is intentionally GUC-authoritative for members of that role. The shared LOGIN is therefore a multi-tenant authority across financial posting, Outbox and broker provisioning. If API SQL injection must remain tenant-confined, the shared-GUC model is unsuitable for tenant-facing financial access.
 - Recommended direction: per-tenant/product authenticated DB LOGINs for tenant-facing financial access; separate narrowly scoped Outbox worker identity; separate Broker and migration identities; remove broker/outbox/posting capability bundle from shared API LOGIN; change creds_owner to a non-login owner with isolated CREATEROLE; add identity-aware ceilings to all Outbox state/audit tables; invert all red-team assertions to denial. No runtime or migration fix has been implemented. No PR, merge, production migration or deployment.
+
+
+## Security continuation — PostgreSQL role trust-marker primitive validated (2026-12-24)
+
+- Added a real-login PostgreSQL 18.7 characterization for role membership options. A LOGIN granted a dedicated marker with INHERIT FALSE, SET FALSE still satisfies pg_has_role(...,'MEMBER'), but USAGE and SET are false; a schema privilege granted only to the marker is not inherited; SET ROLE is rejected with SQLSTATE 42501.
+- CI [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673) passed 18/18, 0 skipped. Tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. This validates a capability-free trust-marker primitive, not a complete role architecture or remediation.
+- Critical constraint: do not grant the Ledger marker to the tenant-facing API LOGIN. If that API is a member of the marker V19 still trusts its GUC context and the previously reproduced cross-tenant Ledger posting remains possible. Use distinct marker roles for Ledger, Outbox and Broker, each assigned only to its dedicated authenticated service identity; markers must own no objects and carry no object privileges.
+- No migration/runtime fix, ADR, PR, merge, production migration or deployment. The four cross-tenant capability characterizations remain expected-positive until an approved design is implemented and the assertions can be inverted to denial.
