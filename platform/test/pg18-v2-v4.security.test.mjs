@@ -15,7 +15,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { Client } from "pg";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -32,13 +32,20 @@ const ACCOUNT_A_CREDIT = "11111111-1111-4111-8111-111111111102";
 const ACCOUNT_A_UNUSED = "11111111-1111-4111-8111-111111111103";
 const ACCOUNT_B_DEBIT = "22222222-2222-4222-8222-222222222201";
 const ACCOUNT_B_CREDIT = "22222222-2222-4222-8222-222222222202";
+const ROLE_A = "lot_aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa_affiliate_agent";
+const ROLE_B = "lot_bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb_affiliate_agent";
+const ROLE_BACKEND = "lottorito_backend_ci";
 
 const admin = new Client({ connectionString: ADMIN_URL });
 const a = new Client({ connectionString: TENANT_A_URL });
 const b = new Client({ connectionString: TENANT_B_URL });
+const TRUSTED_BACKEND_URL = process.env.TRUSTED_BACKEND_DATABASE_URL;
+assert.ok(TRUSTED_BACKEND_URL, "trusted backend database URL must be configured");
+const trustedBackend = new Client({ connectionString: TRUSTED_BACKEND_URL });
 let adminConnected = false;
 let tenantAConnected = false;
 let tenantBConnected = false;
+let trustedBackendConnected = false;
 
 async function applyMigration(file) {
   const sql = await readFile(new URL(`../db/migrations/${file}`, import.meta.url), "utf8");
@@ -103,18 +110,44 @@ async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
   );
 }
 
-test("setup: apply exact V1-V4 migrations and establish real tenant LOGINs", async () => {
+test("setup: apply the exact available migration chain through V19 and establish authenticated identities", async () => {
   await admin.connect();
   adminConnected = true;
   await admin.query("CREATE SCHEMA IF NOT EXISTS platform");
   const version = await admin.query("SHOW server_version_num");
   assert.ok(Number(version.rows[0].server_version_num) === 180007,
     `expected PostgreSQL 18.7 exactly, got server_version_num=${version.rows[0].server_version_num}`);
+
+  const migrationDir = new URL("../db/migrations/", import.meta.url);
+  const migrationFiles = (await readdir(migrationDir))
+    .filter(file => /^V\\d+__.*\\.sql$/.test(file))
+    .sort((left, right) => Number(left.match(/^V(\\d+)/)[1]) - Number(right.match(/^V(\\d+)/)[1]));
+  for (const required of [
+    "V1__tenant_rls_baseline.sql", "V2__ledger_baseline.sql",
+    "V3__outbox_delivery_baseline.sql", "V4__tenant_credential_broker.sql",
+    "V5__withdrawal_sufficiency_gate.sql", "V6__payout_domain_baseline.sql",
+    "V7__payout_events_and_sweeper.sql", "V8__payout_reconciliation.sql",
+    "V9__payout_break_resolution.sql", "V10__payout_batch_runs.sql",
+    "V12__destination_fingerprint_rehash.sql", "V13__recon_control_information.sql",
+    "V14__batch_lease_takeover.sql", "V15__resolution_reject_and_note.sql",
+    "V16__outbox_observability_and_requeue.sql", "V19__ledger_tenant_identity_ceiling.sql",
+  ]) assert.ok(migrationFiles.includes(required), `required migration missing: ${required}`);
+
   const checksums = {};
-  checksums["V1__tenant_rls_baseline.sql"] = await applyMigration("V1__tenant_rls_baseline.sql");
-  checksums["V2__ledger_baseline.sql"] = await applyMigration("V2__ledger_baseline.sql");
-  checksums["V3__outbox_delivery_baseline.sql"] = await applyMigration("V3__outbox_delivery_baseline.sql");
-  checksums["V4__tenant_credential_broker.sql"] = await applyMigration("V4__tenant_credential_broker.sql");
+  let provisionedLegacyRoles = false;
+  for (const file of migrationFiles) {
+    // Simulate roles that already exist under V4's broad grants before V19.
+    // This proves V19 repairs existing tenants, not only future provisioning.
+    if (file === "V19__ledger_tenant_identity_ceiling.sql") {
+      await provisionTenant(TENANT_A, ROLE_A, "ci-tenant-a-only-not-production");
+      await provisionTenant(TENANT_B, ROLE_B, "ci-tenant-b-only-not-production");
+      provisionedLegacyRoles = true;
+    }
+    checksums[file] = await applyMigration(file);
+  }
+  assert.equal(provisionedLegacyRoles, true);
+  assert.ok(migrationFiles.indexOf("V19__ledger_tenant_identity_ceiling.sql") >
+    migrationFiles.indexOf("V16__outbox_observability_and_requeue.sql"));
 
   await admin.query(
     `INSERT INTO public.ledger_accounts
@@ -128,21 +161,38 @@ test("setup: apply exact V1-V4 migrations and establish real tenant LOGINs", asy
     [TENANT_A, TENANT_B, PRODUCT, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, ACCOUNT_A_UNUSED, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT],
   );
 
-  const roleA = "lot_aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa_affiliate_agent";
-  const roleB = "lot_bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb_affiliate_agent";
-  await provisionTenant(TENANT_A, roleA, "ci-tenant-a-only-not-production");
-  await provisionTenant(TENANT_B, roleB, "ci-tenant-b-only-not-production");
+  // Re-provision an existing tenant after V19: the updated broker must not
+  // reintroduce the direct DML grants removed by the migration.
+  await provisionTenant(TENANT_A, ROLE_A, "ci-tenant-a-only-not-production");
+
+  await admin.query(`DO $
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${ROLE_BACKEND}') THEN
+        CREATE ROLE ${ROLE_BACKEND} LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
+          PASSWORD 'ci-backend-only-not-production';
+      END IF;
+    END
+  $`);
+  await admin.query(`GRANT lottorito_app TO ${ROLE_BACKEND}`);
 
   await a.connect();
   tenantAConnected = true;
   await b.connect();
   tenantBConnected = true;
+  await trustedBackend.connect();
+  trustedBackendConnected = true;
+
   const identityA = await a.query("SELECT session_user, current_user");
   const identityB = await b.query("SELECT session_user, current_user");
-  assert.equal(identityA.rows[0].session_user, roleA);
-  assert.equal(identityB.rows[0].session_user, roleB);
-  assert.equal(identityA.rows[0].current_user, roleA);
-  assert.equal(identityB.rows[0].current_user, roleB);
+  const identityBackend = await trustedBackend.query(
+    "SELECT session_user, current_user, pg_has_role(session_user, 'lottorito_app', 'MEMBER') AS trusted_member",
+  );
+  assert.equal(identityA.rows[0].session_user, ROLE_A);
+  assert.equal(identityB.rows[0].session_user, ROLE_B);
+  assert.equal(identityA.rows[0].current_user, ROLE_A);
+  assert.equal(identityB.rows[0].current_user, ROLE_B);
+  assert.equal(identityBackend.rows[0].session_user, ROLE_BACKEND);
+  assert.equal(identityBackend.rows[0].trusted_member, true);
 
   const definer = await admin.query(
     "SELECT p.prosecdef, r.rolname AS owner FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='public.post_journal(text,uuid,uuid,jsonb)'::regprocedure",
@@ -151,13 +201,21 @@ test("setup: apply exact V1-V4 migrations and establish real tenant LOGINs", asy
   assert.equal(definer.rows[0].owner, "ledger_executor");
 
   const roleEdges = await admin.query(
-    "SELECT pg_has_role($1, 'ledger_executor', 'MEMBER') AS tenant_a_is_executor_member, pg_has_role($2, 'ledger_executor', 'MEMBER') AS tenant_b_is_executor_member",
-    [roleA, roleB],
+    `SELECT
+       pg_has_role($1, 'ledger_executor', 'MEMBER') AS tenant_a_is_executor_member,
+       pg_has_role($2, 'ledger_executor', 'MEMBER') AS tenant_b_is_executor_member,
+       pg_has_role($1, 'lottorito_app', 'MEMBER') AS tenant_a_is_app_member,
+       pg_has_role($2, 'lottorito_app', 'MEMBER') AS tenant_b_is_app_member`,
+    [ROLE_A, ROLE_B],
   );
   assert.equal(roleEdges.rows[0].tenant_a_is_executor_member, false);
   assert.equal(roleEdges.rows[0].tenant_b_is_executor_member, false);
+  assert.equal(roleEdges.rows[0].tenant_a_is_app_member, false);
+  assert.equal(roleEdges.rows[0].tenant_b_is_app_member, false);
 
-  assert.equal(Object.keys(checksums).length, 4);
+  assert.equal(Object.keys(checksums).length, migrationFiles.length);
+  console.log(`APPLIED_MIGRATIONS=${migrationFiles.join(",")}`);
+  console.log(`MIGRATION_SHA256=${JSON.stringify(checksums)}`);
 });
 
 test("positive control: Tenant A can post a balanced journal for A through its authenticated session", async () => {
