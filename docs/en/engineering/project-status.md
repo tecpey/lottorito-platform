@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.12 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.13 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current continuation — LOT-005 ledger landing and platform skeleton (2026-12-23)
@@ -448,3 +448,11 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 - Researched official PgBouncer behavior for the per-tenant LOGIN target. PgBouncer can retain distinct PostgreSQL backend identities with per-(database,user) pools when no forced database `user=` is configured; a forced user collapses the backend identity and defeats tenant-specific `session_user` isolation. Per-user pool capacity must be bounded and measured.
 - Transaction pooling releases a server connection at transaction end and does not support session-level SET/RESET. TenantPool's `set_config(..., true)` is transaction-local, but its compatibility with the chosen PgBouncer release is still unproven and must be tested end-to-end before adoption. No PgBouncer version/configuration has been selected; this is research, not implementation.
 - References: https://www.pgbouncer.org/config ; https://www.pgbouncer.org/features.html
+
+
+## Security continuation — V14 payout-batch ACL and PayoutService runtime gap (2026-12-24)
+
+- A PostgreSQL 18.7 real-login characterization found V14's `private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb,integer)` SECURITY DEFINER overload is owned by `ledger_owner` and retains default PUBLIC EXECUTE. The actual shared API LOGIN currently lacks USAGE on schema `private`; after temporarily granting only that schema USAGE in disposable CI, the LOGIN forged Tenant B GUCs and finished a Tenant B running batch. The temporary grant was revoked. This is a confirmed conditional exposure, not a claim that the current API can call it without schema USAGE. The function itself relies on a GUC-only RLS owner policy and filters by batch_id only.
+- The same tested API LOGIN lacks SELECT on `ledger_accounts` and USAGE on `private`, while PayoutService directly reads `ledger_accounts` and invokes `private.apply_payout_transition`; TenantPool only sets tenant GUC. No concrete composition/runner wiring was found to prove the required identity and capabilities. The PayoutService DB path is therefore unproven and would be denied under the tested shared LOGIN. Do not fix by broadening `lottorito_app`.
+- Corrected real-login CI [51656771549](https://github.com/tecpey/lottorito-platform/actions/runs/51656771549) passed 19/19, 0 skipped on cce7f2d8924b32546c13eff4ad7e87c79e6c6d18; artifact [17796509991](https://github.com/tecpey/lottorito-platform/actions/runs/51656771549/artifacts/17796509991); independently verified ZIP SHA-256 50202ef14f24524fe7dc18d4b3d653c118abc1c98554a2fd7799090113d8f419. PostgreSQL 18.7, Node v26.13.0, npm 11.20.0. Red-team characterizations are expected-positive probes, not a security PASS.
+- No runtime/migration fix, ADR, PR, merge, production migration or deployment. Next engineering slice: define and prove the least-privilege payout reader/transition identities and transaction adapter, revoke PUBLIC EXECUTE from SECURITY DEFINER functions, and bind payout batch functions to authenticated tenant/product identity before any runtime grant is widened.
