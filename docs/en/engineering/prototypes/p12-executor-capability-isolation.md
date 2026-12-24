@@ -1,6 +1,6 @@
 # P-12 — Executor Capability Isolation
 
-**Document ID:** LOT-PROT-P12-001 | **Version:** 0.2.0 | **Status:** Diagnostic harness, Phases A and B1 verified; 11 PUBLIC EXECUTE exposures and direct Outbox Payout invocation reproduced (not a security pass) | **Review date:** 2026-12-25
+**Document ID:** LOT-PROT-P12-001 | **Version:** 0.3.0 | **Status:** Diagnostic harness, Phases A and B1 verified; function EXECUTE vs schema USAGE and negative resolution controls distinguished (not a security pass) | **Review date:** 2026-12-25
 
 **Experiment:** LOT-PROT-P12-001  
 **Status:** Diagnostic harness, Phases A and B1 verified; remaining Phase B coverage open  
@@ -26,6 +26,17 @@
 - Result: all 11 identified private Payout SECURITY DEFINER functions have a PUBLIC EXECUTE ACL entry; effective EXECUTE was confirmed for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles. `outbox_executor` also has USAGE on schema `private`.
 - Interpretation: this confirms a database ACL exposure in the frozen Main baseline. It does not prove a production worker can authenticate as `outbox_executor`. P12-B1 invokes only `start_payout_batch` with synthetic Tenant A/B contexts; the remaining ten Payout functions and complete business workflows remain untested. Phase B remains partially open.
 
+## Critical distinction: function EXECUTE vs direct callability
+
+In PostgreSQL, function-level EXECUTE alone is not sufficient to call a function; the caller must also have USAGE on the containing schema. The P-12 artifact records these two requirements separately:
+
+- All 11 private Payout functions have an ACL entry for PUBLIC EXECUTE.
+- outbox_executor and ledger_executor have USAGE on schema private; the combination of function EXECUTE and schema USAGE makes direct resolution/callability available to these two roles.
+- lottorito_app and the synthetic Tenant A/B roles do not have USAGE on private schema in this baseline. Thus, although has_function_privilege reports EXECUTE=true for them, this alone does not provide a direct invocation path.
+- Negative controls using disposable test-only LOGIN sessions for lottorito_app and synthetic p12_tenant_a reject direct resolution of private.start_payout_batch with SQLSTATE 42501.
+
+The precise finding is therefore: **PUBLIC EXECUTE exists on all 11 functions; direct callability after including schema USAGE exists for outbox_executor and ledger_executor.** Do not generalize this as “all tenants or the shared backend can directly invoke these private functions.” Successful B1 invocation is demonstrated only for outbox_executor and one specific function.
+
 ## Purpose
 
 P-12 attributes effective PostgreSQL capabilities to their actual grant sources. It separates:
@@ -43,15 +54,15 @@ The diagnostic deliberately does not modify platform migrations or attempt remed
 
 The workflow creates a fresh disposable PostgreSQL 18.7 database, applies only the 15 migration files pinned to P-11 evidence, and verifies each file's SHA-256 before applying it. It then snapshots PostgreSQL catalogs using `pg_proc.proacl`, `aclexplode`, `acldefault`, `pg_default_acl`, `pg_roles`, `pg_auth_members`, `has_function_privilege`, `has_schema_privilege` and `pg_has_role`.
 
-The harness asserts that the 11 identified private Payout SECURITY DEFINER functions have a PUBLIC EXECUTE grant, that this yields effective EXECUTE for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles, and that `outbox_executor` has USAGE on the `private` schema. These assertions are diagnostic expectations against the frozen Main baseline; they are not security acceptance criteria.
+The harness asserts that all 11 identified private Payout SECURITY DEFINER functions have PUBLIC EXECUTE and keeps function-level EXECUTE separate from schema USAGE. The combined result shows direct resolution is available to outbox_executor and ledger_executor; lottorito_app and synthetic Tenant A/B lack USAGE on private and therefore do not have a direct call path. These assertions characterize the frozen Main baseline; they are not security acceptance criteria.
 
 ## Expected diagnostic result
 
-A successful CI run means the pinned Main ACL exposure was reproduced and its grant provenance was captured. It does **not** mean the platform is secure, that a production worker can authenticate as `outbox_executor`, or that a payout function was invoked against business data.
+A successful CI run means the pinned Main ACL entries were reproduced, grant provenance was captured, and function EXECUTE was distinguished from schema USAGE. It does **not** mean the platform is secure, that a production worker can authenticate as `outbox_executor`, or that a payout function was invoked against business data.
 
 ## Phase B — partially implemented
 
-Phase B1 now tests a real LOGIN session in the disposable database for one valid Payout batch operation, with idempotent replay, negative controls and rollback. Remaining work is to test the other ten Payout functions with valid domain fixtures, record each function's state transition and SQLSTATE, and verify all effects are rolled back. Production worker authentication and runtime wiring remain unverified. Direct function EXECUTE must remain distinct from SET ROLE; catalog privileges alone are not proof of runtime reachability.
+Phase B1 now tests a real LOGIN session in the disposable database as outbox_executor for one valid Payout batch operation, with idempotent replay, negative controls and rollback. New negative controls also prove that lottorito_app and a synthetic Tenant role without schema USAGE are denied at name resolution with SQLSTATE 42501, despite function-level EXECUTE. Remaining work is to test the other ten Payout functions with valid domain fixtures, record each function's state transition and SQLSTATE, and verify all effects are rolled back. Production worker authentication and runtime wiring remain unverified. Direct function EXECUTE must remain distinct from SET ROLE; catalog privileges alone are not proof of runtime reachability.
 
 ## Reproduction
 

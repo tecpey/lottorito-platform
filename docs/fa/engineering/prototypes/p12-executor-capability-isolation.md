@@ -1,6 +1,6 @@
 # P-12 — جداسازی قابلیت‌های Executor
 
-**شناسه سند:** LOT-PROT-P12-001 | **نسخه:** ۰.۲.۰ | **وضعیت:** Harness تشخیصی، فازهای A و B1 راستی‌آزمایی شدند؛ ۱۱ Exposure مربوط به PUBLIC EXECUTE و فراخوانی مستقیم Payout از Outbox بازتولید شدند (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
+**شناسه سند:** LOT-PROT-P12-001 | **نسخه:** ۰.۳.۰ | **وضعیت:** Harness تشخیصی، فازهای A و B1 راستی‌آزمایی شدند؛ تفکیک EXECUTE تابع از USAGE Schema و کنترل منفی resolve نیز اضافه شد (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
 
 **آزمایش:** LOT-PROT-P12-001  
 **وضعیت:** Harness تشخیصی، فازهای A و B1 راستی‌آزمایی شدند؛ پوشش باقی‌مانده فاز B باز است  
@@ -26,6 +26,17 @@
 - نتیجه: هر ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای ACL شامل PUBLIC EXECUTE هستند؛ مجوز مؤثر EXECUTE برای `outbox_executor`، `lottorito_app` و Roleهای مصنوعی Tenant A/B تأیید شد. همچنین `outbox_executor` روی Schema با نام `private` مجوز USAGE دارد.
 - تفسیر: این نتیجه Exposure در سطح ACL دیتابیس را در خط مبنای منجمد Main تأیید می‌کند، اما احراز هویت Worker عملیاتی با هویت `outbox_executor` را ثابت نمی‌کند. در P12-B1 فقط تابع `start_payout_batch` با Contextهای ساختگی Tenant A/B اجرا شده است؛ ده تابع دیگر Payout و جریان‌های کامل تجاری هنوز آزمایش نشده‌اند. فاز B تا تکمیل این پوشش، جزئی باقی می‌ماند.
 
+## تمایز حیاتی: EXECUTE تابع در برابر امکان فراخوانی مستقیم
+
+در PostgreSQL داشتن مجوز EXECUTE روی یک تابع به‌تنهایی برای فراخوانی آن کافی نیست؛ نقش فراخواننده باید روی Schema حاوی تابع نیز USAGE داشته باشد. Artifact اجرای P-12 این دو شرط را جداگانه ثبت می‌کند:
+
+- هر ۱۱ تابع خصوصی Payout دارای ACL شامل PUBLIC EXECUTE هستند.
+- outbox_executor و ledger_executor روی Schema با نام private مجوز USAGE دارند؛ بنابراین ترکیب مجوز تابع و Schema برای این دو نقش امکان resolve و فراخوانی مستقیم ایجاد می‌کند.
+- lottorito_app و نقش‌های مصنوعی Tenant A/B در این خط مبنا روی Schema خصوصی private مجوز USAGE ندارند. پس هرچند has_function_privilege برای آن‌ها EXECUTE=true گزارش می‌کند، این به‌تنهایی مسیر فراخوانی مستقیم را فراهم نمی‌کند.
+- کنترل منفی با نشست‌های LOGIN صرفاً آزمایشی برای lottorito_app و نقش مصنوعی p12_tenant_a تلاش مستقیم برای فراخوانی private.start_payout_batch را با SQLSTATE برابر 42501 رد می‌کند.
+
+بنابراین عبارت دقیق این است: **PUBLIC EXECUTE روی ۱۱ تابع وجود دارد؛ امکان فراخوانی مستقیم با مجوز Schema نیز برای outbox_executor و ledger_executor برقرار است.** این یافته را نباید به‌صورت «همه Tenantها یا Backend مشترک می‌توانند این توابع خصوصی را مستقیماً فراخوانی کنند» تعمیم داد. اجرای موفق B1 فقط برای outbox_executor و یک تابع مشخص اثبات شده.
+
 ## هدف
 
 P-12 منشأ واقعی قابلیت‌های مؤثر PostgreSQL را مشخص می‌کند و موارد زیر را از هم جدا نگه می‌دارد:
@@ -43,15 +54,15 @@ P-12 منشأ واقعی قابلیت‌های مؤثر PostgreSQL را مشخص
 
 Workflow یک دیتابیس کاملاً موقت PostgreSQL 18.7 می‌سازد، فقط ۱۵ Migration منجمدشده در شواهد P-11 را اجرا می‌کند و پیش از اجرا SHA-256 هر فایل را کنترل می‌کند. سپس Catalogهای PostgreSQL با استفاده از `pg_proc.proacl`، `aclexplode`، `acldefault`، `pg_default_acl`، `pg_roles`، `pg_auth_members`، `has_function_privilege`، `has_schema_privilege` و `pg_has_role` ثبت می‌شوند.
 
-Harness بررسی می‌کند که ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای مجوز PUBLIC EXECUTE باشند؛ این مجوز برای `outbox_executor`، `lottorito_app` و نقش‌های مصنوعی Tenant A/B، قابلیت مؤثر EXECUTE ایجاد کند؛ و `outbox_executor` روی Schema خصوصی `private` مجوز USAGE داشته باشد. این Assertions انتظار تشخیصی از خط مبنای منجمد Main هستند، نه معیار پذیرش امنیتی.
+Harness بررسی می‌کند که ۱۱ تابع خصوصی Payout دارای PUBLIC EXECUTE هستند و مجوز تابع را از USAGE روی Schema جدا می‌کند. نتیجه ترکیبی نشان می‌دهد outbox_executor و ledger_executor امکان resolve مستقیم توابع خصوصی را دارند؛ lottorito_app و نقش‌های مصنوعی Tenant A/B به دلیل نداشتن USAGE روی private چنین مسیری ندارند. این Assertions انتظار تشخیصی از خط مبنای منجمد Main هستند، نه معیار پذیرش امنیتی.
 
 ## نتیجه تشخیصی مورد انتظار
 
-موفقیت CI به معنی بازتولید Exposure مربوط به ACL در Main منجمدشده و ثبت منشأ Grantها است. این نتیجه به معنی امن‌بودن پلتفرم، احراز هویت موفق Worker عملیاتی با هویت `outbox_executor` یا اجرای تابع Payout روی داده تجاری نیست.
+موفقیت CI به معنی بازتولید ACLهای Main منجمدشده، ثبت منشأ Grantها و تأیید تمایز EXECUTE تابع از USAGE Schema است. این نتیجه به معنی امن‌بودن پلتفرم، احراز هویت موفق Worker عملیاتی با هویت `outbox_executor` یا اجرای تابع Payout روی داده تجاری نیست.
 
 ## فاز B — بخشی پیاده‌سازی شده است
 
-فاز B1 اکنون برای یک عملیات معتبر Batch، نشست LOGIN واقعی در دیتابیس موقت، Replay Idempotent، کنترل‌های منفی و Rollback را آزمایش می‌کند. کار باقیمانده شامل آزمایش ده تابع دیگر Payout با Fixtureهای معتبر دامنه، ثبت انتقال وضعیت و SQLSTATE هر تابع و Rollback تمام آثار است. احراز هویت Worker عملیاتی و سیم‌کشی Runtime هنوز تأیید نشده‌اند. EXECUTE مستقیم تابع باید از SET ROLE جدا بماند؛ مجوزهای Catalog به‌تنهایی اثبات دسترسی Runtime نیستند.
+فاز B1 اکنون برای یک عملیات معتبر Batch، نشست LOGIN واقعی در دیتابیس موقت با هویت outbox_executor، Replay Idempotent، کنترل‌های منفی و Rollback را آزمایش می‌کند. کنترل‌های منفی تازه همچنین نشان می‌دهند lottorito_app و نقش مصنوعی Tenant بدون Schema USAGE، با وجود EXECUTE تابع، در مرحله resolve با SQLSTATE 42501 متوقف می‌شوند. کار باقیمانده شامل آزمایش ده تابع دیگر Payout با Fixtureهای معتبر دامنه، ثبت انتقال وضعیت و SQLSTATE هر تابع و Rollback تمام آثار است. احراز هویت Worker عملیاتی و سیم‌کشی Runtime هنوز تأیید نشده‌اند. EXECUTE مستقیم تابع باید از SET ROLE جدا بماند؛ مجوزهای Catalog به‌تنهایی اثبات دسترسی Runtime نیستند.
 
 ## بازتولید
 

@@ -196,25 +196,83 @@ try {
   );
   report.role_capabilities = capabilityRows.rows;
 
+  const capabilityByRole = Object.fromEntries(capabilityRows.rows.map(row => [row.rolname, row]));
+  const privateSchemaUsage = {
+    ledger_executor: capabilityByRole.ledger_executor.private_usage,
+    outbox_executor: capabilityByRole.outbox_executor.private_usage,
+    lottorito_app: capabilityByRole.lottorito_app.private_usage,
+    tenant_a: capabilityByRole.p12_tenant_a.private_usage,
+    tenant_b: capabilityByRole.p12_tenant_b.private_usage,
+  };
   const expected = EXPECTED_PAYOUT_FUNCTIONS.map(([schema,name,args]) => {
     const fn = functionRows.rows.find(row => row.schema_name===schema && row.function_name===name && row.identity_arguments===args);
     assert.ok(fn, "Expected pinned Payout SECURITY DEFINER function missing: " + schema + "." + name + "(" + args + ")");
     const grants = functionAcl.rows.filter(row => row.schema_name===schema && row.function_name===name && row.identity_arguments===args);
     const publicExecute = grants.some(row => row.grantee==="PUBLIC" && row.privilege_type==="EXECUTE");
-    const effective = { outbox_executor: fn.outbox_execute, lottorito_app: fn.app_execute, tenant_a: fn.tenant_a_execute, tenant_b: fn.tenant_b_execute };
-    report.expected_payout_exposure.push({ schema, name, identity_arguments:args, public_execute:publicExecute, effective });
+    const functionExecute = {
+      ledger_executor: fn.ledger_execute,
+      outbox_executor: fn.outbox_execute,
+      lottorito_app: fn.app_execute,
+      tenant_a: fn.tenant_a_execute,
+      tenant_b: fn.tenant_b_execute,
+    };
+    const directlyCallable = Object.fromEntries(Object.entries(functionExecute).map(([role, allowed]) => [
+      role, allowed && privateSchemaUsage[role],
+    ]));
+    report.expected_payout_exposure.push({
+      schema, name, identity_arguments:args, public_execute:publicExecute,
+      function_execute:functionExecute, private_schema_usage:privateSchemaUsage,
+      directly_callable:directlyCallable,
+    });
     assert.equal(publicExecute,true,"Expected Main baseline PUBLIC EXECUTE exposure missing: "+name);
-    assert.equal(fn.outbox_execute,true,"Expected outbox_executor effective EXECUTE exposure missing: "+name);
-    assert.equal(fn.app_execute,true,"Expected lottorito_app effective EXECUTE exposure missing: "+name);
-    assert.equal(fn.tenant_a_execute,true,"Expected Tenant A effective EXECUTE exposure missing: "+name);
-    assert.equal(fn.tenant_b_execute,true,"Expected Tenant B effective EXECUTE exposure missing: "+name);
-    return {name,publicExecute,effective};
+    for (const [role, allowed] of Object.entries(functionExecute)) {
+      assert.equal(allowed,true,"Expected function-level EXECUTE missing for "+role+": "+name);
+    }
+    assert.equal(directlyCallable.ledger_executor,true,"ledger_executor should resolve and execute "+name);
+    assert.equal(directlyCallable.outbox_executor,true,"outbox_executor should resolve and execute "+name);
+    assert.equal(directlyCallable.lottorito_app,false,"lottorito_app must not resolve private."+name+" without private schema USAGE");
+    assert.equal(directlyCallable.tenant_a,false,"Synthetic Tenant A must not resolve private."+name+" without private schema USAGE");
+    assert.equal(directlyCallable.tenant_b,false,"Synthetic Tenant B must not resolve private."+name+" without private schema USAGE");
+    return {name,publicExecute,functionExecute,directlyCallable};
   });
   assert.equal(expected.length,11);
-  const privateUsage = (await client.query("SELECT has_schema_privilege('outbox_executor','private','USAGE') AS allowed")).rows[0].allowed;
-  assert.equal(privateUsage,true,"outbox_executor must have USAGE on private for direct reachability to private Payout functions.");
-  report.assertions.push({ id:"P12-ACL-01", result:"EXPECTED_EXPOSURE_REPRODUCED", detail:"All 11 pinned private Payout SECURITY DEFINER functions have PUBLIC EXECUTE and effective EXECUTE for outbox_executor, lottorito_app and synthetic Tenant A/B roles." });
-  report.assertions.push({ id:"P12-SCHEMA-01", result:"EXPECTED_EXPOSURE_REPRODUCED", detail:"outbox_executor has USAGE on private, satisfying the Schema-level prerequisite for direct function resolution." });
+  report.assertions.push({
+    id:"P12-ACL-01", result:"EXPECTED_EXPOSURE_REPRODUCED",
+    detail:"All 11 pinned private Payout SECURITY DEFINER functions have PUBLIC EXECUTE. Function-level EXECUTE is inherited by outbox_executor, lottorito_app and synthetic Tenant A/B roles; this does not by itself establish callability.",
+  });
+  report.assertions.push({
+    id:"P12-SCHEMA-01", result:"CALLABILITY_BOUNDARY_CONFIRMED",
+    detail:"private schema USAGE is granted to ledger_executor and outbox_executor, but not lottorito_app or the synthetic Tenant A/B roles. Combining function EXECUTE with schema USAGE shows direct name-resolution capability only for ledger_executor and outbox_executor.",
+  });
+
+  // Negative resolution controls prove that function-level EXECUTE alone is insufficient.
+  const schemaNegativeTests = [];
+  for (const [role,password] of [
+    ["lottorito_app","p12-app-only-disposable"],
+    ["p12_tenant_a","p12-tenant-a-only-disposable"],
+  ]) {
+    await client.query("ALTER ROLE "+role+" LOGIN PASSWORD '"+password+"'");
+    const probe = await connectAs(role,password);
+    await probe.connect();
+    try {
+      const identity = (await probe.query("SELECT session_user,current_user")).rows[0];
+      let sqlstate = null;
+      try {
+        await probe.query("SELECT private.start_payout_batch(CURRENT_DATE,'daily_batch','p12-schema-negative')");
+      } catch (error) {
+        sqlstate = error.code ?? null;
+      }
+      assert.equal(sqlstate,"42501",role+" must be denied at private schema resolution without USAGE.");
+      schemaNegativeTests.push({role,identity,expected_sqlstate:"42501",observed_sqlstate:sqlstate});
+    } finally {
+      await probe.end();
+    }
+  }
+  report.schema_resolution_negative_tests = schemaNegativeTests;
+  report.assertions.push({
+    id:"P12-RESOLUTION-NEGATIVE-01", result:"DENIED_AS_EXPECTED",
+    detail:"Disposable LOGIN sessions for lottorito_app and synthetic p12_tenant_a have function-level EXECUTE but no private schema USAGE; direct private.start_payout_batch resolution is denied with SQLSTATE 42501.",
+  });
 
   // Phase B1: direct invocation of a real Payout SECURITY DEFINER function.
   // LOGIN is enabled only in this disposable database, after baseline capture.
@@ -316,7 +374,8 @@ try {
     "node-postgres: "+pgVersion,
     "Runner SHA-256: "+report.source.runner_sha256,
     "Migration set: "+report.migrations.length+" files; exact SHA-256 pinned to P-11 evidence",
-    "Expected Payout PUBLIC EXECUTE exposures reproduced: "+report.expected_payout_exposure.length,
+    "Payout PUBLIC EXECUTE ACLs reproduced: "+report.expected_payout_exposure.length,
+    "Direct function callability evaluated with schema USAGE: yes",
     "Production database/credentials used: no",
     "This is diagnostic evidence, not a remediation or production approval.",
     "",
