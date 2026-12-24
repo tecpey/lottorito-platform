@@ -1,6 +1,6 @@
 # یافته‌های امنیتی Tenant/Ledger در PostgreSQL 18.7 و اثبات Candidate مربوط به V19
 
-**شناسه سند:** LOT-SEC-PG18-V19-001 | **نسخه:** ۱.۱.۰ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک در CI ایزوله بازتولید شد؛ برای Production تصویب نشده است.
+**شناسه سند:** LOT-SEC-PG18-V19-001 | **نسخه:** ۱.۱.۱ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک در CI ایزوله بازتولید شد؛ برای Production تصویب نشده است.
 
 تاریخ ارزیابی: ۲۰۲۶-۱۲-۲۴
 
@@ -199,11 +199,11 @@ Migration افزایشی V19 روی شاخهٔ امنیتی ایزوله اضا�
 
 یک آزمون Characterization جدید روی PostgreSQL واقعی 18.7 با LOGIN احرازشدهٔ TCP مربوط به Tenant B، یک Journal و رویداد واقعی Outbox ایجاد کرد. سپس LOGIN مستقل lottorito_backend_ci که عضو lottorito_app است، app.tenant_id و app.product_id را برای Tenant B جعل کرد، رویداد را از طریق تابع SECURITY DEFINER به نام claim_outbox_events در V3 با موفقیت Claim کرد و آن را Acknowledge نمود. تغییر وضعیت بین Tenantها بازتولید شد.
 
-- اجرا: [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902)
-- آرتیفکت: [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956)
-- Commit آزموده‌شده: 99200ed1aa1eb20a207937889f8431da90730efc
-- SHA-256 فایل ZIP آرتیفکت: 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85
-- نتیجه سوئیت: ۱۴/۱۴ موفق، زیرا آزمون Characterization خصمانه عمداً انتظار این دورزدن شناخته‌شده را دارد. این نتیجه PASS امنیتی نیست.
+- اجرا: [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855)
+- آرتیفکت: [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678)
+- Commit آزموده‌شده: 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2
+- SHA-256 فایل ZIP آرتیفکت: 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157
+- نتیجه سوئیت: ۱۵/۱۵ موفق، زیرا آزمون Characterization خصمانه عمداً انتظار این دورزدن شناخته‌شده را دارد. این نتیجه PASS امنیتی نیست.
 - موجودی دقیق Migration: V1 تا V10، V12 تا V16 و V19؛ V11 موجود نیست و V17/V18 حضور ندارند.
 
 RLS وضعیت تحویل در V3 به GUCهای قابل‌نوشتن توسط فراخواننده متکی است؛ توابع SECURITY DEFINER مربوط به Outbox با هویت outbox_executor اجرا می‌شوند و lottorito_app مجوز اجرای آن‌ها را دارد. سقف Restrictive مربوط به V19 جدول‌های outbox_delivery_state، consumer_inbox، consumer_effects یا جدول Audit مربوط به Requeue در V16 را پوشش نمی‌دهد. بنابراین نتیجهٔ V19 برای شش Relation مربوط به Ledger در محدودهٔ خودش معتبر است، اما گیت کلی امنیت Tenant/Ledger/Outbox را نمی‌بندد.
