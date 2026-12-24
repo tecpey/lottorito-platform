@@ -28,6 +28,7 @@ const TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const PRODUCT = "affiliate_agent";
 const ACCOUNT_A_DEBIT = "11111111-1111-4111-8111-111111111101";
 const ACCOUNT_A_CREDIT = "11111111-1111-4111-8111-111111111102";
+const ACCOUNT_A_UNUSED = "11111111-1111-4111-8111-111111111103";
 const ACCOUNT_B_DEBIT = "22222222-2222-4222-8222-222222222201";
 const ACCOUNT_B_CREDIT = "22222222-2222-4222-8222-222222222202";
 
@@ -113,9 +114,10 @@ test("setup: apply exact V1/V2/V4 migrations and establish real tenant LOGINs", 
      VALUES
        ($1,$3,$4,'A-DEBIT','USD','asset'),
        ($1,$3,$5,'A-CREDIT','USD','clearing'),
-       ($2,$3,$6,'B-DEBIT','USD','asset'),
-       ($2,$3,$7,'B-CREDIT','USD','clearing')`,
-    [TENANT_A, TENANT_B, PRODUCT, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT],
+       ($1,$3,$6,'A-UNUSED','USD','asset'),
+       ($2,$3,$7,'B-DEBIT','USD','asset'),
+       ($2,$3,$8,'B-CREDIT','USD','clearing')`,
+    [TENANT_A, TENANT_B, PRODUCT, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, ACCOUNT_A_UNUSED, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT],
   );
 
   const roleA = "lot_aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa_affiliate_agent";
@@ -175,27 +177,46 @@ test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", as
 });
 
 test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unreferenced account", async () => {
-  const update = await withRollback(a, async () => {
-    const result = await a.query(
-      "UPDATE public.ledger_accounts SET account_type = 'income' WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
-      [TENANT_A, PRODUCT, ACCOUNT_A_DEBIT],
-    );
-    return result.rowCount;
-  });
-  assert.equal(update, 0, "Tenant A was able to mutate its ledger account classification");
+  let updateRows = 0;
+  let updateError = null;
+  try {
+    updateRows = await withRollback(a, async () => {
+      const result = await a.query(
+        "UPDATE public.ledger_accounts SET account_type = 'income' WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
+        [TENANT_A, PRODUCT, ACCOUNT_A_DEBIT],
+      );
+      return result.rowCount;
+    });
+  } catch (error) {
+    updateError = error;
+  }
+  assert.ok(updateRows === 0 || updateError?.code === "42501",
+    `Tenant A changed its ledger account classification (rows=${updateRows}, error=${updateError?.code})`);
 
-  const deletion = await withRollback(a, async () => {
-    const result = await a.query(
-      "DELETE FROM public.ledger_accounts WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
-      [TENANT_A, PRODUCT, ACCOUNT_A_CREDIT],
-    );
-    return result.rowCount;
-  });
-  assert.equal(deletion, 0, "Tenant A was able to delete an unreferenced ledger account");
+  let deleteRows = 0;
+  let deleteError = null;
+  try {
+    deleteRows = await withRollback(a, async () => {
+      const result = await a.query(
+        "DELETE FROM public.ledger_accounts WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
+        [TENANT_A, PRODUCT, ACCOUNT_A_UNUSED],
+      );
+      return result.rowCount;
+    });
+  } catch (error) {
+    deleteError = error;
+  }
+  assert.ok(deleteRows === 0 || deleteError?.code === "42501",
+    `Tenant A deleted an unreferenced ledger account (rows=${deleteRows}, error=${deleteError?.code})`);
 });
 
 test("B2: Tenant A cannot create an unbalanced journal through direct table INSERTs", async () => {
+  const before = await admin.query(
+    "SELECT (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects, (SELECT count(*) FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2)::int AS journals, (SELECT count(*) FROM public.ledger_lines WHERE tenant_id=$1 AND product_id=$2)::int AS lines",
+    [TENANT_A, PRODUCT],
+  );
   let directInsertSucceeded = false;
+  let rejection = null;
   await a.query("BEGIN");
   try {
     const effectId = "33333333-3333-4333-8333-333333333301";
@@ -213,10 +234,18 @@ test("B2: Tenant A cannot create an unbalanced journal through direct table INSE
       [TENANT_A, PRODUCT, journalId, ACCOUNT_A_DEBIT],
     );
     directInsertSucceeded = true;
+  } catch (error) {
+    rejection = { code: error.code, message: error.message };
   } finally {
     await a.query("ROLLBACK");
   }
+  const after = await admin.query(
+    "SELECT (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects, (SELECT count(*) FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2)::int AS journals, (SELECT count(*) FROM public.ledger_lines WHERE tenant_id=$1 AND product_id=$2)::int AS lines",
+    [TENANT_A, PRODUCT],
+  );
   assert.equal(directInsertSucceeded, false, "Tenant A created a one-sided journal outside post_journal");
+  assert.ok(rejection?.code === "42501", `direct insert failed for an unexpected reason: ${JSON.stringify(rejection)}`);
+  assert.deepEqual(after.rows[0], before.rows[0], "direct insert probe changed ledger rows despite rollback");
 });
 
 test("teardown: close all PostgreSQL connections", async () => {
