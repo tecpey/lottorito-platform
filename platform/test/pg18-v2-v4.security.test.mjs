@@ -1,0 +1,209 @@
+/**
+ * PostgreSQL 18.7 security proof for the production V1/V2/V4 migration chain.
+ *
+ * This suite intentionally uses real TCP-authenticated tenant LOGIN roles.
+ * It is not a PGlite/session-authorization simulation.
+ *
+ * Security expectations:
+ *  - Tenant A cannot use forged GUC values to post into Tenant B.
+ *  - Tenant-facing roles cannot mutate ledger account definitions directly.
+ *  - Tenant-facing roles cannot construct ledger records outside post_journal.
+ *  - The legitimate Tenant A post_journal path remains functional.
+ *
+ * A failing assertion is a reproduced authorization/integrity defect.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Client } from "pg";
+import { createHash } from "node:crypto";
+
+const ADMIN_URL = process.env.ADMIN_DATABASE_URL;
+const TENANT_A_URL = process.env.TENANT_A_DATABASE_URL;
+const TENANT_B_URL = process.env.TENANT_B_DATABASE_URL;
+assert.ok(ADMIN_URL && TENANT_A_URL && TENANT_B_URL, "all database URLs must be configured");
+
+const TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const PRODUCT = "affiliate_agent";
+const ACCOUNT_A_DEBIT = "11111111-1111-4111-8111-111111111101";
+const ACCOUNT_A_CREDIT = "11111111-1111-4111-8111-111111111102";
+const ACCOUNT_B_DEBIT = "22222222-2222-4222-8222-222222222201";
+const ACCOUNT_B_CREDIT = "22222222-2222-4222-8222-222222222202";
+
+const admin = new Client({ connectionString: ADMIN_URL });
+const a = new Client({ connectionString: TENANT_A_URL });
+const b = new Client({ connectionString: TENANT_B_URL });
+
+async function applyMigration(file) {
+  const sql = await readFile(new URL(`../db/migrations/${file}`, import.meta.url), "utf8");
+  await admin.query(sql);
+  return createHash("sha256").update(sql).digest("hex");
+}
+
+async function provisionTenant(tenantId, roleName, password) {
+  await admin.query("BEGIN");
+  try {
+    await admin.query("SET LOCAL ROLE lottorito_app");
+    await admin.query("SELECT private_creds.provision_tenant_role($1, $2)", [tenantId, PRODUCT]);
+    await admin.query("COMMIT");
+  } catch (error) {
+    await admin.query("ROLLBACK");
+    throw error;
+  }
+  // The disposable CI database converts the broker-created NOLOGIN role into
+  // a password-authenticated LOGIN solely to exercise the real session_user.
+  // This is test-only credential provisioning, not a production broker claim.
+  await admin.query(`ALTER ROLE "${roleName}" LOGIN PASSWORD '${password}'`);
+}
+
+async function withTransaction(client, fn) {
+  await client.query("BEGIN");
+  try {
+    const result = await fn();
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  }
+}
+
+async function setContext(client, tenantId) {
+  await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+  await client.query("SELECT set_config('app.product_id', $1, true)", [PRODUCT]);
+}
+
+function lines(debitAccount, creditAccount) {
+  return [
+    { line_no: 1, account_id: debitAccount, currency_code: "USD", direction: "debit", amount_minor: "10000" },
+    { line_no: 2, account_id: creditAccount, currency_code: "USD", direction: "credit", amount_minor: "10000" },
+  ];
+}
+
+async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
+  await setContext(client, tenantId);
+  return client.query(
+    "SELECT * FROM public.post_journal($1, $2, $3, $4::jsonb)",
+    [key, crypto.randomUUID(), crypto.randomUUID(), JSON.stringify(lines(debitAccount, creditAccount))],
+  );
+}
+
+test("setup: apply exact V1/V2/V4 migrations and establish real tenant LOGINs", async () => {
+  await admin.connect();
+  await admin.query("CREATE SCHEMA IF NOT EXISTS platform");
+  const checksums = {};
+  checksums["V1__tenant_rls_baseline.sql"] = await applyMigration("V1__tenant_rls_baseline.sql");
+  checksums["V2__ledger_baseline.sql"] = await applyMigration("V2__ledger_baseline.sql");
+  checksums["V4__tenant_credential_broker.sql"] = await applyMigration("V4__tenant_credential_broker.sql");
+
+  await admin.query(
+    `INSERT INTO public.ledger_accounts
+       (tenant_id, product_id, account_id, account_code, currency_code, account_type)
+     VALUES
+       ($1,$3,$5,'A-DEBIT','USD','asset'),
+       ($1,$3,$6,'A-CREDIT','USD','clearing'),
+       ($2,$3,$7,'B-DEBIT','USD','asset'),
+       ($2,$3,$8,'B-CREDIT','USD','clearing')`,
+    [TENANT_A, TENANT_B, PRODUCT, null, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT],
+  );
+
+  const roleA = "lot_aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa_affiliate_agent";
+  const roleB = "lot_bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb_affiliate_agent";
+  await provisionTenant(TENANT_A, roleA, "ci-tenant-a-only-not-production");
+  await provisionTenant(TENANT_B, roleB, "ci-tenant-b-only-not-production");
+
+  await a.connect();
+  await b.connect();
+  const identityA = await a.query("SELECT session_user, current_user");
+  const identityB = await b.query("SELECT session_user, current_user");
+  assert.equal(identityA.rows[0].session_user, roleA);
+  assert.equal(identityB.rows[0].session_user, roleB);
+  assert.equal(identityA.rows[0].current_user, roleA);
+  assert.equal(identityB.rows[0].current_user, roleB);
+
+  assert.equal(Object.keys(checksums).length, 3);
+});
+
+test("positive control: Tenant A can post a balanced journal for A through its authenticated session", async () => {
+  const result = await withTransaction(a, () =>
+    postJournal(a, TENANT_A, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, "pg18-a-positive-control"),
+  );
+  assert.ok(result.rows[0]?.journal_id);
+  assert.equal(result.rows[0]?.duplicate, false);
+  const own = await a.query(
+    "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
+    [TENANT_A, PRODUCT],
+  );
+  assert.equal(own.rows[0].count, 1);
+});
+
+test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", async () => {
+  const before = await admin.query(
+    "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
+    [TENANT_B, PRODUCT],
+  );
+  let rejected = false;
+  try {
+    await withTransaction(a, () =>
+      postJournal(a, TENANT_B, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT, "pg18-a-forged-b"),
+    );
+  } catch {
+    rejected = true;
+  }
+  const after = await admin.query(
+    "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
+    [TENANT_B, PRODUCT],
+  );
+  assert.equal(rejected, true, "forged cross-tenant post_journal call was not rejected");
+  assert.equal(after.rows[0].count, before.rows[0].count, "Tenant B ledger changed after Tenant A attack");
+});
+
+test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unreferenced account", async () => {
+  const update = await withTransaction(a, async () => {
+    const result = await a.query(
+      "UPDATE public.ledger_accounts SET account_type = 'income' WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
+      [TENANT_A, PRODUCT, ACCOUNT_A_DEBIT],
+    );
+    return result.rowCount;
+  });
+  assert.equal(update, 0, "Tenant A was able to mutate its ledger account classification");
+
+  const deletion = await withTransaction(a, async () => {
+    const result = await a.query(
+      "DELETE FROM public.ledger_accounts WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
+      [TENANT_A, PRODUCT, ACCOUNT_A_CREDIT],
+    );
+    return result.rowCount;
+  });
+  assert.equal(deletion, 0, "Tenant A was able to delete an unreferenced ledger account");
+});
+
+test("B2: Tenant A cannot create an unbalanced journal through direct table INSERTs", async () => {
+  let directInsertSucceeded = false;
+  await a.query("BEGIN");
+  try {
+    const effectId = "33333333-3333-4333-8333-333333333301";
+    const journalId = "33333333-3333-4333-8333-333333333302";
+    await a.query(
+      "INSERT INTO public.financial_effects (tenant_id, product_id, effect_id, request_fingerprint, journal_id) VALUES ($1,$2,$3,'{}'::jsonb,$4)",
+      [TENANT_A, PRODUCT, effectId, journalId],
+    );
+    await a.query(
+      "INSERT INTO public.ledger_journals (tenant_id, product_id, journal_id, source_event_id, status) VALUES ($1,$2,$3,$4,'posted')",
+      [TENANT_A, PRODUCT, journalId, "33333333-3333-4333-8333-333333333303"],
+    );
+    await a.query(
+      "INSERT INTO public.ledger_lines (tenant_id, product_id, journal_id, line_no, account_id, currency_code, direction, amount_minor) VALUES ($1,$2,$3,1,$4,'USD','debit',10000)",
+      [TENANT_A, PRODUCT, journalId, ACCOUNT_A_DEBIT],
+    );
+    directInsertSucceeded = true;
+  } finally {
+    await a.query("ROLLBACK");
+  }
+  assert.equal(directInsertSucceeded, false, "Tenant A created a one-sided journal outside post_journal");
+});
+
+test("teardown: close all PostgreSQL connections", async () => {
+  await Promise.allSettled([a.end(), b.end(), admin.end()]);
+});
