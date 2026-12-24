@@ -1,6 +1,6 @@
 # LOT-006 برورکر اعتبارنامه — نقش‌های DB per-tenant (گیت سخت‌سازی P-01)
 
-**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۳.۱ | **وضعیت:** اثبات Candidate مربوط به V19 موفق؛ گیت تفکیک Capability و هویت Runtime باز است؛ Runtime قابل استقرار تأیید نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۴
+**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۳.۲ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک بازتولید شد؛ گیت تفکیک Capability و هویت Runtime باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## فارسی
 
@@ -126,3 +126,12 @@ All evidence remains synthetic-only. The original slice used PGlite; the V19 pro
 - Add fail-closed startup/readiness identity checks; readiness must not report ready when its database probe or identity contract is absent.
 - If per-tenant LOGIN mode is selected, define secret issuance/rotation/revocation and pool-capacity strategy. Production credential issuance remains owner-gated.
 - Re-run the supported complete migration chain with V17/V18 integrated where applicable, then audit remaining SECURITY DEFINER functions and runtime composition before release.
+
+
+### شواهد خصمانهٔ تکمیلی — دورزدن Outbox توسط Backend مشترک (۲۰۲۶-۱۲-۲۴)
+
+آزمون PostgreSQL 18.7 روی Commit 99200ed1aa1eb20a207937889f8431da90730efc تغییر وضعیت Outbox بین Tenantها را بازتولید کرد: Tenant B با LOGIN احرازشدهٔ خود یک رویداد واقعی ایجاد کرد؛ سپس LOGIN موقت Backend مشترک در CI که عضو lottorito_app است، GUCهای Tenant B را جعل کرد، رویداد را از طریق تابع SECURITY DEFINER به نام claim_outbox_events در V3 Claim کرد و آن را Acknowledge نمود. نتیجهٔ ۱۴/۱۴ سوئیت، موفقیت Characterization است، نه پذیرش امنیتی. [اجرای CI](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902) · [آرتیفکت](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956) · SHA-256 آرتیفکت 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85.
+
+این نتیجه تأیید می‌کند سقف شش‌Relation مربوط به Ledger در V19، جدول‌های وضعیت تحویل Outbox در V3 یا مسیر Audit مربوط به Requeue در V16 را در برابر LOGIN مشترک مورد اعتماد ایمن نمی‌کند. lottorito_app هم‌اکنون هم نقش نشانگر Context مورد اعتماد V19 را دارد و هم مجوز EXECUTE توابع Outbox/Broker/Posting را. بنابراین LOGIN مشترک باید در مسیر Outbox یک مرجع دارای اختیار چند-Tenant تلقی شود، نه هویتی Tenant-isolated. اگر Threat Model می‌خواهد SQL Injection تحت LOGIN API همچنان به Tenant خودش محدود بماند، مدل GUC مشترک برای دسترسی Tenant-facing قابل قبول نیست. Worker مربوط به Outbox به قرارداد هویت مستقل، محدود و قابل Audit نیاز دارد.
+
+آزمون خصمانه تا زمان اصلاح عمداً حفظ می‌شود؛ پس از پیاده‌سازی سقف هویتی Outbox و تفکیک Capability، انتظار آزمون باید به رد دسترسی معکوس شود. هیچ اصلاح Production یا Deployment انجام نشده است.
