@@ -212,3 +212,6 @@ RLS وضعیت تحویل در V3 به GUCهای قابل‌نوشتن توسط 
 
 
 آزمون Characterization سوم، شکاف باقی‌مانده در کنترل Backend مورد اعتماد V19 را نیز بست: همان LOGIN مشترک Backend، GUCهای Tenant B را جعل کرد و از مسیر post_journal یک Journal متوازن متعلق به Tenant B ثبت نمود. تابع ledger_context_ceiling در V19 عضویت در lottorito_app را صریحاً مسیر GUC مورد اعتماد تلقی می‌کند؛ بنابراین این رفتار با مدل اعتماد فعلی سازگار است و ثابت می‌کند LOGIN مشترک هم در Ledger و هم در Outbox اختیار چند-Tenant دارد. اجرای به‌روزشدهٔ ۱۶/۱۶ در بالا پیوند شده است.
+
+
+آزمون Characterization سوم نیز اثبات کرد همان LOGIN مشترک Backend می‌تواند Context مربوط به Tenant B را تنظیم کند و از مسیر post_journal یک Journal متوازن برای Tenant B ثبت نماید. شاخهٔ Backend مورد اعتماد در V19، Context مبتنی بر GUC را برای نشست‌هایی که عضو lottorito_app طبقه‌بندی می‌شوند صریحاً می‌پذیرد؛ بنابراین این LOGIN مشترک هم در Ledger و هم در Outbox اختیار چند-Tenant دارد. اجرای ۱۶/۱۶ شامل این Characterization مربوط به Ledger و دو Characterization مربوط به Outbox است. سبز بودن اجرا یعنی سه مسیر مورد انتظار دسترسی بین Tenantها بازتولید شده‌اند، نه اینکه امن باشند.
