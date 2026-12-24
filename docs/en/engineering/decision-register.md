@@ -1,6 +1,6 @@
 # Lottorito Decision Register
 
-**Document ID:** LOT-ADR-REG-001 | **Version:** 2.29.5 | **Status:** Maintained register; entries retain their individual authority state
+**Document ID:** LOT-ADR-REG-001 | **Version:** 2.29.6 | **Status:** Maintained register; entries retain their individual authority state
 
 ## How to read this register
 This register prevents agents from turning discussion, examples or proposals into product rules. A record is not approved merely because it is listed here. The state and authority column govern. Evidence must be linked for every change.
@@ -254,6 +254,14 @@ Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHE
 - New real-PostgreSQL PG4 test applies V18 and proves the persisted reconciliation ID/rule/counters win over a conflicting final payload while stage outcomes and counters remain. The three prior concurrency tests remain passing.
 - Artifact `platform-payout-v14-lease-51636626498-1`; SHA-256 `b48d62719d198727186d1fd84683d774d9437cb44bf7fd18519a7c76debbafbe`. The ZIP was downloaded and inspected; PostgreSQL version, exit code and PASS manifest are newline-delimited.
 - This proves the B1 audit-metadata preservation path on PostgreSQL 18.7. It does not fence stale reconciliation-link writes by attempt token or close the separate B2 cross-date policy gaps recorded above. PR #157 remains Draft/open/unmerged; Issue #135 remains open. No production action or readiness claim.
+
+### LDR-102 synced-base exact-head rerun — PASS (2026-12-24)
+
+- After synchronizing the stacked branch with the latest PR #156 base, PR #157 exact candidate HEAD is `86582cff844e103f3160308a9bd9fa73fd69cca0`. PostgreSQL Integration run `51637478868` and Documentation Governance run `51637479919` both PASS.
+- Checkout merge commit: `6fd9f2403159634a86fc661678c509652ba16ef0`; parents: latest PR #156 base `379a77962b0a64048aa843be08518c5864f4f0e2` and candidate `86582cff844e103f3160308a9bd9fa73fd69cca0`.
+- Node.js 26.13 / PostgreSQL 18.7; Build passed; lease PGlite 8/8; batch-coordinator PGlite 6/6; real PostgreSQL multi-session suite 4/4; zero failures/skips. PG4 validates V18 audit-key collision precedence on real PostgreSQL.
+- Artifact `platform-payout-v14-lease-51637478868-1`; SHA-256 `eb7bd926b180d48c28a088ddc282c456ea7d474e3058d05c00494592bf2eb908`. ZIP inspection confirmed PostgreSQL version, exit code and PASS manifest are newline-delimited.
+- The stacked branch is now synchronized with the current PR #156 base (zero commits behind; GitHub reports mergeable). PR #157 remains Draft/open/unmerged. Issue #135 remains open because B2's cross-date policy gaps remain unresolved. No production action or readiness claim.
 
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
