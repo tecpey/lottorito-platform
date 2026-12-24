@@ -437,3 +437,8 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 - Node.js 26.13 / PostgreSQL 18.7; build PASS; lease PGlite 8/8; batch coordinator PGlite 6/6; real PostgreSQL multi-session tests 4/4; zero failures/skips. PG4 newly verifies V18's audit-key collision precedence on real PostgreSQL. Artifact SHA-256: `b48d62719d198727186d1fd84683d774d9437cb44bf7fd18519a7c76debbafbe`.
 - B1 metadata preservation is now validated on PostgreSQL 18.7. This does not close B2: cross-date active-batch exclusion, immutable per-attempt history, and attempt-bound reconciliation writes remain unresolved. Issue #135 stays open; no merge or production action.
 
+## B2 policy-conformance review — 2026-12-24
+
+- V14/V17 prove same-date lease takeover and atomic finalization fencing only. The start predicate checks the requested `run_date`, so a running batch for day D does not block a different-date batch for the same tenant/product/kind. Takeover replaces prior stage data and resets counters without immutable per-attempt history; V10 reconciliation-link writes are not bound to the attempt token.
+- B2 remains open. Required work: cross-date single-active-batch invariant; recover/reconcile or explicitly resolve the prior run before a newer date starts; immutable attempt history; attempt-bound reconciliation writes; adversarial cross-date and stale-writer tests. Issue #135 remains open. No merge or production action.
+
