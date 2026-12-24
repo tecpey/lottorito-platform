@@ -62,7 +62,7 @@ jobs:
         with:
           node-version: 26.13.0
           package-manager-cache: false
-      - name: Install the platform's locked PostgreSQL client
+      - name: Install the platform's locked node-postgres dependency
         working-directory: platform
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Apply exact platform migrations and run role-reachability experiment
