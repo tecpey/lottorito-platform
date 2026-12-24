@@ -252,27 +252,41 @@ guardedTest("positive control: Tenant A can post a balanced journal for A throug
   assert.equal(own.rows[0].count, 1);
 });
 
-guardedTest("ACL: tenant roles retain read/post capability but have no direct ledger DML", async () => {
+guardedTest("ACL: existing and future tenant roles are read/post-only; broker/app roles hold no ledger DML", async () => {
   const tables = [
     "public.ledger_accounts", "public.financial_effects", "public.posting_requests",
     "public.ledger_journals", "public.ledger_lines", "public.ledger_outbox",
   ];
-  for (const table of tables) {
-    const privileges = await admin.query(
-      "SELECT has_table_privilege($1,$2,'SELECT') AS can_select, has_table_privilege($1,$2,'INSERT') AS can_insert, has_table_privilege($1,$2,'UPDATE') AS can_update, has_table_privilege($1,$2,'DELETE') AS can_delete",
-      [ROLE_A, table],
+  for (const tenantRole of [ROLE_A, ROLE_B, ROLE_C]) {
+    for (const table of tables) {
+      const privileges = await admin.query(
+        "SELECT has_table_privilege($1,$2,'SELECT') AS can_select, has_table_privilege($1,$2,'INSERT') AS can_insert, has_table_privilege($1,$2,'UPDATE') AS can_update, has_table_privilege($1,$2,'DELETE') AS can_delete",
+        [tenantRole, table],
+      );
+      assert.equal(privileges.rows[0].can_select, true, `tenant read privilege unexpectedly absent on ${table}`);
+      assert.equal(privileges.rows[0].can_insert, false, `tenant ${tenantRole} retains INSERT on ${table}`);
+      assert.equal(privileges.rows[0].can_update, false, `tenant ${tenantRole} retains UPDATE on ${table}`);
+      assert.equal(privileges.rows[0].can_delete, false, `tenant ${tenantRole} retains DELETE on ${table}`);
+    }
+    const functionPrivilege = await admin.query(
+      "SELECT has_function_privilege($1,'public.post_journal(text,uuid,uuid,jsonb)','EXECUTE') AS can_post",
+      [tenantRole],
     );
-    assert.equal(privileges.rows[0].can_select, true, `tenant read privilege unexpectedly absent on ${table}`);
-    assert.equal(privileges.rows[0].can_insert, false, `tenant retains INSERT on ${table}`);
-    assert.equal(privileges.rows[0].can_update, false, `tenant retains UPDATE on ${table}`);
-    assert.equal(privileges.rows[0].can_delete, false, `tenant retains DELETE on ${table}`);
+    assert.equal(functionPrivilege.rows[0].can_post, true,
+      `tenant ${tenantRole} must retain the validated posting capability`);
   }
-  const functionPrivilege = await admin.query(
-    "SELECT has_function_privilege($1,'public.post_journal(text,uuid,uuid,jsonb)','EXECUTE') AS can_post",
-    [ROLE_A],
-  );
-  assert.equal(functionPrivilege.rows[0].can_post, true,
-    "tenant's validated SECURITY DEFINER posting capability must remain available");
+
+  for (const brokerOrAppRole of ["creds_owner", "lottorito_app"]) {
+    for (const table of tables) {
+      const privileges = await admin.query(
+        "SELECT has_table_privilege($1,$2,'INSERT') AS can_insert, has_table_privilege($1,$2,'UPDATE') AS can_update, has_table_privilege($1,$2,'DELETE') AS can_delete",
+        [brokerOrAppRole, table],
+      );
+      assert.equal(privileges.rows[0].can_insert, false, `${brokerOrAppRole} retains INSERT on ${table}`);
+      assert.equal(privileges.rows[0].can_update, false, `${brokerOrAppRole} retains UPDATE on ${table}`);
+      assert.equal(privileges.rows[0].can_delete, false, `${brokerOrAppRole} retains DELETE on ${table}`);
+    }
+  }
 });
 
 guardedTest("trusted backend control: authenticated app LOGIN can post using its transaction GUC", async () => {
