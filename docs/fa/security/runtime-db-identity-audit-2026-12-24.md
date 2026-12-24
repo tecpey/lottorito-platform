@@ -80,17 +80,17 @@ V19 عمداً از دو مدل اعتماد پشتیبانی می‌کند؛ ا
 
 ## ۵. فهرست منابع بررسی‌شده
 
-| منبع | شواهد بررسی‌شده |
-|---|---|
-| `platform/src/tenants/pool.ts` | یک connectionString؛ تراکنش و GUC مربوط به Tenant؛ بدون Broker یا انتخاب Role |
-| `platform/src/tenants/credential-broker.ts` | Helperهای Provisioning/نگاشت Role؛ بدون دریافت Secret یا اتصال Pool |
-| `platform/src/server.ts` | Factory برنامه؛ Probe اختیاری؛ بدون Listener یا گیت هویت DB |
-| `platform/src/payout/service.ts` | Runner تزریق‌شده؛ انتظار می‌رود Runner نقش را تنظیم کند |
-| `platform/src/outbox/relay.ts` | Callbackهای اتصال تزریق‌شده؛ Adapter مربوط به Context/Role بیرونی است |
-| Migrationهای `platform/db/migrations/V1` تا `V4` و `V19` | ویژگی Role، مجوزها، Policyها و سقف هویتی |
-| `platform/test/pg18-v2-v4.security.test.mjs` | کنترل‌های امنیتی با LOGIN واقعی؛ نه Adapter کامل Runtime |
-| `platform/package.json` | فرمان Start به ماژول Factory اشاره می‌کند |
-| `docs/en/engineering/prototypes/p08-deployment-health-rollback.md` | تصریح نبود Production Application/Runtime قابل استقرار |
+| منبع | شواهد بررسی‌شده | SHA فایل |
+|---|---|---|
+| `platform/src/tenants/pool.ts` | یک connectionString؛ تراکنش و GUC مربوط به Tenant؛ بدون Broker یا انتخاب Role | `b5c28cc0d843f0c819cebe7701b1421adca6fbeb` |
+| `platform/src/tenants/credential-broker.ts` | Helperهای Provisioning/نگاشت Role؛ بدون دریافت Secret یا اتصال Pool | `1805c38076eeb53daea266a4b2d503007f5798da` |
+| `platform/src/server.ts` | Factory برنامه؛ Probe اختیاری؛ بدون Listener یا گیت هویت DB | `262a5ff5f30406d787afd773dd6b8859dbbddc5a` |
+| `platform/src/payout/service.ts` | Runner تزریق‌شده؛ انتظار می‌رود Runner نقش را تنظیم کند | `fbbfac299cefce3f67d431fb3db50bfc34b20ea9` |
+| `platform/src/outbox/relay.ts` | Callbackهای اتصال تزریق‌شده؛ Adapter مربوط به Context/Role بیرونی است | `e7be898ef90b1465d186cabd9002e0a938fbc8b0` |
+| `platform/package.json` | فرمان Start به ماژول Factory اشاره می‌کند | `455ca632f23265adc3f0d4c9eb58b12aab25adef` |
+| Migrationهای `platform/db/migrations/V1` تا `V4` و `V19` | ویژگی Role، مجوزها، Policyها و سقف هویتی | V1 `c55feb378973f04dcccb5af01887e560202c1102`؛ V2 `a842f3d9b91aff3c0207d94cf0852a9ce6eec6d3`؛ V3 `8757270846526c46ecfc16bfd1fddd3159cff92b`؛ V4 `b32b138687ff904cd547f09576c6d855a87cdc22`؛ V19 `d85c2e93c7c157ec01f93a3f0832dd5b4978055d` |
+| `platform/test/pg18-v2-v4.security.test.mjs` | کنترل‌های امنیتی با LOGIN واقعی؛ نه Adapter کامل Runtime | `12849973261b714cb7d228b8ca7a4dccc2e86c69` |
+| `docs/en/engineering/prototypes/p08-deployment-health-rollback.md` | تصریح نبود Production Application/Runtime قابل استقرار | `6cafdfa355f4113974462a621cf83c02c9a9533c` |
 
 ## ۶. مراجع پژوهشی
 
