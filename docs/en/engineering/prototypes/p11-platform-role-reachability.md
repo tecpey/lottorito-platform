@@ -10,7 +10,7 @@ It is not a remediation, production credential design, complete tenant-isolation
 
 ## Verification record — 2026-12-25
 
-- GitHub Actions run: [51675106709](https://github.com/tecpey/lottorito-platform/actions/runs/51675106709) — completed successfully on exact current PR head 75c26dc58dca7f8df704a2bb648ba7666ee18a17.
+- GitHub Actions run: [51675400057](https://github.com/tecpey/lottorito-platform/actions/runs/51675400057) — completed successfully on exact current PR head 5470edd76db7a0677d3b788ce182c5f546804b09.
 - Immutable evidence artifact: [p11-platform-role-reachability-51675106709-1](https://github.com/tecpey/lottorito-platform/actions/runs/51675106709/artifacts/17803194080), 6,111 bytes, 30-day retention.
 - PostgreSQL: 18.7 (Debian 18.7-1.pgdg12+5), server_version_num 180007; createrole_self_grant was empty (default).
 - Node.js: v26.13.0; node-postgres: 8.23.1.
