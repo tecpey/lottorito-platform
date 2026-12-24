@@ -106,9 +106,9 @@ The current defect is not safely repaired by merely changing a comment or revoki
 
 **Validation gate before implementation:** model the policy applicability matrix; prove positive tenant and trusted-worker paths; prove forged-GUC attempts in both directions are denied; prove all direct tenant financial DML is denied; test the complete ordered migration chain, not only V1–V4; and verify runtime identity/pool composition. No migration or runtime change is approved by this report.
 
-## Remediation direction — proposal only
+## Initial remediation direction — superseded by the V19 candidate proof below
 
-No migration or runtime change is approved or implemented by this report.
+This section records the initial proposal after the findings. V19 was subsequently implemented and tested on the isolated branch; it remains unapproved for Production, and no runtime or Production changes have been made.
 
 1. Separate trusted executor and tenant-authenticated posting paths. Do not expose a GUC-authoritative executor SECURITY DEFINER function to tenant LOGIN roles. A tenant-facing entrypoint should derive tenant/product from authenticated session_user mapping and ignore caller-controlled tenant GUCs. Keep any GUC-scoped executor entrypoint restricted to the trusted backend identity.
 2. Remove direct tenant INSERT/UPDATE/DELETE grants on financial_effects, posting_requests, ledger_journals, ledger_lines, and ledger_accounts. Grant only justified read access; financial writes must pass through a narrowly scoped, audited posting capability.
@@ -118,7 +118,7 @@ No migration or runtime change is approved or implemented by this report.
 
 ## V19 candidate proof — isolated PostgreSQL 18.7 CI (2026-12-24)
 
-<badge>Candidate test suite PASS; not production-approved</badge>
+**Candidate test suite: PASS — not production-approved.**
 
 V19 was added as an additive migration on the isolated security branch. It installs a restrictive identity ceiling across all six ledger relations, removes direct tenant DML and broker-held DML grant options, and updates tenant-role provisioning so future roles receive read access plus the validated posting-function capability only.
 
@@ -167,4 +167,4 @@ V19 therefore closes the tested database authorization paths in this isolated pr
 - This is not a claim that data was exfiltrated or that a production incident occurred.
 - V19 candidate proof passed on commit 5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f (13/13 tests). It exists only on this isolated branch; no production migration or runtime integration has been applied.
 - Do not merge, deploy, or run production migrations based solely on this prototype proof.
-- Treat the V1–V4 tenant/ledger authorization path as a release blocker until remediated and independently re-proven.
+- Treat the V1–V4 tenant/ledger authorization path as a release blocker until V19 is integrated, the real production backend identity is verified, and the complete migration/runtime stack is independently re-proven.
