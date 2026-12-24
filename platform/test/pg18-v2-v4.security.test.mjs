@@ -102,6 +102,7 @@ async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
 
 test("setup: apply exact V1-V4 migrations and establish real tenant LOGINs", async () => {
   await admin.connect();
+  await admin.query("CREATE SCHEMA IF NOT EXISTS platform");
   const version = await admin.query("SHOW server_version_num");
   assert.ok(Number(version.rows[0].server_version_num) === 180007,
     `expected PostgreSQL 18.7 exactly, got server_version_num=${version.rows[0].server_version_num}`);
