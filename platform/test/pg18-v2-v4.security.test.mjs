@@ -283,6 +283,55 @@ guardedTest("red-team characterization: shared backend can claim Tenant B outbox
   assert.equal(acked.rows[0].acknowledged, true, "expected forged-context backend to ack Tenant B event");
 });
 
+// V16 metrics and requeue are also SECURITY DEFINER capabilities. This
+// characterization proves the same forged-GUC boundary reaches them.
+guardedTest("red-team characterization: shared backend can inspect and requeue Tenant B dead-letter state", async () => {
+  await withTransaction(b, () =>
+    postJournal(b, TENANT_B, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT, "pg18-outbox-requeue-forged-guc-b"),
+  );
+
+  let eventId = "";
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const claimed = await withTransaction(trustedBackend, async () => {
+      await setContext(trustedBackend, TENANT_B, PRODUCT);
+      return trustedBackend.query(
+        "SELECT * FROM public.claim_outbox_events($1,$2,$3)",
+        [10, 30, "red-team-requeue"],
+      );
+    });
+    assert.equal(claimed.rows.length, 1, "expected forged-context claim of Tenant B dead-letter event");
+    eventId = claimed.rows[0].event_id;
+    const nacked = await withTransaction(trustedBackend, async () => {
+      await setContext(trustedBackend, TENANT_B, PRODUCT);
+      return trustedBackend.query(
+        "SELECT public.nack_outbox_event($1,$2,$3,$4) AS outcome",
+        [eventId, claimed.rows[0].lease_token, "red-team poison", 0],
+      );
+    });
+    assert.equal(nacked.rows[0].outcome, attempt === 3 ? "dead" : "pending");
+  }
+
+  const metrics = await withTransaction(trustedBackend, async () => {
+    await setContext(trustedBackend, TENANT_B, PRODUCT);
+    return trustedBackend.query("SELECT public.outbox_delivery_metrics() AS metrics");
+  });
+  assert.ok(Number(metrics.rows[0].metrics.dead) >= 1, "expected to read Tenant B dead-letter metrics");
+
+  const requeued = await withTransaction(trustedBackend, async () => {
+    await setContext(trustedBackend, TENANT_B, PRODUCT);
+    return trustedBackend.query(
+      "SELECT public.requeue_dead_outbox_event($1,$2,$3) AS result",
+      [eventId, "red-team-backend", "characterize cross-tenant requeue authority"],
+    );
+  });
+  assert.equal(requeued.rows[0].result.status, "pending");
+  const audit = await admin.query(
+    "SELECT count(*)::int AS count FROM public.outbox_requeue_audit WHERE tenant_id=$1 AND product_id=$2 AND event_id=$3",
+    [TENANT_B, PRODUCT, eventId],
+  );
+  assert.equal(audit.rows[0].count, 1, "expected forged-context requeue to append Tenant B audit row");
+});
+
 guardedTest("ACL: existing and future tenant roles are read/post-only; broker/app roles hold no ledger DML", async () => {
   const tables = [
     "public.ledger_accounts", "public.financial_effects", "public.posting_requests",
