@@ -1,6 +1,6 @@
 # دفتر ثبت تصمیم‌های Lottorito
 
-**شناسه سند:** LOT-ADR-REG-001 | **نسخه:** ۲.۲۹.۴ | **وضعیت:** دفتر ثبت نگهداری‌شده؛ هر رکورد اعتبار و اختیار مستقل خود را دارد
+**شناسه سند:** LOT-ADR-REG-001 | **نسخه:** ۲.۲۹.۵ | **وضعیت:** دفتر ثبت نگهداری‌شده؛ هر رکورد اعتبار و اختیار مستقل خود را دارد
 
 ## روش خواندن
 این دفتر مانع تبدیل گفتگو، مثال یا پیشنهاد به قانون محصول می‌شود. صرف درج یک مورد به‌معنای تصویب آن نیست؛ ستون وضعیت و مرجع اختیار تعیین‌کننده است. هر تغییر باید شواهد مرتبط داشته باشد.
@@ -238,6 +238,23 @@ GPT-6 Luna، GPT-6.1 Terra/Sol و GPT-6.2 Sol/Astra همچنان کاندیده�
 - Head دقیق Candidate: `e79d903078dc62634a59d9e0d442964b8a2248d4`. اجرای PostgreSQL Integration با شماره `51593559656` و Documentation Governance با شماره `51593559645` هر دو روی همین Head دقیق موفق شدند.
 - Workflow یکپارچه مراحل Build/Compile، سوئیت متمرکز PGlite lease، regression مربوط به batch coordinator و رقابت‌های چندنشستی PostgreSQL واقعی را با موفقیت تکمیل کرد. لاگ نگه‌داری‌شده Artifact برای PostgreSQL 18.7 موفقیت ۳/۳ تست چندنشستی واقعی، صفر شکست و صفر Skip را ثبت می‌کند؛ مقدار `POSTGRES_TEST_OUTCOME=PASS` است. Artifact با نام `platform-payout-v14-lease-51593559656-1` و SHA-256 برابر `b24e4a73567eee6f029d4987f0b449d5e82a33cbe4167b080a21fc47029ea9d9` ثبت شد.
 - Artifact نگه‌داری‌شده لاگ تفصیلی تعداد تست‌های PGlite را شامل نمی‌شود؛ بنابراین فقط تکمیل موفق دو مرحله PGlite ثبت می‌شود و تعداد تستی حدس زده نمی‌شود. این شواهد به‌معنای مجوز Migration در Production، Merge، فعال‌سازی Scheduler یا ادعای آمادگی نیست.
+
+### بازاعتبارسنجی Head دقیق LDR-101 و بررسی انطباق سیاست B2 — ۲۰۲۶-۱۲-۲۴
+
+- Head دقیق کد/تست PR شماره ۱۵۶ برابر `4c51c9da9e5578a7e1a802e45efe9347d5193469` است. اجرای PostgreSQL Integration شماره `51636476147` و Documentation Governance شماره `51636476172` هر دو روی همین Candidate موفق شدند.
+- Merge Checkout برابر `fb5c109c33fedd6faa4880ddae38b216696e1bb5` است؛ والدها: شاخه `main` با SHA برابر `f9cc3886979385bf4adfdb7adf820a17b1fe5676` و Candidate با SHA برابر `4c51c9da9e5578a7e1a802e45efe9347d5193469`.
+- محیط Node.js 26.13 / PostgreSQL 18.7؛ Build موفق؛ PGlite مربوط به Lease برابر ۸/۸؛ Batch Coordinator برابر ۶/۶؛ تست‌های چندنشستی PostgreSQL واقعی برابر ۳/۳؛ بدون شکست و Skip. Artifact با نام `platform-payout-v14-lease-51636476147-1` و SHA-256 برابر `7299d949b48a0ba9222bc6298c2922c67b616afb5e1f91b79fcbd0fce4d1ae08` است. Artifact بررسی شد؛ نسخه PostgreSQL و Manifest با جداکننده خط صحیح ثبت شده‌اند.
+- **اصلاح وضعیت سیاستی: B2 هنوز کامل نیست.** V14/V17 بازیابی Lease برای همان تاریخ و نرده‌گذاری اتمیک Finalization را اثبات می‌کنند؛ اما شرط جست‌وجوی Start فقط به `run_date` درخواستی محدود است و هیچ invariantی مانع شروع Batch با تاریخ متفاوت برای همان tenant/product/kind درحالی‌که Batch قدیمی هنوز running است، نمی‌شود. در Takeover، `stages` قبلی جایگزین و Counterها Reset می‌شوند، بدون آنکه تاریخچه Immutable برای هر Attempt ثبت شود. تابع V10 یعنی `record_payout_recon_run` نیز توکن Attempt ندارد؛ بنابراین نوشتن پیوند Reconciliation به Epoch جاری محدود نشده است. این‌ها شکاف‌های تأییدشده در دامنه پیاده‌سازی‌اند، نه مدرک وقوع رخداد در Production.
+- Issue #135 باید باز بماند. معیارهای پذیرش B2 همچنان شامل Guard اتمیک برای حداکثر یک Batch فعال در تمام تاریخ‌ها، بازیابی/حل مجاز اجرای قبلی پیش از شروع تاریخ جدید، تاریخچه Immutable برای هر Attempt، اتصال نوشتن Reconciliation به Attempt و تست‌های خصمانه‌ی Cross-date و Stale-writer است. PASS مربوط به Fencing همان‌تاریخ نباید به‌عنوان انطباق کامل با سیاست B2 معرفی شود.
+
+### آخرین اعتبارسنجی Head دقیق LDR-102 — موفق (۲۰۲۶-۱۲-۲۴)
+
+- Head دقیق کد/تست PR شماره ۱۵۷ برابر `839e32654dbce63c820f20dce87eb617682f213a` است. اجرای PostgreSQL Integration شماره `51636626498` و Documentation Governance شماره `51636626235` هر دو موفق شدند.
+- Merge Checkout برابر `bf13aaf27b9c1dc982c8c205cfd54f7158cc4a8f` است؛ والدها: آخرین Head شاخه پایه PR شماره ۱۵۶ برابر `4c51c9da9e5578a7e1a802e45efe9347d5193469` و Candidate مربوط به PR شماره ۱۵۷ برابر `839e32654dbce63c820f20dce87eb617682f213a`.
+- محیط Node.js 26.13 / PostgreSQL 18.7؛ Build موفق؛ PGlite مربوط به Lease برابر ۸/۸؛ Batch Coordinator برابر ۶/۶؛ سوئیت چندنشستی PostgreSQL واقعی برابر ۴/۴؛ بدون شکست و Skip.
+- تست جدید PG4 روی PostgreSQL واقعی، V18 را اعمال می‌کند و اثبات می‌کند شناسه/Rule/Counterهای Reconciliation ذخیره‌شده بر Payload نهایی متعارض اولویت دارند و در عین حال خروجی Stageها و Counterها باقی می‌مانند. سه تست قبلی رقابت هم‌زمان نیز همچنان موفق‌اند.
+- Artifact با نام `platform-payout-v14-lease-51636626498-1` و SHA-256 برابر `b48d62719d198727186d1fd84683d774d9437cb44bf7fd18519a7c76debbafbe` است. ZIP دانلود و بررسی شد؛ نسخه PostgreSQL، کد خروج و Manifest موفقیت با جداکننده خط صحیح ثبت شده‌اند.
+- این شواهد مسیر حفظ Metadata حسابرسی B1 را روی PostgreSQL 18.7 اثبات می‌کنند؛ اما نوشتن پیوند Reconciliation از Worker قدیمی را با توکن Attempt مسدود نمی‌کنند و شکاف‌های مستقل سیاست B2 بین تاریخ‌ها را نمی‌بندند. PR شماره ۱۵۷ همچنان Draft/باز/ادغام‌نشده و Issue شماره ۱۳۵ باز است. هیچ اقدام Production یا ادعای آمادگی انجام نشده است.
 
 ## پروتکل تغییر تصمیم
 ۱. تغییر را همراه منطق، گزینه‌ها، اثر و شواهد پیشنهاد کنید.
