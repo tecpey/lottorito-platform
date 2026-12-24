@@ -355,6 +355,43 @@ guardedTest("A1 control: Tenant A cannot read Tenant B accounts by forging GUC o
   assert.equal(visible.length, 0, "direct forged-GUC SELECT exposed Tenant B accounts");
 });
 
+guardedTest("A1b: Tenant A cannot read another product by forging only product GUC", async () => {
+  await a.query("BEGIN");
+  try {
+    await setContext(a, TENANT_A, "other_product");
+    const result = await a.query(
+      "SELECT account_id FROM public.ledger_accounts WHERE tenant_id = $1 AND product_id = $2",
+      [TENANT_A, "other_product"],
+    );
+    assert.equal(result.rows.length, 0);
+  } finally {
+    await a.query("ROLLBACK");
+  }
+});
+
+guardedTest("A2b: Tenant A cannot post into another product by forging only product GUC", async () => {
+  const before = await admin.query(
+    "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
+    [TENANT_A, "other_product"],
+  );
+  let rejection = null;
+  try {
+    await withTransaction(a, () =>
+      postJournal(a, TENANT_A, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, "pg18-forged-product-control", "other_product"),
+    );
+  } catch (error) {
+    rejection = { code: error.code, message: error.message };
+  }
+  assert.ok(rejection, "forged product context must be rejected");
+  assert.ok(["42501", "22023"].includes(rejection.code),
+    `unexpected SQLSTATE for forged product context: ${JSON.stringify(rejection)}`);
+  const after = await admin.query(
+    "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
+    [TENANT_A, "other_product"],
+  );
+  assert.deepEqual(after.rows[0], before.rows[0]);
+});
+
 guardedTest("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", async () => {
   const countSql = "SELECT (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects, (SELECT count(*) FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2)::int AS journals, (SELECT count(*) FROM public.ledger_lines WHERE tenant_id=$1 AND product_id=$2)::int AS lines, (SELECT count(*) FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2)::int AS outbox";
   const before = await admin.query(countSql, [TENANT_B, PRODUCT]);
