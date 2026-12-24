@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -88,6 +88,7 @@ try {
     node_pg_version: pgVersion,
     source_commit: commit,
     source_ref: process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || "local",
+    test_source_sha256: createHash("sha256").update(readFileSync(new URL(import.meta.url))).digest("hex"),
     migrations: [],
     synthetic_only: true,
     production_database_used: false,
@@ -145,7 +146,24 @@ try {
   app = await connectAs("lottorito_app", PASSWORDS.app);
   await Promise.all([tenantA.connect(), tenantB.connect(), creds.connect(), app.connect()]);
 
-  const roleNames = ["lottorito_app", "creds_owner", "ledger_executor", "outbox_executor", roleA, roleB];
+  const TENANT_C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const roleC = (await app.query(
+    "SELECT private_creds.provision_tenant_role($1::uuid, $2::text) AS role_name",
+    [TENANT_C, PRODUCT],
+  )).rows[0].role_name;
+  const brokerProvision = await admin.query(
+    "SELECT r.rolcanlogin, r.rolsuper, r.rolbypassrls, m.tenant_id::text, m.product_id FROM pg_roles r JOIN private_creds.tenant_role_map m ON m.role_name=r.rolname WHERE r.rolname=$1",
+    [roleC],
+  );
+  assert.equal(brokerProvision.rowCount, 1);
+  assert.equal(brokerProvision.rows[0].rolcanlogin, false);
+  assert.equal(brokerProvision.rows[0].rolsuper, false);
+  assert.equal(brokerProvision.rows[0].rolbypassrls, false);
+  assert.equal(brokerProvision.rows[0].tenant_id, TENANT_C);
+  assert.equal(brokerProvision.rows[0].product_id, PRODUCT);
+  record("P11-BROKER-01", "EXPOSURE_CONFIRMED", "lottorito_app can directly execute the V4 credential-broker provisioning function for an arbitrary Tenant C UUID, creating a NOLOGIN role and tenant_role_map binding. This is provisioning authority/resource and namespace control, not credential takeover or authenticated access to Tenant C.");
+
+  const roleNames = ["lottorito_app", "creds_owner", "ledger_executor", "outbox_executor", roleA, roleB, roleC];
   const roleSnapshot = await admin.query(
     "SELECT rolname, rolcanlogin, rolsuper, rolcreaterole, rolinherit, rolbypassrls FROM pg_roles WHERE rolname = ANY($1::text[]) ORDER BY rolname",
     [roleNames],
@@ -156,7 +174,7 @@ try {
   );
   const roleChecks = await admin.query(
     "SELECT r.rolname, pg_has_role(r.rolname, 'ledger_executor'::name, 'MEMBER') AS ledger_member, pg_has_role(r.rolname, 'ledger_executor'::name, 'USAGE') AS ledger_usage, pg_has_role(r.rolname, 'ledger_executor'::name, 'SET') AS ledger_set, pg_has_role(r.rolname, 'outbox_executor'::name, 'MEMBER') AS outbox_member, pg_has_role(r.rolname, 'outbox_executor'::name, 'SET') AS outbox_set FROM pg_roles r WHERE r.rolname = ANY($1::text[]) ORDER BY r.rolname",
-    [["lottorito_app", "creds_owner", roleA, roleB]],
+    [["lottorito_app", "creds_owner", roleA, roleB, roleC]],
   );
   const functionSnapshot = await admin.query(
     "SELECT n.nspname AS schema_name, p.proname AS function_name, pg_get_function_identity_arguments(p.oid) AS identity_arguments, owner.rolname AS owner_role, p.proconfig, has_function_privilege('lottorito_app'::name, p.oid, 'EXECUTE') AS app_execute, has_function_privilege($1::name, p.oid, 'EXECUTE') AS tenant_a_execute, has_function_privilege($2::name, p.oid, 'EXECUTE') AS tenant_b_execute, has_function_privilege('ledger_executor'::name, p.oid, 'EXECUTE') AS ledger_executor_execute, has_function_privilege('outbox_executor'::name, p.oid, 'EXECUTE') AS outbox_executor_execute FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles owner ON owner.oid = p.proowner WHERE p.prosecdef ORDER BY n.nspname, p.proname, p.oid",
@@ -164,7 +182,7 @@ try {
   );
   const tablePrivileges = await admin.query(
     "SELECT r.role_name, t.table_name, has_table_privilege(r.role_name::name, t.table_name::text, 'SELECT') AS can_select, has_table_privilege(r.role_name::name, t.table_name::text, 'INSERT') AS can_insert, has_table_privilege(r.role_name::name, t.table_name::text, 'UPDATE') AS can_update, has_table_privilege(r.role_name::name, t.table_name::text, 'DELETE') AS can_delete FROM unnest($1::text[]) AS r(role_name) CROSS JOIN unnest(ARRAY['public.ledger_accounts','public.financial_effects','public.posting_requests','public.ledger_journals','public.ledger_lines','public.ledger_outbox','public.outbox_delivery_state','public.outbox_requeue_audit']) AS t(table_name) ORDER BY r.role_name, t.table_name",
-    [["lottorito_app", roleA, roleB, "ledger_executor", "outbox_executor", "creds_owner"]],
+    [["lottorito_app", roleA, roleB, roleC, "ledger_executor", "outbox_executor", "creds_owner"]],
   );
   const policies = await admin.query(
     "SELECT schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('ledger_accounts','financial_effects','posting_requests','ledger_journals','ledger_lines','ledger_outbox','outbox_delivery_state','outbox_requeue_audit') ORDER BY tablename, policyname",
@@ -190,9 +208,15 @@ try {
   record("P11-ROLE-01", "EXPOSURE_CONFIRMED", "CREATEROLE provisioning creates an implicit ADMIN membership for creds_owner (ADMIN=true, INHERIT=false, SET=false). creds_owner can grant itself SET=true and successfully SET ROLE to its newly-created Tenant Role; the temporary grant is rolled back.");
 
   for (const [client, label] of [[tenantA, "Tenant A"], [app, "lottorito_app"]]) {
-    const error = await captureError(() => client.query("SET ROLE ledger_executor"));
-    assert.equal(error?.code, "42501", label + " must not SET ROLE ledger_executor.");
+    for (const executor of ["ledger_executor", "outbox_executor"]) {
+      const error = await captureError(() => client.query("SET ROLE " + quoteIdent(executor)));
+      assert.equal(error?.code, "42501", label + " must not SET ROLE " + executor + ".");
+    }
   }
+  const appCapabilities = await admin.query(
+    "SELECT has_function_privilege('lottorito_app'::name, 'public.post_journal(text,uuid,uuid,jsonb)'::text, 'EXECUTE') AS post_journal, has_function_privilege('lottorito_app'::name, 'private_creds.provision_tenant_role(uuid,text)'::text, 'EXECUTE') AS provision_tenant, has_function_privilege('lottorito_app'::name, 'public.outbox_delivery_metrics()'::text, 'EXECUTE') AS outbox_metrics, has_function_privilege('lottorito_app'::name, 'public.requeue_dead_outbox_event(uuid,text,text)'::text, 'EXECUTE') AS outbox_requeue",
+  );
+  assert.deepEqual(appCapabilities.rows[0], { post_journal: true, provision_tenant: true, outbox_metrics: true, outbox_requeue: true });
   const switchError = await captureError(() => tenantA.query("SET ROLE " + quoteIdent(roleB)));
   assert.equal(switchError?.code, "42501");
   const reachability = await admin.query(
@@ -200,7 +224,7 @@ try {
     [roleA, roleB],
   );
   assert.deepEqual(reachability.rows[0], { member: false, can_set: false, can_set_tenant_b: false, post_journal_execute: true });
-  record("P11-ROLE-02", "NEGATIVE_CONTROL_PASS", "Tenant A and lottorito_app cannot SET ROLE ledger_executor; Tenant A cannot SET ROLE Tenant B. Tenant A nevertheless has direct EXECUTE on post_journal.");
+  record("P11-ROLE-02", "NEGATIVE_CONTROL_PASS", "Tenant A and lottorito_app cannot SET ROLE ledger_executor or outbox_executor; Tenant A cannot SET ROLE Tenant B. Tenant A and lottorito_app nevertheless have direct EXECUTE on post_journal; lottorito_app also has broker provisioning and V16 Outbox capabilities.");
 
   const directRead = await withTx(tenantA, TENANT_B, PRODUCT, async () =>
     (await tenantA.query("SELECT DISTINCT tenant_id::text FROM public.ledger_accounts ORDER BY tenant_id")).rows.map((row) => row.tenant_id),
@@ -299,7 +323,9 @@ try {
 
   const report = {
     ...manifest,
-    tenant_roles: { tenant_a: roleA, tenant_b: roleB },
+    tenant_roles: { tenant_a: roleA, tenant_b: roleB, tenant_c: roleC },
+    broker_provisioning: brokerProvision.rows[0],
+    app_capabilities: appCapabilities.rows[0],
     migration_hashes: migrationManifest,
     role_attributes: roleSnapshot.rows,
     memberships: memberships.rows,
@@ -311,6 +337,20 @@ try {
     interpretation: "A green run means the harness reproduced the expected current-state exposures and negative controls. It is NOT a security approval, remediation, production credential proof, or release-gate clearance.",
   };
   const serialized = JSON.stringify(report, null, 2);
+  const evidenceDir = resolve(process.cwd(), "../evidence/p11");
+  mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(resolve(evidenceDir, "p11-report.json"), serialized + "\n");
+  writeFileSync(resolve(evidenceDir, "p11-provenance.txt"), [
+    "source_commit=" + commit,
+    "source_ref=" + manifest.source_ref,
+    "test_source_sha256=" + manifest.test_source_sha256,
+    "postgresql_server=" + serverVersion,
+    "postgresql_server_version_num=" + server.rows[0].version_num,
+    "node_version=" + process.version,
+    "node_pg_version=" + pgVersion,
+    "createrole_self_grant=" + server.rows[0].createrole_self_grant,
+    ...migrationManifest.map((item) => item.file + " sha256=" + item.sha256),
+  ].join("\n") + "\n");
   console.log(serialized);
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY,
