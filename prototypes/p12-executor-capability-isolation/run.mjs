@@ -592,7 +592,7 @@ try {
       [b2.tenant_a,b2.product,b2.ids.payout_a1],
     );
     assert.deepEqual(storedActors.rows.map(row=>row.actor),[
-      "p12-claimed-payout-approver","p12-claimed-submitter","p12-claimed-acknowledger",
+      "p12-claimed-payout-approver","p12-claimed-payout-submitter","p12-claimed-payout-acknowledger",
     ]);
     const resolutionState = await client.query(
       "SELECT resolution_id,maker,checker,status FROM public.payout_break_resolutions WHERE tenant_id=$1 AND product_id=$2 AND resolution_id=$3",
