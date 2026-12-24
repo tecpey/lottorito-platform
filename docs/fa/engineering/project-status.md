@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۱۲ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۱۳ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
 
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
@@ -447,3 +447,11 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 - رفتار رسمی PgBouncer برای هدف LOGIN مستقل Tenant بررسی شد. PgBouncer در صورت نبود گزینهٔ اجباری Database به نام `user=` می‌تواند هویت‌های Backend مستقل PostgreSQL را با Poolهای جداگانه برای هر زوج (Database, User) حفظ کند؛ تنظیم User اجباری، هویت Backend را یکسان می‌کند و جداسازی `session_user` برای Tenantها را از بین می‌برد. ظرفیت Poolهای per-user باید محدود و اندازه‌گیری شود.
 - در Transaction Pooling، اتصال Server در پایان Transaction آزاد می‌شود و SET/RESET سطح Session پشتیبانی نمی‌شود. `set_config(..., true)` در TenantPool تراکنش‌محور است، اما سازگاری آن با نسخهٔ منتخب PgBouncer هنوز اثبات نشده و پیش از پذیرش باید End-to-End آزموده شود. هنوز هیچ نسخه/پیکربندی PgBouncer انتخاب نشده است؛ این پژوهش است، نه پیاده‌سازی.
 - منابع: https://www.pgbouncer.org/config ؛ https://www.pgbouncer.org/features.html
+
+
+## ادامهٔ امنیت — ACL مربوط به Batch در V14 و شکاف Runtime در PayoutService (۲۰۲۶-۱۲-۲۴)
+
+- Characterization با LOGIN واقعی روی PostgreSQL 18.7 نشان داد Overload تابع `private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb,integer)` در V14 از نوع SECURITY DEFINER، با مالکیت `ledger_owner` و دارای PUBLIC EXECUTE پیش‌فرض است. LOGIN مشترک API در وضعیت فعلی روی Schema به نام `private` مجوز USAGE ندارد؛ اما پس از اعطای موقت همین مجوز در CI ایزوله، LOGIN توانست GUCهای Tenant B را جعل و Batch در حال اجرای Tenant B را خاتمه دهد. مجوز موقت پس گرفته شد. این یک Exposure مشروطِ تأییدشده است، نه ادعای امکان فراخوانی تابع توسط API فعلی بدون USAGE. خود تابع به Policy مالک مبتنی بر GUC متکی است و فقط بر اساس batch_id فیلتر می‌کند.
+- همین LOGIN آزموده‌شده API نه SELECT روی `ledger_accounts` دارد و نه USAGE روی `private`؛ در حالی که PayoutService مستقیماً از `ledger_accounts` می‌خواند و `private.apply_payout_transition` را فراخوانی می‌کند؛ TenantPool فقط GUC مربوط به Tenant را تنظیم می‌کند. اتصال Composition/Runner مشخصی که هویت و Capabilityهای لازم را اثبات کند یافت نشد. بنابراین مسیر دیتابیسی PayoutService هنوز اثبات نشده و با LOGIN مشترک آزموده‌شده رد خواهد شد. این مشکل را با گسترده‌کردن `lottorito_app` رفع نکنید.
+- اجرای اصلاح‌شدهٔ CI با LOGIN واقعی [51656771549](https://github.com/tecpey/lottorito-platform/actions/runs/51656771549) روی Commit cce7f2d8924b32546c13eff4ad7e87c79e6c6d18 با ۱۹/۱۹ و صفر Skip موفق شد؛ آرتیفکت [17796509991](https://github.com/tecpey/lottorito-platform/actions/runs/51656771549/artifacts/17796509991)؛ SHA-256 مستقل ZIP برابر 50202ef14f24524fe7dc18d4b3d653c118abc1c98554a2fd7799090113d8f419. PostgreSQL 18.7، Node v26.13.0، npm 11.20.0. Characterizationهای خصمانه Probeهای مثبتِ مورد انتظارند، نه PASS امنیتی.
+- هیچ اصلاح Runtime/Migration، ADR، PR، Merge، Migration در Production یا Deployment انجام نشده است. برش مهندسی بعدی: تعریف و اثبات هویت‌های کم‌اختیار Reader/Transition برای Payout و Adapter تراکنش؛ حذف PUBLIC EXECUTE از توابع SECURITY DEFINER؛ و مقیدکردن توابع Batch پرداخت به هویت احرازشدهٔ Tenant/Product پیش از هرگونه افزایش مجوز Runtime.
