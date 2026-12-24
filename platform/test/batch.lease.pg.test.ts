@@ -105,6 +105,7 @@ before(async () => {
       "V13__recon_control_information.sql",
       "V14__batch_lease_takeover.sql",
       "V17__payout_batch_atomic_fencing.sql",
+      "V18__preserve_payout_recon_audit_link.sql",
     ]) {
       await admin.query(MIG(migration));
     }
