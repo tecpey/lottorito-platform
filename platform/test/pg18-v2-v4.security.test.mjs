@@ -99,9 +99,12 @@ async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
   );
 }
 
-test("setup: apply exact V1/V2/V4 migrations and establish real tenant LOGINs", async () => {
+test("setup: apply exact V1-V4 migrations and establish real tenant LOGINs", async () => {
   await admin.connect();
-  await admin.query("CREATE SCHEMA IF NOT EXISTS platform");
+  const version = await admin.query("SHOW server_version_num");
+  assert.ok(Number(version.rows[0].server_version_num) >= 180000 &&
+    Number(version.rows[0].server_version_num) < 180100,
+    `expected PostgreSQL 18.7 minor line, got ${version.rows[0].server_version_num}`);
   const checksums = {};
   checksums["V1__tenant_rls_baseline.sql"] = await applyMigration("V1__tenant_rls_baseline.sql");
   checksums["V2__ledger_baseline.sql"] = await applyMigration("V2__ledger_baseline.sql");
@@ -133,6 +136,19 @@ test("setup: apply exact V1/V2/V4 migrations and establish real tenant LOGINs", 
   assert.equal(identityB.rows[0].session_user, roleB);
   assert.equal(identityA.rows[0].current_user, roleA);
   assert.equal(identityB.rows[0].current_user, roleB);
+
+  const definer = await admin.query(
+    "SELECT p.prosecdef, r.rolname AS owner FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='public.post_journal(text,uuid,uuid,jsonb)'::regprocedure",
+  );
+  assert.equal(definer.rows[0].prosecdef, true);
+  assert.equal(definer.rows[0].owner, "ledger_executor");
+
+  const roleEdges = await admin.query(
+    "SELECT pg_has_role($1, 'ledger_executor', 'MEMBER') AS tenant_a_is_executor_member, pg_has_role($2, 'ledger_executor', 'MEMBER') AS tenant_b_is_executor_member",
+    [roleA, roleB],
+  );
+  assert.equal(roleEdges.rows[0].tenant_a_is_executor_member, false);
+  assert.equal(roleEdges.rows[0].tenant_b_is_executor_member, false);
 
   assert.equal(Object.keys(checksums).length, 4);
 });
