@@ -8,8 +8,6 @@ on:
       - "platform/package.json"
       - "platform/package-lock.json"
       - "prototypes/p11-platform-role-reachability/**"
-      - "docs/en/engineering/prototypes/p11-platform-role-reachability.md"
-      - "docs/fa/engineering/prototypes/p11-platform-role-reachability.md"
       - ".github/workflows/p11-platform-role-reachability.yml"
   push:
     branches:
@@ -19,8 +17,6 @@ on:
       - "platform/package.json"
       - "platform/package-lock.json"
       - "prototypes/p11-platform-role-reachability/**"
-      - "docs/en/engineering/prototypes/p11-platform-role-reachability.md"
-      - "docs/fa/engineering/prototypes/p11-platform-role-reachability.md"
       - ".github/workflows/p11-platform-role-reachability.yml"
 
 permissions:
