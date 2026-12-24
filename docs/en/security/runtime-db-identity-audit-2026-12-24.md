@@ -80,17 +80,17 @@ These modes must not be mixed implicitly. A decision record must specify which c
 
 ## 5. Source inventory
 
-| Source | Reviewed evidence |
-|---|---|
-| `platform/src/tenants/pool.ts` | single connectionString; transaction + tenant GUC; no broker or role selection |
-| `platform/src/tenants/credential-broker.ts` | role mapping/provisioning helpers; no secret retrieval or pool wiring |
-| `platform/src/server.ts` | app factory; optional probe; no listener or DB identity gate |
-| `platform/src/payout/service.ts` | injected runner; runner expected to set role |
-| `platform/src/outbox/relay.ts` | injected connection callbacks; context/role adapter external |
-| `platform/db/migrations/V1`–`V4`, `V19` | role attributes, privileges, policies and identity ceiling |
-| `platform/test/pg18-v2-v4.security.test.mjs` | real LOGIN security controls; not full runtime adapter |
-| `platform/package.json` | start script targets the factory module |
-| `docs/en/engineering/prototypes/p08-deployment-health-rollback.md` | explicitly states no production application/deployable runtime |
+| Source | Reviewed evidence | Blob SHA |
+|---|---|---|
+| `platform/src/tenants/pool.ts` | single connectionString; transaction + tenant GUC; no broker or role selection | `b5c28cc0d843f0c819cebe7701b1421adca6fbeb` |
+| `platform/src/tenants/credential-broker.ts` | role mapping/provisioning helpers; no secret retrieval or pool wiring | `1805c38076eeb53daea266a4b2d503007f5798da` |
+| `platform/src/server.ts` | app factory; optional probe; no listener or DB identity gate | `262a5ff5f30406d787afd773dd6b8859dbbddc5a` |
+| `platform/src/payout/service.ts` | injected runner; runner expected to set role | `fbbfac299cefce3f67d431fb3db50bfc34b20ea9` |
+| `platform/src/outbox/relay.ts` | injected connection callbacks; context/role adapter external | `e7be898ef90b1465d186cabd9002e0a938fbc8b0` |
+| `platform/package.json` | start script targets the factory module | `455ca632f23265adc3f0d4c9eb58b12aab25adef` |
+| `platform/db/migrations/V1`–`V4`, `V19` | role attributes, privileges, policies and identity ceiling | V1 `c55feb378973f04dcccb5af01887e560202c1102`; V2 `a842f3d9b91aff3c0207d94cf0852a9ce6eec6d3`; V3 `8757270846526c46ecfc16bfd1fddd3159cff92b`; V4 `b32b138687ff904cd547f09576c6d855a87cdc22`; V19 `d85c2e93c7c157ec01f93a3f0832dd5b4978055d` |
+| `platform/test/pg18-v2-v4.security.test.mjs` | real LOGIN security controls; not full runtime adapter | `12849973261b714cb7d228b8ca7a4dccc2e86c69` |
+| `docs/en/engineering/prototypes/p08-deployment-health-rollback.md` | explicitly states no production application/deployable runtime | `6cafdfa355f4113974462a621cf83c02c9a9533c` |
 
 ## 6. Research references
 
