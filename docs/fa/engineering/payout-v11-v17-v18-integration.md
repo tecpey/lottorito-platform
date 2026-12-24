@@ -94,6 +94,8 @@ Assertionهای لازم:
 این Candidate موارد زیر را اثبات یا تأیید نمی‌کند:
 
 - هویت واقعی Worker در Production، اعتبارنامه LOGIN، صدور Credential Broker یا جداسازی Pool؛
+
+**محدودیت Executor مشترک:** هشت تابع دامنه‌ای موجود Payout برای عملیات فعلی API همچنان Grant صریح `ledger_executor` دارند. بنابراین این Migration، Worker را در سطح Principal دیتابیس از آن عملیات دامنه‌ای جدا نمی‌کند. هر فرایندی که اعتبارنامه مشترک `ledger_executor` را داشته باشد می‌تواند بدون عبور از Wrapperهای V11 آن عملیات را فراخوانی کند. این Candidate ثابت می‌کند مسیر Runtime جدید V11 از Fenceهای Lane/Attempt/Batch استفاده می‌کند؛ اما اثبات نمی‌کند هویت دیتابیسی Worker جداگانه احراز می‌شود یا از نظر فنی قادر به دور زدن آن مسیر نیست. پیش از صدور اعتبارنامه Worker یا فعال‌سازی Scheduler باید Issue #144 بسته شود.
 - اتصال Scheduler/Server، مقادیر عملیاتی Lease یا Cutover Production؛
 - اختیار Retry/Waiver، هویت Maker-Checker یا احراز هویت Actor؛
 - پیوستگی Due Occurrence برای تاریخ‌های ازدست‌رفته؛
