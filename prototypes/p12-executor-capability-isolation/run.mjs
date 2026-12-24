@@ -59,7 +59,7 @@ const evidenceDir = resolve(process.cwd(), "evidence/p12");
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const report = {
   experiment: "LOT-PROT-P12-001",
-  phase: "P12-A-effective-acl-attribution",
+  phase: "P12-A+B1-effective-acl-and-direct-invocation",
   safety: { synthetic_only: true, production_database_used: false, production_credentials_used: false, migrations_modified: false },
   source: {},
   database: {},
@@ -309,7 +309,7 @@ try {
   writeFileSync(resolve(evidenceDir,"p12-report.json"),JSON.stringify(report,null,2)+"\n");
   writeFileSync(resolve(evidenceDir,"p12-provenance.txt"),[
     "LOT-PROT-P12-001",
-    "Phase: P12-A effective ACL attribution",
+    "Phase: P12-A effective ACL attribution + P12-B1 direct invocation",
     "Source commit: "+commit,
     "PostgreSQL: "+db.version+" ("+db.version_num+")",
     "Node.js: "+process.version,
