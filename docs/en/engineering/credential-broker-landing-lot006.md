@@ -40,6 +40,19 @@ This record covers the LOT-006 database-identity capability. V4 introduced per-t
 8. trusted executor path (`ledger_executor` + GUC) still works alongside the tenant-login policies, and the tenant login then sees the posted journal evidence.
 The historical suite passed **36/36** (8 broker + 28 prior ledger/outbox/tenant), but it did not cover the real-login forged-GUC path through SECURITY DEFINER. The subsequent PostgreSQL 18.7 proof reproduced that gap and led to V19.
 
+### V19 candidate proof — real PostgreSQL 18.7 (2026-12-24)
+
+- CI run: https://github.com/tecpey/lottorito-platform/actions/runs/51647423227
+- Tested commit: `5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f`
+- Result: **13/13 passed**, 0 failed, 0 skipped.
+- V19 SQL SHA-256: `7bfd230f8c4b411f3e7d0bfdcbeec7852291464896f29282c43045e6166e1938`
+- Artifact ZIP SHA-256: `301d17167d746b358122d488588c418f71c6e7be977d796733b1b9333550c7e1`
+- Real TCP-authenticated Tenant A/B LOGINs proved that forged tenant and product GUCs are denied through SECURITY DEFINER; direct account UPDATE/DELETE and direct INSERT to all six ledger relations are denied.
+- Positive controls proved that tenant posting, trusted-backend posting and Outbox claim/ack remain functional. Existing and newly provisioned tenant roles retain SELECT plus `post_journal` EXECUTE only; `creds_owner` and `lottorito_app` have no direct ledger DML.
+- All six ledger tables retain ENABLE+FORCE RLS and the V19 restrictive identity ceiling.
+- Exact branch migration inventory: V1–V10, V12–V16, V19. V11 is absent; V17/V18 were not in this branch/run.
+- The trusted-backend positive control used a disposable CI LOGIN that is a member of `lottorito_app`. The deployed `TenantPool` session identity and actual use of `resolveTenantRole` remain unproven. V19 is a branch-only candidate, not Production approval.
+
 ### Evidence discipline
 All evidence remains synthetic-only. The original slice used PGlite; the V19 proof used a disposable PostgreSQL 18.7 CI database with password-authenticated TCP logins. No production system, real partner, real money flow, deployment or external database was accessed.
 
@@ -79,6 +92,19 @@ All evidence remains synthetic-only. The original slice used PGlite; the V19 pro
 ### شواهد — ۸/۸ تست برورکر روی معناشناسی واقعی PostgreSQL با PGlite
 ۱. provisioning قطعی + idempotent، fail-closed روی product بد؛ ۲. برورکر TS bindingهای موجود را resolve و ناشناخته‌ها را **fail-closed** رد می‌کند؛ ۳. محافظت دستکاری نقشه: لاگین tenant نمی‌تواند map را UPDATE کند؛ ۴. **جعل GUC `app.tenant_id` هیچ بهره‌ای ندارد** — لاگین tenant-A با جعل GUC tenant-B فقط ردیف‌های A را می‌بیند؛ ۵. نقش‌های tenant نمی‌توانند همدیگر را بخوانند (۲ در برابر ۰)؛ ۶. `SET LOCAL ROLE` به نقش tenant دیگر **رد می‌شود**؛ ۷. WITH CHECK درج ردیف با شناسه‌های tenant دیگر را رد می‌کند؛ ۸. مسیر executor مورد اعتماد کنار policyهای tenant-login کار می‌کند و لاگین tenant سپس شواهد ژورنال پست‌شده را می‌بیند.
 مجموعه‌ی کامل: **۳۶/۳۶ تست سبز** (۸ برورکر + ۲۸ قبلی) — `tsc` strict + `node --test`.
+
+### اثبات Candidate مربوط به V19 — PostgreSQL واقعی 18.7 (۲۰۲۶-۱۲-۲۴)
+
+- اجرای CI: https://github.com/tecpey/lottorito-platform/actions/runs/51647423227
+- Commit آزموده‌شده: `5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f`
+- نتیجه: **۱۳/۱۳ موفق**، بدون شکست یا Skip.
+- SHA-256 فایل SQL مربوط به V19: `7bfd230f8c4b411f3e7d0bfdcbeec7852291464896f29282c43045e6166e1938`
+- SHA-256 فایل ZIP آرتیفکت: `301d17167d746b358122d488588c418f71c6e7be977d796733b1b9333550c7e1`
+- LOGINهای Tenant A/B با احراز هویت واقعی TCP اثبات کردند که جعل GUC مربوط به Tenant و Product از مسیر SECURITY DEFINER رد می‌شود؛ UPDATE/DELETE مستقیم حساب و INSERT مستقیم به هر شش رابطهٔ Ledger نیز رد شدند.
+- کنترل‌های مثبت نشان دادند ثبت Tenant، ثبت Backend مورد اعتماد و Claim/Acknowledge در Outbox همچنان کار می‌کنند. نقش‌های موجود و تازه‌Provisionشدهٔ Tenant فقط SELECT و EXECUTE روی `post_journal` دارند؛ `creds_owner` و `lottorito_app` فاقد DML مستقیم Ledger هستند.
+- هر شش جدول Ledger دارای ENABLE+FORCE RLS و سقف هویتی restrictive مربوط به V19 هستند.
+- موجودی دقیق Migrationهای شاخه: V1 تا V10، V12 تا V16 و V19. فایل V11 موجود نیست و V17/V18 در این شاخه/اجرا حضور نداشتند.
+- کنترل مثبت Backend با LOGIN موقت CI که عضو `lottorito_app` بود انجام شد. هویت نشست واقعی `TenantPool` مستقر و استفادهٔ واقعی از `resolveTenantRole` هنوز اثبات نشده است. V19 فقط Candidate روی شاخه است، نه تأیید Production.
 
 ### انضباط شواهد
 همه‌ی شواهد فقط سنتتیک است (PGlite و node:test). هیچ سیستم تولیدی، شریک واقعی، جریان پول واقعی، استقرار یا دیتابیس بیرونی در دسترس یا استفاده نبوده.
