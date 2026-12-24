@@ -1,7 +1,7 @@
 # PostgreSQL 18.7 V1–V4 Tenant/Ledger Security Findings
 
 Assessment date: 2026-12-24  
-Status: Findings reproduced in an isolated CI database; remediation not implemented or approved.
+Status: Original findings reproduced; V19 candidate is implemented and has passed an isolated PostgreSQL 18.7 proof, but is not approved for Production.
 
 ## Executive decision
 
@@ -116,11 +116,55 @@ No migration or runtime change is approved or implemented by this report.
 4. Preserve legitimate tenant posting, trusted worker posting, idempotency, balanced-per-currency validation, outbox atomicity, and tenant isolation.
 5. Test forged GUC through SECURITY DEFINER, direct account UPDATE/DELETE, direct INSERT to every ledger table, role membership, function owner, permissive/restrictive policy modes, and independent before/after state counts.
 
+## V19 candidate proof — isolated PostgreSQL 18.7 CI (2026-12-24)
+
+<badge>Candidate test suite PASS; not production-approved</badge>
+
+V19 was added as an additive migration on the isolated security branch. It installs a restrictive identity ceiling across all six ledger relations, removes direct tenant DML and broker-held DML grant options, and updates tenant-role provisioning so future roles receive read access plus the validated posting-function capability only.
+
+**Exact proof provenance**
+
+- Branch: `security/pg18-v2-v4-tenant-ledger-proof`
+- Tested commit: `5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f`
+- Workflow run: https://github.com/tecpey/lottorito-platform/actions/runs/51647423227
+- Result: 13 passed, 0 failed, 0 skipped, 0 cancelled
+- PostgreSQL server: 18.7 (Debian 18.7-1.pgdg12+5)
+- Node.js: v26.13.0; npm: 11.20.0; psql client: 16.16
+- V19 SQL SHA-256: `7bfd230f8c4b411f3e7d0bfdcbeec7852291464896f29282c43045e6166e1938`
+- Test source SHA-256: `a6fa41562ade2c0ca8981cc187e66300eaf2ea93173c4385d8105e000ed45d62`
+- Artifact: `pg18-v2-v4-tenant-ledger-security-51647423227-1` (ID `17793123044`)
+- Artifact ZIP SHA-256, independently downloaded and checked: `301d17167d746b358122d488588c418f71c6e7be977d796733b1b9333550c7e1`
+
+**Controls passed**
+
+1. The test applied every migration file present in this branch in numeric order: V1–V10, V12–V16, and V19. The test records the SHA-256 of every applied SQL file.
+2. A mapped Tenant A LOGIN can still create a balanced journal for its own tenant/product through `post_journal`.
+3. Existing Tenant A/B roles and a newly provisioned Tenant C role retain SELECT and the validated `post_journal` EXECUTE capability, but have no direct INSERT/UPDATE/DELETE on any of the six ledger relations.
+4. `creds_owner` and `lottorito_app` have no direct ledger DML on those relations.
+5. A separate test-only backend LOGIN, explicitly made a member of `lottorito_app`, can post using its transaction-local tenant/product GUCs.
+6. The same trusted backend path can claim and acknowledge Outbox events.
+7. All six ledger relations remain ENABLE+FORCE RLS and have the V19 restrictive identity ceiling.
+8. Tenant A cannot read Tenant B rows by forging GUCs outside SECURITY DEFINER.
+9. Tenant A cannot read or post into another product by forging only the product GUC.
+10. Tenant A cannot use SECURITY DEFINER `post_journal` with Tenant B GUCs.
+11. Tenant A cannot UPDATE or DELETE a ledger account directly.
+12. Tenant A cannot INSERT directly into any of the six ledger relations.
+
+**Migration inventory limitation**
+
+This branch's current migration inventory does not contain V11, V17 or V18. V17/V18 are on separate unmerged payout work; they were not part of this run. The test harness discovers and applies all available V*.sql files automatically, so V17/V18 will be included in a later integration run when present. This run proves V19 against the current branch inventory, not against the future combined V17/V18 stack.
+
+**Runtime identity limitation — release gate**
+
+The positive backend test used a disposable CI-only LOGIN named `lottorito_backend_ci`, created as NOSUPERUSER/NOBYPASSRLS and granted membership in `lottorito_app`. It does not prove which database LOGIN the deployed `TenantPool` actually uses. Before any production cutover, independently verify that the real application LOGIN is a member of `lottorito_app` with the required inherited privileges, is not superuser and does not have BYPASSRLS, and that tenant LOGINs are not members of trusted roles. The current reviewed `TenantPool` source exposes a connection string and tenant GUC setup, but does not by itself establish the deployed authenticated session identity or the full composition root.
+
+V19 therefore closes the tested database authorization paths in this isolated proof environment; it is **not yet a production-ready release approval**. The production runtime identity, combined V17/V18 migration stack, complete SECURITY DEFINER inventory, and deployment dry-run remain open gates. No merge, production migration, or deployment was performed.
+
 ## Limitations and release posture
 
 - Evidence is from an isolated CI database, not Production.
 - Production credentials, live tenant data, production network paths, and deployed Worker identity were not tested.
 - This is not a claim that data was exfiltrated or that a production incident occurred.
-- The proof was repeated successfully on test-source SHA 2607c09e18ab9644dc7a698ddcdb05e7e6a170d9. Subsequent branch commits only updated the bilingual findings, decision register and project-status documents; the tested migrations, workflow and test file did not change. No migration or runtime remediation has been implemented.
+- V19 candidate proof passed on commit 5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f (13/13 tests). It exists only on this isolated branch; no production migration or runtime integration has been applied.
 - Do not merge, deploy, or run production migrations based solely on this prototype proof.
 - Treat the V1–V4 tenant/ledger authorization path as a release blocker until remediated and independently re-proven.
