@@ -1,6 +1,6 @@
 # PostgreSQL 18.7 Tenant/Ledger Security Findings and V19 Candidate Proof
 
-**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.3 | **Status:** V19 Ledger candidate proof passed; shared-backend Outbox bypass reproduced in isolated CI; not approved for Production.
+**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.4 | **Status:** V19 Ledger candidate proof passed; shared-backend Outbox bypass reproduced in isolated CI; not approved for Production.
 
 Assessment date: 2026-12-24
 
@@ -196,3 +196,6 @@ A third characterization also proved that the same shared-backend LOGIN can set 
 
 
 A fourth red-team characterization proved that the same shared-backend LOGIN can invoke private_creds.provision_tenant_role for an arbitrary Tenant D UUID. The SECURITY DEFINER function, owned by creds_owner, created a deterministic NOLOGIN/NOSUPERUSER/NOBYPASSRLS role and inserted its tenant_role_map binding. The role is NOLOGIN, so this is not credential takeover or authenticated access to Tenant D; it is unauthorized broker provisioning authority and a role/map resource-consumption and namespace-pollution path exposed to the shared API LOGIN. This is why the broker EXECUTE capability must be removed from lottorito_app and placed behind a separate broker identity with authorization checks.
+
+
+A fifth characterization validates a design primitive for splitting the trusted-GUC marker from service capabilities. On PostgreSQL 18.7, a LOGIN granted membership in a marker role using WITH INHERIT FALSE, SET FALSE still returns pg_has_role(...,'MEMBER') = true, while USAGE and SET are false, privileges granted to the marker are not inherited, and SET ROLE is rejected with SQLSTATE 42501. This validates marker-only membership semantics; it does not make a shared API safe if that API itself is granted membership in a marker that authorizes cross-tenant GUC context. Use distinct marker roles per trust boundary and never grant the Ledger trusted marker to a tenant-facing API LOGIN. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
