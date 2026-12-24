@@ -8,10 +8,10 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "dev": "tsc -p tsconfig.json --watch & node --watch dist/server.js",
-    "test": "node --test \"dist/test/*.test.js\""
+    "test": "node --test \"dist/test/*.test.js\"",
+    "test:postgres": "node --test dist/test/payout.lane.pg.test.js"
   },
   "dependencies": {
-    "@electric-sql/pglite-socket": "^0.3.5",
     "fastify": "^5.12.0",
     "pg": "^8.23.0",
     "undici": "^8.14.1"
