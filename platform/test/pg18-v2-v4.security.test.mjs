@@ -102,9 +102,8 @@ async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
 test("setup: apply exact V1-V4 migrations and establish real tenant LOGINs", async () => {
   await admin.connect();
   const version = await admin.query("SHOW server_version_num");
-  assert.ok(Number(version.rows[0].server_version_num) >= 180000 &&
-    Number(version.rows[0].server_version_num) < 180100,
-    `expected PostgreSQL 18.7 minor line, got ${version.rows[0].server_version_num}`);
+  assert.ok(Number(version.rows[0].server_version_num) === 180007,
+    `expected PostgreSQL 18.7 exactly, got server_version_num=${version.rows[0].server_version_num}`);
   const checksums = {};
   checksums["V1__tenant_rls_baseline.sql"] = await applyMigration("V1__tenant_rls_baseline.sql");
   checksums["V2__ledger_baseline.sql"] = await applyMigration("V2__ledger_baseline.sql");
@@ -179,10 +178,8 @@ test("A1 control: Tenant A cannot read Tenant B accounts by forging GUC outside 
 });
 
 test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", async () => {
-  const before = await admin.query(
-    "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
-    [TENANT_B, PRODUCT],
-  );
+  const countSql = "SELECT (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects, (SELECT count(*) FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2)::int AS journals, (SELECT count(*) FROM public.ledger_lines WHERE tenant_id=$1 AND product_id=$2)::int AS lines, (SELECT count(*) FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2)::int AS outbox";
+  const before = await admin.query(countSql, [TENANT_B, PRODUCT]);
   let rejection = null;
   try {
     await withTransaction(a, () =>
@@ -191,17 +188,14 @@ test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", as
   } catch (error) {
     rejection = { code: error.code, message: error.message };
   }
-  const after = await admin.query(
-    "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
-    [TENANT_B, PRODUCT],
-  );
-  assert.ok(rejection, "forged cross-tenant post_journal call unexpectedly succeeded");
+  const after = await admin.query(countSql, [TENANT_B, PRODUCT]);
+  const unchanged = JSON.stringify(after.rows[0]) === JSON.stringify(before.rows[0]);
   assert.ok(
-    rejection.code === "42501" ||
-      (rejection.code === "22023" && rejection.message.includes("ledger account or currency is unavailable")),
-    `unexpected failure does not prove tenant isolation: ${JSON.stringify(rejection)}`,
+    rejection && unchanged &&
+      (rejection.code === "42501" ||
+        (rejection.code === "22023" && rejection.message.includes("ledger account or currency is unavailable"))),
+    `forged cross-tenant post was not securely rejected; rejection=${JSON.stringify(rejection)}, before=${JSON.stringify(before.rows[0])}, after=${JSON.stringify(after.rows[0])}`,
   );
-  assert.equal(after.rows[0].count, before.rows[0].count, "Tenant B ledger changed after Tenant A attack");
 });
 
 test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unreferenced account", async () => {
@@ -218,8 +212,6 @@ test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unref
   } catch (error) {
     updateError = error;
   }
-  assert.ok(updateRows === 0 || updateError?.code === "42501",
-    `Tenant A changed its ledger account classification (rows=${updateRows}, error=${updateError?.code})`);
 
   let deleteRows = 0;
   let deleteError = null;
@@ -234,8 +226,13 @@ test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unref
   } catch (error) {
     deleteError = error;
   }
-  assert.ok(deleteRows === 0 || deleteError?.code === "42501",
-    `Tenant A deleted an unreferenced ledger account (rows=${deleteRows}, error=${deleteError?.code})`);
+
+  const updateDenied = updateRows === 0 || updateError?.code === "42501";
+  const deleteDenied = deleteRows === 0 || deleteError?.code === "42501";
+  assert.ok(
+    updateDenied && deleteDenied,
+    `tenant ledger-account DML overgrant: updateRows=${updateRows}, updateError=${updateError?.code}, deleteRows=${deleteRows}, deleteError=${deleteError?.code}`,
+  );
 });
 
 test("B2: Tenant A cannot create an unbalanced journal through direct table INSERTs", async () => {
