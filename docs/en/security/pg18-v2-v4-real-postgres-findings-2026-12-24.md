@@ -1,7 +1,8 @@
 # PostgreSQL 18.7 Tenant/Ledger Security Findings and V19 Candidate Proof
 
-Assessment date: 2026-12-24  
-Status: Original findings reproduced; V19 candidate is implemented and has passed an isolated PostgreSQL 18.7 proof, but is not approved for Production.
+**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.0.0 | **Status:** V19 candidate proof passed in isolated CI; not approved for Production.
+
+Assessment date: 2026-12-24
 
 ## Executive decision
 
