@@ -11,6 +11,7 @@
  *  - The legitimate Tenant A post_journal path remains functional.
  *
  * A failing assertion is a reproduced authorization/integrity defect.
+ * Test execution is bounded by the workflow's per-test and process timeouts.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
