@@ -501,6 +501,12 @@ guardedTest("conditional red-team characterization: shared backend can finish an
          'EXECUTE'
        ) AS can_execute,
        has_schema_privilege($1, 'private', 'USAGE') AS private_schema_usage,
+       has_function_privilege(
+         $1,
+         'private.apply_payout_transition(uuid,text,text,jsonb)'::regprocedure,
+         'EXECUTE'
+       ) AS can_execute_payout_transition,
+       has_table_privilege($1, 'public.ledger_accounts', 'SELECT') AS can_read_ledger_accounts,
        pg_has_role($1, 'ledger_owner', 'MEMBER') AS is_ledger_owner_member,
        has_table_privilege($1, 'public.payout_batch_runs', 'UPDATE') AS has_direct_update`,
     [ROLE_BACKEND],
@@ -509,6 +515,10 @@ guardedTest("conditional red-team characterization: shared backend can finish an
     "V14 SECURITY DEFINER overload currently inherits default PUBLIC EXECUTE");
   assert.equal(privileges.rows[0].private_schema_usage, false,
     "actual shared API currently cannot resolve private functions");
+  assert.equal(privileges.rows[0].can_execute_payout_transition, true,
+    "Payout transition function also retains default PUBLIC EXECUTE");
+  assert.equal(privileges.rows[0].can_read_ledger_accounts, false,
+    "shared API cannot perform PayoutService's direct ledger-account lookup");
   assert.equal(privileges.rows[0].is_ledger_owner_member, false);
   assert.equal(privileges.rows[0].has_direct_update, false);
 
