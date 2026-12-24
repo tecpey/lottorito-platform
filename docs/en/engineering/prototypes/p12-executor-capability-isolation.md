@@ -1,9 +1,9 @@
 # P-12 — Executor Capability Isolation
 
-**Document ID:** LOT-PROT-P12-001 | **Version:** 0.2.0 | **Status:** Diagnostic harness, Phase A only; PostgreSQL 18.7 Phase A CI verified; 11 PUBLIC EXECUTE exposures reproduced (not a security pass) | **Review date:** 2026-12-25
+**Document ID:** LOT-PROT-P12-001 | **Version:** 0.2.0 | **Status:** Diagnostic harness, Phases A and B1 verified; 11 PUBLIC EXECUTE exposures and direct Outbox Payout invocation reproduced (not a security pass) | **Review date:** 2026-12-25
 
 **Experiment:** LOT-PROT-P12-001  
-**Status:** Diagnostic harness, Phase A only  
+**Status:** Diagnostic harness, Phases A and B1 verified; remaining Phase B coverage open  
 **Base:** `f9cc3886979385bf4adfdb7adf820a17b1fe5676`  
 **Migration baseline:** V1–V10 and V12–V16 (15 files), pinned to the SHA-256 manifest emitted by the P-11 PostgreSQL 18.7 run.  
 **Database:** PostgreSQL 18.7; **Node.js:** 26.13.0; **node-postgres:** 8.23.1.
