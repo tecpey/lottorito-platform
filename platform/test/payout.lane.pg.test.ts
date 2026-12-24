@@ -28,6 +28,7 @@ const LEGACY_BATCH = "10000000-0000-4000-8000-000000000003";
 const RECON_RUN = "20000000-0000-4000-8000-000000000001";
 const PRE_INTEGRATION = [
   "V1__tenant_rls_baseline.sql", "V2__ledger_baseline.sql",
+  "V3__outbox_delivery_baseline.sql",
   "V4__tenant_credential_broker.sql", "V5__withdrawal_sufficiency_gate.sql",
   "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
   "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
