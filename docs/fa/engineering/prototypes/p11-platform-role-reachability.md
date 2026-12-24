@@ -1,6 +1,6 @@
 # P-11 — ممیزی قابلیت دسترسی نقش‌ها و امنیت PostgreSQL در پلتفرم
 
-**شناسه سند:** LOT-PROT-P11-001 | **نسخه:** ۰.۲.۰ | **وضعیت:** مشخصه‌سازی PostgreSQL 18.7 راستی‌آزمایی شد؛ افشاها بازتولید شدند (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
+**شناسه سند:** LOT-PROT-P11-001 | **نسخه:** ۰.۳.۰ | **وضعیت:** مشخصه‌سازی PostgreSQL 18.7 راستی‌آزمایی شد؛ افشاها بازتولید شدند (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
 
 ## هدف و مرز تصمیم
 
@@ -29,6 +29,7 @@
 - PostgreSQL: نسخه 18.7، مطابق الگوی Image موجود postgres:18.7-bookworm در CI.
 - Node.js: نسخه 26.13.0.
 - node-postgres: نسخه دقیق استخراج‌شده از platform/package-lock.json.
+- خط مبنای Roleها در Migration و پیش از تغییرات تست: lottorito_app دارای NOLOGIN است؛ creds_owner دارای LOGIN + CREATEROLE + NOINHERIT است؛ ledger_executor و outbox_executor دارای NOLOGIN هستند. Tenant Roleهای ساخته‌شده توسط V4 نیز NOLOGIN هستند.
 - Tenant IDها، Account IDها، رمزها، رویدادهای Journal و تمام داده‌های درج‌شده ساختگی‌اند و برای دیتابیس موقت CI تولید می‌شوند.
 
 اگر مجموعه نسخه‌های Migration با فهرست منجمدشده تفاوت داشته باشد، Harness متوقف می‌شود. خروجی JSON شامل SHA-256 هر Migration، نسخه و version_num دیتابیس، مقدار createrole_self_grant، نسخه Node.js، نسخه node-postgres و Commit دقیق منبع خواهد بود.
@@ -36,7 +37,7 @@
 ## محدوده پیاده‌سازی‌شده آزمایش
 
 ۱. اجرای همه Migrationهای فهرست منجمدشده روی دیتابیس PostgreSQL تازه و با اتصال مدیریتی آزمایش.
-۲. فعال‌کردن LOGIN فقط برای نقش‌های موجود lottorito_app و creds_owner در دیتابیس موقت؛ ساخت سه Tenant ساختگی A و B و C از طریق تابع واقعی Provisioning در V4؛ فعال‌کردن LOGIN فقط برای A و B و نگه‌داشتن C در وضعیت NOLOGIN. هیچ Credential عملیاتی استفاده نمی‌شود.
+۲. ابتدا ویژگی‌های Roleها را در وضعیت تعریف‌شده توسط Migration ثبت کنید. فقط در دیتابیس موقت، برای lottorito_app رمز تست تعیین و LOGIN را فعال کنید؛ سپس Tenantهای ساختگی A و B و C را از طریق تابع واقعی Provisioning در V4 بسازید؛ فقط برای A و B، LOGIN را فعال کنید و C را NOLOGIN نگه دارید. creds_owner در V4 از ابتدا LOGIN دارد، اما فقط رمز موقت تست دریافت می‌کند. هیچ Credential عملیاتی استفاده نمی‌شود.
 ۳. تهیه Snapshot از pg_roles، pg_auth_members، قابلیت دسترسی MEMBER/USAGE/SET در pg_has_role، مالکیت و EXECUTE توابع SECURITY DEFINER، ACL جداول و ترکیب Policyهای pg_policies.
 ۴. بررسی عضویت ضمنی CREATEROLE برای creds_owner و آزمون اینکه آیا این نقش می‌تواند داخل تراکنشی که در پایان Rollback می‌شود، به خودش SET برای یک Tenant Role اعطا کند.
 ۵. آزمون SET ROLE از lottorito_app و Tenant A به هر دو ledger_executor و outbox_executor و از Tenant A به Tenant B؛ SQLSTATE واقعی PostgreSQL ثبت می‌شود.
@@ -59,11 +60,11 @@
 
 PostgreSQL 18 هنگام ساخت Role توسط یک نقش غیر-Superuser دارای CREATEROLE، به‌طور خودکار عضویت ADMIN برای نقش سازنده ایجاد می‌کند. با مقدار پیش‌فرض createrole_self_grant، گزینه‌های مورد انتظار ADMIN=true، INHERIT=false و SET=false هستند. Harness این مقادیر را از Catalog می‌خواند، سپس امکان Self-grant کردن SET را داخل یک Transaction بررسی و در پایان آن را Rollback می‌کند.
 
-این عضویت مستقیم در ledger_executor یا outbox_executor نیست. بااین‌حال، عبارت V4 که می‌گوید creds_owner عضو هیچ Tenant Roleای نمی‌شود دقیق نیست: این نقش یک عضویت ضمنی ADMIN دارد، هرچند به‌صورت پیش‌فرض نمی‌تواند Privilegeهای آن Role را به ارث ببرد یا SET ROLE کند. ADMIN یک اختیار مدیریتی قدرتمند است و باید بخشی از مرز اعتماد Credential Broker تلقی شود.
+این عضویت مستقیم در ledger_executor یا outbox_executor نیست. بااین‌حال، عبارت V4 که می‌گوید creds_owner عضو هیچ Tenant Roleای نمی‌شود دقیق نیست: این نقش یک عضویت ضمنی ADMIN دارد، هرچند به‌صورت پیش‌فرض نمی‌تواند Privilegeهای آن Role را به ارث ببرد یا SET ROLE کند. V4 نقش creds_owner را با LOGIN + CREATEROLE + NOINHERIT تعریف می‌کند؛ خود Migration وجود رمز قابل‌استفاده یا مسیر اتصال Production را اثبات نمی‌کند. ADMIN یک اختیار مدیریتی قدرتمند است و باید بخشی از مرز اعتماد Credential Broker تلقی شود.
 
 ### P11-BROKER-01 — Backend مشترک می‌تواند Provisioning نقش Tenant را اجرا کند
 
-lottorito_app مجوز مستقیم EXECUTE روی تابع Provisioning در V4 دارد. اجرای واقعی PostgreSQL از این قابلیت برای ساخت Mapping ساختگی Tenant C و Role با وضعیت NOLOGIN استفاده کرد. بررسی Catalog تأیید کرد Role جدید SUPERUSER نیست و BYPASSRLS نیز ندارد. این قابلیت، اختیار Provisioning، کنترل Namespace نقش‌ها و مصرف منابع است؛ مدرک ورود lottorito_app به‌عنوان Tenant C یا صدور Credential برای Tenant C نیست. Login دیتابیس Production و مسیر Authorization در API همچنان راستی‌آزمایی نشده‌اند.
+lottorito_app مجوز مستقیم EXECUTE روی تابع Provisioning در V4 دارد. اجرای واقعی PostgreSQL با LOGIN آزمایشی و موقت برای این Role که در Migration دارای NOLOGIN است، از آن برای ساخت Mapping ساختگی Tenant C و Role با وضعیت NOLOGIN استفاده کرد. بررسی Catalog تأیید کرد Role جدید SUPERUSER نیست و BYPASSRLS نیز ندارد. این قابلیت، اختیار Provisioning، کنترل Namespace نقش‌ها و مصرف منابع است؛ مدرک امکان Login نقش lottorito_app در Production، ورود آن به‌عنوان Tenant C یا صدور Credential برای Tenant C نیست. Login دیتابیس Production و مسیر Authorization در API همچنان راستی‌آزمایی نشده‌اند.
 
 ### P11-ROLE-02 — تفاوت عضویت Executor با EXECUTE مستقیم تابع
 
@@ -73,17 +74,17 @@ lottorito_app مجوز مستقیم EXECUTE روی تابع Provisioning در V4
 
 کنترل منفی مورد انتظار این است که SELECT مستقیم Tenant A حتی با جعل GUC به Tenant B، همچنان فقط داده‌های Tenant A را نشان دهد. اما فراخوانی تابع متفاوت است: post_journal از نوع SECURITY DEFINER است و با current_user=ledger_executor اجرا می‌شود، درحالی‌که session_user همچنان Tenant A است. در این وضعیت Policy مربوط به GUC برای Executor و Policy عمومی مبتنی بر session_user هر دو قابل اعمال‌اند و Policyهای permissive با OR ترکیب می‌شوند. بنابراین GUC متعلق به Tenant B می‌تواند داخل تابع، شرط Policy مربوط به Executor را برآورده کند.
 
-این اجرا ثبت یک Journal متوازن برای Tenant B توسط Tenant A را پس از تنظیم GUC متعلق به Tenant B بازتولید کرد. بنابراین توضیح cross-neutralisation در V4 برای این مسیر SECURITY DEFINER صحیح نیست. این یک افشای بین‌Tenant در طراحی Migration است؛ نه اثبات دسترسی مهاجم خارجی به دیتابیس Production.
+این اجرا ثبت یک Journal متوازن برای Tenant B توسط Tenant A آزمایشی را پس از تنظیم GUC متعلق به Tenant B بازتولید کرد. Tenant Roleهای ساخته‌شده در Migration دارای NOLOGIN هستند و Harness فقط در دیتابیس موقت LOGIN را فعال کرد. این نتیجه نشان می‌دهد اگر Tenant Login فعال شود، توضیح cross-neutralisation در V4 برای این مسیر SECURITY DEFINER صحیح نیست. این یک افشای بین‌Tenant در طراحی Migration است؛ نه اثبات دسترسی مهاجم خارجی به دیتابیس Production.
 
 ### P11-LEDGER-01 — نوشتن مستقیم مالی توسط Tenant Role
 
 V4 به Tenant Roleها روی چند جدول Ledger مجوز SELECT، INSERT، UPDATE و DELETE می‌دهد. Harness هم Privilege واقعی PostgreSQL و هم یک توالی نوشتن مستقیم را آزمایش می‌کند که post_journal را دور می‌زند. همچنین بررسی می‌کند Tenant Role پس از آنکه Trigger در V5 اضافه‌برداشت را رد کرد، آیا می‌تواند allow_negative_balance را تغییر دهد یا خیر.
 
-این توالی در اجرا بازتولید شد. V5 درج اولیه Line فقط-اعتباری را با SQLSTATE برابر 22023 به‌درستی رد کرد. سپس Tenant A مقدار allow_negative_balance را از false به true تغییر داد و Line فقط-اعتباری را درج کرد؛ نتیجه، موجودی مشتق منفی و Journal ثبت‌شده مستقیم و نامتوازن بود. این رفتار نشان می‌دهد Trigger مربوط به V5 جایگزین محدودکردن DML مستقیم مالی نیست. این نتیجه به معنی دورزدن Triggerهای تغییرناپذیری UPDATE/DELETE نیست؛ تست از INSERT مستقیم و UPDATE مجاز پیکربندی حساب استفاده می‌کند.
+این توالی با Tenant A آزمایشی بازتولید شد (Tenant Role ایجادشده در Migration دارای NOLOGIN است). V5 درج اولیه Line فقط-اعتباری را با SQLSTATE برابر 22023 به‌درستی رد کرد. سپس Tenant A مقدار allow_negative_balance را از false به true تغییر داد و Line فقط-اعتباری را درج کرد؛ نتیجه، موجودی مشتق منفی و Journal ثبت‌شده مستقیم و نامتوازن بود. این رفتار نشان می‌دهد پیش از فعال‌سازی Tenant Login، Trigger مربوط به V5 جایگزین محدودکردن DML مستقیم مالی نیست. این نتیجه به معنی دورزدن Triggerهای تغییرناپذیری UPDATE/DELETE نیست؛ تست از INSERT مستقیم و UPDATE مجاز پیکربندی حساب استفاده می‌کند.
 
 ### P11-OUTBOX-01 — اعتماد به GUC مشترک و منشأ Actor
 
-در V16 به lottorito_app مجوز EXECUTE برای توابع SECURITY DEFINER مربوط به Metrics و Requeue داده شده است. این توابع با app.tenant_id و app.product_id محدوده داده را تعیین می‌کنند و p_actor را به‌صورت رشته ارسالی فراخواننده می‌پذیرند. اجرا تأیید کرد lottorito_app با GUC تنظیم‌شده توسط فراخواننده می‌تواند Metrics مربوط به Tenant B را بخواند و رشته Actor ارسالی را عیناً در Audit مربوط به Requeue ثبت کند. این فقط مرز اعتماد SQL را مشخص می‌کند.
+در V16 به lottorito_app مجوز EXECUTE برای توابع SECURITY DEFINER مربوط به Metrics و Requeue داده شده است. این توابع با app.tenant_id و app.product_id محدوده داده را تعیین می‌کنند و p_actor را به‌صورت رشته ارسالی فراخواننده می‌پذیرند. اجرا تأیید کرد lottorito_app آزمایشی با GUC تنظیم‌شده توسط فراخواننده می‌تواند Metrics مربوط به Tenant B را بخواند و رشته Actor ارسالی را عیناً در Audit مربوط به Requeue ثبت کند. lottorito_app در Migration دارای NOLOGIN است و هویت/نگاشت اتصال Production راستی‌آزمایی نشده است. این فقط مرز اعتماد SQL را مشخص می‌کند.
 
 این آزمایش مرز اعتماد SQL را مشخص می‌کند؛ اثبات نمی‌کند که Route واقعی HTTP نیز Actor غیرمعتبر را می‌پذیرد. برای آن، تست جداگانه Authorization و سیم‌کشی API/Runtime لازم است.
 
