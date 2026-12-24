@@ -41,22 +41,27 @@ type Tx = Parameters<Parameters<PGlite["transaction"]>[0]>[0];
 
 async function makeDb(): Promise<PGlite> {
   const db = new PGlite();
-  await db.exec("CREATE SCHEMA IF NOT EXISTS platform; CREATE SCHEMA IF NOT EXISTS app_data;");
-  for (const migration of MIGRATIONS) await db.exec(MIG(migration));
-  await db.query(
-    "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000)",
-    [TENANT, PRODUCT, KIND],
-  );
-  await db.query(
-    `INSERT INTO public.ledger_accounts
-      (tenant_id,product_id,account_id,account_code,currency_code,account_type,allow_negative_balance,balance_sign)
-     VALUES
-      ($1,$2,$3,'CASH','USD','asset',false,1),
-      ($1,$2,$4,'MERCHANT-PAY','USD','liability',false,-1),
-      ($1,$2,$5,'PAYOUT-CLEAR','USD','clearing',false,-1)`,
-    [TENANT, PRODUCT, CASH, PAYABLE, CLEARING],
-  );
-  return db;
+  try {
+    await db.exec("CREATE SCHEMA IF NOT EXISTS platform; CREATE SCHEMA IF NOT EXISTS app_data;");
+    for (const migration of MIGRATIONS) await db.exec(MIG(migration));
+    await db.query(
+      "INSERT INTO public.payout_execution_lane_config (tenant_id,product_id,kind,lease_duration_ms,heartbeat_interval_ms) VALUES ($1,$2,$3,60000,10000)",
+      [TENANT, PRODUCT, KIND],
+    );
+    await db.query(
+      `INSERT INTO public.ledger_accounts
+        (tenant_id,product_id,account_id,account_code,currency_code,account_type,allow_negative_balance,balance_sign)
+       VALUES
+        ($1,$2,$3,'CASH','USD','asset',false,1),
+        ($1,$2,$4,'MERCHANT-PAY','USD','liability',false,-1),
+        ($1,$2,$5,'PAYOUT-CLEAR','USD','clearing',false,-1)`,
+      [TENANT, PRODUCT, CASH, PAYABLE, CLEARING],
+    );
+    return db;
+  } catch (error) {
+    await db.close().catch(() => undefined);
+    throw error;
+  }
 }
 
 function makeRunner(db: PGlite, tenantId = TENANT) {
