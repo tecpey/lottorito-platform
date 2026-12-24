@@ -436,3 +436,8 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 - Node.js 26.13 / PostgreSQL 18.7؛ Build موفق؛ PGlite مربوط به Lease برابر ۸/۸؛ Batch Coordinator برابر ۶/۶؛ تست‌های چندنشستی PostgreSQL واقعی برابر ۴/۴؛ بدون شکست/Skip. تست PG4 به‌تازگی اولویت Metadata حسابرسی در برخورد کلیدهای V18 را روی PostgreSQL واقعی بررسی می‌کند. SHA-256 Artifact: `b48d62719d198727186d1fd84683d774d9437cb44bf7fd18519a7c76debbafbe`.
 - حفظ Metadata حسابرسی B1 اکنون روی PostgreSQL 18.7 اعتبارسنجی شده است. این نتیجه B2 را نمی‌بندد: جلوگیری از Batch فعال در تاریخ‌های متفاوت، تاریخچه Immutable هر Attempt و نوشتن Reconciliation مقید به Attempt همچنان حل‌نشده‌اند. Issue #135 باز می‌ماند؛ هیچ Merge یا اقدام Production انجام نشده است.
 
+## بازبینی انطباق سیاست B2 — ۲۰۲۶-۱۲-۲۴
+
+- V14/V17 فقط Takeover همان‌تاریخ و نرده‌گذاری اتمیک Finalization را اثبات می‌کنند. شرط Start فقط `run_date` درخواستی را بررسی می‌کند؛ بنابراین Batch در حال اجرای روز D مانع شروع Batch با تاریخ متفاوت برای همان tenant/product/kind نمی‌شود. Takeover داده‌های Stage قبلی را جایگزین و Counterها را Reset می‌کند، بدون تاریخچه Immutable برای هر Attempt؛ نوشتن پیوند Reconciliation در V10 نیز به توکن Attempt مقید نیست.
+- B2 باز می‌ماند. کار لازم: invariant برای حداکثر یک Batch فعال در تمام تاریخ‌ها؛ بازیابی/تطبیق یا حل صریح اجرای قبلی پیش از شروع تاریخ جدید؛ تاریخچه Immutable برای Attemptها؛ نوشتن Reconciliation مقید به Attempt؛ تست‌های خصمانه Cross-date و Stale-writer. Issue #135 باز است. هیچ Merge یا اقدام Production انجام نشده است.
+
