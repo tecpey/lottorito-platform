@@ -10,9 +10,9 @@
 
 ## رکورد راستی‌آزمایی — ۲۰۲۶-۱۲-۲۵
 
-- اجرای PR در GitHub Actions: [51679188450 — موفق](https://github.com/tecpey/lottorito-platform/actions/runs/51679188450)، روی Commit دقیق `6080603570b3272c971253059c6da2af5899b584`.
-- Artifact شواهد: [p12-executor-capability-isolation-51679188450-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679188450/artifacts/17806161498)، با SHA-256 برابر `d7d0e6627975c9ba54ea93918b48caafe53b1099dc208ad8d6393f45f4c682b7`.
-- SHA-256 منبع Runner: `9e8a7f684c2ee45846b8aa96e1dfb0c9221f83ad2edc24be802b8da704a18ff0`.
+- اجرای PR در GitHub Actions: [51679357612 — موفق](https://github.com/tecpey/lottorito-platform/actions/runs/51679357612)، روی Commit دقیق `84a66fa2e19c9d36630da2a0d6abea33ff2ece87`.
+- Artifact شواهد: [p12-executor-capability-isolation-51679357612-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679357612/artifacts/17805984075)، با SHA-256 برابر `692e90d10a70ce83bb593e09f69d1895c5de27bde9f1eac1937eab4986461d5a`.
+- SHA-256 منبع Runner: `d292e221ad88aa06468d9b82098b198461c4be96938ac434989b13b0658474ce`.
 - PostgreSQL 18.7 با server_version_num برابر 180007، Node.js نسخه v26.13.0 و node-postgres نسخه 8.23.1؛ هر ۱۵ Migration با Hashهای منجمدشده مطابقت داشتند.
 - هر ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای PUBLIC EXECUTE هستند؛ مجوز مؤثر EXECUTE برای `outbox_executor`، `lottorito_app` و Tenantهای مصنوعی A/B تأیید شد. `outbox_executor` روی Schema با نام `private` نیز مجوز USAGE دارد.
 - در P12-B1 تابع `private.start_payout_batch(date,text,text)` از یک نشست LOGIN موقت و فقط آزمایشی با هویت `outbox_executor` مستقیماً فراخوانی شد. با Contextهای GUC ساختگی Tenant A و B، هر فراخوانی یک Batch در وضعیت running ایجاد کرد؛ Replay همان Batch ID را با `existing=true` برگرداند. تلاش برای `SET ROLE ledger_executor` و SELECT مستقیم از `payout_batch_runs` با SQLSTATE برابر `42501` رد شد. تراکنش Rollback شد و Query پس از Rollback صفر ردیف ماندگار را تأیید کرد.
