@@ -1,7 +1,7 @@
 # ماتریس هویت دیتابیس و قابلیت‌های Runtime
 
 **شناسه سند:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**نسخه:** ۰.۲.۰  
+**نسخه:** ۰.۲.۱  
 **وضعیت:** پیش‌نویس بازبینی معماری — دورزدن Outbox توسط Backend مشترک بازتولید شده؛ هیچ تصمیم معماری تصویب نشده است  
 **تاریخ:** ۲۰۲۶-۱۲-۲۴  
 **مبنای بررسی:** security/pg18-v2-v4-tenant-ledger-proof در Commit برابر با 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
@@ -197,7 +197,7 @@ server.ts در صورت نبود probePool مقدار ready برمی‌گردا�
  
 ## F-08 — بازتولید Claim/Ack بین Tenantها در Outbox با Backend مشترک
 
-آزمون خصمانه PostgreSQL 18.7 روی Commit 99200ed1aa1eb20a207937889f8431da90730efc اثبات کرد یک LOGIN احرازشده با رمز که عضو lottorito_app است می‌تواند GUCهای Tenant B را تنظیم کند، تابع SECURITY DEFINER به نام claim_outbox_events در V3 را فراخوانی کند، رویداد واقعی Tenant B را Claim کند و آن را Acknowledge نماید. اجرای CI [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902) با ۱۴/۱۴ موفق شد، زیرا آزمون Characterization عمداً انتظار این دورزدن را دارد و آن را ثبت می‌کند؛ این نتیجه PASS امنیتی نیست. آرتیفکت [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956) با SHA-256 برابر 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85 است.
+آزمون خصمانه PostgreSQL 18.7 روی Commit 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2 اثبات کرد یک LOGIN احرازشده با رمز که عضو lottorito_app است می‌تواند GUCهای Tenant B را تنظیم کند، تابع SECURITY DEFINER به نام claim_outbox_events در V3 را فراخوانی کند، رویداد واقعی Tenant B را Claim کند و آن را Acknowledge نماید. اجرای CI [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855) با ۱۵/۱۵ موفق شد، زیرا آزمون Characterization عمداً انتظار این دورزدن را دارد و آن را ثبت می‌کند؛ این نتیجه PASS امنیتی نیست. آرتیفکت [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678) با SHA-256 برابر 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157 است.
 
 این نتیجه شکاف منبعی F-02 را تأیید می‌کند: جدول‌های Delivery در Outbox نسخهٔ V3 و جدول Audit مربوط به Requeue در V16، سقف هویتی Restrictive نسخهٔ V19 را دریافت نکرده‌اند. توابع Outbox متعلق به outbox_executor هستند، GUCهای قابل‌نوشتن توسط فراخواننده را مصرف می‌کنند و مجوز EXECUTE به lottorito_app نیز دارند. بنابراین LOGIN مشترک Backend در این مسیر اختیار چند-Tenant دارد، حتی اگر V19 از شش Relation مربوط به Ledger محافظت کند.
 
