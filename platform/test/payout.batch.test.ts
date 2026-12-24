@@ -244,6 +244,50 @@ test("5. recon run is linked to the batch (audit)", async () => {
   await db.close();
 });
 
+test("5b. finalization preserves prior audit keys on collision and retains takeover provenance", async () => {
+  const db = await makeDb();
+  const auditRunId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const conflictingRunId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+  const started = await raw(db,
+    "SELECT private.start_payout_batch($1,'daily_batch','zombie') AS j", ["2026-12-27"]);
+  const first = (started[0] ?? {}).j as { batchId: string; attempt: number };
+  await rawSuper(db,
+    "UPDATE public.payout_batch_runs SET started_at = clock_timestamp() - interval '16 minutes' WHERE batch_id = $1",
+    [first.batchId]);
+  const takeoverRows = await raw(db,
+    "SELECT private.start_payout_batch($1,'daily_batch','rescuer') AS j", ["2026-12-27"]);
+  const takeover = (takeoverRows[0] ?? {}).j as { attempt: number; takenOver: boolean };
+  assert.equal(takeover.takenOver, true);
+
+  await raw(db,
+    "SELECT private.record_payout_recon_run($1,$2,7,10,8,1,1)",
+    [first.batchId, auditRunId]);
+  await raw(db,
+    "SELECT private.finish_payout_batch($1,'succeeded',$2::jsonb,$3::jsonb,$4::jsonb,$5::integer)",
+    [first.batchId, JSON.stringify({
+      recon_run_id: conflictingRunId,
+      recon: { stage: "recon", ok: true },
+      sweep: { stage: "sweep", ok: true },
+    }), JSON.stringify({}), JSON.stringify([]), takeover.attempt]);
+
+  const rows = await raw(db,
+    "SELECT stages FROM public.payout_batch_runs WHERE batch_id = $1", [first.batchId]);
+  const stages = (rows[0] ?? {}).stages as Record<string, any>;
+  assert.equal(stages.recon_run_id, auditRunId,
+    "persisted audit identity must win over a conflicting final-stage payload");
+  assert.equal(stages.recon_rule_version, 7);
+  assert.equal(stages.recon_scoped, 10);
+  assert.equal(stages.recon_matched, 8);
+  assert.equal(stages.recon_pending, 1);
+  assert.equal(stages.recon_breaks_new, 1);
+  assert.equal(stages.takeover?.detail?.taken_over_by, "rescuer",
+    "the current attempt's takeover provenance must survive finalization");
+  assert.equal(stages.recon?.ok, true);
+  assert.equal(stages.sweep?.ok, true);
+  await db.close();
+});
+
 test("6. recentRuns: bounded read view", async () => {
   const db = await makeDb();
   const svc = new PayoutService(runner(db));
