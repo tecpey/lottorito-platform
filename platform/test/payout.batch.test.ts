@@ -236,6 +236,7 @@ test("5. recon run is linked to the batch (audit)", async () => {
   assert.equal(stages.recon_breaks_new, detail.breaks);
   assert.equal(counters.recon_scoped, detail.scoped);
   assert.equal(counters.recon_matched, detail.matched);
+  assert.equal(counters.recon_pending, detail.pending);
   assert.equal(counters.recon_breaks, detail.breaks);
   assert.equal(typeof stages.recon_run_id, "string");
   assert.match(stages.recon_run_id as string,
