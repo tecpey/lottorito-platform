@@ -214,14 +214,24 @@ test("setup: apply the exact available migration chain through V19 and establish
     `SELECT
        pg_has_role($1, 'ledger_executor', 'MEMBER') AS tenant_a_is_executor_member,
        pg_has_role($2, 'ledger_executor', 'MEMBER') AS tenant_b_is_executor_member,
+       pg_has_role($3, 'ledger_executor', 'MEMBER') AS tenant_c_is_executor_member,
+       pg_has_role($1, 'outbox_executor', 'MEMBER') AS tenant_a_is_outbox_member,
+       pg_has_role($2, 'outbox_executor', 'MEMBER') AS tenant_b_is_outbox_member,
+       pg_has_role($3, 'outbox_executor', 'MEMBER') AS tenant_c_is_outbox_member,
        pg_has_role($1, 'lottorito_app', 'MEMBER') AS tenant_a_is_app_member,
-       pg_has_role($2, 'lottorito_app', 'MEMBER') AS tenant_b_is_app_member`,
-    [ROLE_A, ROLE_B],
+       pg_has_role($2, 'lottorito_app', 'MEMBER') AS tenant_b_is_app_member,
+       pg_has_role($3, 'lottorito_app', 'MEMBER') AS tenant_c_is_app_member`,
+    [ROLE_A, ROLE_B, ROLE_C],
   );
   assert.equal(roleEdges.rows[0].tenant_a_is_executor_member, false);
   assert.equal(roleEdges.rows[0].tenant_b_is_executor_member, false);
+  assert.equal(roleEdges.rows[0].tenant_c_is_executor_member, false);
+  assert.equal(roleEdges.rows[0].tenant_a_is_outbox_member, false);
+  assert.equal(roleEdges.rows[0].tenant_b_is_outbox_member, false);
+  assert.equal(roleEdges.rows[0].tenant_c_is_outbox_member, false);
   assert.equal(roleEdges.rows[0].tenant_a_is_app_member, false);
   assert.equal(roleEdges.rows[0].tenant_b_is_app_member, false);
+  assert.equal(roleEdges.rows[0].tenant_c_is_app_member, false);
 
   assert.equal(Object.keys(checksums).length, migrationFiles.length);
   console.log(`APPLIED_MIGRATIONS=${migrationFiles.join(",")}`);
