@@ -1,11 +1,11 @@
 # LOT-006 Credential Broker — Per-Tenant DB Roles (P-01 Hardening Gate)
 
-**Document ID:** LOT-OPS-006 | **Version:** 1.0.0 | **Status:** Credential broker slice landed | **Date:** 2026-12-23
+**Document ID:** LOT-OPS-006 | **Version:** 1.1.0 | **Status:** V4 broker slice landed; V19 candidate passed isolated PostgreSQL proof; Production hardening gate remains open | **Date:** 2026-12-24
 
 ## English
 
 ### Scope
-This record covers the LOT-006 slice: closing the P-01 production-hardening gate by replacing the shared GUC identity for tenant-facing access with **database-authenticated identity** — one DB role per tenant, policies keyed on `session_user`, provisioned through a least-privilege credential broker.
+This record covers the LOT-006 database-identity capability. V4 introduced per-tenant role mapping and provisioning, but did not prove that the deployed runtime connects as those tenant LOGINs. V19 adds a restrictive identity ceiling to the existing trusted GUC executor path and removes direct tenant ledger DML. Production closure remains gated on proving the real `session_user` and pool/runtime integration.
 
 ### Research basis (deep search, December 2026)
 - The common pattern `USING (tenant_id = current_setting('app.tenant_id'))` trusts a **label the session writes**, not an **identity the database authenticated** — any role with table privilege can forge the GUC (practicaldev/herokuapp, 2026-12).
@@ -15,13 +15,13 @@ This record covers the LOT-006 slice: closing the P-01 production-hardening gate
 
 ### What landed
 - **V4 migration** (`platform/db/migrations/V4__tenant_credential_broker.sql`):
-  - `private_creds.tenant_role_map` — role_name → (tenant, product) binding, unique role CHECK, zero direct DML grants (tamper protection: the map changes only through the SECURITY DEFINER provisioning function);
+  - `private_creds.tenant_role_map` — role_name → (tenant, product) binding, unique role CHECK (tamper protection: the map changes only through the SECURITY DEFINER provisioning function);
   - `resolve_tenant_id()` / `resolve_product_id()` — **STABLE SECURITY DEFINER** resolvers keyed on `session_user`, fail-closed (unknown session_user → NULL → default-deny);
   - `tenant_role_binding()` — fail-closed reader so callers never read the map directly;
-  - `provision_tenant_role(uuid, text)` — SECURITY DEFINER provisioning owned by `creds_owner` (a LOGIN role with CREATEROLE — PG16+ confines CREATEROLE administration to roles it created itself): deterministic role name `lot_<uuid32>_<product>`, least-privilege grants (no TRUNCATE), read-only `ledger_outbox` (evidence rows are born via `post_journal`, never hand-inserted), idempotent map upsert;
-  - session_user-keyed policies on the six ledger tables (`TO PUBLIC` + resolver, OR-combining permissively with the existing executor GUC policies — the two identities cross-neutralise forged-GUC and forged-role attacks).
+  - `provision_tenant_role(uuid, text)` — SECURITY DEFINER provisioning owned by `creds_owner` (a LOGIN role with CREATEROLE — PG16+ confines CREATEROLE administration to roles it created itself): deterministic role name `lot_<uuid32>_<product>`, V4 actually granted direct SELECT/INSERT/UPDATE/DELETE on `ledger_accounts`, `financial_effects`, `posting_requests`, `ledger_journals` and `ledger_lines`, with `ledger_outbox` SELECT-only; this was a confirmed overgrant later removed by V19; idempotent map upsert;
+  - session_user-keyed policies on the six ledger tables were permissive and OR-combined with the executor GUC policies. They did **not** cross-neutralise forged GUCs: a tenant LOGIN invoking SECURITY DEFINER `post_journal` could satisfy the executor policy with a forged GUC. V19 adds a restrictive identity ceiling; see the PostgreSQL 18.7 proof below.
 - **TS broker** (`platform/src/tenants/credential-broker.ts`): deterministic role naming, provisioning through V4, idempotent fail-closed resolution via the SECURITY DEFINER reader.
-- **Test harness note**: PGlite exposes no password authentication, so tests emulate a per-tenant LOGIN with `SET LOCAL SESSION AUTHORIZATION` (superuser-only in PostgreSQL — exactly the immutability production logins rely on). Production credential issuance (passwords via secret manager) is **owner-gated** and recorded as the remaining slice in LOT-OPS-006.
+- **Test harness note**: PGlite exposes no password authentication, so the original broker tests emulated a per-tenant LOGIN with `SET LOCAL SESSION AUTHORIZATION`. That did not exercise a real TCP-authenticated LOGIN invoking SECURITY DEFINER under forged GUCs. The follow-up PostgreSQL 18.7 CI proof used real Tenant A/B LOGINs plus a disposable trusted-backend LOGIN. Production credential issuance and the actual deployed application LOGIN remain **owner-gated**.
 
 ### Defects found during the build — fixed and recorded
 1. `format('GRANT EXECUTE ON FUNCTION %I ...')` quoted the whole signature as a single identifier → grant failed with "could not find a function"; fixed to inline signature `public.post_journal(text, uuid, uuid, jsonb)`.
@@ -29,7 +29,7 @@ This record covers the LOT-006 slice: closing the P-01 production-hardening gate
 3. Tests initially counted the wrong fixture table (`financial_effects` is born only via `post_journal`; the seeded table is `ledger_accounts`) — expected counts corrected to the fixture (2 rows for tenant A).
 4. Provisioning role-creation rights: `creds_owner` needed CREATEROLE + grantable privileges `WITH GRANT OPTION` for the SECURITY DEFINER provisioning path.
 
-### Evidence — 8/8 broker tests on real PostgreSQL semantics via PGlite
+### Historical evidence — 8/8 broker tests via PGlite (useful but insufficient for SECURITY DEFINER policy composition)
 1. deterministic + idempotent provisioning, fail-closed on malformed product id;
 2. TS broker resolves existing bindings and **fails closed** on unknown ones (via the SECURITY DEFINER reader);
 3. map tamper protection: a tenant login cannot UPDATE the map (no direct grants);
@@ -38,14 +38,16 @@ This record covers the LOT-006 slice: closing the P-01 production-hardening gate
 6. `SET LOCAL ROLE` to another tenant's role is **refused** (no identity-sharing membership);
 7. WITH CHECK rejects stamping a row with another tenant's ids;
 8. trusted executor path (`ledger_executor` + GUC) still works alongside the tenant-login policies, and the tenant login then sees the posted journal evidence.
-Full suite: **36/36 tests passing** (8 broker + 28 prior ledger/outbox/tenant) — `tsc` strict + `node --test`.
+The historical suite passed **36/36** (8 broker + 28 prior ledger/outbox/tenant), but it did not cover the real-login forged-GUC path through SECURITY DEFINER. The subsequent PostgreSQL 18.7 proof reproduced that gap and led to V19.
 
 ### Evidence discipline
-All evidence remains synthetic-only (PGlite and node:test). No production system, real partner, real money flow, deployment or external database was accessed.
+All evidence remains synthetic-only. The original slice used PGlite; the V19 proof used a disposable PostgreSQL 18.7 CI database with password-authenticated TCP logins. No production system, real partner, real money flow, deployment or external database was accessed.
 
 ### Remaining (owner-gated)
 - Production credential issuance: per-tenant LOGIN passwords minted via secret manager, delivered out-of-band (never through the platform data path); rotation policy.
-- PgBouncer per-tenant pools (login-per-tenant requires a pool per tenant) — deployment-shape decision, owner-gated with vendor/region.
+- PgBouncer per-tenant pools and actual runtime wiring of `resolveTenantRole`/per-tenant credentials — deployment-shape and implementation decision, owner-gated with vendor/region.
+- Verify the deployed `TenantPool` LOGIN is a member of `lottorito_app`, inherits only the intended capabilities, and is neither superuser nor `BYPASSRLS`; verify tenant LOGINs are not trusted-role members.
+- Re-run the complete migration chain with V17/V18 integrated, then audit the remaining SECURITY DEFINER functions and runtime composition before any release.
 
 ## فارسی
 
