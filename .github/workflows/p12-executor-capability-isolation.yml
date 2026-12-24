@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   postgres-acl-attribution:
-    name: Node.js 26.13.0 + PostgreSQL 18.7 (P12-A)
+    name: Node.js 26.13.0 + PostgreSQL 18.7 (P12-A + B1)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
