@@ -86,7 +86,7 @@ try {
     node_version: process.version,
     node_pg_version: pgVersion,
     source_commit: commit,
-    source_ref: process.env.GITHUB_REF ?? "local",
+    source_ref: process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || "local",
     migrations: [],
     synthetic_only: true,
     production_database_used: false,
@@ -154,15 +154,15 @@ try {
     [roleNames],
   );
   const roleChecks = await admin.query(
-    "SELECT r.rolname, pg_has_role(r.rolname, 'ledger_executor', 'MEMBER') AS ledger_member, pg_has_role(r.rolname, 'ledger_executor', 'USAGE') AS ledger_usage, pg_has_role(r.rolname, 'ledger_executor', 'SET') AS ledger_set, pg_has_role(r.rolname, 'outbox_executor', 'MEMBER') AS outbox_member, pg_has_role(r.rolname, 'outbox_executor', 'SET') AS outbox_set FROM pg_roles r WHERE r.rolname = ANY($1::text[]) ORDER BY r.rolname",
+    "SELECT r.rolname, pg_has_role(r.rolname, 'ledger_executor'::name, 'MEMBER') AS ledger_member, pg_has_role(r.rolname, 'ledger_executor'::name, 'USAGE') AS ledger_usage, pg_has_role(r.rolname, 'ledger_executor'::name, 'SET') AS ledger_set, pg_has_role(r.rolname, 'outbox_executor'::name, 'MEMBER') AS outbox_member, pg_has_role(r.rolname, 'outbox_executor'::name, 'SET') AS outbox_set FROM pg_roles r WHERE r.rolname = ANY($1::text[]) ORDER BY r.rolname",
     [["lottorito_app", "creds_owner", roleA, roleB]],
   );
   const functionSnapshot = await admin.query(
-    "SELECT n.nspname AS schema_name, p.proname AS function_name, pg_get_function_identity_arguments(p.oid) AS identity_arguments, owner.rolname AS owner_role, p.proconfig, has_function_privilege('lottorito_app', p.oid, 'EXECUTE') AS app_execute, has_function_privilege($1, p.oid, 'EXECUTE') AS tenant_a_execute, has_function_privilege($2, p.oid, 'EXECUTE') AS tenant_b_execute, has_function_privilege('ledger_executor', p.oid, 'EXECUTE') AS ledger_executor_execute, has_function_privilege('outbox_executor', p.oid, 'EXECUTE') AS outbox_executor_execute FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles owner ON owner.oid = p.proowner WHERE p.prosecdef ORDER BY n.nspname, p.proname, p.oid",
+    "SELECT n.nspname AS schema_name, p.proname AS function_name, pg_get_function_identity_arguments(p.oid) AS identity_arguments, owner.rolname AS owner_role, p.proconfig, has_function_privilege('lottorito_app'::name, p.oid, 'EXECUTE') AS app_execute, has_function_privilege($1::name, p.oid, 'EXECUTE') AS tenant_a_execute, has_function_privilege($2::name, p.oid, 'EXECUTE') AS tenant_b_execute, has_function_privilege('ledger_executor'::name, p.oid, 'EXECUTE') AS ledger_executor_execute, has_function_privilege('outbox_executor'::name, p.oid, 'EXECUTE') AS outbox_executor_execute FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles owner ON owner.oid = p.proowner WHERE p.prosecdef ORDER BY n.nspname, p.proname, p.oid",
     [roleA, roleB],
   );
   const tablePrivileges = await admin.query(
-    "SELECT r.role_name, t.table_name, has_table_privilege(r.role_name, t.table_name, 'SELECT') AS can_select, has_table_privilege(r.role_name, t.table_name, 'INSERT') AS can_insert, has_table_privilege(r.role_name, t.table_name, 'UPDATE') AS can_update, has_table_privilege(r.role_name, t.table_name, 'DELETE') AS can_delete FROM unnest($1::text[]) AS r(role_name) CROSS JOIN unnest(ARRAY['public.ledger_accounts','public.financial_effects','public.posting_requests','public.ledger_journals','public.ledger_lines','public.ledger_outbox','public.outbox_delivery_state','public.outbox_requeue_audit']) AS t(table_name) ORDER BY r.role_name, t.table_name",
+    "SELECT r.role_name, t.table_name, has_table_privilege(r.role_name::name, t.table_name::text, 'SELECT') AS can_select, has_table_privilege(r.role_name::name, t.table_name::text, 'INSERT') AS can_insert, has_table_privilege(r.role_name::name, t.table_name::text, 'UPDATE') AS can_update, has_table_privilege(r.role_name::name, t.table_name::text, 'DELETE') AS can_delete FROM unnest($1::text[]) AS r(role_name) CROSS JOIN unnest(ARRAY['public.ledger_accounts','public.financial_effects','public.posting_requests','public.ledger_journals','public.ledger_lines','public.ledger_outbox','public.outbox_delivery_state','public.outbox_requeue_audit']) AS t(table_name) ORDER BY r.role_name, t.table_name",
     [["lottorito_app", roleA, roleB, "ledger_executor", "outbox_executor", "creds_owner"]],
   );
   const policies = await admin.query(
@@ -184,7 +184,7 @@ try {
   assert.equal(selfGrant.session_user, "creds_owner");
   assert.equal(selfGrant.current_user, roleA);
   await creds.query("ROLLBACK");
-  const postRollback = await admin.query("SELECT pg_has_role('creds_owner', $1, 'SET') AS can_set", [roleA]);
+  const postRollback = await admin.query("SELECT pg_has_role('creds_owner'::name, $1::name, 'SET') AS can_set", [roleA]);
   assert.equal(postRollback.rows[0].can_set, false);
   record("P11-ROLE-01", "EXPOSURE_CONFIRMED", "CREATEROLE provisioning creates an implicit ADMIN membership for creds_owner (ADMIN=true, INHERIT=false, SET=false). creds_owner can grant itself SET=true and successfully SET ROLE to its newly-created Tenant Role; the temporary grant is rolled back.");
 
@@ -195,7 +195,7 @@ try {
   const switchError = await captureError(() => tenantA.query("SET ROLE " + quoteIdent(roleB)));
   assert.equal(switchError?.code, "42501");
   const reachability = await admin.query(
-    "SELECT pg_has_role($1, 'ledger_executor', 'MEMBER') AS member, pg_has_role($1, 'ledger_executor', 'SET') AS can_set, pg_has_role($1, $2, 'SET') AS can_set_tenant_b, has_function_privilege($1, 'public.post_journal(text,uuid,uuid,jsonb)', 'EXECUTE') AS post_journal_execute",
+    "SELECT pg_has_role($1::name, 'ledger_executor'::name, 'MEMBER') AS member, pg_has_role($1::name, 'ledger_executor'::name, 'SET') AS can_set, pg_has_role($1::name, $2::name, 'SET') AS can_set_tenant_b, has_function_privilege($1::name, 'public.post_journal(text,uuid,uuid,jsonb)'::text, 'EXECUTE') AS post_journal_execute",
     [roleA, roleB],
   );
   assert.deepEqual(reachability.rows[0], { member: false, can_set: false, can_set_tenant_b: false, post_journal_execute: true });
