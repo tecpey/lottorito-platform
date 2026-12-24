@@ -238,6 +238,23 @@ Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHE
 - The integration workflow completed Build/Compile, focused PGlite lease suite, batch-coordinator regression suite, and real PostgreSQL multi-session race suite. The artifact's retained PostgreSQL 18.7 log records 3/3 real multi-session tests passed, 0 failed, 0 skipped; `POSTGRES_TEST_OUTCOME=PASS`. Artifact `platform-payout-v14-lease-51593559656-1`, SHA-256 `b24e4a73567eee6f029d4987f0b449d5e82a33cbe4167b080a21fc47029ea9d9`.
 - The retained artifact does not include detailed PGlite test-count logs; therefore this entry records successful completion of both PGlite workflow steps without inventing their counts. No production migration, merge, scheduler activation or readiness claim is implied.
 
+### LDR-101 exact-head validation and B2 policy-conformance review — 2026-12-24
+
+- Current PR #156 code/test HEAD: `4c51c9da9e5578a7e1a802e45efe9347d5193469`. PostgreSQL Integration run `51636476147` and Documentation Governance run `51636476172` both PASS on this exact candidate.
+- Checkout merge commit: `fb5c109c33fedd6faa4880ddae38b216696e1bb5`; parents: `main` `f9cc3886979385bf4adfdb7adf820a17b1fe5676` and candidate `4c51c9da9e5578a7e1a802e45efe9347d5193469`.
+- Node.js 26.13 / PostgreSQL 18.7. Build passed; lease PGlite 8/8; batch-coordinator PGlite 6/6; real PostgreSQL multi-session tests 3/3; zero failures/skips. Artifact `platform-payout-v14-lease-51636476147-1`; SHA-256 `7299d949b48a0ba9222bc6298c2922c67b616afb5e1f91b79fcbd0fce4d1ae08`. The artifact was inspected; PostgreSQL version and manifest are newline-delimited.
+- **Policy correction: B2 is not complete.** V14/V17 prove same-date lease takeover and atomic finalization fencing, but the start predicate is scoped to the requested `run_date`; no invariant prevents a different-date batch for the same tenant/product/kind from starting while an older one remains running. Takeover replaces the prior `stages` and resets counters without an immutable per-attempt history record. V10 `record_payout_recon_run` also has no attempt token, so reconciliation-link writes are not fenced by the current epoch. These are verified scope gaps, not evidence of a production incident.
+- Keep Issue #135 open. B2 acceptance still requires an atomic cross-date single-active-batch guard, explicit prior-run recovery/resolution before a newer date starts, immutable per-attempt history, attempt-bound reconciliation writes, and adversarial cross-date/stale-writer tests. Same-date fencing PASS must not be presented as full B2 policy conformance.
+
+### LDR-102 latest exact-head validation — PASS (2026-12-24)
+
+- Current PR #157 code/test HEAD: `839e32654dbce63c820f20dce87eb617682f213a`. PostgreSQL Integration run `51636626498` and Documentation Governance run `51636626235` both PASS.
+- Checkout merge commit: `bf13aaf27b9c1dc982c8c205cfd54f7158cc4a8f`; parents: current PR #156 base head `4c51c9da9e5578a7e1a802e45efe9347d5193469` and PR #157 candidate `839e32654dbce63c820f20dce87eb617682f213a`.
+- Node.js 26.13 / PostgreSQL 18.7; Build passed; lease PGlite 8/8; batch-coordinator PGlite 6/6; real PostgreSQL multi-session suite 4/4; zero failures/skips.
+- New real-PostgreSQL PG4 test applies V18 and proves the persisted reconciliation ID/rule/counters win over a conflicting final payload while stage outcomes and counters remain. The three prior concurrency tests remain passing.
+- Artifact `platform-payout-v14-lease-51636626498-1`; SHA-256 `b48d62719d198727186d1fd84683d774d9437cb44bf7fd18519a7c76debbafbe`. The ZIP was downloaded and inspected; PostgreSQL version, exit code and PASS manifest are newline-delimited.
+- This proves the B1 audit-metadata preservation path on PostgreSQL 18.7. It does not fence stale reconciliation-link writes by attempt token or close the separate B2 cross-date policy gaps recorded above. PR #157 remains Draft/open/unmerged; Issue #135 remains open. No production action or readiness claim.
+
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
 2. Identify the decision owner and affected documents/domains.
