@@ -84,7 +84,7 @@ jobs:
         working-directory: platform
         run: |
           set -o pipefail
-          node --test --test-reporter spec test/pg18-v2-v4.security.test.mjs 2>&1 | tee ../evidence/test-output.txt
+          timeout 90s node --test --test-timeout=30000 --test-reporter spec test/pg18-v2-v4.security.test.mjs 2>&1 | tee ../evidence/test-output.txt
         env:
           NODE_OPTIONS: --disable-warning=ExperimentalWarning
       - name: Upload immutable test evidence
