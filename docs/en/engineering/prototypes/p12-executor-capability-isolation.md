@@ -10,9 +10,9 @@
 
 ## Verification record — 2026-12-25
 
-- GitHub Actions PR run: [51679188450 — success](https://github.com/tecpey/lottorito-platform/actions/runs/51679188450), on exact source commit `6080603570b3272c971253059c6da2af5899b584`.
-- Evidence artifact: [p12-executor-capability-isolation-51679188450-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679188450/artifacts/17806161498), SHA-256 `d7d0e6627975c9ba54ea93918b48caafe53b1099dc208ad8d6393f45f4c682b7`.
-- Runner source SHA-256: `9e8a7f684c2ee45846b8aa96e1dfb0c9221f83ad2edc24be802b8da704a18ff0`.
+- GitHub Actions PR run: [51679357612 — success](https://github.com/tecpey/lottorito-platform/actions/runs/51679357612), on exact source commit `84a66fa2e19c9d36630da2a0d6abea33ff2ece87`.
+- Evidence artifact: [p12-executor-capability-isolation-51679357612-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679357612/artifacts/17805984075), SHA-256 `692e90d10a70ce83bb593e09f69d1895c5de27bde9f1eac1937eab4986461d5a`.
+- Runner source SHA-256: `d292e221ad88aa06468d9b82098b198461c4be96938ac434989b13b0658474ce`.
 - PostgreSQL 18.7 (server_version_num 180007), Node.js v26.13.0, node-postgres 8.23.1; all 15 pinned migration hashes matched.
 - All 11 identified private Payout SECURITY DEFINER functions have PUBLIC EXECUTE; effective EXECUTE was confirmed for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles. `outbox_executor` also has USAGE on `private`.
 - P12-B1 directly invoked `private.start_payout_batch(date,text,text)` from a disposable LOGIN session as `outbox_executor`. With synthetic Tenant A and B GUC contexts, each call created a running batch; replay returned the same batch ID with `existing=true`. `SET ROLE ledger_executor` and direct SELECT on `payout_batch_runs` were denied with SQLSTATE `42501`. The transaction was rolled back and the post-rollback query confirmed zero persisted rows.
