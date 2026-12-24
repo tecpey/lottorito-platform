@@ -1,7 +1,7 @@
 # Runtime Database Identity and Capability Matrix
 
 **Document ID:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**Version:** 0.2.5  
+**Version:** 0.2.6  
 **Status:** Draft for architecture review — Outbox shared-backend bypass reproduced; no architecture decision approved  
 **Date:** 2026-12-24  
 **Baseline:** security/pg18-v2-v4-tenant-ledger-proof at 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
@@ -228,3 +228,10 @@ PostgreSQL 18.7 real-login characterization confirms that GRANT marker TO login 
 ## F-12 — PgBouncer is a viable candidate only if backend identity remains per tenant
 
 Official PgBouncer configuration distinguishes per-user pools from a forced database user: without a database-level `user=` override, PgBouncer logs into PostgreSQL as the client user and maintains a pool per (database,user); with `user=`, all clients are forced through that single server identity and tenant-specific `session_user` isolation is lost. Per-user pools therefore require explicit capacity controls (`pool_size`, `max_user_connections`, `max_db_connections`) and operational measurement. Transaction pooling assigns a server connection only for the duration of a transaction and does not support session-level `SET/RESET`; the current TenantPool uses transaction-local `set_config(..., true)`, but compatibility of that exact path with the selected PgBouncer version must be proven in a real integration test before adoption. Do not treat this as already validated. References: [PgBouncer configuration — database user and per-user pools](https://www.pgbouncer.org/config); [PgBouncer features — transaction pooling compatibility](https://www.pgbouncer.org/features.html). No PgBouncer version, configuration, or runtime integration has been selected or tested in this branch.
+
+
+## F-13 — V14 payout batch SECURITY DEFINER default EXECUTE and runtime capability mismatch
+
+The V14 overload `private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb,integer)` is SECURITY DEFINER, owned by `ledger_owner`, and retains default PUBLIC EXECUTE. Its body selects/updates a batch by `batch_id` only; the table's FORCE RLS owner policy uses caller-controlled tenant/product GUCs. Real PostgreSQL 18.7 characterization: the actual shared API LOGIN has no USAGE on schema `private`, so it cannot call the function now; after a temporary schema-USAGE grant in disposable CI only, the same LOGIN forged Tenant B GUCs and finished Tenant B's batch. Temporary grant was revoked. Treat as conditional exposure; revoke PUBLIC EXECUTE regardless and add authenticated tenant/product binding to the privileged function path.
+
+The same LOGIN lacks SELECT on `ledger_accounts` and USAGE on `private`, while PayoutService directly reads the former and calls transition functions in the latter. TenantPool only establishes tenant GUC; PayoutService adds product GUC. No concrete runner/composition proves the required capabilities are supplied. This is a runtime integration blocker, not a reason to grant broad API privileges. The corrected real-login suite passed 19/19, 0 skipped: Run [51656771549](https://github.com/tecpey/lottorito-platform/actions/runs/51656771549); tested commit cce7f2d8924b32546c13eff4ad7e87c79e6c6d18; artifact [17796509991](https://github.com/tecpey/lottorito-platform/actions/runs/51656771549/artifacts/17796509991); independently downloaded ZIP SHA-256 50202ef14f24524fe7dc18d4b3d653c118abc1c98554a2fd7799090113d8f419; test-file SHA-256 dc2c45fc734fbe53e7c7a0811f5c306d755b085db17b73635550ff535582a0b5. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. Exact available migration inventory: V1–V10, V12–V16, V19 (V11, V17 and V18 absent). 19/19 tests passed, 0 skipped. The red-team tests intentionally prove expected-positive capability paths; this is characterization evidence, NOT a security acceptance PASS.
