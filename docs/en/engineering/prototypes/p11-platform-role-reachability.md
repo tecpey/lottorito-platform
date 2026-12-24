@@ -10,13 +10,14 @@ It is not a remediation, production credential design, complete tenant-isolation
 
 ## Verification record — 2026-12-25
 
-- GitHub Actions run: [51674089298](https://github.com/tecpey/lottorito-platform/actions/runs/51674089298) — completed successfully on exact source commit 611ad8de6a75f951a6f86a3f81a091e1fb4ef9b8.
-- Immutable evidence artifact: [p11-platform-role-reachability-51674089298-1](https://github.com/tecpey/lottorito-platform/actions/runs/51674089298/artifacts/17802904823), 5,979 bytes, 30-day retention.
+- GitHub Actions run: [51674823511](https://github.com/tecpey/lottorito-platform/actions/runs/51674823511) — completed successfully on exact source commit 7015b23b4e7aeb5217af23e8769b4cf555c544d0.
+- Immutable evidence artifact: [p11-platform-role-reachability-51674823511-1](https://github.com/tecpey/lottorito-platform/actions/runs/51674823511/artifacts/17804132745), 6,127 bytes, 30-day retention.
 - PostgreSQL: 18.7 (Debian 18.7-1.pgdg12+5), server_version_num 180007; createrole_self_grant was empty (default).
 - Node.js: v26.13.0; node-postgres: 8.23.1.
-- Test source SHA-256: 02ab494494b8775eb83e1c176b5b805a71721a9d5511e0331a71ef1332af16e4.
+- Test source SHA-256: 334a456a1a0c9d4db21c1c6b41a6f0b5b3e62e4b7f0f3dbfda6db4f2c2a8c1f3.
 - Exact migrations: 15 files, V1–V10 and V12–V16; each SQL file's SHA-256 is in the artifact report.
-- Outcome: 5 EXPOSURE_CONFIRMED, 2 NEGATIVE_CONTROL_PASS and 1 OBSERVED catalog snapshot. The workflow is green because it successfully reproduced the expected findings; it is not a security pass.
+- Migration-defined role baseline was captured before test activation: lottorito_app NOLOGIN; creds_owner LOGIN + CREATEROLE + NOINHERIT; ledger_executor and outbox_executor NOLOGIN. V4-created Tenant Roles were NOLOGIN.
+- Outcome: 5 EXPOSURE_CONFIRMED, 2 NEGATIVE_CONTROL_PASS and 2 OBSERVED catalog snapshots. The workflow is green because it successfully reproduced the expected findings; it is not a security pass.
 
 A separate, pre-existing branch, [security/pg18-v2-v4-tenant-ledger-proof](https://github.com/tecpey/lottorito-platform/tree/security/pg18-v2-v4-tenant-ledger-proof), contains a V19 candidate and its own 19/19 real-PostgreSQL test report. That candidate is not on main and is not included in this P-11 run. Keep its remediation evidence separate from this frozen main-baseline characterization.
 
