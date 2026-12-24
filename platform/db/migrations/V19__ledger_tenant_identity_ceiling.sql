@@ -140,7 +140,7 @@ BEGIN
         EXECUTE format(
           'REVOKE INSERT, UPDATE, DELETE ON TABLE
              public.ledger_accounts, public.financial_effects, public.posting_requests,
-             public.ledger_journals, public.ledger_lines, public.ledger_outbox FROM %I',
+             public.ledger_journals, public.ledger_lines, public.ledger_outbox FROM %I GRANTED BY creds_owner',
           v_role
         );
         EXECUTE format(
