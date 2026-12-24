@@ -95,13 +95,13 @@ V4 creates tenant roles as NOLOGIN. The PostgreSQL CI test explicitly ALTERs tes
 
 **Required design correction:** make the SECURITY DEFINER owner NOLOGIN; give a separate, narrowly scoped broker service only EXECUTE on approved broker functions; keep CREATEROLE off runtime LOGINs; define out-of-band secret issuance, rotation, revocation, and pool invalidation. Do not store or log tenant passwords in application records or chat.
 
-### F-06 — one remaining SECURITY DEFINER search_path needs targeted review
+### F-06 — SECURITY DEFINER search_path inventory requires full review
 
-V19 moves resolve_tenant_id, resolve_product_id, and provision_tenant_role to search paths with pg_temp explicitly last. The V4 tenant_role_binding function remains SECURITY DEFINER with search_path = pg_catalog, private_creds and an unqualified reference to tenant_role_map.
+V19 moves resolve_tenant_id, resolve_product_id, and provision_tenant_role to search paths with pg_temp explicitly last. The V4 tenant_role_binding function remains SECURITY DEFINER with search_path = pg_catalog, private_creds rather than explicitly listing pg_temp last. Its body references private_creds.tenant_role_map with schema qualification, so the specific temporary-table shadowing exploit is not established by the reviewed source.
 
-PostgreSQL documents that the temporary schema is searched first by default unless it is explicitly placed last. A temporary relation could therefore shadow an unqualified relation name in a SECURITY DEFINER function. The exact exploitability and caller reachability need a focused PostgreSQL 18.7 negative test; until then this is a source-level security finding, not a reproduced exploit.
+A broader inventory found payout SECURITY DEFINER functions in V6–V15 using search_path = public, private. The inspected table references appear schema-qualified; no exploit is claimed from the search_path setting alone. This is a hardening consistency gap requiring a function-by-function name-resolution audit, not a reproduced vulnerability.
 
-**Required design correction:** replace the function with a fully qualified private_creds.tenant_role_map reference and a safe search_path ending in pg_temp; test a hostile temporary table with the same name and confirm the function reads only the protected mapping. Audit all remaining SECURITY DEFINER functions across the full supported migration chain.
+**Required design correction:** audit relation, function, operator, type, and dynamic-SQL name resolution for every SECURITY DEFINER function; standardize search paths to trusted schemas with pg_temp last where appropriate; add hostile-temp-object negative controls for any unqualified reference. Do not label this a reproduced exploit unless a PostgreSQL 18.7 test demonstrates it.
 
 ### F-07 — readiness can report ready without a database identity check
 
