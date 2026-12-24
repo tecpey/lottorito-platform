@@ -1,7 +1,7 @@
 # Runtime Database Identity and Capability Matrix
 
 **Document ID:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**Version:** 0.2.3  
+**Version:** 0.2.4  
 **Status:** Draft for architecture review — Outbox shared-backend bypass reproduced; no architecture decision approved  
 **Date:** 2026-12-24  
 **Baseline:** security/pg18-v2-v4-tenant-ledger-proof at 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
@@ -218,3 +218,8 @@ A third red-team characterization on PostgreSQL 18.7 proved that the shared-back
 The fourth real PostgreSQL 18.7 characterization showed that a shared-backend LOGIN which is a member of lottorito_app can invoke private_creds.provision_tenant_role for an arbitrary Tenant D UUID. The SECURITY DEFINER function owned by creds_owner created a deterministic NOLOGIN/NOSUPERUSER/NOBYPASSRLS role and a tenant_role_map binding. Because the new role is NOLOGIN, this does not prove credential takeover or authenticated access to Tenant D. It does prove unauthorized broker provisioning capability from the shared API identity, including role/map namespace pollution and resource-consumption potential. The function's input validation is not caller authorization. Remove provisioning/binding EXECUTE grants from lottorito_app; use a distinct broker LOGIN with explicit tenant authorization, audit and rate/abuse controls.
 
 The 17/17 suite on commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072 includes this finding plus shared-backend Ledger posting, Outbox claim/ack, dead-letter metrics and audited requeue. Run [51653458541](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541); artifact [17796200477](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541/artifacts/17796200477); ZIP SHA-256 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. The run is a successful characterization, not a security acceptance result.
+
+
+## F-11 — Pure trust-marker membership is validated, but does not confer tenant isolation by itself
+
+PostgreSQL 18.7 real-login characterization confirms that GRANT marker TO login WITH INHERIT FALSE, SET FALSE yields pg_has_role(login, marker, 'MEMBER')=true, while USAGE and SET are false; marker-only schema privileges are not inherited and SET ROLE fails with 42501. This supports using a capability-free marker to classify a dedicated trusted worker without bundling its service permissions into that role. Critical limitation: if a shared tenant-facing API LOGIN receives the Ledger marker, the V19 GUC branch still authorizes cross-tenant Ledger context. Therefore the API must not be a member. Distinct markers are required for Ledger, Outbox and Broker, each assigned only to its separately authenticated service identity. The marker must own no objects and carry no object privileges. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
