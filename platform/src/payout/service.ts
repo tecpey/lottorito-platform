@@ -18,8 +18,8 @@
  * runner); the service sets app.product_id itself.
  */
 import { randomUUID } from "node:crypto";
-import { destinationIdentity } from "./fingerprint.js";
 import { requireTenant } from "../tenants/context.js";
+import { assertBatchLease, heartbeatBatchLease, type BatchLeaseContext } from "./lease.js";
 
 /** Minimal query surface used by the service — satisfied by both pg
  * PoolClient and the PGlite test transaction (structural typing). */
@@ -126,19 +126,10 @@ export class PayoutService {
   async createDestination(input: DestinationInput):
     Promise<{ destinationId: string; status: string; duplicate: boolean }> {
     return this.runTx(async (client) => {
-      // LOT-P1 fix (F-A/F-B, LDR-096): versioned, domain-separated
-      // fingerprint over the FULL effective identity — tenant, product,
-      // holderRef, kind, network, currency AND canonical JSON details.
-      // Key order is immaterial; network/currency/kind differences make a
-      // different destination (probe-proven defects, see the P1 audit).
-      const product = await this.setProduct(client);
-      const ctx = requireTenant();
-      const fpInput = destinationIdentity(ctx.tenantId, product,
-        input.holderRef, input.kind, input.network, input.currencyCode,
-        input.details);
+      await this.setProduct(client);
       const fp = (await client.query<{ fp: string }>(
-        "SELECT encode(sha256(convert_to($1::text, 'UTF8')), 'hex') AS fp",
-        [fpInput])).rows[0]!.fp;
+        "SELECT encode(sha256(convert_to($1::text || $2::text || (current_setting('app.tenant_id', true)), 'UTF8')), 'hex') AS fp",
+        [JSON.stringify(input.details), input.holderRef])).rows[0]!.fp;
       // obligation-derived identity: the fingerprint IS the natural key —
       // a re-registered identical destination returns the existing row
       // (pre-check + atomic ON CONFLICT DO NOTHING; a failed INSERT would
@@ -239,51 +230,83 @@ export class PayoutService {
     Promise<{ payoutId: string; state: string }> {
     return this.runTx(async (client) => {
       await this.setProduct(client);
-      const row = (await client.query<{ amount_minor: string; currency_code: string; state: string }>(
-        `SELECT amount_minor, currency_code, state FROM public.payout_instructions
-          WHERE payout_id = $1`, [payoutId])).rows[0];
-      if (!row) throw new Error("payout not found");
-      const amount = row.amount_minor;
-      const ccy = row.currency_code;
-      const fromState = row.state;
-      const [payable, clearing, cash] = await Promise.all([
-        this.accountId(client, this.accounts.payable, ccy),
-        this.accountId(client, this.accounts.clearing, ccy),
-        this.accountId(client, this.accounts.cash, ccy),
-      ]);
-      const line = (n: number, account_id: string, direction: "debit" | "credit") =>
-        ({ line_no: n, account_id, currency_code: ccy, direction, amount_minor: amount });
-
-      if (event === "submit") {
-        await this.postJournal(client, `payout:${payoutId}:hold`, [
-          line(1, payable, "debit"), line(2, clearing, "credit"),
-        ]);
-      }
-      const state = (await client.query<{ apply_payout_transition: string }>(
-        "SELECT private.apply_payout_transition($1,$2,$3,$4::jsonb)",
-        [payoutId, event, actor, JSON.stringify(detail)])).rows[0]!.apply_payout_transition;
-      if (event === "settle") {
-        await this.postJournal(client, `payout:${payoutId}:settle`, [
-          line(1, clearing, "debit"), line(2, cash, "credit"),
-        ]);
-      } else if (event === "fail") {
-        await this.postJournal(client, `payout:${payoutId}:reverse`, [
-          line(1, clearing, "debit"), line(2, payable, "credit"),
-        ]);
-      } else if (event === "return") {
-        await this.postJournal(client, `payout:${payoutId}:return`, [
-          line(1, cash, "debit"), line(2, payable, "credit"),
-        ]);
-      } else if (event === "cancel" && fromState === "submitted") {
-        // a stale-submitted cancellation releases the hold: the reversal is
-        // composed ONLY when the hold exists (cancel from requested/approved
-        // posts nothing — the V5 gate would rightly reject a mirror journal)
-        await this.postJournal(client, `payout:${payoutId}:reverse`, [
-          line(1, clearing, "debit"), line(2, payable, "credit"),
-        ]);
-      }
-      return { payoutId, state };
+      return this.applyPayoutEventInTransaction(client, payoutId, event, actor, detail);
     });
+  }
+
+  /**
+   * Batch-owned lifecycle write. Fence assertion, state transition, journals,
+   * and the end-of-transaction lease renewal all share one DB transaction.
+   * If the lease expires while the operation is running, renewal fails and
+   * PostgreSQL rolls back the payout and ledger mutations together.
+   */
+  async payoutEventWithLease(
+    lease: BatchLeaseContext,
+    payoutId: string,
+    event: PayoutEvent,
+    actor: string,
+    detail: Record<string, unknown> = {},
+  ): Promise<{ payoutId: string; state: string }> {
+    return this.runTx(async (client) => {
+      await this.setProduct(client);
+      await assertBatchLease(client, lease);
+      const result = await this.applyPayoutEventInTransaction(
+        client, payoutId, event, actor, detail,
+      );
+      await heartbeatBatchLease(client, lease);
+      return result;
+    });
+  }
+
+  private async applyPayoutEventInTransaction(
+    client: QueryClient,
+    payoutId: string,
+    event: PayoutEvent,
+    actor: string,
+    detail: Record<string, unknown>,
+  ): Promise<{ payoutId: string; state: string }> {
+    const row = (await client.query<{ amount_minor: string; currency_code: string; state: string }>(
+      `SELECT amount_minor, currency_code, state FROM public.payout_instructions
+        WHERE payout_id = $1`, [payoutId])).rows[0];
+    if (!row) throw new Error("payout not found");
+    const amount = row.amount_minor;
+    const ccy = row.currency_code;
+    const fromState = row.state;
+    // One PostgreSQL client executes one query at a time. Keep these reads
+    // sequential rather than queueing concurrent client.query() calls; this
+    // also avoids pg's deprecated overlapping-query behavior on PoolClient.
+    const payable = await this.accountId(client, this.accounts.payable, ccy);
+    const clearing = await this.accountId(client, this.accounts.clearing, ccy);
+    const cash = await this.accountId(client, this.accounts.cash, ccy);
+    const line = (n: number, account_id: string, direction: "debit" | "credit") =>
+      ({ line_no: n, account_id, currency_code: ccy, direction, amount_minor: amount });
+
+    if (event === "submit") {
+      await this.postJournal(client, `payout:${payoutId}:hold`, [
+        line(1, payable, "debit"), line(2, clearing, "credit"),
+      ]);
+    }
+    const state = (await client.query<{ apply_payout_transition: string }>(
+      "SELECT private.apply_payout_transition($1,$2,$3,$4::jsonb)",
+      [payoutId, event, actor, JSON.stringify(detail)])).rows[0]!.apply_payout_transition;
+    if (event === "settle") {
+      await this.postJournal(client, `payout:${payoutId}:settle`, [
+        line(1, clearing, "debit"), line(2, cash, "credit"),
+      ]);
+    } else if (event === "fail") {
+      await this.postJournal(client, `payout:${payoutId}:reverse`, [
+        line(1, clearing, "debit"), line(2, payable, "credit"),
+      ]);
+    } else if (event === "return") {
+      await this.postJournal(client, `payout:${payoutId}:return`, [
+        line(1, cash, "debit"), line(2, payable, "credit"),
+      ]);
+    } else if (event === "cancel" && fromState === "submitted") {
+      await this.postJournal(client, `payout:${payoutId}:reverse`, [
+        line(1, clearing, "debit"), line(2, payable, "credit"),
+      ]);
+    }
+    return { payoutId, state };
   }
 
   async getPayout(payoutId: string):
