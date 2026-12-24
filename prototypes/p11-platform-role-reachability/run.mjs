@@ -11,7 +11,7 @@ const ADMIN_DATABASE_URL = process.env.ADMIN_DATABASE_URL;
 if (!ADMIN_DATABASE_URL) throw new Error("ADMIN_DATABASE_URL is required");
 const migrationsDir = resolve(process.cwd(), "db/migrations");
 const migrationFiles = readdirSync(migrationsDir)
-  .filter((name) => /^V[0-9]+__.*\\.sql$/.test(name))
+  .filter((name) => /^V[0-9]+__.*\.sql$/.test(name))
   .sort((a, b) => Number(a.match(/^V([0-9]+)/)[1]) - Number(b.match(/^V([0-9]+)/)[1]));
 const expectedVersions = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,16];
 assert.deepEqual(
@@ -73,7 +73,7 @@ try {
     "SELECT current_setting('server_version') AS version, current_setting('server_version_num') AS version_num, current_setting('createrole_self_grant') AS createrole_self_grant",
   );
   const serverVersion = server.rows[0].version;
-  assert.match(serverVersion, /^18\\.7(?:\\s|$)/, "Experiment is pinned to PostgreSQL 18.7.");
+  assert.match(serverVersion, /^18\.7(?:\\s|$)/, "Experiment is pinned to PostgreSQL 18.7.");
   const lock = JSON.parse(readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"));
   const pgVersion = lock.packages?.["node_modules/pg"]?.version ?? "unknown";
   let commit = process.env.GITHUB_SHA ?? "local-unresolved";
