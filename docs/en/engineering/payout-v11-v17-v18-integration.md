@@ -58,7 +58,7 @@ The V11 wrapper independently validates the Lane, Attempt UUID, Worker ID, bigin
 
 ## 5. P-12 function ACL closure
 
-The migration enumerates the eleven private Payout SECURITY DEFINER function names identified by P-12 and revokes execution from `PUBLIC`, `lottorito_app` and `outbox_executor`.
+The migration enumerates the eleven private Payout SECURITY DEFINER function names identified by P-12 **plus the five new V11 Lane capability functions** and revokes execution from `PUBLIC`, `lottorito_app` and `outbox_executor` for all sixteen functions.
 
 It then:
 - revokes `ledger_executor` from the legacy unfenced batch start, batch finish and reconciliation-link entry points;
