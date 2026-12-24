@@ -1,6 +1,6 @@
 # ممیزی هویت دیتابیسی Runtime — PostgreSQL 18.7 / LOT-OPS-006
 
-**شناسه سند:** LOT-SEC-RUNTIME-DB-001 | **نسخه:** ۱.۲.۳ | **وضعیت:** ممیزی ایستا و بازتولید دورزدن مرز Tenant در Outbox روی PostgreSQL 18.7 تکمیل شد؛ گیت هویت Runtime و Outbox باز هستند | **تاریخ:** ۲۰۲۶-۱۲-۲۴
+**شناسه سند:** LOT-SEC-RUNTIME-DB-001 | **نسخه:** ۱.۲.۴ | **وضعیت:** ممیزی ایستا و بازتولید دورزدن مرز Tenant در Outbox روی PostgreSQL 18.7 تکمیل شد؛ گیت هویت Runtime و Outbox باز هستند | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## ۱. دامنه و مرز شواهد
 
@@ -144,3 +144,8 @@ V19 عمداً از دو مدل اعتماد پشتیبانی می‌کند؛ ا
 چهارمین Characterization واقعی PostgreSQL 18.7 نشان داد LOGIN مشترک Backend از طریق عضویت در lottorito_app می‌تواند تابع private_creds.provision_tenant_role را برای UUID دلخواه Tenant D اجرا کند. تابع SECURITY DEFINER متعلق به creds_owner یک Role قطعی با ویژگی‌های NOLOGIN، NOSUPERUSER و NOBYPASSRLS ساخت و ردیف tenant_role_map را درج کرد. Role ساخته‌شده به‌دلیل NOLOGIN قادر به احراز هویت نیست؛ بنابراین این مورد تصاحب Credential Tenant نیست. بااین‌حال، اختیار Provisioning غیرمجاز Broker در اختیار LOGIN API قرار گرفته و امکان آلودگی Namespace مربوط به Role/Map و مصرف منابع را ایجاد می‌کند. تابع شکل پارامترها را اعتبارسنجی می‌کند، اما مجوز فراخواننده برای Tenant مقصد را مستقلاً بررسی نمی‌کند. مجوز EXECUTE مربوط به Broker باید از lottorito_app حذف و Provisioning پشت مرز LOGIN/Function مستقل Broker همراه با مجوزسنجی و Audit قرار گیرد.
 
 سوئیت ۱۷/۱۷ روی Commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072 چهار Characterization خصمانه را شامل می‌شود: Posting بین Tenantها در Ledger، Claim/Ack در Outbox، Metrics/Requeue در Outbox و Provisioning نقش برای Tenant دلخواه. اجرا: https://github.com/tecpey/lottorito-platform/actions/runs/51653458541؛ آرتیفکت 17796200477؛ SHA-256 فایل ZIP برابر 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. نتیجهٔ سبز به معنی بازتولید مسیرهای اختیار مورد انتظار است، نه امن‌بودن آن‌ها.
+
+
+### RTA-09 — تأیید معنای نشانگر اعتماد بدون INHERIT و SET در PostgreSQL 18.7
+
+یک آزمون واقعی Membership، یک Role نشانگر مستقل را با گزینه‌های INHERIT FALSE و SET FALSE به LOGIN متصل کرد. PostgreSQL 18.7 مقادیر MEMBER=true، USAGE=false و SET=false را برگرداند؛ مجوز Schema که فقط به Role نشانگر داده شده بود در اختیار LOGIN قرار نگرفت و SET ROLE با خطای 42501 رد شد. این نتیجه از طراحی نشانگر فاقد Capability پشتیبانی می‌کند، مشروط بر اینکه نشانگر مالک هیچ Objectی نباشد و هیچ Capability سرویس به آن داده نشود. این روش دورزدن GUC مشترک را در صورتی که خود LOGIN مربوط به API Tenant-facing عضو نشانگر اعتماد Ledger شود، رفع نمی‌کند. برای مرزهای اعتماد Ledger، Outbox و Broker نشانگرهای جداگانه حفظ شوند. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
