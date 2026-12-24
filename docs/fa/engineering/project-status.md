@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۱۱ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۱۲ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
 
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
@@ -440,3 +440,10 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 - اجرای CI [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673) با ۱۸/۱۸ و صفر Skip موفق شد. Commit آزموده‌شده 635d94ddc1ba5728aea2e07ecc816bd1094c4b41؛ آرتیفکت [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646)؛ SHA-256 برابر b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. این نتیجه یک Primitive نشانگر اعتماد فاقد Capability را اعتبارسنجی می‌کند، نه معماری کامل Roleها یا اصلاح نهایی را.
 - محدودیت حیاتی: نشانگر Ledger را به LOGIN مربوط به API Tenant-facing ندهید. اگر خود API عضو نشانگر باشد، V19 همچنان Context مبتنی بر GUC آن را می‌پذیرد و Posting بین Tenantها که قبلاً بازتولید شد همچنان ممکن است. برای Ledger، Outbox و Broker نشانگرهای مستقل ایجاد شود که فقط به هویت سرویس احرازشدهٔ مستقل اختصاص یابند؛ نشانگرها نباید مالک Object باشند و نباید مجوز Object داشته باشند.
 - هیچ اصلاح Migration/Runtime، ADR، PR، Merge، Migration در Production یا Deployment انجام نشده است. چهار Characterization اختیار بین‌Tenant تا زمان پیاده‌سازی طراحی مصوب و معکوس‌شدن Assertionها به رد دسترسی، عمداً مثبت باقی می‌مانند.
+
+
+## پژوهش معماری امنیت — حفظ هویت در PgBouncer (۲۰۲۶-۱۲-۲۴)
+
+- رفتار رسمی PgBouncer برای هدف LOGIN مستقل Tenant بررسی شد. PgBouncer در صورت نبود گزینهٔ اجباری Database به نام `user=` می‌تواند هویت‌های Backend مستقل PostgreSQL را با Poolهای جداگانه برای هر زوج (Database, User) حفظ کند؛ تنظیم User اجباری، هویت Backend را یکسان می‌کند و جداسازی `session_user` برای Tenantها را از بین می‌برد. ظرفیت Poolهای per-user باید محدود و اندازه‌گیری شود.
+- در Transaction Pooling، اتصال Server در پایان Transaction آزاد می‌شود و SET/RESET سطح Session پشتیبانی نمی‌شود. `set_config(..., true)` در TenantPool تراکنش‌محور است، اما سازگاری آن با نسخهٔ منتخب PgBouncer هنوز اثبات نشده و پیش از پذیرش باید End-to-End آزموده شود. هنوز هیچ نسخه/پیکربندی PgBouncer انتخاب نشده است؛ این پژوهش است، نه پیاده‌سازی.
+- منابع: https://www.pgbouncer.org/config ؛ https://www.pgbouncer.org/features.html
