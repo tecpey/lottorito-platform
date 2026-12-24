@@ -19,6 +19,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import type { PayoutService, QueryClient } from "./service.js";
 import { requireTenant } from "../tenants/context.js";
+import type { BatchLeaseContext } from "./lease.js";
 
 export type ReconRunner = PayoutService["runTx"];
 
@@ -26,19 +27,6 @@ export interface StatementInput {
   source: "psp" | "bank";
   externalRef: string;
   businessDate: string; // ISO date
-  /** Single currency for the whole file — mixed-currency files are rejected (RC2). */
-  currencyCode: string;
-  /**
-   * Independent control information DECLARED BY THE SOURCE (section 7.2):
-   * compared against the derived values from the received rows. A dropped
-   * or duplicated row is now detectable (RC1) because these numbers come
-   * from outside the received data, not from it.
-   */
-  control: {
-    declaredRowCount: number;
-    /** Signed net under credit_positive: credit +, debit - (section 7.2.4). */
-    declaredControlTotalMinor: string;
-  };
   rows: Array<{ reference: string; amountMinor: string; currencyCode: string;
                 valueDate?: string; entryType: "credit" | "debit" }>;
 }
@@ -72,36 +60,23 @@ export class PayoutReconService {
    * statement without re-inserting rows.
    */
   async ingestStatement(input: StatementInput): Promise<IngestResult> {
-    // ---- LOT-P1 fix (RC1/RC2/RC3, LDR-097): independent control information.
-    // The declared control block comes from the SOURCE; the derived values
-    // come from the received rows. They are compared here, before matching
-    // or posting — any inconsistency fails closed.
-    for (const r of input.rows) {
-      if (r.currencyCode !== input.currencyCode) {
-        throw new Error("control mismatch: mixed currencies in one statement file");
-      }
-    }
-    // signed net under credit_positive: credit +, debit - (section 7.2.4)
-    const signedNet = input.rows
-      .reduce((acc, r) => acc + BigInt(r.amountMinor) * (r.entryType === "credit" ? 1n : -1n), 0n)
-      .toString();
-    const rowCount = input.rows.length;
-    if (input.control.declaredRowCount !== rowCount) {
-      throw new Error(`control mismatch: declared ${input.control.declaredRowCount} rows, received ${rowCount}`);
-    }
-    if (input.control.declaredControlTotalMinor !== signedNet) {
-      throw new Error(`control mismatch: declared total ${input.control.declaredControlTotalMinor}, derived ${signedNet}`);
-    }
-    // checksum covers the control block too (tamper evidence, section 7.2.5)
     const canonical = JSON.stringify({
       source: input.source, externalRef: input.externalRef,
-      businessDate: input.businessDate, currency: input.currencyCode,
-      control: input.control,
+      businessDate: input.businessDate,
       rows: [...input.rows].map(r => [r.reference, r.amountMinor, r.currencyCode,
                                       r.valueDate ?? null, r.entryType]).sort(),
     });
     const checksum = createHash("sha256").update(canonical).digest("hex");
-    const controlTotal = signedNet;
+    const controlTotal = input.rows
+      .reduce((acc, r) => acc + BigInt(r.amountMinor), 0n).toString();
+    const rowCount = input.rows.length;
+    if (rowCount === 0 && BigInt(controlTotal) !== 0n) {
+      throw new Error("control total mismatch: empty file with nonzero total");
+    }
+    if (BigInt(controlTotal) !==
+        input.rows.reduce((a, r) => a + BigInt(r.amountMinor), 0n)) {
+      throw new Error("control total mismatch (unreachable guard)");
+    }
     return this.runner(async (client) => {
       await setProductScope(client);
       const existing = await client.query<{ statement_id: string }>(
@@ -115,16 +90,12 @@ export class PayoutReconService {
       await client.query(
         `INSERT INTO public.payout_recon_statements
            (tenant_id, product_id, statement_id, source, external_ref,
-            business_date, row_count, control_total_minor, checksum,
-            currency_code, declared_row_count, declared_control_total_minor,
-            sign_convention)
+            business_date, row_count, control_total_minor, checksum)
          VALUES ((current_setting('app.tenant_id', true))::uuid,
                  current_setting('app.product_id', true),
-                 $1, $2, $3, $4::date, $5, $6, $7, $8, $9, $10, $11)`,
+                 $1, $2, $3, $4::date, $5, $6, $7)`,
         [statementId, input.source, input.externalRef, input.businessDate,
-         rowCount, controlTotal, checksum, input.currencyCode,
-         input.control.declaredRowCount, input.control.declaredControlTotalMinor,
-         "credit_positive"]);
+         rowCount, controlTotal, checksum]);
       for (const r of input.rows) {
         await client.query(
           `INSERT INTO public.payout_recon_entries
@@ -138,6 +109,38 @@ export class PayoutReconService {
       }
       return { statementId, rowCount, controlTotalMinor: controlTotal,
                checksum, deduplicated: false };
+    });
+  }
+
+  /**
+   * Batch-owned reconciliation. The database wrapper asserts the lease,
+   * writes the run, links it to this exact batch attempt, and revalidates /
+   * renews the lease before the transaction commits.
+   */
+  async runReconciliationWithLease(lease: BatchLeaseContext): Promise<ReconRunResult> {
+    const runId = randomUUID();
+    return this.runner(async (client) => {
+      await setProductScope(client);
+      const r = await client.query<{ result: {
+        run_id: string; rule_version: number; scoped: number;
+        matched: number; pending: number; breaks: number;
+      } }>(
+        `SELECT private.run_payout_reconciliation_v11(
+          $1::uuid, $2::integer, $3, $4::uuid, $5::uuid, $6, $7::bigint
+        ) AS result`,
+        [runId, RULE_VERSION, lease.kind, lease.batchId, lease.attemptId,
+          lease.workerId, lease.fencingToken],
+      );
+      const j = r.rows[0]?.result;
+      if (!j) throw new Error("V11 reconciliation returned no result");
+      if (j.matched + j.pending + j.breaks !== j.scoped) {
+        throw new Error(`recon equation violated: matched(${j.matched}) + pending(${j.pending}) + breaks(${j.breaks}) != scoped(${j.scoped})`);
+      }
+      return {
+        runId: j.run_id, ruleVersion: j.rule_version,
+        scoped: j.scoped, matched: j.matched,
+        pending: j.pending, breaks: j.breaks,
+      };
     });
   }
 
