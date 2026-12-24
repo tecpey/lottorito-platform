@@ -1,6 +1,6 @@
 # LOT-006 Credential Broker — Per-Tenant DB Roles (P-01 Hardening Gate)
 
-**Document ID:** LOT-OPS-006 | **Version:** 1.3.1 | **Status:** V19 candidate proof passed; runtime capability separation and identity gates remain open; no deployable runtime verified | **Date:** 2026-12-24
+**Document ID:** LOT-OPS-006 | **Version:** 1.3.2 | **Status:** V19 candidate proof passed; runtime capability separation and identity gates remain open; no deployable runtime verified | **Date:** 2026-12-24
 
 ## English
 
@@ -126,3 +126,12 @@ All evidence remains synthetic-only. The original slice used PGlite; the V19 pro
 - افزودن کنترل هویت Fail-Closed در Startup/Readiness؛ اگر DB Probe یا قرارداد هویت وجود ندارد، Readiness نباید `ready` گزارش کند.
 - اگر مدل LOGIN مستقل Tenant انتخاب شد، سیاست صدور/چرخش/ابطال Secret و راهبرد ظرفیت Pool تعریف شود. صدور اعتبارنامهٔ Production همچنان gated مالک است.
 - زنجیرهٔ کامل Migrationهای پشتیبانی‌شده با V17/V18 در صورت کاربرد یکپارچه و مجدداً اجرا شود؛ سپس توابع SECURITY DEFINER باقی‌مانده و Composition Runtime پیش از انتشار ممیزی شوند.
+
+
+### Follow-up red-team evidence — shared-backend Outbox bypass (2026-12-24)
+
+The PostgreSQL 18.7 test on commit 99200ed1aa1eb20a207937889f8431da90730efc reproduced a cross-tenant Outbox state transition: Tenant B created a real event through its authenticated LOGIN; the shared-backend CI LOGIN, a member of lottorito_app, forged Tenant B GUCs, claimed the event through V3 SECURITY DEFINER claim_outbox_events, and acknowledged it. The 14/14 suite result is a characterization success, not a security acceptance result. [CI run](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902) · [artifact](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956) · artifact SHA-256 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85.
+
+This confirms that V19's six-relation Ledger ceiling does not secure the V3 Outbox delivery-state tables or V16 requeue audit path against a shared trusted LOGIN. lottorito_app currently has both the V19 trusted-context marker role and EXECUTE on Outbox/broker/posting functions. A shared LOGIN must therefore be treated as a multi-tenant authority for the Outbox path, not as a tenant-isolated identity. If the threat model requires SQL injection under the API LOGIN to remain tenant-confined, the shared-GUC model is not acceptable for tenant-facing access. The Outbox worker needs a separately authenticated, narrowly scoped and auditable identity contract.
+
+The red-team test is intentionally retained until remediation; invert its expected result to denial after the Outbox identity ceiling and capability split are implemented. No production remediation or deployment has occurred.
