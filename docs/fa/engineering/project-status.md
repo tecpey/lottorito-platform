@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۶ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۷ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
 
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
@@ -412,7 +412,7 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 ## ادامهٔ امنیت — بازتولید عبور از مرز Tenant در Outbox (۲۰۲۶-۱۲-۲۴)
 
 - یک آزمون خصمانهٔ Characterization به سوئیت PostgreSQL 18.7 شاخهٔ ایزوله افزوده شد. رویداد واقعی Tenant B توسط LOGIN احرازشدهٔ TCP خودش ایجاد شد؛ سپس LOGIN مشترک Backend (عضو lottorito_app) GUCهای Tenant B را جعل کرد، رویداد را از طریق تابع SECURITY DEFINER به نام claim_outbox_events در V3 Claim کرد و Acknowledge نمود. این یک شکست مجوزدهی بین Tenantهاست که در دیتابیس ایزولهٔ CI بازتولید شد؛ نه رخداد Production.
-- اجرای CI [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902) با ۱۴/۱۴ موفق شد، چون آزمون Characterization عمداً انتظار دورزدن شناخته‌شده را دارد. نباید آن را PASS امنیتی گزارش کرد. Commit آزموده‌شده 99200ed1aa1eb20a207937889f8431da90730efc؛ آرتیفکت [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956)؛ SHA-256 برابر 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85.
+- اجرای CI [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855) با ۱۵/۱۵ موفق شد، چون آزمون Characterization عمداً انتظار دورزدن شناخته‌شده را دارد. نباید آن را PASS امنیتی گزارش کرد. Commit آزموده‌شده 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2؛ آرتیفکت [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678)؛ SHA-256 برابر 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157.
 - سقف Restrictive شش Relation مربوط به Ledger در V19 همچنان مفید است و اثبات قبلی ۱۳/۱۳ آن تغییر نکرده؛ اما این سقف جدول‌های outbox_delivery_state / consumer_inbox / consumer_effects در V3 یا outbox_requeue_audit در V16 را پوشش نمی‌دهد. توابع V3 از نوع SECURITY DEFINER و متعلق به outbox_executor هستند، GUCهای قابل‌نوشتن توسط فراخواننده را مصرف می‌کنند و مجوز EXECUTE به lottorito_app دارند.
 - مدل GUC مشترک نمی‌تواند در برابر SQL Injection یا تسلط مهاجم بر همان LOGIN مشترک، ایزولاسیون Tenant را در سطح دیتابیس تضمین کند. تصمیم معماری همچنان تصویب‌نشده باقی بماند؛ پیشنهاد، هویت مستقل Tenant/Product برای دسترسی مالی Tenant-facing و مرز Worker مربوط به Outbox با هویت مستقل، محدود و قابل Audit است. Role نشانگر هویت باید از Capabilityهای سرویس جدا شود.
 - گام بعد: سخت‌سازی RLS/هویت توابع Outbox؛ معکوس‌کردن Assertion خصمانه به رد دسترسی؛ آزمون تمام مسیرهای claim/ack/nack/consume/metrics/requeue و جعل Tenant/Product؛ اثبات ناتوانی API در اجرای توابع Outbox یا Broker و ناتوانی Outbox در Posting/Provisioning؛ ساخت Adapter تراکنشی واقعی و Readiness از نوع Fail-Closed. هیچ PR، Merge، Migration در Production یا Deployment انجام نشده است.
