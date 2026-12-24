@@ -1,7 +1,7 @@
 # ماتریس هویت دیتابیس و قابلیت‌های Runtime
 
 **شناسه سند:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**نسخه:** ۰.۲.۵  
+**نسخه:** ۰.۲.۶  
 **وضعیت:** پیش‌نویس بازبینی معماری — دورزدن Outbox توسط Backend مشترک بازتولید شده؛ هیچ تصمیم معماری تصویب نشده است  
 **تاریخ:** ۲۰۲۶-۱۲-۲۴  
 **مبنای بررسی:** security/pg18-v2-v4-tenant-ledger-proof در Commit برابر با 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
@@ -228,3 +228,10 @@ Characterization با LOGIN واقعی روی PostgreSQL 18.7 تأیید کرد 
 ## F-12 — PgBouncer فقط در صورتی گزینهٔ معتبر است که هویت Backend برای هر Tenant حفظ شود
 
 مستندات رسمی PgBouncer میان Pool مستقل برای هر User و اجبار یک User دیتابیسی تفاوت می‌گذارند: اگر در پیکربندی Database گزینهٔ `user=` تنظیم نشود، PgBouncer با نام کاربر Client به PostgreSQL متصل می‌شود و برای هر زوج (Database, User) یک Pool دارد؛ اگر `user=` تنظیم شود، تمام Clientها با همان هویت Server اجباری متصل می‌شوند و جداسازی `session_user` برای Tenantها از بین می‌رود. بنابراین Poolهای per-user به کنترل ظرفیت صریح (`pool_size`، `max_user_connections`، `max_db_connections`) و اندازه‌گیری عملیاتی نیاز دارند. در Transaction Pooling، اتصال Server فقط به مدت یک Transaction به Client اختصاص می‌یابد و `SET/RESET` سطح Session پشتیبانی نمی‌شود؛ TenantPool فعلی از `set_config(..., true)` تراکنش‌محور استفاده می‌کند، اما سازگاری دقیق این مسیر با نسخهٔ منتخب PgBouncer باید پیش از پذیرش، در Integration Test واقعی اثبات شود. این مورد را آزموده‌شده تلقی نکنید. منابع: [پیکربندی PgBouncer — User دیتابیس و Poolهای per-user](https://www.pgbouncer.org/config)؛ [ویژگی‌های PgBouncer — سازگاری Transaction Pooling](https://www.pgbouncer.org/features.html). در این شاخه هیچ نسخه، پیکربندی یا Integration مربوط به PgBouncer انتخاب یا آزموده نشده است.
+
+
+## F-13 — PUBLIC EXECUTE پیش‌فرض در SECURITY DEFINER مربوط به Batch پرداخت V14 و عدم تطابق Capabilityهای Runtime
+
+Overload تابع `private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb,integer)` در V14 از نوع SECURITY DEFINER، با مالکیت `ledger_owner` و دارای PUBLIC EXECUTE پیش‌فرض است. بدنهٔ آن Batch را فقط بر اساس `batch_id` انتخاب/به‌روزرسانی می‌کند؛ Policy مالک در FORCE RLS جدول از GUCهای Tenant/Product قابل‌کنترل توسط Caller استفاده می‌کند. Characterization واقعی PostgreSQL 18.7: LOGIN مشترک API در وضعیت فعلی روی Schema به نام `private` مجوز USAGE ندارد و بنابراین نمی‌تواند تابع را فراخوانی کند؛ اما پس از اعطای موقت USAGE در CI ایزوله، همان LOGIN توانست GUCهای Tenant B را جعل و Batch متعلق به Tenant B را خاتمه دهد. مجوز موقت پس گرفته شد. این را Exposure مشروط تلقی کنید؛ PUBLIC EXECUTE باید در هر صورت حذف و مسیر تابع ممتاز به Tenant/Product احرازشده مقید شود.
+
+همین LOGIN نه SELECT روی `ledger_accounts` دارد و نه USAGE روی `private`؛ در حالی که PayoutService مستقیماً از اولی می‌خواند و توابع Transition را از دومی فراخوانی می‌کند. TenantPool فقط GUC مربوط به Tenant را برقرار می‌کند و PayoutService مقدار Product را اضافه می‌کند. Runner/Composition مشخصی که تأمین Capabilityهای لازم را اثبات کند پیدا نشد. این یک مانع اتصال Runtime است، نه دلیلی برای اعطای مجوز گسترده به API. سوئیت اصلاح‌شده با LOGIN واقعی ۱۹/۱۹ و صفر Skip موفق شد: Run [51656771549](https://github.com/tecpey/lottorito-platform/actions/runs/51656771549); tested commit cce7f2d8924b32546c13eff4ad7e87c79e6c6d18; artifact [17796509991](https://github.com/tecpey/lottorito-platform/actions/runs/51656771549/artifacts/17796509991); independently downloaded ZIP SHA-256 50202ef14f24524fe7dc18d4b3d653c118abc1c98554a2fd7799090113d8f419; test-file SHA-256 dc2c45fc734fbe53e7c7a0811f5c306d755b085db17b73635550ff535582a0b5. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. Exact available migration inventory: V1–V10, V12–V16, V19 (V11, V17 and V18 absent). 19/19 tests passed, 0 skipped. The red-team tests intentionally prove expected-positive capability paths; this is characterization evidence, NOT a security acceptance PASS.
