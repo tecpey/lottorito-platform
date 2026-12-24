@@ -10,13 +10,14 @@
 
 ## رکورد راستی‌آزمایی — ۲۰۲۶-۱۲-۲۵
 
-- اجرای GitHub Actions: [51674089298](https://github.com/tecpey/lottorito-platform/actions/runs/51674089298) — با موفقیت روی Commit دقیق 611ad8de6a75f951a6f86a3f81a091e1fb4ef9b8 تکمیل شد.
-- Artifact شواهد تغییرناپذیر: [p11-platform-role-reachability-51674089298-1](https://github.com/tecpey/lottorito-platform/actions/runs/51674089298/artifacts/17802904823)، با اندازه ۵٬۹۷۹ بایت و نگهداری ۳۰روزه.
+- اجرای GitHub Actions: [51674823511](https://github.com/tecpey/lottorito-platform/actions/runs/51674823511) — با موفقیت روی Commit دقیق 7015b23b4e7aeb5217af23e8769b4cf555c544d0 تکمیل شد.
+- Artifact شواهد تغییرناپذیر: [p11-platform-role-reachability-51674823511-1](https://github.com/tecpey/lottorito-platform/actions/runs/51674823511/artifacts/17804132745)، با اندازه ۶٬۱۲۷ بایت و نگهداری ۳۰روزه.
 - PostgreSQL: نسخه 18.7 (Debian 18.7-1.pgdg12+5)، مقدار server_version_num برابر 180007؛ مقدار createrole_self_grant خالی و مطابق پیش‌فرض بود.
 - Node.js: نسخه v26.13.0؛ node-postgres: نسخه 8.23.1.
-- SHA-256 منبع تست: 02ab494494b8775eb83e1c176b5b805a71721a9d5511e0331a71ef1332af16e4.
+- SHA-256 منبع تست: 334a456a1a0c9d4db21c1c6b41a6f0b5b3e62e4b7f0f3dbfda6db4f2c2a8c1f3.
 - Migrationهای دقیق: ۱۵ فایل، V1 تا V10 و V12 تا V16؛ SHA-256 هر فایل SQL در گزارش Artifact ثبت شده است.
-- نتیجه: ۵ مورد EXPOSURE_CONFIRMED، دو مورد NEGATIVE_CONTROL_PASS و یک Snapshot از Catalog با وضعیت OBSERVED. سبزشدن Workflow به این معناست که یافته‌های مورد انتظار با موفقیت بازتولید شدند؛ این نتیجه قبولی امنیتی نیست.
+- خط مبنای Roleهای تعریف‌شده در Migration پیش از فعال‌سازی تست ثبت شد: lottorito_app دارای NOLOGIN؛ creds_owner دارای LOGIN + CREATEROLE + NOINHERIT؛ ledger_executor و outbox_executor دارای NOLOGIN. Tenant Roleهای ساخته‌شده توسط V4 نیز NOLOGIN بودند.
+- نتیجه: ۵ مورد EXPOSURE_CONFIRMED، دو مورد NEGATIVE_CONTROL_PASS و دو Snapshot از Catalog با وضعیت OBSERVED. سبزشدن Workflow به این معناست که یافته‌های مورد انتظار با موفقیت بازتولید شدند؛ این نتیجه قبولی امنیتی نیست.
 
 یک شاخه مستقل و از قبل موجود با نام [security/pg18-v2-v4-tenant-ledger-proof](https://github.com/tecpey/lottorito-platform/tree/security/pg18-v2-v4-tenant-ledger-proof)، Candidate مربوط به V19 و گزارش تست واقعی PostgreSQL با نتیجه ۱۹/۱۹ دارد. آن Candidate در main نیست و در اجرای P-11 وارد نشده است. شواهد اصلاح V19 را از مشخصه‌سازی خط مبنای main در این سند جدا نگه دارید.
 
