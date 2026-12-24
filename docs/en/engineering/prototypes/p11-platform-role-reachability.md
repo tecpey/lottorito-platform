@@ -137,3 +137,5 @@ The GitHub Actions workflow provisions the database, uses the pinned Node.js ver
 4. Treat creds_owner as a highly privileged credential-broker identity; remove LOGIN where feasible, narrow its capabilities and document its implicit ADMIN memberships.
 5. Bind Outbox actor identity to an authenticated server-side principal and explicitly authorize requeue operations.
 6. Repeat the adversarial suite after remediation on the exact candidate SHA, with positive and negative controls and bilingual evidence.
+7. Pin createrole_self_grant to a known value in the role-creating SECURITY DEFINER function. The P-11 database used the empty default; V4 does not pin the setting, so a deployment-level override could change automatic INHERIT/SET behavior. PostgreSQL explicitly recommends a known function-level setting for SECURITY DEFINER functions that create roles.
+8. Harden V4's SECURITY DEFINER search_path and run a separate temporary-object shadowing test. PostgreSQL recommends trusted schemas followed by pg_temp last; P-11 did not prove a pg_temp exploit.
