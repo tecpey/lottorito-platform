@@ -16,7 +16,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Client } from "pg";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const ADMIN_URL = process.env.ADMIN_DATABASE_URL;
 const TENANT_A_URL = process.env.TENANT_A_DATABASE_URL;
@@ -85,7 +85,7 @@ async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
   await setContext(client, tenantId);
   return client.query(
     "SELECT * FROM public.post_journal($1, $2, $3, $4::jsonb)",
-    [key, crypto.randomUUID(), crypto.randomUUID(), JSON.stringify(lines(debitAccount, creditAccount))],
+    [key, randomUUID(), crypto.randomUUID(), JSON.stringify(lines(debitAccount, creditAccount))],
   );
 }
 
@@ -101,11 +101,11 @@ test("setup: apply exact V1/V2/V4 migrations and establish real tenant LOGINs", 
     `INSERT INTO public.ledger_accounts
        (tenant_id, product_id, account_id, account_code, currency_code, account_type)
      VALUES
-       ($1,$3,$5,'A-DEBIT','USD','asset'),
-       ($1,$3,$6,'A-CREDIT','USD','clearing'),
-       ($2,$3,$7,'B-DEBIT','USD','asset'),
-       ($2,$3,$8,'B-CREDIT','USD','clearing')`,
-    [TENANT_A, TENANT_B, PRODUCT, null, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT],
+       ($1,$3,$4,'A-DEBIT','USD','asset'),
+       ($1,$3,$5,'A-CREDIT','USD','clearing'),
+       ($2,$3,$6,'B-DEBIT','USD','asset'),
+       ($2,$3,$7,'B-CREDIT','USD','clearing')`,
+    [TENANT_A, TENANT_B, PRODUCT, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT],
   );
 
   const roleA = "lot_aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa_affiliate_agent";
