@@ -1133,9 +1133,21 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public, private, pg_temp
 AS $fn$
 DECLARE
+  v_tenant uuid := nullif(current_setting('app.tenant_id', true), '')::uuid;
+  v_product text := nullif(current_setting('app.product_id', true), '');
   v_row public.payout_batch_runs%ROWTYPE;
   v_updated integer;
 BEGIN
+  IF v_tenant IS NULL OR v_product IS NULL THEN
+    RAISE EXCEPTION 'tenant context is required for payout batch finalization'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_status IS NULL OR p_status NOT IN ('succeeded', 'failed') THEN
+    RAISE EXCEPTION 'invalid terminal payout batch status'
+      USING ERRCODE = '22023';
+  END IF;
+
   IF p_attempt IS NULL OR p_attempt < 1 THEN
     RAISE EXCEPTION 'batch attempt token is required'
       USING ERRCODE = '22023';
@@ -1145,7 +1157,9 @@ BEGIN
   -- between token validation and the terminal UPDATE.
   SELECT * INTO v_row
     FROM public.payout_batch_runs
-   WHERE batch_id = p_batch_id
+   WHERE tenant_id = v_tenant
+     AND product_id = v_product
+     AND batch_id = p_batch_id
    FOR UPDATE;
 
   IF NOT FOUND THEN
@@ -1172,7 +1186,9 @@ BEGIN
          stages = COALESCE(p_stages, '{}'::jsonb) || v_row.stages,
          counters = p_counters,
          oldest_stuck = p_oldest
-   WHERE batch_id = p_batch_id
+   WHERE tenant_id = v_tenant
+     AND product_id = v_product
+     AND batch_id = p_batch_id
      AND attempt = p_attempt
      AND status = 'running';
 
