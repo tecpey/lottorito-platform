@@ -14,7 +14,7 @@ It is not a remediation, production credential design, complete tenant-isolation
 - Immutable evidence artifact: [p11-platform-role-reachability-51674823511-1](https://github.com/tecpey/lottorito-platform/actions/runs/51674823511/artifacts/17804132745), 6,127 bytes, 30-day retention.
 - PostgreSQL: 18.7 (Debian 18.7-1.pgdg12+5), server_version_num 180007; createrole_self_grant was empty (default).
 - Node.js: v26.13.0; node-postgres: 8.23.1.
-- Test source SHA-256: 334a456a1a0c9d4db21c1c6b41a6f0b5b3e62e4b7f0f3dbfda6db4f2c2a8c1f3.
+- Test source SHA-256: 334a456a4683d83d7ce20a627d96e34055b662e4e7ca58cf164ab5f5b12a4753.
 - Exact migrations: 15 files, V1–V10 and V12–V16; each SQL file's SHA-256 is in the artifact report.
 - Migration-defined role baseline was captured before test activation: lottorito_app NOLOGIN; creds_owner LOGIN + CREATEROLE + NOINHERIT; ledger_executor and outbox_executor NOLOGIN. V4-created Tenant Roles were NOLOGIN.
 - Outcome: 5 EXPOSURE_CONFIRMED, 2 NEGATIVE_CONTROL_PASS and 2 OBSERVED catalog snapshots. The workflow is green because it successfully reproduced the expected findings; it is not a security pass.
