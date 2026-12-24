@@ -1,6 +1,6 @@
 # PostgreSQL 18.7 Tenant/Ledger Security Findings and V19 Candidate Proof
 
-**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.1 | **Status:** V19 Ledger candidate proof passed; shared-backend Outbox bypass reproduced in isolated CI; not approved for Production.
+**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.2 | **Status:** V19 Ledger candidate proof passed; shared-backend Outbox bypass reproduced in isolated CI; not approved for Production.
 
 Assessment date: 2026-12-24
 
@@ -177,13 +177,16 @@ This follow-up supersedes any broad reading of the V19 positive Outbox control: 
 
 A new real PostgreSQL 18.7 characterization test used Tenant B's password-authenticated TCP LOGIN to create a real journal/outbox event. The separate lottorito_backend_ci LOGIN, a member of lottorito_app, forged app.tenant_id and app.product_id for Tenant B, successfully claimed that event through V3 SECURITY DEFINER claim_outbox_events, and acknowledged it. A second characterization proved cross-tenant read access to dead-letter metrics and the V16 audited requeue function, including insertion into Tenant B's requeue-audit table. The cross-tenant state transitions are reproduced.
 
-- Run: [51652125855](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855)
-- Artifact: [17794709678](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678)
-- Tested commit: 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2
-- Artifact ZIP SHA-256: 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157
-- Suite result: 15/15 passed because the red-team characterization expects this known bypass. This is NOT a security PASS.
+- Run: [51652615400](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400)
+- Artifact: [17796110065](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400/artifacts/17796110065)
+- Tested commit: 379fef7f1e220c98e0fc517109b0134fda8c5d9b
+- Artifact ZIP SHA-256: 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a
+- Suite result: 16/16 passed because the red-team characterization expects this known bypass. This is NOT a security PASS.
 - Exact migration inventory: V1–V10, V12–V16, V19; V11 absent, V17/V18 absent.
 
 V3 delivery-state RLS relies on caller-writable GUCs; SECURITY DEFINER Outbox functions execute as outbox_executor and are executable by lottorito_app. V19's restrictive ceiling does not cover outbox_delivery_state, consumer_inbox, consumer_effects or the V16 requeue audit table. Therefore the V19 six-ledger-relation result remains valid within scope, but it does not close the overall tenant/ledger/Outbox security gate.
 
 **Updated release posture:** if SQL injection or compromise under a shared API LOGIN must remain confined to that tenant, the shared trusted-backend GUC model is not acceptable. Separate service identity from service capabilities; design a narrow, independently authenticated Outbox worker contract; harden all Outbox state and function paths; invert the characterization to assert denial; and rerun the full real-login suite. No production system was accessed or changed.
+
+
+A third characterization closes the remaining gap in the V19 trusted-backend control: the same shared-backend LOGIN forged Tenant B GUCs and successfully posted a balanced Tenant B journal through post_journal. V19's ledger_context_ceiling explicitly treats membership in lottorito_app as a trusted GUC path, so this is expected under the current trust model and proves that the shared LOGIN is multi-tenant authority for Ledger as well as Outbox. The updated 16/16 characterization run is linked above.
