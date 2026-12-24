@@ -1,7 +1,7 @@
 # Runtime Database Identity and Capability Matrix
 
 **Document ID:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Status:** Draft for architecture review — no architecture decision approved  
 **Date:** 2026-12-24  
 **Baseline:** security/pg18-v2-v4-tenant-ledger-proof at 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
