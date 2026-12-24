@@ -1,6 +1,6 @@
 # PostgreSQL 18.7 Tenant/Ledger Security Findings and V19 Candidate Proof
 
-**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.0.0 | **Status:** V19 candidate proof passed in isolated CI; not approved for Production.
+**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.0 | **Status:** V19 Ledger candidate proof passed; shared-backend Outbox bypass reproduced in isolated CI; not approved for Production.
 
 Assessment date: 2026-12-24
 
@@ -159,7 +159,7 @@ This branch's current migration inventory does not contain V11, V17 or V18. V17/
 
 The positive backend test used a disposable CI-only LOGIN named `lottorito_backend_ci`, created as NOSUPERUSER/NOBYPASSRLS and granted membership in `lottorito_app`. It does not prove which database LOGIN the deployed `TenantPool` actually uses. Before any production cutover, independently verify that the real application LOGIN is a member of `lottorito_app` with the required inherited privileges, is not superuser and does not have BYPASSRLS, and that tenant LOGINs are not members of trusted roles. The current reviewed `TenantPool` source exposes a connection string and tenant GUC setup, but does not by itself establish the deployed authenticated session identity or the full composition root.
 
-V19 therefore closes the tested database authorization paths in this isolated proof environment; it is **not yet a production-ready release approval**. The production runtime identity, combined V17/V18 migration stack, complete SECURITY DEFINER inventory, and deployment dry-run remain open gates. No merge, production migration, or deployment was performed.
+V19 therefore closes the tested six-ledger-relation authorization paths in this isolated proof environment; it is **not yet a production-ready release approval**. The production runtime identity, combined V17/V18 migration stack, complete SECURITY DEFINER inventory, and deployment dry-run remain open gates. No merge, production migration, or deployment was performed.
 
 ## Limitations and release posture
 
@@ -169,3 +169,21 @@ V19 therefore closes the tested database authorization paths in this isolated pr
 - V19 candidate proof passed on commit 5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f (13/13 tests). It exists only on this isolated branch; no production migration or runtime integration has been applied.
 - Do not merge, deploy, or run production migrations based solely on this prototype proof.
 - Treat the V1–V4 tenant/ledger authorization path as a release blocker until V19 is integrated, the real production backend identity is verified, and the complete migration/runtime stack is independently re-proven.
+
+ 
+## Follow-up red-team result — Outbox boundary (2026-12-24)
+
+This follow-up supersedes any broad reading of the V19 positive Outbox control: that control proves the trusted backend can execute the tested Outbox function, not that it is tenant-confined.
+
+A new real PostgreSQL 18.7 characterization test used Tenant B's password-authenticated TCP LOGIN to create a real journal/outbox event. The separate lottorito_backend_ci LOGIN, a member of lottorito_app, forged app.tenant_id and app.product_id for Tenant B, successfully claimed that event through V3 SECURITY DEFINER claim_outbox_events, and acknowledged it. The cross-tenant state transition is reproduced.
+
+- Run: [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902)
+- Artifact: [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956)
+- Tested commit: 99200ed1aa1eb20a207937889f8431da90730efc
+- Artifact ZIP SHA-256: 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85
+- Suite result: 14/14 passed because the red-team characterization expects this known bypass. This is NOT a security PASS.
+- Exact migration inventory: V1–V10, V12–V16, V19; V11 absent, V17/V18 absent.
+
+V3 delivery-state RLS relies on caller-writable GUCs; SECURITY DEFINER Outbox functions execute as outbox_executor and are executable by lottorito_app. V19's restrictive ceiling does not cover outbox_delivery_state, consumer_inbox, consumer_effects or the V16 requeue audit table. Therefore the V19 six-ledger-relation result remains valid within scope, but it does not close the overall tenant/ledger/Outbox security gate.
+
+**Updated release posture:** if SQL injection or compromise under a shared API LOGIN must remain confined to that tenant, the shared trusted-backend GUC model is not acceptable. Separate service identity from service capabilities; design a narrow, independently authenticated Outbox worker contract; harden all Outbox state and function paths; invert the characterization to assert denial; and rerun the full real-login suite. No production system was accessed or changed.
