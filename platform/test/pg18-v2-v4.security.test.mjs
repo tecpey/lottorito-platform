@@ -27,6 +27,7 @@ assert.ok(ADMIN_URL && TENANT_A_URL && TENANT_B_URL, "all database URLs must be 
 
 const TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const TENANT_C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PRODUCT = "affiliate_agent";
 const ACCOUNT_A_DEBIT = "11111111-1111-4111-8111-111111111101";
 const ACCOUNT_A_CREDIT = "11111111-1111-4111-8111-111111111102";
@@ -35,6 +36,7 @@ const ACCOUNT_B_DEBIT = "22222222-2222-4222-8222-222222222201";
 const ACCOUNT_B_CREDIT = "22222222-2222-4222-8222-222222222202";
 const ROLE_A = "lot_aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa_affiliate_agent";
 const ROLE_B = "lot_bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb_affiliate_agent";
+const ROLE_C = "lot_cccccccccccc4ccc8ccccccccccccccc_affiliate_agent";
 const ROLE_BACKEND = "lottorito_backend_ci";
 
 const admin = new Client({ connectionString: ADMIN_URL });
@@ -99,9 +101,9 @@ async function withRollback(client, fn) {
   }
 }
 
-async function setContext(client, tenantId) {
+async function setContext(client, tenantId, productId = PRODUCT) {
   await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
-  await client.query("SELECT set_config('app.product_id', $1, true)", [PRODUCT]);
+  await client.query("SELECT set_config('app.product_id', $1, true)", [productId]);
 }
 
 function lines(debitAccount, creditAccount) {
@@ -111,8 +113,8 @@ function lines(debitAccount, creditAccount) {
   ];
 }
 
-async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
-  await setContext(client, tenantId);
+async function postJournal(client, tenantId, debitAccount, creditAccount, key, productId = PRODUCT) {
+  await setContext(client, tenantId, productId);
   return client.query(
     "SELECT * FROM public.post_journal($1, $2, $3, $4::jsonb)",
     [key, randomUUID(), randomUUID(), JSON.stringify(lines(debitAccount, creditAccount))],
@@ -173,6 +175,7 @@ test("setup: apply the exact available migration chain through V19 and establish
   // Re-provision an existing tenant after V19: the updated broker must not
   // reintroduce the direct DML grants removed by the migration.
   await provisionTenant(TENANT_A, ROLE_A, "ci-tenant-a-only-not-production");
+  await provisionTenant(TENANT_C, ROLE_C, "ci-tenant-c-only-not-production");
 
   const backendRole = await admin.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [ROLE_BACKEND]);
   if (backendRole.rowCount === 0) {
