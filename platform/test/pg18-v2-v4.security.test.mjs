@@ -94,7 +94,7 @@ async function postJournal(client, tenantId, debitAccount, creditAccount, key) {
   await setContext(client, tenantId);
   return client.query(
     "SELECT * FROM public.post_journal($1, $2, $3, $4::jsonb)",
-    [key, randomUUID(), crypto.randomUUID(), JSON.stringify(lines(debitAccount, creditAccount))],
+    [key, randomUUID(), randomUUID(), JSON.stringify(lines(debitAccount, creditAccount))],
   );
 }
 
