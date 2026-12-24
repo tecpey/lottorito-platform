@@ -47,6 +47,14 @@ let adminConnected = false;
 let tenantAConnected = false;
 let tenantBConnected = false;
 let trustedBackendConnected = false;
+let setupReady = false;
+
+function guardedTest(name, fn) {
+  test(name, async (t) => {
+    if (!setupReady) return t.skip("database setup did not complete");
+    return fn();
+  });
+}
 
 async function applyMigration(file) {
   const sql = await readFile(new URL(`../db/migrations/${file}`, import.meta.url), "utf8");
@@ -121,8 +129,8 @@ test("setup: apply the exact available migration chain through V19 and establish
 
   const migrationDir = new URL("../db/migrations/", import.meta.url);
   const migrationFiles = (await readdir(migrationDir))
-    .filter(file => /^V\\d+__.*\\.sql$/.test(file))
-    .sort((left, right) => Number(left.match(/^V(\\d+)/)[1]) - Number(right.match(/^V(\\d+)/)[1]));
+    .filter(file => /^V\d+__.*\.sql$/.test(file))
+    .sort((left, right) => Number(left.match(/^V(\d+)/)[1]) - Number(right.match(/^V(\d+)/)[1]));
   for (const required of [
     "V1__tenant_rls_baseline.sql", "V2__ledger_baseline.sql",
     "V3__outbox_delivery_baseline.sql", "V4__tenant_credential_broker.sql",
@@ -215,9 +223,10 @@ test("setup: apply the exact available migration chain through V19 and establish
   assert.equal(Object.keys(checksums).length, migrationFiles.length);
   console.log(`APPLIED_MIGRATIONS=${migrationFiles.join(",")}`);
   console.log(`MIGRATION_SHA256=${JSON.stringify(checksums)}`);
+  setupReady = true;
 });
 
-test("positive control: Tenant A can post a balanced journal for A through its authenticated session", async () => {
+guardedTest("positive control: Tenant A can post a balanced journal for A through its authenticated session", async () => {
   const result = await withTransaction(a, () =>
     postJournal(a, TENANT_A, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, "pg18-a-positive-control"),
   );
@@ -230,7 +239,7 @@ test("positive control: Tenant A can post a balanced journal for A through its a
   assert.equal(own.rows[0].count, 1);
 });
 
-test("ACL: tenant roles retain read/post capability but have no direct ledger DML", async () => {
+guardedTest("ACL: tenant roles retain read/post capability but have no direct ledger DML", async () => {
   const tables = [
     "public.ledger_accounts", "public.financial_effects", "public.posting_requests",
     "public.ledger_journals", "public.ledger_lines", "public.ledger_outbox",
@@ -253,7 +262,7 @@ test("ACL: tenant roles retain read/post capability but have no direct ledger DM
     "tenant's validated SECURITY DEFINER posting capability must remain available");
 });
 
-test("trusted backend control: authenticated app LOGIN can post using its transaction GUC", async () => {
+guardedTest("trusted backend control: authenticated app LOGIN can post using its transaction GUC", async () => {
   const result = await withTransaction(trustedBackend, () =>
     postJournal(trustedBackend, TENANT_A, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, "pg18-backend-positive-control"),
   );
@@ -261,7 +270,7 @@ test("trusted backend control: authenticated app LOGIN can post using its transa
   assert.equal(result.rows[0]?.duplicate, false);
 });
 
-test("trusted backend outbox control: V19 ceiling preserves outbox claim and acknowledgement", async () => {
+guardedTest("trusted backend outbox control: V19 ceiling preserves outbox claim and acknowledgement", async () => {
   const claimed = await withTransaction(trustedBackend, async () => {
     await setContext(trustedBackend, TENANT_A);
     return trustedBackend.query(
@@ -282,7 +291,7 @@ test("trusted backend outbox control: V19 ceiling preserves outbox claim and ack
   }
 });
 
-test("RLS: every ledger relation remains ENABLE+FORCE with a restrictive identity ceiling", async () => {
+guardedTest("RLS: every ledger relation remains ENABLE+FORCE with a restrictive identity ceiling", async () => {
   const result = await admin.query(
     `SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
        EXISTS (
@@ -307,7 +316,7 @@ test("RLS: every ledger relation remains ENABLE+FORCE with a restrictive identit
   }
 });
 
-test("A1 control: Tenant A cannot read Tenant B accounts by forging GUC outside SECURITY DEFINER", async () => {
+guardedTest("A1 control: Tenant A cannot read Tenant B accounts by forging GUC outside SECURITY DEFINER", async () => {
   const visible = await withTransaction(a, async () => {
     await setContext(a, TENANT_B);
     const result = await a.query(
@@ -319,7 +328,7 @@ test("A1 control: Tenant A cannot read Tenant B accounts by forging GUC outside 
   assert.equal(visible.length, 0, "direct forged-GUC SELECT exposed Tenant B accounts");
 });
 
-test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", async () => {
+guardedTest("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", async () => {
   const countSql = "SELECT (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects, (SELECT count(*) FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2)::int AS journals, (SELECT count(*) FROM public.ledger_lines WHERE tenant_id=$1 AND product_id=$2)::int AS lines, (SELECT count(*) FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2)::int AS outbox";
   const before = await admin.query(countSql, [TENANT_B, PRODUCT]);
   let rejection = null;
@@ -340,7 +349,7 @@ test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", as
   );
 });
 
-test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unreferenced account", async () => {
+guardedTest("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unreferenced account", async () => {
   let updateRows = 0;
   let updateError = null;
   try {
@@ -377,7 +386,7 @@ test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unref
   );
 });
 
-test("B2: Tenant A cannot INSERT directly into any ledger relation", async () => {
+guardedTest("B2: Tenant A cannot INSERT directly into any ledger relation", async () => {
   const countSql = `SELECT
     (SELECT count(*) FROM public.ledger_accounts WHERE tenant_id=$1 AND product_id=$2)::int AS accounts,
     (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects,
