@@ -18,6 +18,7 @@
  * runner); the service sets app.product_id itself.
  */
 import { randomUUID } from "node:crypto";
+import { destinationIdentity } from "./fingerprint.js";
 import { requireTenant } from "../tenants/context.js";
 import { assertBatchLease, heartbeatBatchLease, type BatchLeaseContext } from "./lease.js";
 
@@ -126,10 +127,19 @@ export class PayoutService {
   async createDestination(input: DestinationInput):
     Promise<{ destinationId: string; status: string; duplicate: boolean }> {
     return this.runTx(async (client) => {
-      await this.setProduct(client);
+      // LOT-P1 fix (F-A/F-B, LDR-096): versioned, domain-separated
+      // fingerprint over the FULL effective identity — tenant, product,
+      // holderRef, kind, network, currency AND canonical JSON details.
+      // Key order is immaterial; network/currency/kind differences make a
+      // different destination (probe-proven defects, see the P1 audit).
+      const product = await this.setProduct(client);
+      const ctx = requireTenant();
+      const fpInput = destinationIdentity(ctx.tenantId, product,
+        input.holderRef, input.kind, input.network, input.currencyCode,
+        input.details);
       const fp = (await client.query<{ fp: string }>(
-        "SELECT encode(sha256(convert_to($1::text || $2::text || (current_setting('app.tenant_id', true)), 'UTF8')), 'hex') AS fp",
-        [JSON.stringify(input.details), input.holderRef])).rows[0]!.fp;
+        "SELECT encode(sha256(convert_to($1::text, 'UTF8')), 'hex') AS fp",
+        [fpInput])).rows[0]!.fp;
       // obligation-derived identity: the fingerprint IS the natural key —
       // a re-registered identical destination returns the existing row
       // (pre-check + atomic ON CONFLICT DO NOTHING; a failed INSERT would
