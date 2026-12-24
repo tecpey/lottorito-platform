@@ -21,15 +21,15 @@
 
 - مخزن: tecpey/lottorito-platform
 - شاخه: security/pg18-v2-v4-tenant-ledger-proof
-- Commit آزموده‌شده: bdf25ecb23ebe080f29f691d09aecb52deb9c4f8
-- اجرای Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/51644949804
-- Artifact: pg18-v2-v4-tenant-ledger-security-51644949804-1
-- SHA-256 فایل ZIP: b585b456f1b79b5494005711d2845f6bf3e9b270886a04d9723356cb8339c238
+- Commit آزموده‌شده: 2607c09e18ab9644dc7a698ddcdb05e7e6a170d9
+- اجرای Workflow: https://github.com/tecpey/lottorito-platform/actions/runs/51645003340
+- Artifact: pg18-v2-v4-tenant-ledger-security-51645003340-1
+- SHA-256 فایل ZIP: 16ca7a01a4f9c38c73bb5d694288fdcb4621438ae20985a739c6be45ea2cbcfe
 - سرور PostgreSQL: 18.7 (Debian 18.7-1.pgdg12+5)
 - Node.js: v26.13.0
 - npm: 11.20.0
 - کلاینت PostgreSQL: 16.16؛ نسخهٔ سرور جداگانه و به‌صورت 18.7 ثبت شد.
-- SHA-256 فایل تست: 60fee62af5cec33e769ea824acb661ba5efe06c49c0a47b42b80b4fd6caded79
+- SHA-256 فایل تست: 4e2d3961ddf1bbde7877c35d84ec2815c97008fcea51cb55d7671c778435c928
 
 مقادیر SHA-256 Migrationها:
 
@@ -94,6 +94,6 @@
 - شواهد تکمیل‌شده از دیتابیس ایزولهٔ CI هستند، نه Production.
 - اعتبارنامه‌های Production، دادهٔ زندهٔ Tenant، مسیر شبکهٔ Production یا هویت واقعی Worker مستقر آزموده نشده‌اند.
 - این گزارش ادعای استخراج داده یا وقوع Incident در Production نیست.
-- HEAD شاخه پس از اجرای اثبات فقط از نظر سخت‌سازی teardown تفاوت دارد؛ اجرای نهایی CI روی آخرین HEAD هنوز در انتظار است. خود یافته‌های امنیتی روی SHA ثبت‌شده به‌طور کامل اثبات شده‌اند.
+- اثبات روی SHA فایل تست 2607c09e18ab9644dc7a698ddcdb05e7e6a170d9 نیز تکرار شد. Commitهای بعدی شاخه فقط گزارش دوزبانه، دفتر تصمیم و وضعیت پروژه را به‌روزرسانی کرده‌اند؛ Migrationها، Workflow و فایل تست آزموده‌شده تغییر نکرده‌اند. هیچ اصلاح Migration یا Runtime پیاده‌سازی نشده است.
 - صرفاً بر اساس این اثبات نمونه‌ای، Merge، Deploy یا Migration در Production انجام نشود.
 - مسیر مجوزدهی Tenant/Ledger در V1 تا V4 تا زمان اصلاح و اثبات مستقل مجدد، مانع انتشار (Release Blocker) تلقی شود.
