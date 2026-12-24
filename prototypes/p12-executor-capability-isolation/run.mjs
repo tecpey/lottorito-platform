@@ -49,6 +49,12 @@ assert.deepEqual(migrationFiles.map((name) => Number(name.match(/^V([0-9]+)/)[1]
   "The P-12 diagnostic is pinned to Main V1-V10 and V12-V16; review before changing this set.");
 
 const client = new Client({ connectionString: DATABASE_URL });
+async function connectAs(role, password) {
+  const url = new URL(DATABASE_URL);
+  url.username = role;
+  url.password = password;
+  return new Client({ connectionString: url.toString() });
+}
 const evidenceDir = resolve(process.cwd(), "evidence/p12");
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const report = {
@@ -210,6 +216,95 @@ try {
   report.assertions.push({ id:"P12-ACL-01", result:"EXPECTED_EXPOSURE_REPRODUCED", detail:"All 11 pinned private Payout SECURITY DEFINER functions have PUBLIC EXECUTE and effective EXECUTE for outbox_executor, lottorito_app and synthetic Tenant A/B roles." });
   report.assertions.push({ id:"P12-SCHEMA-01", result:"EXPECTED_EXPOSURE_REPRODUCED", detail:"outbox_executor has USAGE on private, satisfying the Schema-level prerequisite for direct function resolution." });
 
+  // Phase B1: direct invocation of a real Payout SECURITY DEFINER function.
+  // LOGIN is enabled only in this disposable database, after baseline capture.
+  const baselineOutbox = report.roles.find(role => role.rolname === "outbox_executor");
+  assert.ok(baselineOutbox, "outbox_executor baseline role must be present");
+  assert.equal(baselineOutbox.rolcanlogin, false, "Migration baseline must keep outbox_executor NOLOGIN");
+  await client.query("ALTER ROLE outbox_executor LOGIN PASSWORD 'p12-outbox-only-disposable'");
+  const worker = await connectAs("outbox_executor", "p12-outbox-only-disposable");
+  await worker.connect();
+  const invocation = {
+    session_role: null,
+    set_role_ledger_executor_sqlstate: null,
+    direct_table_select_sqlstate: null,
+    function: "private.start_payout_batch(date,text,text)",
+    function_owner: functionRows.rows.find(row => row.schema_name === "private" && row.function_name === "start_payout_batch")?.owner_role ?? null,
+    tenant_calls: [],
+    rollback_verified: false,
+  };
+  try {
+    const identity = (await worker.query("SELECT session_user, current_user")).rows[0];
+    invocation.session_role = identity;
+    assert.deepEqual(identity, { session_user: "outbox_executor", current_user: "outbox_executor" });
+    assert.equal(invocation.function_owner, "ledger_owner");
+
+    try {
+      await worker.query("SET ROLE ledger_executor");
+    } catch (error) {
+      invocation.set_role_ledger_executor_sqlstate = error.code ?? null;
+    }
+    assert.equal(invocation.set_role_ledger_executor_sqlstate, "42501",
+      "Outbox Executor must not SET ROLE ledger_executor; direct EXECUTE is tested separately.");
+
+    const runDate = (await worker.query("SELECT CURRENT_DATE::text AS run_date")).rows[0].run_date;
+    await worker.query("BEGIN");
+    for (const [label, tenantId] of [
+      ["tenant_a", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"],
+      ["tenant_b", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"],
+    ]) {
+      await worker.query(
+        "SELECT set_config('app.tenant_id',$1,true), set_config('app.product_id',$2,true)",
+        [tenantId, "lottery"],
+      );
+      const first = (await worker.query(
+        "SELECT private.start_payout_batch($1::date,$2::text,$3::text) AS result",
+        [runDate, "daily_batch", "p12-synthetic-outbox"],
+      )).rows[0].result;
+      assert.equal(first.status, "running");
+      assert.equal(first.existing, false);
+      assert.match(first.batchId, /^[0-9a-f-]{36}$/i);
+
+      const replay = (await worker.query(
+        "SELECT private.start_payout_batch($1::date,$2::text,$3::text) AS result",
+        [runDate, "daily_batch", "p12-synthetic-outbox"],
+      )).rows[0].result;
+      assert.equal(replay.status, "running");
+      assert.equal(replay.existing, true);
+      assert.equal(replay.batchId, first.batchId);
+      invocation.tenant_calls.push({
+        tenant: label, tenant_id: tenantId, first_result: first,
+        idempotent_replay_result: replay,
+      });
+    }
+
+    try {
+      await worker.query("SELECT count(*) FROM public.payout_batch_runs");
+    } catch (error) {
+      invocation.direct_table_select_sqlstate = error.code ?? null;
+    }
+    assert.equal(invocation.direct_table_select_sqlstate, "42501",
+      "Outbox Executor must not have direct SELECT on payout_batch_runs.");
+
+    await worker.query("ROLLBACK");
+    const persisted = await client.query(
+      "SELECT count(*)::integer AS count FROM public.payout_batch_runs WHERE tenant_id = ANY($1::uuid[]) AND product_id='lottery' AND run_date=$2::date AND kind='daily_batch'",
+      [["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"], runDate],
+    );
+    assert.equal(persisted.rows[0].count, 0, "No synthetic Payout batch may survive the rollback.");
+    invocation.rollback_verified = true;
+    report.direct_invocation = invocation;
+    report.assertions.push({
+      id: "P12-DIRECT-01",
+      result: "DIRECT_INVOCATION_CONFIRMED_ROLLED_BACK",
+      detail: "A test-only LOGIN session as outbox_executor directly invoked private.start_payout_batch for synthetic Tenant A and B contexts; each call created a running batch and idempotent replay returned the same batch. SET ROLE ledger_executor and direct table SELECT were denied. The enclosing transaction was rolled back and no batch rows persisted.",
+    });
+  } finally {
+    try { await worker.query("ROLLBACK"); } catch {}
+    await worker.end();
+  }
+
+
   mkdirSync(evidenceDir,{recursive:true});
   writeFileSync(resolve(evidenceDir,"p12-report.json"),JSON.stringify(report,null,2)+"\n");
   writeFileSync(resolve(evidenceDir,"p12-provenance.txt"),[
@@ -226,7 +321,7 @@ try {
     "This is diagnostic evidence, not a remediation or production approval.",
     "",
   ].join("\n"));
-  console.log(JSON.stringify({experiment:report.experiment,phase:report.phase,assertions:report.assertions,migrations:report.migrations.length,payoutFunctions:report.expected_payout_exposure.length},null,2));
+  console.log(JSON.stringify({experiment:report.experiment,phase:report.phase,assertions:report.assertions,migrations:report.migrations.length,payoutFunctions:report.expected_payout_exposure.length,directInvocation:report.direct_invocation?.tenant_calls?.length ?? 0},null,2));
 } finally {
   await client.end();
 }
