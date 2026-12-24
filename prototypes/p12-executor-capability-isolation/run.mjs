@@ -684,8 +684,8 @@ try {
     const residual = await client.query(
       "SELECT (SELECT count(*) FROM public.payout_destinations)+(SELECT count(*) FROM public.payout_instructions)+(SELECT count(*) FROM public.payout_recon_entries)+(SELECT count(*) FROM public.payout_recon_breaks)+(SELECT count(*) FROM public.payout_recon_runs)+(SELECT count(*) FROM public.payout_break_resolutions)+(SELECT count(*) FROM public.payout_batch_runs)+(SELECT count(*) FROM public.payout_escalations)+(SELECT count(*) FROM public.payout_outbox)+(SELECT count(*) FROM public.payout_instruction_transitions)+(SELECT count(*) FROM public.payout_destination_transitions)+(SELECT count(*) FROM public.payout_approvals) AS residual_rows",
     );
-    assert.equal(residual.rows[0].residual_rows,0,"All P-12 B2 synthetic rows must be removed after observation.");
-    report.cleanup = {b2_synthetic_rows_remaining:0,truncated_tables:12};
+    assert.equal(Number(residual.rows[0].residual_rows),0,"All P-12 B2 synthetic rows must be removed after observation.");
+    report.cleanup = {b2_synthetic_rows_remaining:0,requested_truncate_tables:12};
     b2FixtureSeeded = false;
   } finally {
     try { await worker.query("ROLLBACK"); } catch {}
