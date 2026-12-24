@@ -1,6 +1,6 @@
 # LOT-006 برورکر اعتبارنامه — نقش‌های DB per-tenant (گیت سخت‌سازی P-01)
 
-**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۳.۳ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک بازتولید شد؛ گیت تفکیک Capability و هویت Runtime باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
+**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۳.۴ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک بازتولید شد؛ گیت تفکیک Capability و هویت Runtime باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## فارسی
 
@@ -130,8 +130,13 @@ All evidence remains synthetic-only. The original slice used PGlite; the V19 pro
 
 ### شواهد خصمانهٔ تکمیلی — دورزدن Outbox توسط Backend مشترک (۲۰۲۶-۱۲-۲۴)
 
-آزمون PostgreSQL 18.7 روی Commit 5be3228d81c9e6aa165c4c69daba3dc9903dc0a2 تغییر وضعیت Outbox بین Tenantها را بازتولید کرد: Tenant B با LOGIN احرازشدهٔ خود یک رویداد واقعی ایجاد کرد؛ سپس LOGIN موقت Backend مشترک در CI که عضو lottorito_app است، GUCهای Tenant B را جعل کرد، رویداد را از طریق تابع SECURITY DEFINER به نام claim_outbox_events در V3 Claim کرد و آن را Acknowledge نمود. نتیجهٔ ۱۵/۱۵ سوئیت، موفقیت Characterization است، نه پذیرش امنیتی. [اجرای CI](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855) · [آرتیفکت](https://github.com/tecpey/lottorito-platform/actions/runs/51652125855/artifacts/17794709678) · SHA-256 آرتیفکت 601cbe9c2d9c1bff7af0ccdd8a4204b6389f547109c7a0dcc2878dd3e16de157.
+آزمون PostgreSQL 18.7 روی Commit 379fef7f1e220c98e0fc517109b0134fda8c5d9b تغییر وضعیت Outbox بین Tenantها را بازتولید کرد: Tenant B با LOGIN احرازشدهٔ خود یک رویداد واقعی ایجاد کرد؛ سپس LOGIN موقت Backend مشترک در CI که عضو lottorito_app است، GUCهای Tenant B را جعل کرد، رویداد را از طریق تابع SECURITY DEFINER به نام claim_outbox_events در V3 Claim کرد و آن را Acknowledge نمود. نتیجهٔ ۱۶/۱۶ سوئیت، موفقیت Characterization است، نه پذیرش امنیتی. [اجرای CI](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400) · [آرتیفکت](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400/artifacts/17796110065) · SHA-256 آرتیفکت 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a.
 
 این نتیجه تأیید می‌کند سقف شش‌Relation مربوط به Ledger در V19، جدول‌های وضعیت تحویل Outbox در V3 یا مسیر Audit مربوط به Requeue در V16 را در برابر LOGIN مشترک مورد اعتماد ایمن نمی‌کند. lottorito_app هم‌اکنون هم نقش نشانگر Context مورد اعتماد V19 را دارد و هم مجوز EXECUTE توابع Outbox/Broker/Posting را. بنابراین LOGIN مشترک باید در مسیر Outbox یک مرجع دارای اختیار چند-Tenant تلقی شود، نه هویتی Tenant-isolated. اگر Threat Model می‌خواهد SQL Injection تحت LOGIN API همچنان به Tenant خودش محدود بماند، مدل GUC مشترک برای دسترسی Tenant-facing قابل قبول نیست. Worker مربوط به Outbox به قرارداد هویت مستقل، محدود و قابل Audit نیاز دارد.
 
 آزمون خصمانه تا زمان اصلاح عمداً حفظ می‌شود؛ پس از پیاده‌سازی سقف هویتی Outbox و تفکیک Capability، انتظار آزمون باید به رد دسترسی معکوس شود. هیچ اصلاح Production یا Deployment انجام نشده است.
+
+
+### نتیجهٔ خصمانهٔ تکمیلی — اختیار Ledger در Backend مشترک
+
+سوئیت گسترش‌یافتهٔ PostgreSQL 18.7 همچنین ثبت Journal متعلق به Tenant B توسط LOGIN مشترک Backend را پس از جعل GUCهای Tenant B بازتولید کرد. این رفتار با شاخهٔ Backend مورد اعتماد V19 سازگار است: هر نشست احرازشده‌ای که عضو lottorito_app طبقه‌بندی شود، مجاز است Context مربوط به Tenant/Product را از GUC ارائه کند. همان LOGIN، Claim/Ack در Outbox، Metrics مربوط به Dead-letter و Requeue ممیزی‌شده را نیز بازتولید کرد. اجرا 51652615400، Commit آزموده‌شده 379fef7f1e220c98e0fc517109b0134fda8c5d9b، آرتیفکت 17796110065، SHA-256 برابر 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a. نتیجهٔ ۱۶/۱۶ Characterization موفق سه مسیر اختیار بین Tenantهاست، نه PASS امنیتی. اگر SQL Injection در API باید به Tenant خودش محدود بماند، مدل GUC مشترک برای دسترسی مالی Tenant-facing مناسب نیست؛ هدف پیشنهادی، LOGINهای احرازشدهٔ مستقل Tenant/Product است. Outbox به قرارداد هویت جداگانه، احرازشده و محدود نیاز دارد.
