@@ -17,6 +17,7 @@ on:
     paths:
       - "platform/db/migrations/V1__tenant_rls_baseline.sql"
       - "platform/db/migrations/V2__ledger_baseline.sql"
+      - "platform/db/migrations/V3__outbox_delivery_baseline.sql"
       - "platform/db/migrations/V4__tenant_credential_broker.sql"
       - "platform/test/pg18-v2-v4.security.test.mjs"
       - ".github/workflows/pg18-v2-v4-tenant-ledger-security.yml"
