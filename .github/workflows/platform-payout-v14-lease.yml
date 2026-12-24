@@ -92,7 +92,7 @@ jobs:
           npm run test:postgres 2>&1 | tee "$RUNNER_TEMP/payout-v14-postgres-tests.log"
           status=${PIPESTATUS[0]}
           set -e
-          printf 'POSTGRES_TEST_EXIT_CODE=%s\\n' "$status" | tee "$RUNNER_TEMP/payout-v14-manifest.txt"
+          printf 'POSTGRES_TEST_EXIT_CODE=%s\n' "$status" | tee "$RUNNER_TEMP/payout-v14-manifest.txt"
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           echo 'POSTGRES_TEST_OUTCOME=PASS' | tee -a "$RUNNER_TEMP/payout-v14-manifest.txt"
 
