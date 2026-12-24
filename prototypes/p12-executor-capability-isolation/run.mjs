@@ -43,7 +43,7 @@ const EXPECTED_PAYOUT_FUNCTIONS = [
 const MIGRATION_VERSIONS = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,16];
 const migrationDir = resolve(process.cwd(), "db/migrations");
 const migrationFiles = readdirSync(migrationDir)
-  .filter((name) => /^V[0-9]+__.*\\.sql$/.test(name))
+  .filter((name) => /^V[0-9]+__.*\.sql$/.test(name))
   .sort((a,b) => Number(a.match(/^V([0-9]+)/)[1]) - Number(b.match(/^V([0-9]+)/)[1]));
 assert.deepEqual(migrationFiles.map((name) => Number(name.match(/^V([0-9]+)/)[1])), MIGRATION_VERSIONS,
   "The P-12 diagnostic is pinned to Main V1-V10 and V12-V16; review before changing this set.");
@@ -72,7 +72,7 @@ const report = {
 await client.connect();
 try {
   const db = (await client.query("SELECT current_database() AS database, current_user AS current_user, current_setting('server_version') AS version, current_setting('server_version_num') AS version_num")).rows[0];
-  assert.match(db.version, /^18\\.7(?:\\s|$)/, "P-12 requires PostgreSQL 18.7.");
+  assert.match(db.version, /^18\.7(?:\\s|$)/, "P-12 requires PostgreSQL 18.7.");
   report.database = db;
   const lock = JSON.parse(readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"));
   const pgVersion = lock.packages?.["node_modules/pg"]?.version ?? "unknown";
@@ -209,7 +209,7 @@ try {
   report.assertions.push({ id:"P12-SCHEMA-01", result:"EXPECTED_EXPOSURE_REPRODUCED", detail:"outbox_executor has USAGE on private, satisfying the Schema-level prerequisite for direct function resolution." });
 
   mkdirSync(evidenceDir,{recursive:true});
-  writeFileSync(resolve(evidenceDir,"p12-report.json"),JSON.stringify(report,null,2)+"\\n");
+  writeFileSync(resolve(evidenceDir,"p12-report.json"),JSON.stringify(report,null,2)+"\n");
   writeFileSync(resolve(evidenceDir,"p12-provenance.txt"),[
     "LOT-PROT-P12-001",
     "Phase: P12-A effective ACL attribution",
@@ -223,7 +223,7 @@ try {
     "Production database/credentials used: no",
     "This is diagnostic evidence, not a remediation or production approval.",
     "",
-  ].join("\\n"));
+  ].join("\n"));
   console.log(JSON.stringify({experiment:report.experiment,phase:report.phase,assertions:report.assertions,migrations:report.migrations.length,payoutFunctions:report.expected_payout_exposure.length},null,2));
 } finally {
   await client.end();
