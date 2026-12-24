@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۴ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۵ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
 
 
 ## پیگیری فعلی — حفظ منشأ حسابرسی Reconciliation در نهایی‌سازی Batch (۲۰۲۶-۱۲-۲۴)
@@ -429,3 +429,10 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 - Observability آوتباکس + requeue ممیزی‌شده‌ی dead-letter در همین PR فرود آمد (LOT-P2 OB-1/2/3، LDR-100): ممیزی مرحله ۸ اثبات کرد صف dead-letter نامرئی بود (بدون سطح metrics — اپراتور نه شمارش داشت نه age-alert) و رویداد dead هیچ مسیر replay نداشت (پیام سمی پس از رفع باگ مصرف‌کننده برای همیشه غیرقابل تحویل بود)؛ اصلاح، تابع metrics محصور-در-tenant (شمارش هر وضعیت + قدیمی‌ترین سن‌ها)، تابع requeue ممیزی‌شده (actor + note اجباری، جدول audit فقط-الحاقی immutable، فقط ردیف‌های dead) و قرارداد تحویل صادقانه در relay.ts را می‌افزاید (at-least-once + inbox idempotency، ordering تضمین نمی‌شود، صراحتاً NOT exactly-once). سوئیت OB ۶تستی؛ مجموعه‌ی کامل ۲۱ فایل / ۱۶۷ اجرا / ۰ شکست.
 
 - حفظ پیوند حسابرسی Batch (PR #۱۵۷ / Issue #۱۳۵، مورد B1، LDR-102) روی Head دقیق کد/تست `e79d903078dc62634a59d9e0d442964b8a2248d4` اعتبارسنجی شد: PostgreSQL Integration شماره `51593559656` و Documentation Governance شماره `51593559645` هر دو موفق شدند. تست تقویت‌شده برخورد کلیدها/Takeover اولویت Metadata حسابرسی، شمارنده‌های reconciliation، منشأ takeover و خروجی Stageهای نهایی را بررسی می‌کند. Build/Compile، هر دو مرحله متمرکز PGlite و مرحله PostgreSQL چندنشستی واقعی تکمیل شدند؛ Artifact نگه‌داری‌شده برای PostgreSQL 18.7 موفقیت ۳/۳ تست واقعی DB با صفر شکست/Skip و SHA-256 برابر `b24e4a73567eee6f029d4987f0b449d5e82a33cbe4167b080a21fc47029ea9d9` را ثبت می‌کند. چون لاگ تفصیلی PGlite در Artifact نگه‌داری نشده، تعداد تست‌های PGlite عمداً اعلام نمی‌شود. PRهای #۱۵۶/#۱۵۷ همچنان Draft و Issue #۱۳۵ باز است؛ هیچ Merge یا اقدام Production انجام نشده است.
+
+## آخرین اعتبارسنجی Head دقیق B1 — ۲۰۲۶-۱۲-۲۴
+
+- Head دقیق کد/تست PR شماره ۱۵۷ برابر `839e32654dbce63c820f20dce87eb617682f213a` است: PostgreSQL Integration شماره `51636626498` موفق و Documentation Governance شماره `51636626235` موفق. Merge Checkout برابر `bf13aaf27b9c1dc982c8c205cfd54f7158cc4a8f` با والدهای شاخه پایه PR شماره ۱۵۶ برابر `4c51c9da9e5578a7e1a802e45efe9347d5193469` و Candidate PR شماره ۱۵۷ برابر `839e32654dbce63c820f20dce87eb617682f213a`.
+- Node.js 26.13 / PostgreSQL 18.7؛ Build موفق؛ PGlite مربوط به Lease برابر ۸/۸؛ Batch Coordinator برابر ۶/۶؛ تست‌های چندنشستی PostgreSQL واقعی برابر ۴/۴؛ بدون شکست/Skip. تست PG4 به‌تازگی اولویت Metadata حسابرسی در برخورد کلیدهای V18 را روی PostgreSQL واقعی بررسی می‌کند. SHA-256 Artifact: `b48d62719d198727186d1fd84683d774d9437cb44bf7fd18519a7c76debbafbe`.
+- حفظ Metadata حسابرسی B1 اکنون روی PostgreSQL 18.7 اعتبارسنجی شده است. این نتیجه B2 را نمی‌بندد: جلوگیری از Batch فعال در تاریخ‌های متفاوت، تاریخچه Immutable هر Attempt و نوشتن Reconciliation مقید به Attempt همچنان حل‌نشده‌اند. Issue #135 باز می‌ماند؛ هیچ Merge یا اقدام Production انجام نشده است.
+
