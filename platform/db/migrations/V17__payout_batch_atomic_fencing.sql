@@ -164,7 +164,8 @@ GRANT EXECUTE ON FUNCTION private.start_payout_batch(date, text, text) TO ledger
 
 -- Remove the nullable/defaulted fencing parameter: every caller must provide
 -- the exact epoch returned by start_payout_batch.
-CREATE OR REPLACE FUNCTION private.finish_payout_batch(
+DROP FUNCTION IF EXISTS private.finish_payout_batch(uuid, text, jsonb, jsonb, jsonb, integer);
+CREATE FUNCTION private.finish_payout_batch(
   p_batch_id uuid,
   p_status text,
   p_stages jsonb,
