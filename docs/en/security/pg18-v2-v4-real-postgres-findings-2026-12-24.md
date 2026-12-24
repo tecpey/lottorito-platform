@@ -1,6 +1,6 @@
 # PostgreSQL 18.7 Tenant/Ledger Security Findings and V19 Candidate Proof
 
-**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.4 | **Status:** V19 Ledger candidate proof passed; shared-backend Outbox bypass reproduced in isolated CI; not approved for Production.
+**Document ID:** LOT-SEC-PG18-V19-001 | **Version:** 1.1.5 | **Status:** V19 Ledger candidate proof passed; shared-backend Ledger/Outbox/Broker capabilities reproduced; conditional V14 payout-batch exposure reproduced; not approved for Production.
 
 Assessment date: 2026-12-24
 
