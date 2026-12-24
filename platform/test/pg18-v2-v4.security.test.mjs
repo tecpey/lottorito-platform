@@ -353,6 +353,31 @@ guardedTest("red-team characterization: shared backend can post a Tenant B journ
   assert.equal(persisted.rows[0].count, 1, "expected journal to persist under Tenant B identity");
 });
 
+// RED-TEAM CHARACTERIZATION: lottorito_app also carries the broker
+// provisioning EXECUTE capability. A compromised shared API LOGIN can create
+// a role/map entry for an arbitrary tenant, even though the new role is NOLOGIN.
+guardedTest("red-team characterization: shared backend can provision an arbitrary tenant DB role", async () => {
+  const tenantD = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const provisioned = await withTransaction(trustedBackend, () =>
+    trustedBackend.query(
+      "SELECT private_creds.provision_tenant_role($1,$2) AS role_name",
+      [tenantD, PRODUCT],
+    ),
+  );
+  const roleName = provisioned.rows[0].role_name;
+  assert.equal(roleName, "lot_dddddddddddd4ddd8ddddddddddddddd_affiliate_agent");
+  const persisted = await admin.query(
+    "SELECT r.rolcanlogin, r.rolsuper, r.rolbypassrls, m.tenant_id, m.product_id FROM pg_roles r JOIN private_creds.tenant_role_map m ON m.role_name=r.rolname WHERE r.rolname=$1",
+    [roleName],
+  );
+  assert.equal(persisted.rows.length, 1);
+  assert.equal(persisted.rows[0].rolcanlogin, false);
+  assert.equal(persisted.rows[0].rolsuper, false);
+  assert.equal(persisted.rows[0].rolbypassrls, false);
+  assert.equal(persisted.rows[0].tenant_id, tenantD);
+  assert.equal(persisted.rows[0].product_id, PRODUCT);
+});
+
 guardedTest("ACL: existing and future tenant roles are read/post-only; broker/app roles hold no ledger DML", async () => {
   const tables = [
     "public.ledger_accounts", "public.financial_effects", "public.posting_requests",
