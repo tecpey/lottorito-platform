@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۱۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۱۱ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
 
 
 ## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
@@ -432,3 +432,11 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 - اجرای CI [51653458541](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541) با ۱۷/۱۷ موفق شد، چون آزمون‌های Characterization عمداً این قابلیت‌ها را انتظار دارند. این نتیجه PASS امنیتی نیست. Commit آزموده‌شده 7115f608241ddcaa3bfb6955ad8a04116ecf5072؛ آرتیفکت [17796200477](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541/artifacts/17796200477)؛ SHA-256 برابر 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517.
 - علت ریشه‌ای: lottorito_app طبقه‌بندی GUC مورد اعتماد را با مجوزهای EXECUTE برای Posting، Outbox و Broker ادغام کرده است. شاخهٔ Backend مشترک در V19 برای اعضای این Role عمداً به GUC اعتماد می‌کند. بنابراین LOGIN مشترک در Posting مالی، Outbox و Provisioning برورکر اختیار چند-Tenant دارد. اگر SQL Injection در API باید به Tenant خودش محدود بماند، مدل GUC مشترک برای دسترسی مالی Tenant-facing مناسب نیست.
 - جهت پیشنهادی: LOGIN دیتابیسی احرازشدهٔ مستقل Tenant/Product برای دسترسی مالی Tenant-facing؛ هویت محدود و جداگانهٔ Worker Outbox؛ هویت‌های جداگانهٔ Broker و Migration؛ حذف بستهٔ Capabilityهای Posting/Outbox/Broker از LOGIN مشترک API؛ تبدیل creds_owner به Owner غیرقابل‌ورود با CREATEROLE ایزوله؛ افزودن سقف هویتی به تمام جدول‌های State/Audit مربوط به Outbox؛ معکوس‌کردن تمام Assertionهای خصمانه به رد دسترسی. هنوز هیچ اصلاح Runtime یا Migration پیاده‌سازی نشده است. هیچ PR، Merge، Migration در Production یا Deployment انجام نشده است.
+
+
+## ادامهٔ امنیت — اعتبارسنجی Primitive نشانگر اعتماد در PostgreSQL (۲۰۲۶-۱۲-۲۴)
+
+- یک Characterization با LOGIN واقعی برای گزینه‌های Membership در PostgreSQL 18.7 اضافه شد. LOGIN که با INHERIT FALSE و SET FALSE عضو نشانگر مستقل شده، همچنان pg_has_role(...,'MEMBER') را true می‌کند؛ اما USAGE و SET برابر false هستند، مجوز Schema که فقط به نشانگر داده شده به ارث نمی‌رسد و SET ROLE با SQLSTATE 42501 رد می‌شود.
+- اجرای CI [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673) با ۱۸/۱۸ و صفر Skip موفق شد. Commit آزموده‌شده 635d94ddc1ba5728aea2e07ecc816bd1094c4b41؛ آرتیفکت [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646)؛ SHA-256 برابر b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. این نتیجه یک Primitive نشانگر اعتماد فاقد Capability را اعتبارسنجی می‌کند، نه معماری کامل Roleها یا اصلاح نهایی را.
+- محدودیت حیاتی: نشانگر Ledger را به LOGIN مربوط به API Tenant-facing ندهید. اگر خود API عضو نشانگر باشد، V19 همچنان Context مبتنی بر GUC آن را می‌پذیرد و Posting بین Tenantها که قبلاً بازتولید شد همچنان ممکن است. برای Ledger، Outbox و Broker نشانگرهای مستقل ایجاد شود که فقط به هویت سرویس احرازشدهٔ مستقل اختصاص یابند؛ نشانگرها نباید مالک Object باشند و نباید مجوز Object داشته باشند.
+- هیچ اصلاح Migration/Runtime، ADR، PR، Merge، Migration در Production یا Deployment انجام نشده است. چهار Characterization اختیار بین‌Tenant تا زمان پیاده‌سازی طراحی مصوب و معکوس‌شدن Assertionها به رد دسترسی، عمداً مثبت باقی می‌مانند.
