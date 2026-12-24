@@ -131,6 +131,7 @@ REVOKE INSERT, UPDATE, DELETE ON TABLE
 DO $$
 DECLARE
     v_role text;
+    v_table text;
 BEGIN
     FOR v_role IN
       SELECT role_name FROM private_creds.tenant_role_map ORDER BY role_name
@@ -164,6 +165,19 @@ BEGIN
           RAISE EXCEPTION 'tenant role % still inherits a trusted role; refusing V19', v_role
             USING ERRCODE = '42501';
         END IF;
+
+        FOREACH v_table IN ARRAY ARRAY[
+          'public.ledger_accounts', 'public.financial_effects',
+          'public.posting_requests', 'public.ledger_journals',
+          'public.ledger_lines', 'public.ledger_outbox'
+        ] LOOP
+          IF pg_catalog.has_table_privilege(v_role, v_table, 'INSERT')
+             OR pg_catalog.has_table_privilege(v_role, v_table, 'UPDATE')
+             OR pg_catalog.has_table_privilege(v_role, v_table, 'DELETE') THEN
+            RAISE EXCEPTION 'tenant role % retains direct DML on %; refusing V19', v_role, v_table
+              USING ERRCODE = '42501';
+          END IF;
+        END LOOP;
       END IF;
     END LOOP;
 END
