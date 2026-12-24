@@ -190,3 +190,6 @@ V3 delivery-state RLS relies on caller-writable GUCs; SECURITY DEFINER Outbox fu
 
 
 A third characterization closes the remaining gap in the V19 trusted-backend control: the same shared-backend LOGIN forged Tenant B GUCs and successfully posted a balanced Tenant B journal through post_journal. V19's ledger_context_ceiling explicitly treats membership in lottorito_app as a trusted GUC path, so this is expected under the current trust model and proves that the shared LOGIN is multi-tenant authority for Ledger as well as Outbox. The updated 16/16 characterization run is linked above.
+
+
+A third characterization also proved that the same shared-backend LOGIN can set Tenant B context and successfully post a balanced Tenant B journal through post_journal. The V19 trusted-backend branch explicitly accepts GUC context for sessions classified as lottorito_app members; therefore this shared LOGIN is multi-tenant authority for Ledger as well as Outbox. The 16/16 run includes this Ledger characterization and both Outbox characterizations. Its green result means the three expected cross-tenant paths were reproduced, not that they are secure.
