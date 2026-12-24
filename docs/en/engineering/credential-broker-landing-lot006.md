@@ -1,6 +1,6 @@
 # LOT-006 Credential Broker — Per-Tenant DB Roles (P-01 Hardening Gate)
 
-**Document ID:** LOT-OPS-006 | **Version:** 1.2.0 | **Status:** V19 candidate proof passed; runtime identity/composition gate remains open; no deployable runtime verified | **Date:** 2026-12-24
+**Document ID:** LOT-OPS-006 | **Version:** 1.3.0 | **Status:** V19 candidate proof passed; runtime capability separation and identity gates remain open; no deployable runtime verified | **Date:** 2026-12-24
 
 ## English
 
@@ -54,6 +54,10 @@ The historical suite passed **36/36** (8 broker + 28 prior ledger/outbox/tenant)
 
 ### Runtime identity audit — 2026-12-24
 See [LOT-SEC-RUNTIME-DB-001](../security/runtime-db-identity-audit-2026-12-24.md). The static audit found no composed/deployable runtime entrypoint in the reviewed `platform/src/` tree. `TenantPool` uses one `connectionString` and tenant GUC; it does not call the credential broker or select a role. `resolveTenantRole` has no runtime call site in the reviewed source. The V19 CI proof did not exercise a concrete `TenantPool` adapter or direct ledger/outbox table operations under the intended executor roles. Therefore the runtime LOGIN, membership graph and role-switching contract remain unknown—not merely an unverified deployed setting.
+
+### Runtime capability matrix — 2026-12-24
+
+See [LOT-SEC-RUNTIME-DB-MATRIX-001](../security/runtime-db-identity-capability-matrix-2026-12-24.md). Follow-up source review found that lottorito_app currently conflates the V19 trusted-context marker with post_journal, outbox, and broker capabilities; V19 does not identity-bind the V3 outbox delivery-state tables; TenantPool does not set product GUC; OutboxRelay has no transaction/context adapter in the reviewed class; PayoutService's direct ledger_accounts read has no proved shared-app read capability; creds_owner is LOGIN + CREATEROLE; and V4 tenant_role_binding needs a hostile-temp-table search_path test. The matrix's hybrid model is a provisional recommendation only, not an accepted ADR.
 
 ### Evidence discipline
 All evidence remains synthetic-only. The original slice used PGlite; the V19 proof used a disposable PostgreSQL 18.7 CI database with password-authenticated TCP logins. The static runtime audit is repository-only. No production system, real partner, real money flow, deployment or external database was accessed.
