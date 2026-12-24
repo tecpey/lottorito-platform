@@ -28,6 +28,21 @@ export interface ResolutionRoutesOptions {
 export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRoutesOptions): Promise<void> {
   const { resolver } = opts;
 
+  /**
+   * MC-3 (LDR-099): actor identity is fail-closed — a session without a
+   * verified subject NEVER reaches the resolver as the literal 'unknown';
+   * it is a 403 before any DB call.
+   */
+  const requireActor = (request: { tenant?: { subject?: string } }): string => {
+    const subject = request.tenant?.subject;
+    if (!subject) {
+      const err = new Error("actor identity required: no verified session subject") as Error & { statusCode?: number };
+      err.statusCode = 403;
+      throw err;
+    }
+    return subject;
+  };
+
   // domain errors -> precise 4xx codes — never a bare 500 (kanggle 2026-12
   // mapping: state conflicts 409, business rules 422). The scope guard in
   // resolver.ts throws a plain Error, so it is mapped here too (fail-closed
@@ -37,7 +52,7 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
     if (msg === "product scope does not permit payout operations") {
       return reply.code(403).send({ error: msg });
     }
-    if (/not allowed|maker-checker|not found|already resolved|not proposed|not approved|already open|duplicate key|immutable/i.test(msg)) {
+    if (/not allowed|maker-checker|not found|already resolved|not proposed|not approved|already open|duplicate key|immutable|not rejectable/i.test(msg)) {
       return reply.code(409).send({ error: msg });
     }
     if (/expired|trace_ref|evidence must be|payout not found for journal|account not configured|require/.test(msg)) {
@@ -68,8 +83,8 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
       traceRef?: string; evidence: Record<string, unknown>; intentVersion?: number;
     };
     const p = request.params as { id: string };
-    // session-bound maker: a client-supplied maker is ignored
-    const maker = request.tenant?.subject ?? "unknown";
+    // session-bound maker: a client-supplied maker is ignored (MC-3)
+    const maker = requireActor(request);
     const out = await resolver.propose({
       breakId: p.id, decision: b.decision,
       ...(b.traceRef !== undefined ? { traceRef: b.traceRef } : {}),
@@ -91,11 +106,29 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
       response: { 200: { type: "object", additionalProperties: true } },
     },
   }, async (request) => {
-    const b = (request.body ?? {}) as { ttlMinutes?: number };
+    const b = (request.body ?? {}) as { ttlMinutes?: number; note?: string };
     const p = request.params as { id: string };
-    // session-bound checker: the V6/V9 DB guard is the backstop
-    const checker = request.tenant?.subject ?? "unknown";
-    return resolver.approve(p.id, checker, b.ttlMinutes ?? 60);
+    // session-bound checker: the V6/V9/V15 DB guard is the backstop (MC-3)
+    const checker = requireActor(request);
+    return resolver.approve(p.id, checker, b.ttlMinutes ?? 60, b.note);
+  });
+
+  // ---------- reject (maker or checker; reason mandatory) ----------
+  app.post("/payout/resolutions/:id/reject", {
+    schema: {
+      body: {
+        type: "object", required: ["reason"], additionalProperties: false,
+        properties: { reason: { type: "string", minLength: 3, maxLength: 512 } },
+      },
+      params: { type: "object", required: ["id"], additionalProperties: false,
+                properties: { id: UUID } },
+      response: { 200: { type: "object", additionalProperties: true } },
+    },
+  }, async (request) => {
+    const b = request.body as { reason: string };
+    const p = request.params as { id: string };
+    const actor = requireActor(request);
+    return resolver.reject(p.id, actor, b.reason);
   });
 
   // ---------- apply (operator) ----------
@@ -107,7 +140,7 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
     },
   }, async (request) => {
     const p = request.params as { id: string };
-    const operator = request.tenant?.subject ?? "unknown";
+    const operator = requireActor(request);
     return resolver.apply(p.id, operator);
   });
 
