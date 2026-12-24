@@ -1214,7 +1214,7 @@ BEGIN
          'record_payout_recon_run'
        ])
   LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', v_function.signature);
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, lottorito_app, outbox_executor', v_function.signature);
   END LOOP;
 END
 $payout_acl$;
@@ -1222,12 +1222,6 @@ $payout_acl$;
 REVOKE ALL ON FUNCTION private.start_payout_batch(date, text, text) FROM ledger_executor;
 REVOKE ALL ON FUNCTION private.finish_payout_batch(uuid, text, jsonb, jsonb, jsonb, integer) FROM ledger_executor;
 REVOKE ALL ON FUNCTION private.record_payout_recon_run(uuid, uuid, integer, integer, integer, integer, integer) FROM ledger_executor;
-
-GRANT EXECUTE ON FUNCTION private.claim_payout_batch_v11(date, text, text) TO ledger_executor;
-GRANT EXECUTE ON FUNCTION private.assert_payout_batch_fence_v11(text, uuid, uuid, text, bigint) TO ledger_executor;
-GRANT EXECUTE ON FUNCTION private.run_payout_reconciliation_v11(uuid, integer, text, uuid, uuid, text, bigint) TO ledger_executor;
-GRANT EXECUTE ON FUNCTION private.heartbeat_payout_batch_v11(text, uuid, uuid, text, bigint) TO ledger_executor;
-GRANT EXECUTE ON FUNCTION private.finish_payout_batch_v11(text, uuid, uuid, text, bigint, text, jsonb, jsonb, jsonb, uuid) TO ledger_executor;
 
 GRANT EXECUTE ON FUNCTION private.claim_payout_batch_v11(date, text, text) TO ledger_executor;
 GRANT EXECUTE ON FUNCTION private.assert_payout_batch_fence_v11(text, uuid, uuid, text, bigint) TO ledger_executor;
