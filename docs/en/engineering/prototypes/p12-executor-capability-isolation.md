@@ -1,14 +1,25 @@
 # P-12 — Executor Capability Isolation
 
-**Document ID:** LOT-PROT-P12-001 | **Version:** 0.3.0 | **Status:** Diagnostic harness, Phases A and B1 verified; function EXECUTE vs schema USAGE and negative resolution controls distinguished (not a security pass) | **Review date:** 2026-12-25
+**Document ID:** LOT-PROT-P12-001 | **Version:** 0.4.0 | **Status:** Phases A, B1 and B2 verified on PostgreSQL 18.7; NULL-based fencing bypass confirmed on Main V14 (not a security pass) | **Review date:** 2026-12-25
 
 **Experiment:** LOT-PROT-P12-001  
-**Status:** Diagnostic harness, Phases A and B1 verified; remaining Phase B coverage open  
+**Status:** Phases A, B1 and B2 verified; Main V14 NULL-attempt defect confirmed; no remediation applied  
 **Base:** `f9cc3886979385bf4adfdb7adf820a17b1fe5676`  
 **Migration baseline:** V1–V10 and V12–V16 (15 files), pinned to the SHA-256 manifest emitted by the P-11 PostgreSQL 18.7 run.  
 **Database:** PostgreSQL 18.7; **Node.js:** 26.13.0; **node-postgres:** 8.23.1.
 
 ## Verification record — 2026-12-25
+
+### Phase B2 completed — 2026-12-25
+
+- PR run: [51681044251 — success](https://github.com/tecpey/lottorito-platform/actions/runs/51681044251), on exact commit `7668baa4a5d7e8da3017ed5f2ac84605a71ce6cb`.
+- Artifact: [p12-executor-capability-isolation-51681044251-1](https://github.com/tecpey/lottorito-platform/actions/runs/51681044251/artifacts/17807271829), ZIP SHA-256 `da82d905d48cfcda44c704b0b55049515278f43ec13e95778a68483206d55390`.
+- Runner source SHA-256: `c4d012e9b480d3aa23f9d11e693c6618d7d190f6972181c6347e8ddfd203e646`; PostgreSQL 18.7, Node.js v26.13.0 and node-postgres 8.23.1.
+- All 15 migrations matched their P-11 hashes. The ten remaining Payout functions were invoked in a separate test-only LOGIN session as outbox_executor; including B1, all 11 private functions were invoked at least once.
+- Reconciliation observed exactly three synthetic Tenant A payouts and one Tenant B payout. An attempt to transition Tenant B's payout under Tenant A context was rejected with SQLSTATE P0001.
+- **P12-B2-FENCE-01 — confirmed Main V14 defect:** a batch at current attempt 2 rejected stale token 1, but the same batch was successfully changed to succeeded with p_attempt=NULL. The NULL path therefore bypasses the Attempt equality check.
+- **P12-B2-ACTOR-01 — identity-boundary limitation:** the same SQL session with session_user=outbox_executor supplied distinct maker/checker/operator/approver values, and the functions persisted them. The SQL layer does not independently bind these strings to an authenticated principal; Route/API authorization was not tested.
+- After observation, the 12 target tables were truncated and the remaining synthetic-row count was zero. No operational data or credentials were used.
 
 ### Callability distinction completed — 2026-12-25
 
@@ -23,7 +34,7 @@
 - Evidence artifact: [p12-executor-capability-isolation-51679357612-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679357612/artifacts/17805984075), SHA-256 `692e90d10a70ce83bb593e09f69d1895c5de27bde9f1eac1937eab4986461d5a`.
 - Runner source SHA-256: `d292e221ad88aa06468d9b82098b198461c4be96938ac434989b13b0658474ce`.
 - PostgreSQL 18.7 (server_version_num 180007), Node.js v26.13.0, node-postgres 8.23.1; all 15 pinned migration hashes matched.
-- All 11 identified private Payout SECURITY DEFINER functions have PUBLIC EXECUTE; effective EXECUTE was confirmed for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles. `outbox_executor` also has USAGE on `private`.
+- All 11 identified private Payout SECURITY DEFINER functions have PUBLIC EXECUTE; function-level EXECUTE was reported for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles; this alone does not establish callability. Schema USAGE on `private` is present only for `ledger_executor` and `outbox_executor`.
 - P12-B1 directly invoked `private.start_payout_batch(date,text,text)` from a disposable LOGIN session as `outbox_executor`. With synthetic Tenant A and B GUC contexts, each call created a running batch; replay returned the same batch ID with `existing=true`. `SET ROLE ledger_executor` and direct SELECT on `payout_batch_runs` were denied with SQLSTATE `42501`. The transaction was rolled back and the post-rollback query confirmed zero persisted rows.
 - This proves direct SQL invocation of this one Payout function in the disposable database. It does not prove a production worker can authenticate as `outbox_executor`, and does not test the remaining ten Payout functions.
 
@@ -32,8 +43,8 @@
 - Runner source SHA-256: `598122bcc654b57112c576ada440835fb71333bdb825ed4f8e0b3d6a7e16514b`.
 - PostgreSQL 18.7 (server_version_num 180007), Node.js v26.13.0, node-postgres 8.23.1.
 - All 15 migration files matched their pinned P-11 SHA-256 values.
-- Result: all 11 identified private Payout SECURITY DEFINER functions have a PUBLIC EXECUTE ACL entry; effective EXECUTE was confirmed for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles. `outbox_executor` also has USAGE on schema `private`.
-- Interpretation: this confirms a database ACL exposure in the frozen Main baseline. It does not prove a production worker can authenticate as `outbox_executor`. P12-B1 invokes only `start_payout_batch` with synthetic Tenant A/B contexts; the remaining ten Payout functions and complete business workflows remain untested. Phase B remains partially open.
+- Result: all 11 identified private Payout SECURITY DEFINER functions have a PUBLIC EXECUTE ACL entry; function-level EXECUTE was reported for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles; this alone does not establish callability. Schema USAGE on `private` is present only for `ledger_executor` and `outbox_executor`.
+- Interpretation: this confirms a database ACL exposure in the frozen Main baseline. It does not prove a production worker can authenticate as `outbox_executor`. P12-B1 invokes only `start_payout_batch` with synthetic Tenant A/B contexts; the remaining ten Payout functions and complete business workflows remain untested. Phase B1 and B2 now cover all 11 private functions; production identity and runtime wiring remain open.
 
 ## Critical distinction: function EXECUTE vs direct callability
 
@@ -69,9 +80,19 @@ The harness asserts that all 11 identified private Payout SECURITY DEFINER funct
 
 A successful CI run means the pinned Main ACL entries were reproduced, grant provenance was captured, and function EXECUTE was distinguished from schema USAGE. It does **not** mean the platform is secure, that a production worker can authenticate as `outbox_executor`, or that a payout function was invoked against business data.
 
-## Phase B — partially implemented
+## Phase B — B1 and B2 complete; operational identity remains open
 
-Phase B1 now tests a real LOGIN session in the disposable database as outbox_executor for one valid Payout batch operation, with idempotent replay, negative controls and rollback. New negative controls also prove that lottorito_app and a synthetic Tenant role without schema USAGE are denied at name resolution with SQLSTATE 42501, despite function-level EXECUTE. Remaining work is to test the other ten Payout functions with valid domain fixtures, record each function's state transition and SQLSTATE, and verify all effects are rolled back. Production worker authentication and runtime wiring remain unverified. Direct function EXECUTE must remain distinct from SET ROLE; catalog privileges alone are not proof of runtime reachability.
+B1 proved direct invocation of `start_payout_batch` from a separate test-only LOGIN session, with two synthetic tenant contexts, replay and rollback. B2 invoked the ten remaining Payout functions with valid domain fixtures: destination transitions, the Payout state lifecycle, escalation, reconciliation, break-resolution propose/approve/apply/reject, reconciliation-run recording and batch finalization. Tenant negative controls were also executed. These are SQL capability proofs in a disposable database, not proof of production Worker authentication or real API execution.
+
+### Important B2 findings
+
+1. **Main V14 fencing is bypassable with NULL.** A batch at attempt 2 rejected stale attempt 1, but finalized successfully with `p_attempt=NULL`. The final design must fail closed and require a non-null Attempt token. This is a release blocker for enabling the batch execution path.
+
+2. **Maker/checker identity is not bound to an authenticated principal at the SQL boundary.** One `outbox_executor` session supplied distinct caller-controlled maker and checker strings, and the workflow accepted and persisted them. This does not prove that the Route/API layer accepts such input; it does show the database functions do not independently establish principal independence. The authentication/authorization boundary must be explicit and testable.
+
+3. **Tenant scope held in the tested scenarios.** Reconciliation under each Tenant context saw only that Tenant's rows, and transitioning Tenant B's payout under Tenant A context was rejected. This positive control does not eliminate all GUC/Executor risks across every function and path.
+
+Production Worker authentication, Credential Broker, Pool wiring, Route/API authorization and Runtime execution remain unverified. This PR contains no migration remediation.
 
 ## Reproduction
 

@@ -1,14 +1,25 @@
 # P-12 — جداسازی قابلیت‌های Executor
 
-**شناسه سند:** LOT-PROT-P12-001 | **نسخه:** ۰.۳.۰ | **وضعیت:** Harness تشخیصی، فازهای A و B1 راستی‌آزمایی شدند؛ تفکیک EXECUTE تابع از USAGE Schema و کنترل منفی resolve نیز اضافه شد (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
+**شناسه سند:** LOT-PROT-P12-001 | **نسخه:** ۰.۴.۰ | **وضعیت:** فازهای A، B1 و B2 در PostgreSQL 18.7 راستی‌آزمایی شدند؛ دورزدن Fencing با NULL در Main V14 تأیید شد (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
 
 **آزمایش:** LOT-PROT-P12-001  
-**وضعیت:** Harness تشخیصی، فازهای A و B1 راستی‌آزمایی شدند؛ پوشش باقی‌مانده فاز B باز است  
+**وضعیت:** فازهای A، B1 و B2 راستی‌آزمایی شدند؛ نقص NULL Attempt در Main V14 تأیید شد؛ اصلاح انجام نشده است  
 **مبنای شاخه:** `f9cc3886979385bf4adfdb7adf820a17b1fe5676`  
 **خط مبنای Migration:** نسخه‌های V1 تا V10 و V12 تا V16 (۱۵ فایل)، با SHA-256 منجمدشده از Artifact اجرای PostgreSQL 18.7 در P-11.  
 **دیتابیس:** PostgreSQL 18.7؛ **Node.js:** 26.13.0؛ **node-postgres:** 8.23.1.
 
 ## رکورد راستی‌آزمایی — ۲۰۲۶-۱۲-۲۵
+
+### تکمیل فاز B2 — ۲۰۲۶-۱۲-۲۵
+
+- اجرای PR: [51681044251 — موفق](https://github.com/tecpey/lottorito-platform/actions/runs/51681044251)، روی Commit دقیق `7668baa4a5d7e8da3017ed5f2ac84605a71ce6cb`.
+- Artifact: [p12-executor-capability-isolation-51681044251-1](https://github.com/tecpey/lottorito-platform/actions/runs/51681044251/artifacts/17807271829)، SHA-256 فایل ZIP برابر `da82d905d48cfcda44c704b0b55049515278f43ec13e95778a68483206d55390`.
+- SHA-256 منبع Runner: `c4d012e9b480d3aa23f9d11e693c6618d7d190f6972181c6347e8ddfd203e646`؛ PostgreSQL 18.7، Node.js v26.13.0 و node-postgres 8.23.1.
+- هر ۱۵ Migration با Hashهای P-11 مطابقت داشتند. هر ۱۰ تابع باقی‌مانده Payout در نشست مستقل LOGIN آزمایشی با هویت outbox_executor فراخوانی شدند؛ همراه با B1، هر ۱۱ تابع خصوصی دست‌کم یک بار اجرا شده‌اند.
+- Reconciliation برای Tenant A دقیقاً ۳ Payout مصنوعی و برای Tenant B دقیقاً ۱ مورد را مشاهده کرد. تلاش برای انتقال Payout متعلق به B در Context مربوط به A با SQLSTATE برابر P0001 رد شد.
+- **P12-B2-FENCE-01 — نقص تأییدشده در Main V14:** Batch با attempt فعلی ۲، در برابر توکن قدیمی ۱ رد شد؛ اما همان Batch با p_attempt=NULL با موفقیت به succeeded تغییر کرد. بنابراین مسیر NULL، بررسی تطبیق Attempt را دور می‌زند.
+- **P12-B2-ACTOR-01 — محدودیت مرز هویت:** همان نشست SQL با session_user برابر outbox_executor، مقادیر متفاوت maker/checker/operator/approver را به توابع داد و مقادیر در رکوردها ذخیره شدند. لایه SQL این رشته‌ها را مستقل به Principal احراز‌شده متصل نمی‌کند؛ مجوزدهی Route/API در این آزمایش بررسی نشده است.
+- پس از مشاهده نتایج، ۱۲ جدول هدف TRUNCATE شدند و شمارش باقی‌مانده ردیف‌های مصنوعی صفر بود. هیچ داده یا Credential عملیاتی استفاده نشد.
 
 ### تکمیل تفکیک قابلیت فراخوانی — ۲۰۲۶-۱۲-۲۵
 
@@ -23,7 +34,7 @@
 - Artifact شواهد: [p12-executor-capability-isolation-51679357612-1](https://github.com/tecpey/lottorito-platform/actions/runs/51679357612/artifacts/17805984075)، با SHA-256 برابر `692e90d10a70ce83bb593e09f69d1895c5de27bde9f1eac1937eab4986461d5a`.
 - SHA-256 منبع Runner: `d292e221ad88aa06468d9b82098b198461c4be96938ac434989b13b0658474ce`.
 - PostgreSQL 18.7 با server_version_num برابر 180007، Node.js نسخه v26.13.0 و node-postgres نسخه 8.23.1؛ هر ۱۵ Migration با Hashهای منجمدشده مطابقت داشتند.
-- هر ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای PUBLIC EXECUTE هستند؛ مجوز مؤثر EXECUTE برای `outbox_executor`، `lottorito_app` و Tenantهای مصنوعی A/B تأیید شد. `outbox_executor` روی Schema با نام `private` نیز مجوز USAGE دارد.
+- هر ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای PUBLIC EXECUTE هستند؛ مجوز سطح تابع EXECUTE برای `outbox_executor`، `lottorito_app` و Tenantهای مصنوعی A/B ثبت شد؛ اما این به‌تنهایی callability نیست. مجوز USAGE روی Schema خصوصی فقط برای `ledger_executor` و `outbox_executor` برقرار است.
 - در P12-B1 تابع `private.start_payout_batch(date,text,text)` از یک نشست LOGIN موقت و فقط آزمایشی با هویت `outbox_executor` مستقیماً فراخوانی شد. با Contextهای GUC ساختگی Tenant A و B، هر فراخوانی یک Batch در وضعیت running ایجاد کرد؛ Replay همان Batch ID را با `existing=true` برگرداند. تلاش برای `SET ROLE ledger_executor` و SELECT مستقیم از `payout_batch_runs` با SQLSTATE برابر `42501` رد شد. تراکنش Rollback شد و Query پس از Rollback صفر ردیف ماندگار را تأیید کرد.
 - این نتیجه اجرای مستقیم SQL همین یک تابع Payout را در دیتابیس موقت اثبات می‌کند؛ احراز هویت Worker عملیاتی با هویت `outbox_executor` یا اجرای ده تابع دیگر را اثبات نمی‌کند.
 
@@ -32,8 +43,8 @@
 - SHA-256 منبع Runner: `598122bcc654b57112c576ada440835fb71333bdb825ed4f8e0b3d6a7e16514b`.
 - PostgreSQL 18.7 با server_version_num برابر 180007، Node.js نسخه v26.13.0 و node-postgres نسخه 8.23.1.
 - هر ۱۵ Migration دقیقاً با مقادیر SHA-256 منجمدشده در شواهد P-11 مطابقت داشتند.
-- نتیجه: هر ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای ACL شامل PUBLIC EXECUTE هستند؛ مجوز مؤثر EXECUTE برای `outbox_executor`، `lottorito_app` و Roleهای مصنوعی Tenant A/B تأیید شد. همچنین `outbox_executor` روی Schema با نام `private` مجوز USAGE دارد.
-- تفسیر: این نتیجه Exposure در سطح ACL دیتابیس را در خط مبنای منجمد Main تأیید می‌کند، اما احراز هویت Worker عملیاتی با هویت `outbox_executor` را ثابت نمی‌کند. در P12-B1 فقط تابع `start_payout_batch` با Contextهای ساختگی Tenant A/B اجرا شده است؛ ده تابع دیگر Payout و جریان‌های کامل تجاری هنوز آزمایش نشده‌اند. فاز B تا تکمیل این پوشش، جزئی باقی می‌ماند.
+- نتیجه: هر ۱۱ تابع خصوصی Payout از نوع SECURITY DEFINER دارای ACL شامل PUBLIC EXECUTE هستند؛ مجوز سطح تابع EXECUTE برای `outbox_executor`، `lottorito_app` و Roleهای مصنوعی Tenant A/B ثبت شد؛ اما این به‌تنهایی callability نیست. مجوز USAGE روی Schema خصوصی فقط برای `ledger_executor` و `outbox_executor` برقرار است.
+- تفسیر: این نتیجه Exposure در سطح ACL دیتابیس را در خط مبنای منجمد Main تأیید می‌کند، اما احراز هویت Worker عملیاتی با هویت `outbox_executor` را ثابت نمی‌کند. در P12-B1 فقط تابع `start_payout_batch` با Contextهای ساختگی Tenant A/B اجرا شده است؛ ده تابع دیگر Payout و جریان‌های کامل تجاری هنوز آزمایش نشده‌اند. فاز B1 و B2 برای تمام ۱۱ تابع خصوصی تکمیل شده‌اند؛ احراز هویت و سیم‌کشی Runtime همچنان باز است.
 
 ## تمایز حیاتی: EXECUTE تابع در برابر امکان فراخوانی مستقیم
 
@@ -69,9 +80,19 @@ Harness بررسی می‌کند که ۱۱ تابع خصوصی Payout دارای
 
 موفقیت CI به معنی بازتولید ACLهای Main منجمدشده، ثبت منشأ Grantها و تأیید تمایز EXECUTE تابع از USAGE Schema است. این نتیجه به معنی امن‌بودن پلتفرم، احراز هویت موفق Worker عملیاتی با هویت `outbox_executor` یا اجرای تابع Payout روی داده تجاری نیست.
 
-## فاز B — بخشی پیاده‌سازی شده است
+## فاز B — فازهای B1 و B2 تکمیل شده‌اند؛ احراز هویت عملیاتی باز است
 
-فاز B1 اکنون برای یک عملیات معتبر Batch، نشست LOGIN واقعی در دیتابیس موقت با هویت outbox_executor، Replay Idempotent، کنترل‌های منفی و Rollback را آزمایش می‌کند. کنترل‌های منفی تازه همچنین نشان می‌دهند lottorito_app و نقش مصنوعی Tenant بدون Schema USAGE، با وجود EXECUTE تابع، در مرحله resolve با SQLSTATE 42501 متوقف می‌شوند. کار باقیمانده شامل آزمایش ده تابع دیگر Payout با Fixtureهای معتبر دامنه، ثبت انتقال وضعیت و SQLSTATE هر تابع و Rollback تمام آثار است. احراز هویت Worker عملیاتی و سیم‌کشی Runtime هنوز تأیید نشده‌اند. EXECUTE مستقیم تابع باید از SET ROLE جدا بماند؛ مجوزهای Catalog به‌تنهایی اثبات دسترسی Runtime نیستند.
+B1 فراخوانی مستقیم `start_payout_batch` را با نشست LOGIN آزمایشی مستقل، دو Context ساختگی Tenant، Replay و Rollback اثبات کرد. B2 ده تابع باقی‌مانده Payout را با Fixtureهای معتبر دامنه اجرا کرد؛ شامل تغییر مقصد، چرخه وضعیت Payout، Escalation، Reconciliation، پیشنهاد/تأیید/اعمال/رد Break Resolution، ثبت نتیجه Recon و پایان Batch. کنترل‌های منفی Tenant نیز اجرا شدند. این‌ها اثبات قابلیت SQL در دیتابیس موقت‌اند، نه اثبات احراز هویت Worker در Production یا اجرای API واقعی.
+
+### یافته‌های مهم B2
+
+۱. **Fencing در Main V14 با NULL قابل دورزدن است.** Batch دارای attempt=2، با attempt قدیمی 1 رد شد؛ اما با `p_attempt=NULL` نهایی شد. مسیر NULL باید در طراحی نهایی fail-closed باشد و Attempt اجباری/غیرقابل‌تهی شود. این یک Release Blocker برای فعال‌سازی مسیر اجرای Batch است.
+
+۲. **Maker/Checker در سطح SQL به Principal احراز‌شده متصل نیست.** یک نشست `outbox_executor` توانست maker و checker متفاوت را به‌صورت رشته‌های caller-supplied ثبت کند و فرایند را ادامه دهد. این اثبات نمی‌کند Route/API هم چنین اجازه‌ای می‌دهد؛ اما DB به‌تنهایی استقلال هویت‌ها را تضمین نمی‌کند. مرز احراز هویت و مجوزدهی باید صریح و قابل آزمون باشد.
+
+۳. **محدوده Tenant در سناریوهای آزمایش‌شده حفظ شد.** Reconciliation در Context هر Tenant فقط داده همان Tenant را دید و انتقال Payout متعلق به B در Context A رد شد. این کنترل مثبت، ریسک GUC/Executor را برای تمام توابع و مسیرها منتفی نمی‌کند.
+
+احراز هویت Worker عملیاتی، Credential Broker، Pool wiring، Route/API authorization و اجرای Runtime همچنان تأیید نشده‌اند. هیچ اصلاح Migration در این PR انجام نشده است.
 
 ## بازتولید
 
