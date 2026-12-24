@@ -1,6 +1,6 @@
 # LOT-006 برورکر اعتبارنامه — نقش‌های DB per-tenant (گیت سخت‌سازی P-01)
 
-**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۲.۰ | **وضعیت:** اثبات Candidate مربوط به V19 موفق؛ گیت هویت و Composition در Runtime باز است؛ Runtime قابل استقرار تأیید نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۴
+**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۳.۰ | **وضعیت:** اثبات Candidate مربوط به V19 موفق؛ گیت تفکیک Capability و هویت Runtime باز است؛ Runtime قابل استقرار تأیید نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## فارسی
 
@@ -47,6 +47,10 @@
 
 ### ممیزی هویت Runtime — ۲۰۲۶-۱۲-۲۴
 به [LOT-SEC-RUNTIME-DB-001](../security/runtime-db-identity-audit-2026-12-24.md) مراجعه شود. ممیزی ایستای منبع، نقطهٔ ورود Composition/Runtime قابل استقرار در درخت بررسی‌شدهٔ `platform/src/` پیدا نکرد. `TenantPool` از یک `connectionString` مشترک و GUC مربوط به Tenant استفاده می‌کند؛ برورکر اعتبارنامه را فراخوانی یا Role مستقلی انتخاب نمی‌کند. برای `resolveTenantRole` در منبع بررسی‌شده Call Site اجرایی پیدا نشد. اثبات CI مربوط به V19 نیز Adapter واقعی `TenantPool` یا عملیات مستقیم جدول‌های Ledger/Outbox تحت Roleهای Executor موردنظر را اجرا نکرد. بنابراین LOGIN واقعی Runtime، گراف عضویت و قرارداد تغییر Role هنوز نامشخص‌اند؛ صرفاً یک تنظیم مستقرِ بررسی‌نشده نیستند.
+
+### ماتریس Capability در Runtime — ۲۰۲۶-۱۲-۲۴
+
+به [LOT-SEC-RUNTIME-DB-MATRIX-001](../security/runtime-db-identity-capability-matrix-2026-12-24.md) مراجعه شود. بازبینی تکمیلی منبع نشان داد lottorito_app در وضعیت فعلی نشانگر Context مورد اعتماد V19 را با Capabilityهای post_journal، Outbox و Broker ادغام کرده است؛ V19 جدول‌های وضعیت تحویل Outbox در V3 را هویت‌محور نکرده؛ TenantPool، GUC محصول را تنظیم نمی‌کند؛ Class بررسی‌شدهٔ OutboxRelay فاقد Adapter تراکنش/Context است؛ خواندن مستقیم ledger_accounts در PayoutService فاقد Capability اثبات‌شده برای App مشترک است؛ creds_owner با LOGIN و CREATEROLE ساخته می‌شود؛ و tenant_role_binding در V4 به تست Search Path با Temporary Table مخرب نیاز دارد. مدل Hybrid در ماتریس صرفاً توصیه‌ای موقت است و ADR پذیرفته‌شده محسوب نمی‌شود.
 
 ### انضباط شواهد
 تمام شواهد سنتتیک هستند. اسلایس اولیه از PGlite استفاده کرد؛ اثبات V19 از دیتابیس موقت PostgreSQL 18.7 در CI با LOGINهای TCP و احراز هویت رمزدار استفاده کرد. ممیزی ایستای Runtime فقط از منبع مخزن استفاده کرد. هیچ سیستم Production، شریک واقعی، جریان پول واقعی، استقرار یا دیتابیس بیرونی استفاده نشده است.
