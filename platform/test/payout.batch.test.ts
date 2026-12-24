@@ -56,7 +56,8 @@ async function makeDb(): Promise<PGlite> {
                    "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
     "V15__resolution_reject_and_note.sql",
                    "V10__payout_batch_runs.sql", "V13__recon_control_information.sql",
-                    "V14__batch_lease_takeover.sql", "V17__payout_batch_atomic_fencing.sql"]) {
+                    "V14__batch_lease_takeover.sql", "V17__payout_batch_atomic_fencing.sql",
+                    "V18__preserve_payout_recon_audit_link.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -213,11 +214,32 @@ test("5. recon run is linked to the batch (audit)", async () => {
   const batch = new PayoutBatchService(svc, runner(db));
   await recon.ingestStatement({ source: "bank", externalRef: "stmt-b5",
     currencyCode: "USD", control: { declaredRowCount: 0, declaredControlTotalMinor: "0" }, businessDate: "2026-12-23", rows: [] });
-  await batch.runDailyBatch("2026-12-27");
+  const result = await batch.runDailyBatch("2026-12-27");
+  const reconStage = result.stages.find(stage => stage.stage === "recon");
+  assert.ok(reconStage?.ok, "reconciliation stage must complete for the audit-link test");
+  const detail = reconStage.detail as {
+    runId: string; ruleVersion: number; scoped: number;
+    matched: number; pending: number; breaks: number;
+  };
   const row = (await raw(db,
-    `SELECT stages FROM public.payout_batch_runs WHERE run_date = '2026-12-27'`))[0]!;
-  const stages = row.stages as Record<string, Record<string, unknown>>;
-  assert.ok((stages.recon && ("recon_run_id" in stages.recon || "runId" in stages.recon)) || Object.keys(stages).length >= 2);
+    `SELECT stages, counters FROM public.payout_batch_runs WHERE run_date = '2026-12-27'`))[0]!;
+  const stages = row.stages as Record<string, unknown>;
+  const counters = row.counters as Record<string, number>;
+
+  // Exact persisted identity: this fails if finish replaces the earlier
+  // record_payout_recon_run metadata with the caller's stage-only JSON.
+  assert.equal(stages.recon_run_id, detail.runId);
+  assert.equal(stages.recon_rule_version, detail.ruleVersion);
+  assert.equal(stages.recon_scoped, detail.scoped);
+  assert.equal(stages.recon_matched, detail.matched);
+  assert.equal(stages.recon_pending, detail.pending);
+  assert.equal(stages.recon_breaks_new, detail.breaks);
+  assert.equal(counters.recon_scoped, detail.scoped);
+  assert.equal(counters.recon_matched, detail.matched);
+  assert.equal(counters.recon_breaks, detail.breaks);
+  assert.equal(typeof stages.recon_run_id, "string");
+  assert.match(stages.recon_run_id as string,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   await db.close();
 });
 
