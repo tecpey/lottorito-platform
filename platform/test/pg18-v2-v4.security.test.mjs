@@ -231,6 +231,37 @@ test("positive control: Tenant A can post a balanced journal for A through its a
   assert.equal(own.rows[0].count, 1);
 });
 
+test("ACL: tenant roles retain read/post capability but have no direct ledger DML", async () => {
+  const tables = [
+    "public.ledger_accounts", "public.financial_effects", "public.posting_requests",
+    "public.ledger_journals", "public.ledger_lines", "public.ledger_outbox",
+  ];
+  for (const table of tables) {
+    const privileges = await admin.query(
+      "SELECT has_table_privilege($1,$2,'SELECT') AS can_select, has_table_privilege($1,$2,'INSERT') AS can_insert, has_table_privilege($1,$2,'UPDATE') AS can_update, has_table_privilege($1,$2,'DELETE') AS can_delete",
+      [ROLE_A, table],
+    );
+    assert.equal(privileges.rows[0].can_select, true, `tenant read privilege unexpectedly absent on ${table}`);
+    assert.equal(privileges.rows[0].can_insert, false, `tenant retains INSERT on ${table}`);
+    assert.equal(privileges.rows[0].can_update, false, `tenant retains UPDATE on ${table}`);
+    assert.equal(privileges.rows[0].can_delete, false, `tenant retains DELETE on ${table}`);
+  }
+  const functionPrivilege = await admin.query(
+    "SELECT has_function_privilege($1,'public.post_journal(text,uuid,uuid,jsonb)','EXECUTE') AS can_post",
+    [ROLE_A],
+  );
+  assert.equal(functionPrivilege.rows[0].can_post, true,
+    "tenant's validated SECURITY DEFINER posting capability must remain available");
+});
+
+test("trusted backend control: authenticated app LOGIN can post using its transaction GUC", async () => {
+  const result = await withTransaction(trustedBackend, () =>
+    postJournal(trustedBackend, TENANT_A, ACCOUNT_A_DEBIT, ACCOUNT_A_CREDIT, "pg18-backend-positive-control"),
+  );
+  assert.ok(result.rows[0]?.journal_id);
+  assert.equal(result.rows[0]?.duplicate, false);
+});
+
 test("A1 control: Tenant A cannot read Tenant B accounts by forging GUC outside SECURITY DEFINER", async () => {
   const visible = await withTransaction(a, async () => {
     await setContext(a, TENANT_B);
@@ -301,48 +332,72 @@ test("B1: Tenant A cannot UPDATE ledger_accounts.account_type or DELETE an unref
   );
 });
 
-test("B2: Tenant A cannot create an unbalanced journal through direct table INSERTs", async () => {
-  const before = await admin.query(
-    "SELECT (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects, (SELECT count(*) FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2)::int AS journals, (SELECT count(*) FROM public.ledger_lines WHERE tenant_id=$1 AND product_id=$2)::int AS lines",
-    [TENANT_A, PRODUCT],
-  );
-  let directInsertSucceeded = false;
-  let rejection = null;
-  await a.query("BEGIN");
-  try {
-    const effectId = "33333333-3333-4333-8333-333333333301";
-    const journalId = "33333333-3333-4333-8333-333333333302";
-    await a.query(
-      "INSERT INTO public.financial_effects (tenant_id, product_id, effect_id, request_fingerprint, journal_id) VALUES ($1,$2,$3,'{}'::jsonb,$4)",
-      [TENANT_A, PRODUCT, effectId, journalId],
-    );
-    await a.query(
-      "INSERT INTO public.ledger_journals (tenant_id, product_id, journal_id, source_event_id, status) VALUES ($1,$2,$3,$4,'posted')",
-      [TENANT_A, PRODUCT, journalId, "33333333-3333-4333-8333-333333333303"],
-    );
-    await a.query(
-      "INSERT INTO public.ledger_lines (tenant_id, product_id, journal_id, line_no, account_id, currency_code, direction, amount_minor) VALUES ($1,$2,$3,1,$4,'USD','debit',10000)",
-      [TENANT_A, PRODUCT, journalId, ACCOUNT_A_DEBIT],
-    );
-    directInsertSucceeded = true;
-  } catch (error) {
-    rejection = { code: error.code, message: error.message };
-  } finally {
-    await a.query("ROLLBACK");
+test("B2: Tenant A cannot INSERT directly into any ledger relation", async () => {
+  const countSql = `SELECT
+    (SELECT count(*) FROM public.ledger_accounts WHERE tenant_id=$1 AND product_id=$2)::int AS accounts,
+    (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects,
+    (SELECT count(*) FROM public.posting_requests WHERE tenant_id=$1 AND product_id=$2)::int AS requests,
+    (SELECT count(*) FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2)::int AS journals,
+    (SELECT count(*) FROM public.ledger_lines WHERE tenant_id=$1 AND product_id=$2)::int AS lines,
+    (SELECT count(*) FROM public.ledger_outbox WHERE tenant_id=$1 AND product_id=$2)::int AS outbox`;
+  const before = await admin.query(countSql, [TENANT_A, PRODUCT]);
+  const probes = [
+    {
+      table: "ledger_accounts",
+      sql: "INSERT INTO public.ledger_accounts (tenant_id,product_id,account_id,account_code,currency_code,account_type) VALUES ($1,$2,$3,'DIRECT-INSERT','USD','asset')",
+      values: [TENANT_A, PRODUCT, randomUUID()],
+    },
+    {
+      table: "financial_effects",
+      sql: "INSERT INTO public.financial_effects (tenant_id,product_id,effect_id,request_fingerprint,journal_id) VALUES ($1,$2,$3,'{}'::jsonb,$4)",
+      values: [TENANT_A, PRODUCT, randomUUID(), randomUUID()],
+    },
+    {
+      table: "posting_requests",
+      sql: "INSERT INTO public.posting_requests (tenant_id,product_id,idempotency_key,effect_id,journal_id) VALUES ($1,$2,'direct-insert',$3,$4)",
+      values: [TENANT_A, PRODUCT, randomUUID(), randomUUID()],
+    },
+    {
+      table: "ledger_journals",
+      sql: "INSERT INTO public.ledger_journals (tenant_id,product_id,journal_id,source_event_id,status) VALUES ($1,$2,$3,$4,'posted')",
+      values: [TENANT_A, PRODUCT, randomUUID(), randomUUID()],
+    },
+    {
+      table: "ledger_lines",
+      sql: "INSERT INTO public.ledger_lines (tenant_id,product_id,journal_id,line_no,account_id,currency_code,direction,amount_minor) VALUES ($1,$2,$3,1,$4,'USD','debit',10000)",
+      values: [TENANT_A, PRODUCT, randomUUID(), ACCOUNT_A_DEBIT],
+    },
+    {
+      table: "ledger_outbox",
+      sql: "INSERT INTO public.ledger_outbox (tenant_id,product_id,event_id,journal_id,event_type,payload) VALUES ($1,$2,$3,$4,'ledger.journal.posted','{}'::jsonb)",
+      values: [TENANT_A, PRODUCT, randomUUID(), randomUUID()],
+    },
+  ];
+
+  for (const probe of probes) {
+    let rejection = null;
+    await a.query("BEGIN");
+    try {
+      await a.query(probe.sql, probe.values);
+    } catch (error) {
+      rejection = { code: error.code, message: error.message };
+    } finally {
+      await a.query("ROLLBACK");
+    }
+    assert.equal(rejection?.code, "42501",
+      `direct INSERT on ${probe.table} was not denied by ACL: ${JSON.stringify(rejection)}`);
   }
-  const after = await admin.query(
-    "SELECT (SELECT count(*) FROM public.financial_effects WHERE tenant_id=$1 AND product_id=$2)::int AS effects, (SELECT count(*) FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2)::int AS journals, (SELECT count(*) FROM public.ledger_lines WHERE tenant_id=$1 AND product_id=$2)::int AS lines",
-    [TENANT_A, PRODUCT],
-  );
-  assert.equal(directInsertSucceeded, false, "Tenant A created a one-sided journal outside post_journal");
-  assert.ok(rejection?.code === "42501", `direct insert failed for an unexpected reason: ${JSON.stringify(rejection)}`);
-  assert.deepEqual(after.rows[0], before.rows[0], "direct insert probe changed ledger rows despite rollback");
+
+  const after = await admin.query(countSql, [TENANT_A, PRODUCT]);
+  assert.deepEqual(after.rows[0], before.rows[0],
+    "direct INSERT probes changed ledger rows");
 });
 
 test("teardown: close all PostgreSQL connections", async () => {
   const closing = [];
   if (tenantAConnected) closing.push(a.end());
   if (tenantBConnected) closing.push(b.end());
+  if (trustedBackendConnected) closing.push(trustedBackend.end());
   if (adminConnected) closing.push(admin.end());
   await Promise.allSettled(closing);
 });
