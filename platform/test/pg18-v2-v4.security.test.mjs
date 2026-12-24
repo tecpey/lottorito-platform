@@ -150,6 +150,18 @@ test("positive control: Tenant A can post a balanced journal for A through its a
   assert.equal(own.rows[0].count, 1);
 });
 
+test("A1 control: Tenant A cannot read Tenant B accounts by forging GUC outside SECURITY DEFINER", async () => {
+  const visible = await withTransaction(a, async () => {
+    await setContext(a, TENANT_B);
+    const result = await a.query(
+      "SELECT account_id FROM public.ledger_accounts WHERE tenant_id = $1 AND product_id = $2",
+      [TENANT_B, PRODUCT],
+    );
+    return result.rows;
+  });
+  assert.equal(visible.length, 0, "direct forged-GUC SELECT exposed Tenant B accounts");
+});
+
 test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", async () => {
   const before = await admin.query(
     "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
