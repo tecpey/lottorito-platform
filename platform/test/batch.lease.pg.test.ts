@@ -265,7 +265,6 @@ test("PG4. V18 preserves pre-recorded reconciliation audit metadata over conflic
   assert.equal(stages.recon_matched, 8);
   assert.equal(stages.recon_pending, 1);
   assert.equal(stages.recon_breaks_new, 1);
-  assert.equal(stages.recon?.toString ? true : false, true);
   assert.equal((stages.recon as { ok?: boolean }).ok, true);
   assert.equal((stages.sweep as { ok?: boolean }).ok, true);
   assert.equal(counters.recon_pending, 1);
