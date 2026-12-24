@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.4 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.5 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current follow-up — preserve payout reconciliation audit provenance (2026-12-24)
