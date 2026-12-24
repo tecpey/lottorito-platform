@@ -1,6 +1,6 @@
 # یافته‌های امنیتی Tenant/Ledger در PostgreSQL 18.7 و اثبات Candidate مربوط به V19
 
-**شناسه سند:** LOT-SEC-PG18-V19-001 | **نسخه:** ۱.۱.۲ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک در CI ایزوله بازتولید شد؛ برای Production تصویب نشده است.
+**شناسه سند:** LOT-SEC-PG18-V19-001 | **نسخه:** ۱.۱.۳ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک در CI ایزوله بازتولید شد؛ برای Production تصویب نشده است.
 
 تاریخ ارزیابی: ۲۰۲۶-۱۲-۲۴
 
@@ -199,11 +199,11 @@ Migration افزایشی V19 روی شاخهٔ امنیتی ایزوله اضا�
 
 یک آزمون Characterization جدید روی PostgreSQL واقعی 18.7 با LOGIN احرازشدهٔ TCP مربوط به Tenant B، یک Journal و رویداد واقعی Outbox ایجاد کرد. سپس LOGIN مستقل lottorito_backend_ci که عضو lottorito_app است، app.tenant_id و app.product_id را برای Tenant B جعل کرد، رویداد را از طریق تابع SECURITY DEFINER به نام claim_outbox_events در V3 با موفقیت Claim کرد و آن را Acknowledge نمود. تغییر وضعیت بین Tenantها بازتولید شد.
 
-- اجرا: [51652615400](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400)
-- آرتیفکت: [17796110065](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400/artifacts/17796110065)
-- Commit آزموده‌شده: 379fef7f1e220c98e0fc517109b0134fda8c5d9b
-- SHA-256 فایل ZIP آرتیفکت: 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a
-- نتیجه سوئیت: ۱۶/۱۶ موفق، زیرا آزمون Characterization خصمانه عمداً انتظار این دورزدن شناخته‌شده را دارد. این نتیجه PASS امنیتی نیست.
+- اجرا: [51653458541](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541)
+- آرتیفکت: [17796200477](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541/artifacts/17796200477)
+- Commit آزموده‌شده: 7115f608241ddcaa3bfb6955ad8a04116ecf5072
+- SHA-256 فایل ZIP آرتیفکت: 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517
+- نتیجه سوئیت: ۱۷/۱۷ موفق، زیرا آزمون Characterization خصمانه عمداً انتظار این دورزدن شناخته‌شده را دارد. این نتیجه PASS امنیتی نیست.
 - موجودی دقیق Migration: V1 تا V10، V12 تا V16 و V19؛ V11 موجود نیست و V17/V18 حضور ندارند.
 
 RLS وضعیت تحویل در V3 به GUCهای قابل‌نوشتن توسط فراخواننده متکی است؛ توابع SECURITY DEFINER مربوط به Outbox با هویت outbox_executor اجرا می‌شوند و lottorito_app مجوز اجرای آن‌ها را دارد. سقف Restrictive مربوط به V19 جدول‌های outbox_delivery_state، consumer_inbox، consumer_effects یا جدول Audit مربوط به Requeue در V16 را پوشش نمی‌دهد. بنابراین نتیجهٔ V19 برای شش Relation مربوط به Ledger در محدودهٔ خودش معتبر است، اما گیت کلی امنیت Tenant/Ledger/Outbox را نمی‌بندد.
@@ -211,7 +211,10 @@ RLS وضعیت تحویل در V3 به GUCهای قابل‌نوشتن توسط 
 **وضعیت انتشار به‌روزشده:** اگر الزام این است که SQL Injection یا تسلط مهاجم بر LOGIN مشترک API همچنان به همان Tenant محدود بماند، مدل GUC مشترک مورد اعتماد قابل قبول نیست. هویت سرویس را از Capabilityهای آن جدا کنید؛ قرارداد Worker مربوط به Outbox را مستقل، احرازشده و محدود طراحی کنید؛ تمام مسیرهای State و Function در Outbox را سخت‌سازی کنید؛ آزمون Characterization را به Assertion رد دسترسی معکوس کنید؛ و سوئیت کامل LOGIN واقعی را دوباره اجرا کنید. هیچ سیستم Production بررسی یا تغییر داده نشده است.
 
 
-آزمون Characterization سوم، شکاف باقی‌مانده در کنترل Backend مورد اعتماد V19 را نیز بست: همان LOGIN مشترک Backend، GUCهای Tenant B را جعل کرد و از مسیر post_journal یک Journal متوازن متعلق به Tenant B ثبت نمود. تابع ledger_context_ceiling در V19 عضویت در lottorito_app را صریحاً مسیر GUC مورد اعتماد تلقی می‌کند؛ بنابراین این رفتار با مدل اعتماد فعلی سازگار است و ثابت می‌کند LOGIN مشترک هم در Ledger و هم در Outbox اختیار چند-Tenant دارد. اجرای به‌روزشدهٔ ۱۶/۱۶ در بالا پیوند شده است.
+آزمون Characterization سوم، شکاف باقی‌مانده در کنترل Backend مورد اعتماد V19 را نیز بست: همان LOGIN مشترک Backend، GUCهای Tenant B را جعل کرد و از مسیر post_journal یک Journal متوازن متعلق به Tenant B ثبت نمود. تابع ledger_context_ceiling در V19 عضویت در lottorito_app را صریحاً مسیر GUC مورد اعتماد تلقی می‌کند؛ بنابراین این رفتار با مدل اعتماد فعلی سازگار است و ثابت می‌کند LOGIN مشترک هم در Ledger و هم در Outbox اختیار چند-Tenant دارد. اجرای به‌روزشدهٔ ۱۷/۱۷ در بالا پیوند شده است.
 
 
-آزمون Characterization سوم نیز اثبات کرد همان LOGIN مشترک Backend می‌تواند Context مربوط به Tenant B را تنظیم کند و از مسیر post_journal یک Journal متوازن برای Tenant B ثبت نماید. شاخهٔ Backend مورد اعتماد در V19، Context مبتنی بر GUC را برای نشست‌هایی که عضو lottorito_app طبقه‌بندی می‌شوند صریحاً می‌پذیرد؛ بنابراین این LOGIN مشترک هم در Ledger و هم در Outbox اختیار چند-Tenant دارد. اجرای ۱۶/۱۶ شامل این Characterization مربوط به Ledger و دو Characterization مربوط به Outbox است. سبز بودن اجرا یعنی سه مسیر مورد انتظار دسترسی بین Tenantها بازتولید شده‌اند، نه اینکه امن باشند.
+آزمون Characterization سوم نیز اثبات کرد همان LOGIN مشترک Backend می‌تواند Context مربوط به Tenant B را تنظیم کند و از مسیر post_journal یک Journal متوازن برای Tenant B ثبت نماید. شاخهٔ Backend مورد اعتماد در V19، Context مبتنی بر GUC را برای نشست‌هایی که عضو lottorito_app طبقه‌بندی می‌شوند صریحاً می‌پذیرد؛ بنابراین این LOGIN مشترک هم در Ledger و هم در Outbox اختیار چند-Tenant دارد. اجرای ۱۷/۱۷ شامل این Characterization مربوط به Ledger و دو Characterization مربوط به Outbox است. سبز بودن اجرا یعنی سه مسیر مورد انتظار دسترسی بین Tenantها بازتولید شده‌اند، نه اینکه امن باشند.
+
+
+آزمون خصمانهٔ چهارم اثبات کرد همان LOGIN مشترک Backend می‌تواند تابع private_creds.provision_tenant_role را برای UUID دلخواه Tenant D فراخوانی کند. تابع SECURITY DEFINER متعلق به creds_owner یک Role قطعی با ویژگی‌های NOLOGIN/NOSUPERUSER/NOBYPASSRLS ایجاد کرد و Binding مربوط به tenant_role_map را درج نمود. Role ایجادشده NOLOGIN است؛ بنابراین این نتیجه به معنی تصاحب Credential یا دسترسی احرازشده به Tenant D نیست؛ بلکه اختیار Provisioning غیرمجاز Broker و مسیر مصرف منابع/آلوده‌سازی Namespace مربوط به Role و Map است که در اختیار LOGIN مشترک API قرار گرفته. به همین دلیل مجوز EXECUTE مربوط به Broker باید از lottorito_app حذف و پشت هویت مستقل Broker همراه با کنترل مجوز فراخواننده قرار گیرد.
