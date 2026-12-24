@@ -1,6 +1,6 @@
 # Runtime Database Identity Audit — PostgreSQL 18.7 / LOT-OPS-006
 
-**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.0.0 | **Status:** Static source audit complete; runtime architecture and identity gate remain OPEN | **Date:** 2026-12-24
+**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.1.0 | **Status:** Static source audit and capability-matrix draft complete; runtime identity gate remains OPEN | **Date:** 2026-12-24
 
 ## 1. Scope and evidence boundary
 
@@ -77,6 +77,20 @@ These modes must not be mixed implicitly. A decision record must specify which c
    - prove startup/readiness fails closed for a wrong LOGIN, superuser, `BYPASSRLS`, missing membership or missing role-switch capability.
 4. Only after the adapter proof, integrate the complete supported migration chain (including V17/V18 where applicable) and rerun the security suite.
 5. Keep deployment credentials and production configuration owner-gated; do not use CI passwords as production credentials.
+
+## 4A. Capability separation and additional source findings
+
+The follow-up analysis is recorded in [LOT-SEC-RUNTIME-DB-MATRIX-001](runtime-db-identity-capability-matrix-2026-12-24.md). It identifies additional gates that must be resolved before choosing or implementing a runtime identity model:
+
+- V19's trusted-session predicate uses membership in lottorito_app, but that role also carries posting, outbox, and broker EXECUTE grants. Identity marking and service capabilities must be separated.
+- V19's restrictive ceiling covers six ledger relations, not outbox_delivery_state, consumer_inbox, or consumer_effects. Tenant LOGINs must not be granted outbox functions until those tables/functions are identity-bound.
+- TenantPool sets app.tenant_id but not app.product_id. OutboxRelay's reviewed class does not establish a transaction or either GUC before invoking functions that require them.
+- PayoutService performs a direct ledger_accounts SELECT, but no shared-app read-only capability or concrete runner is proved. SET access to ledger_executor is not an acceptable shortcut because that role has direct ledger INSERT privileges.
+- V4 creates creds_owner as LOGIN + CREATEROLE and grants broker functions to lottorito_app. Owner LOGIN and runtime broker capability require separation.
+- V4 tenant_role_binding remains SECURITY DEFINER with a search_path that does not put pg_temp last and an unqualified tenant_role_map reference. PostgreSQL's documented temp-schema resolution warrants a targeted hostile-temp-table negative test and hardening.
+- /readyz can report ready without a database probe; startup/readiness must fail closed on missing identity and capability checks.
+
+These are source-level findings and design gates. The tenant_role_binding shadowing path is not yet a reproduced exploit. The matrix's hybrid option is provisional and has not been approved as an ADR.
 
 ## 5. Source inventory
 
