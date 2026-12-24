@@ -1,8 +1,8 @@
 # Runtime Database Identity and Capability Matrix
 
 **Document ID:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**Version:** 0.1.1  
-**Status:** Draft for architecture review — no architecture decision approved  
+**Version:** 0.2.0  
+**Status:** Draft for architecture review — Outbox shared-backend bypass reproduced; no architecture decision approved  
 **Date:** 2026-12-24  
 **Baseline:** security/pg18-v2-v4-tenant-ledger-proof at 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
 **Related records:** LOT-SEC-RUNTIME-DB-001; LOT-OPS-006; LDR-101
@@ -193,3 +193,14 @@ No architecture is accepted by this document. The following require explicit rev
 - **Unproven hypotheses requiring negative tests:** hostile temporary-table shadowing of tenant_role_binding; exact pooler/authentication behavior in the eventual deployment.
 - **Not established:** production LOGIN identity, production secret lifecycle, a complete application composition root, runtime readiness enforcement, full V17/V18-integrated migration proof, or release approval.
 
+
+ 
+## F-08 — Reproduced shared-backend cross-tenant Outbox claim/ack
+
+The PostgreSQL 18.7 red-team characterization on commit 99200ed1aa1eb20a207937889f8431da90730efc proved that a password-authenticated LOGIN which is a member of lottorito_app can set Tenant B GUC values, call the V3 SECURITY DEFINER claim_outbox_events function, claim a real Tenant B event, and acknowledge it. CI run [51651513902](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902) passed 14/14 because the characterization explicitly expects and records this bypass; it is not a security pass. Artifact [17795191956](https://github.com/tecpey/lottorito-platform/actions/runs/51651513902/artifacts/17795191956) (SHA-256 992ecc1cc837bd73f7423206da03f0c0b0835cd73db77e98b6849c1f58e7fc85).
+
+This confirms the source-level gap in F-02: the V3 Outbox delivery tables and V16 requeue audit table do not receive V19's restrictive identity ceiling. The Outbox functions are owned by outbox_executor, consume caller-writable GUCs, and grant EXECUTE to lottorito_app. A shared backend LOGIN is therefore a multi-tenant authority for this path, even though V19 protects the six Ledger relations.
+
+**Decision implication:** if the requirement is database-enforced tenant isolation even under SQL injection or compromise of the shared API LOGIN, the shared trusted-backend GUC model is unacceptable for tenant-facing and Outbox operations. Prefer per-tenant/product authenticated identities for tenant-facing work; separately design a narrowly scoped Outbox worker boundary that does not treat arbitrary caller GUCs as tenant proof. The worker's multi-tenant dispatch authority must be explicit, auditable, and unable to invoke broker or ledger posting capabilities. No architecture decision is approved yet.
+
+**Required tests:** preserve this as a red-team characterization until remediation; then invert it to assert denial. Add negative controls for claim, ack, nack, consume, metrics, and requeue; test forged tenant and product independently; test API LOGIN cannot call Outbox worker functions; test Outbox LOGIN cannot post journals or provision credentials; test concurrent Tenant A/B claims and pool reuse under authenticated sessions.
