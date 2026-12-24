@@ -137,12 +137,16 @@ BEGIN
       SELECT role_name FROM private_creds.tenant_role_map ORDER BY role_name
     LOOP
       IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = v_role) THEN
+        -- Revoke as the original grantor. PostgreSQL requires GRANTED BY
+        -- to name the current role, so switch to creds_owner for this statement.
+        EXECUTE 'SET LOCAL ROLE creds_owner';
         EXECUTE format(
           'REVOKE INSERT, UPDATE, DELETE ON TABLE
              public.ledger_accounts, public.financial_effects, public.posting_requests,
-             public.ledger_journals, public.ledger_lines, public.ledger_outbox FROM %I GRANTED BY creds_owner',
+             public.ledger_journals, public.ledger_lines, public.ledger_outbox FROM %I',
           v_role
         );
+        EXECUTE 'RESET ROLE';
         EXECUTE format(
           'GRANT SELECT ON TABLE
              public.ledger_accounts, public.financial_effects, public.posting_requests,
