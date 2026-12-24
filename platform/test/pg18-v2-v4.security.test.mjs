@@ -104,6 +104,7 @@ test("setup: apply exact V1/V2/V4 migrations and establish real tenant LOGINs", 
   const checksums = {};
   checksums["V1__tenant_rls_baseline.sql"] = await applyMigration("V1__tenant_rls_baseline.sql");
   checksums["V2__ledger_baseline.sql"] = await applyMigration("V2__ledger_baseline.sql");
+  checksums["V3__outbox_delivery_baseline.sql"] = await applyMigration("V3__outbox_delivery_baseline.sql");
   checksums["V4__tenant_credential_broker.sql"] = await applyMigration("V4__tenant_credential_broker.sql");
 
   await admin.query(
@@ -131,7 +132,7 @@ test("setup: apply exact V1/V2/V4 migrations and establish real tenant LOGINs", 
   assert.equal(identityA.rows[0].current_user, roleA);
   assert.equal(identityB.rows[0].current_user, roleB);
 
-  assert.equal(Object.keys(checksums).length, 3);
+  assert.equal(Object.keys(checksums).length, 4);
 });
 
 test("positive control: Tenant A can post a balanced journal for A through its authenticated session", async () => {
@@ -152,19 +153,24 @@ test("A2 negative control: Tenant A cannot forge Tenant B GUC and post to B", as
     "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
     [TENANT_B, PRODUCT],
   );
-  let rejected = false;
+  let rejection = null;
   try {
     await withTransaction(a, () =>
       postJournal(a, TENANT_B, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT, "pg18-a-forged-b"),
     );
-  } catch {
-    rejected = true;
+  } catch (error) {
+    rejection = { code: error.code, message: error.message };
   }
   const after = await admin.query(
     "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id = $1 AND product_id = $2",
     [TENANT_B, PRODUCT],
   );
-  assert.equal(rejected, true, "forged cross-tenant post_journal call was not rejected");
+  assert.ok(rejection, "forged cross-tenant post_journal call unexpectedly succeeded");
+  assert.ok(
+    rejection.code === "42501" ||
+      (rejection.code === "22023" && rejection.message.includes("ledger account or currency is unavailable")),
+    `unexpected failure does not prove tenant isolation: ${JSON.stringify(rejection)}`,
+  );
   assert.equal(after.rows[0].count, before.rows[0].count, "Tenant B ledger changed after Tenant A attack");
 });
 
