@@ -518,25 +518,26 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
   }
 
   const publicExecute = (await pool!.query(
-    `WITH signatures(signature) AS (
-       VALUES ('private.start_payout_batch(date,text,text)'),
-              ('private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb,integer)'),
-              ('private.record_payout_recon_run(uuid,uuid,integer,integer,integer,integer,integer)'),
-              ('private.claim_payout_batch_v11(date,text,text)'),
-              ('private.assert_payout_batch_fence_v11(text,uuid,uuid,text,bigint)'),
-              ('private.run_payout_reconciliation_v11(uuid,integer,text,uuid,uuid,text,bigint)'),
-              ('private.heartbeat_payout_batch_v11(text,uuid,uuid,text,bigint)'),
-              ('private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)')
-     )
-     SELECT bool_or(
-       p.proacl IS NULL OR (aclrow.grantee = 0 AND aclrow.privilege_type = 'EXECUTE')
+    `SELECT bool_or(
+       p.proacl IS NULL OR EXISTS (
+         SELECT 1
+           FROM pg_catalog.aclexplode(p.proacl) aclrow
+          WHERE aclrow.grantee = 0 AND aclrow.privilege_type = 'EXECUTE'
+       )
      ) AS any_public_execute
-       FROM signatures
-       JOIN pg_catalog.pg_proc p
-         ON p.oid = pg_catalog.to_regprocedure(signatures.signature)
-       LEFT JOIN LATERAL pg_catalog.aclexplode(p.proacl) AS aclrow ON true`
+       FROM pg_catalog.pg_proc p
+       JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'private'
+        AND p.proname = ANY (ARRAY[
+          'start_payout_batch','finish_payout_batch',
+          'apply_destination_transition','apply_payout_transition',
+          'flag_payout_escalation','run_payout_reconciliation',
+          'propose_break_resolution','approve_break_resolution',
+          'apply_break_resolution','reject_break_resolution',
+          'record_payout_recon_run'
+        ])`
   )).rows[0].any_public_execute;
-  assert.equal(publicExecute, false, "PUBLIC must not execute any V10 or V11 batch capability function");
+  assert.equal(publicExecute, false, "PUBLIC must not execute any of the eleven Payout SECURITY DEFINER functions");
 
   const directTablePrivilege = (await pool!.query(
     `SELECT bool_or(has_table_privilege('ledger_executor', t.relation, p.privilege)) AS any_direct_privilege
