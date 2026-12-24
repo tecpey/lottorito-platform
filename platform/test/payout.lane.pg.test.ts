@@ -606,7 +606,7 @@ test("real PostgreSQL V11 migration revokes legacy V10 executor entry points and
           'finish_payout_batch_v11'
         ])`
   )).rows[0].any_public_execute;
-  assert.equal(publicExecute, false, "PUBLIC must not execute any of the eleven Payout SECURITY DEFINER functions");
+  assert.equal(publicExecute, false, "PUBLIC must not execute any of the sixteen legacy or V11 Payout SECURITY DEFINER functions");
 
   const directTablePrivilege = (await pool!.query(
     `SELECT bool_or(has_table_privilege('ledger_executor', t.relation, p.privilege)) AS any_direct_privilege
