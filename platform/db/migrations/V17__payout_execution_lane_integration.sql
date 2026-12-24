@@ -1227,7 +1227,12 @@ BEGIN
          'approve_break_resolution',
          'apply_break_resolution',
          'reject_break_resolution',
-         'record_payout_recon_run'
+         'record_payout_recon_run',
+         'claim_payout_batch_v11',
+         'assert_payout_batch_fence_v11',
+         'run_payout_reconciliation_v11',
+         'heartbeat_payout_batch_v11',
+         'finish_payout_batch_v11'
        ])
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, lottorito_app, outbox_executor', v_function.signature);
