@@ -1,6 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۱ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۲ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
 
 
 ## ادامه‌ی تأییدشده‌ی فعلی — نرده‌گذاری اتمیک Attempt در V14 (۲۰۲۶-۱۲-۲۴)
@@ -11,6 +11,7 @@
 - فایل `platform/src/payout/batch.ts` اکنون Attempt برگشتی را اعتبارسنجی و به‌عنوان آرگومان ششم به finish منتقل می‌کند. سوئیت متمرکز PGlite تست انتقال توکن از Runtime و رد فراخوانی قدیمی پنج‌آرگومانه را اضافه می‌کند.
 - سوئیت چندنشستی PostgreSQL 18.7 سه رقابت واقعی را می‌آزماید: دو Takeover منقضی هم‌زمان فقط یک نجات‌دهنده می‌پذیرند؛ finish قدیمی پشت Takeover منتظر می‌ماند و سپس رد می‌شود؛ Takeover منتظر پشت finisher جاری نمی‌تواند Batch terminal را دوباره باز کند.
 - Workflow با مسیر `.github/workflows/platform-payout-v14-lease.yml` بیلد پلتفرم، سوئیت متمرکز PGlite و سوئیت PostgreSQL واقعی را اجرا می‌کند. CI روی Head دقیق در انتظار است؛ هنوز PASS اعلام نمی‌شود.
+- Head دقیق Candidate آزموده‌شده `4dcb1d15d4199e531e46ea4c98c408c4442d8840`: اجرای PostgreSQL Integration با Run شماره `51590552324` موفق؛ Documentation Governance با Run شماره `51590552558` موفق. Merge Checkout برابر `12fbf866561be78851fa7aff30201c3e6f9f8d6e` با والدهای main برابر `f9cc3886979385bf4adfdb7adf820a17b1fe5676` و Candidate برابر `4dcb1d15d4199e531e46ea4c98c408c4442d8840`. محیط Node.js 26.13 / PostgreSQL 18.7؛ Build موفق؛ PGlite برابر ۸/۸؛ PostgreSQL واقعی چندنشستی ۳/۳؛ بدون شکست و Skip. Artifact با نام `platform-payout-v14-lease-51590552324-1` و Digest برابر `sha256:93f4d334ff05c14db36a1a2dd0b04417c728c80bb307a1bb020d29e5ac91b3e5`.
 - محدودیت‌های باقی‌مانده V14: Lease ثابت ۱۵ دقیقه‌ای است و Heartbeat/Renewal ندارد؛ مدل قدیمی V14 فقط نهایی‌سازی را Fence می‌کند، نه Side Effectهای Sweep/Reconciliation را. اجرای V17 مستلزم Drain کردن Workerهای قدیمی است، زیرا فراخوانی پنج‌آرگومانه finish از آن پس Fail-closed رد می‌شود.
 - Lane fencing نسخه V11 هنوز در PR پیش‌نویس منسوخ/قدیمی شماره ۱۴۳ است و روی main قرار ندارد. پیوستگی Due Occurrence (#142)، هویت دیتابیسی Worker پرداخت (#144)، Retry/Waiver اپراتور (#145)، Metric سن رویداد Outbox (#153) و احراز هویت Actor برای Requeue آوتباکس (#154) همچنان باز هستند.
 - هیچ Merge، Deploy، فعال‌سازی Migration یا Scheduler یا ادعای آمادگی Production انجام نشده است. main همچنان روی `f9cc3886979385bf4adfdb7adf820a17b1fe5676` است.
