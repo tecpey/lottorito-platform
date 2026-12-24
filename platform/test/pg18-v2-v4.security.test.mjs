@@ -1,5 +1,6 @@
 /**
- * PostgreSQL 18.7 security proof for the production V1/V2/V4 migration chain.
+ * PostgreSQL 18.7 security proof for the exact available ordered migration inventory through V19.
+ * Applies every V*.sql migration present in platform/db/migrations; V17/V18 are included automatically when their stacked PRs are integrated.
  *
  * This suite intentionally uses real TCP-authenticated tenant LOGIN roles.
  * It is not a PGlite/session-authorization simulation.
