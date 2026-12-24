@@ -104,6 +104,19 @@ try {
     manifest.migrations.push(item);
   }
 
+  const baseRoleAttributes = await admin.query(
+    "SELECT rolname, rolcanlogin, rolsuper, rolcreaterole, rolinherit, rolbypassrls FROM pg_roles WHERE rolname = ANY($1::text[]) ORDER BY rolname",
+    [["lottorito_app", "creds_owner", "ledger_executor", "outbox_executor"]],
+  );
+  const baseRoles = Object.fromEntries(baseRoleAttributes.rows.map((row) => [row.rolname, row]));
+  assert.equal(baseRoles.lottorito_app.rolcanlogin, false);
+  assert.equal(baseRoles.creds_owner.rolcanlogin, true);
+  assert.equal(baseRoles.creds_owner.rolcreaterole, true);
+  assert.equal(baseRoles.ledger_executor.rolcanlogin, false);
+  assert.equal(baseRoles.outbox_executor.rolcanlogin, false);
+  manifest.base_role_attributes = baseRoleAttributes.rows;
+  record("P11-CATALOG-02", "OBSERVED", "Before test-only LOGIN changes, lottorito_app, ledger_executor and outbox_executor are NOLOGIN; creds_owner is LOGIN + CREATEROLE + NOINHERIT. The test records this migration-defined baseline before enabling synthetic test logins.");
+
   await admin.query("ALTER ROLE lottorito_app LOGIN PASSWORD " + passwordLiteral(PASSWORDS.app));
   await admin.query("ALTER ROLE creds_owner PASSWORD " + passwordLiteral(PASSWORDS.creds));
   app = await connectAs("lottorito_app", PASSWORDS.app);
@@ -327,6 +340,7 @@ try {
     broker_provisioning: brokerProvision.rows[0],
     app_capabilities: appCapabilities.rows[0],
     migration_hashes: migrationManifest,
+    base_role_attributes: baseRoleAttributes.rows,
     role_attributes: roleSnapshot.rows,
     memberships: memberships.rows,
     role_reachability: roleChecks.rows,
