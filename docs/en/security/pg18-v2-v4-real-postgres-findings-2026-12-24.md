@@ -19,15 +19,15 @@ All destructive probes ran in a disposable CI database. B1/B2 mutations were rol
 
 - Repository: tecpey/lottorito-platform
 - Branch: security/pg18-v2-v4-tenant-ledger-proof
-- Tested commit: bdf25ecb23ebe080f29f691d09aecb52deb9c4f8
-- Workflow run: https://github.com/tecpey/lottorito-platform/actions/runs/51644949804
-- Artifact: pg18-v2-v4-tenant-ledger-security-51644949804-1
-- Artifact ZIP SHA-256: b585b456f1b79b5494005711d2845f6bf3e9b270886a04d9723356cb8339c238
+- Tested commit: 2607c09e18ab9644dc7a698ddcdb05e7e6a170d9
+- Workflow run: https://github.com/tecpey/lottorito-platform/actions/runs/51645003340
+- Artifact: pg18-v2-v4-tenant-ledger-security-51645003340-1
+- Artifact ZIP SHA-256: 16ca7a01a4f9c38c73bb5d694288fdcb4621438ae20985a739c6be45ea2cbcfe
 - PostgreSQL server: 18.7 (Debian 18.7-1.pgdg12+5)
 - Node.js: v26.13.0
 - npm: 11.20.0
 - PostgreSQL client: 16.16; server version separately recorded as 18.7
-- Test file SHA-256: 60fee62af5cec33e769ea824acb661ba5efe06c49c0a47b42b80b4fd6caded79
+- Test file SHA-256: 4e2d3961ddf1bbde7877c35d84ec2815c97008fcea51cb55d7671c778435c928
 
 Migration SHA-256 values:
 
@@ -88,6 +88,6 @@ No migration or runtime change is approved or implemented by this report.
 - Evidence is from an isolated CI database, not Production.
 - Production credentials, live tenant data, production network paths, and deployed Worker identity were not tested.
 - This is not a claim that data was exfiltrated or that a production incident occurred.
-- The exact branch HEAD after the proof differs only by teardown hardening; a final exact-HEAD CI run remains pending. The security findings themselves are fully demonstrated on the recorded proof SHA.
+- The proof was repeated successfully on test-source SHA 2607c09e18ab9644dc7a698ddcdb05e7e6a170d9. Subsequent branch commits only updated the bilingual findings, decision register and project-status documents; the tested migrations, workflow and test file did not change. No migration or runtime remediation has been implemented.
 - Do not merge, deploy, or run production migrations based solely on this prototype proof.
 - Treat the V1–V4 tenant/ledger authorization path as a release blocker until remediated and independently re-proven.
