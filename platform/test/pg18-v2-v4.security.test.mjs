@@ -252,6 +252,37 @@ guardedTest("positive control: Tenant A can post a balanced journal for A throug
   assert.equal(own.rows[0].count, 1);
 });
 
+// RED-TEAM CHARACTERIZATION ONLY — passes when the known shared-backend
+// GUC trust gap is reproduced. This is not a security acceptance test. Once an
+// identity-bound outbox ceiling is implemented, invert this expectation to deny.
+guardedTest("red-team characterization: shared backend can claim Tenant B outbox by forging GUC", async () => {
+  await withTransaction(b, () =>
+    postJournal(b, TENANT_B, ACCOUNT_B_DEBIT, ACCOUNT_B_CREDIT, "pg18-outbox-forged-guc-b"),
+  );
+
+  const claimed = await withTransaction(trustedBackend, async () => {
+    await setContext(trustedBackend, TENANT_B, PRODUCT);
+    return trustedBackend.query(
+      "SELECT * FROM public.claim_outbox_events($1,$2,$3)",
+      [10, 30, "red-team-backend"],
+    );
+  });
+
+  // Expected on the current V19 branch: SECURITY DEFINER runs as
+  // outbox_executor, whose RLS boundary trusts caller-writable GUC values.
+  assert.equal(claimed.rows.length, 1, "expected to reproduce cross-tenant outbox claim");
+  assert.equal(claimed.rows[0].event_type, "ledger.journal.posted");
+
+  const acked = await withTransaction(trustedBackend, async () => {
+    await setContext(trustedBackend, TENANT_B, PRODUCT);
+    return trustedBackend.query(
+      "SELECT public.ack_outbox_event($1,$2) AS acknowledged",
+      [claimed.rows[0].event_id, claimed.rows[0].lease_token],
+    );
+  });
+  assert.equal(acked.rows[0].acknowledged, true, "expected forged-context backend to ack Tenant B event");
+});
+
 guardedTest("ACL: existing and future tenant roles are read/post-only; broker/app roles hold no ledger DML", async () => {
   const tables = [
     "public.ledger_accounts", "public.financial_effects", "public.posting_requests",
