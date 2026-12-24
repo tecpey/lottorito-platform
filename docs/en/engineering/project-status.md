@@ -1,7 +1,16 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.3 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.4 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
+
+## Current follow-up — preserve payout reconciliation audit provenance (2026-12-24)
+
+- Independent review of Issue #135 confirmed B1: `record_payout_recon_run` appends `recon_run_id`, `recon_rule_version` and reconciliation counters to the running batch's `stages`; the V17 finalizer then replaced the JSONB value with stage outcomes, discarding that provenance.
+- Stacked Draft PR #157 adds V18, which keeps V17's row lock and exact attempt fencing while composing final stage outcomes with the previously persisted audit metadata. Existing audit keys win on collision.
+- The batch runtime now includes `ruleVersion` and `pending` in the recon stage detail. The coordinator test asserts exact persisted recon ID, rule version, scoped/matched/pending/break counters and the UUID shape; it no longer accepts a generic object-key count as proof.
+- All three relevant fixtures apply V18 after V17, and the focused workflow is triggered by the V18 migration. Validation is pending on the exact PR head; no PASS is claimed yet.
+- This is stacked on PR #156 at `28d037b3aca6f7e9d468e347b8abf2d5b185de35`; it does not change `main`. Issue #135's abandoned-run recovery portion is addressed by V14/V17; its audit-link portion remains open until V18 is independently verified.
+- No merge, deployment, production migration, scheduler activation or production-readiness claim is authorized.
 
 ## Current verified continuation — V14 atomic attempt fencing (2026-12-24)
 
