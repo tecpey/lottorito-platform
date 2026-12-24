@@ -1,6 +1,6 @@
 # Runtime Database Identity Audit — PostgreSQL 18.7 / LOT-OPS-006
 
-**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.2.2 | **Status:** Static audit plus PostgreSQL 18.7 Outbox cross-tenant bypass reproduction complete; runtime identity and Outbox gates remain OPEN | **Date:** 2026-12-24
+**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.2.3 | **Status:** Static audit plus PostgreSQL 18.7 Outbox cross-tenant bypass reproduction complete; runtime identity and Outbox gates remain OPEN | **Date:** 2026-12-24
 
 ## 1. Scope and evidence boundary
 
@@ -121,12 +121,12 @@ These are source-level findings and design gates. The tenant_role_binding shadow
 
 A red-team characterization test was added to the existing PostgreSQL 18.7 suite and executed against the exact available migration inventory through V19. Tenant B created a real ledger journal/outbox event using its password-authenticated TCP LOGIN. The separate lottorito_backend_ci TCP LOGIN, a member of lottorito_app, then set transaction-local app.tenant_id and app.product_id to Tenant B and successfully called claim_outbox_events; it subsequently acknowledged the same Tenant B event with the returned lease token. The result directly demonstrates that the shared trusted-backend identity can cross the Outbox tenant boundary by forging GUC context.
 
-- CI run: [51652615400](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400)
-- Artifact: [17796110065](https://github.com/tecpey/lottorito-platform/actions/runs/51652615400/artifacts/17796110065)
-- Tested commit: 379fef7f1e220c98e0fc517109b0134fda8c5d9b
-- Artifact ZIP SHA-256: 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a
+- CI run: [51653458541](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541)
+- Artifact: [17796200477](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541/artifacts/17796200477)
+- Tested commit: 7115f608241ddcaa3bfb6955ad8a04116ecf5072
+- Artifact ZIP SHA-256: 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517
 - PostgreSQL server: 18.7; Node: v26.13.0; npm: 11.20.0
-- Result: 16/16 tests passed, including one explicitly named red-team characterization. The green job means the expected bypass was reproduced; it is NOT a security acceptance result.
+- Result: 17/17 tests passed, including one explicitly named red-team characterization. The green job means the expected bypass was reproduced; it is NOT a security acceptance result.
 - Migration inventory: V1–V10, V12–V16, V19. V11 is absent; V17/V18 are absent from this branch/run.
 
 **Source explanation:** V3 Outbox delivery-state tables use GUC-based RLS for outbox_executor; the SECURITY DEFINER claim/ack functions execute as that role and read tenant/product from current_setting. V3 grants EXECUTE on those functions to lottorito_app. V19's restrictive identity ceiling is applied to six Ledger relations, not outbox_delivery_state, consumer_inbox, consumer_effects, or the V16 requeue audit relation. The test therefore reproduces a real cross-tenant Outbox state transition even though V19's Ledger negative controls continue to pass.
@@ -136,4 +136,11 @@ A red-team characterization test was added to the existing PostgreSQL 18.7 suite
 
 ### RTA-07 — Shared-backend Ledger cross-tenant posting reproduced
 
-A third PostgreSQL 18.7 red-team characterization used the same authenticated shared-backend LOGIN (member of lottorito_app), set Tenant B tenant/product GUCs, and successfully invoked post_journal to persist a balanced journal under Tenant B. This demonstrates that V19's trusted-backend branch is GUC-authoritative for sessions classified as lottorito_app members; it does not isolate tenants if that shared LOGIN is compromised or subject to SQL injection. The 16/16 suite on commit 379fef7f1e220c98e0fc517109b0134fda8c5d9b includes this characterization and both Outbox characterizations. Run https://github.com/tecpey/lottorito-platform/actions/runs/51652615400; artifact 17796110065; ZIP SHA-256 7f33f684a3f36d241c4df4acf5ccfdb4eac05c9c4810c86e07ee3e57486eff4a. The green run records three reproduced cross-tenant authorization paths; it is not a security acceptance result.
+A third PostgreSQL 18.7 red-team characterization used the same authenticated shared-backend LOGIN (member of lottorito_app), set Tenant B tenant/product GUCs, and successfully invoked post_journal to persist a balanced journal under Tenant B. This demonstrates that V19's trusted-backend branch is GUC-authoritative for sessions classified as lottorito_app members; it does not isolate tenants if that shared LOGIN is compromised or subject to SQL injection. The 17/17 suite on commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072 includes this characterization and both Outbox characterizations. Run https://github.com/tecpey/lottorito-platform/actions/runs/51653458541; artifact 17796200477; ZIP SHA-256 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. The green run records three reproduced cross-tenant authorization paths; it is not a security acceptance result.
+
+
+### RTA-08 — Shared API LOGIN can invoke broker provisioning
+
+A fourth real PostgreSQL 18.7 characterization showed that the shared-backend LOGIN, through its lottorito_app membership, can execute private_creds.provision_tenant_role for an arbitrary Tenant D UUID. The SECURITY DEFINER function owned by creds_owner created a deterministic role with NOLOGIN, NOSUPERUSER and NOBYPASSRLS, and inserted the tenant_role_map row. The created role cannot authenticate because it is NOLOGIN; this is not tenant credential takeover. It is nevertheless unauthorized broker provisioning authority exposed to the API LOGIN, with role/map namespace pollution and resource-exhaustion potential. The function validates parameter shape but does not independently authorize the caller for the target tenant. Remove broker EXECUTE from lottorito_app; put provisioning behind a distinct broker LOGIN/function boundary with explicit authorization and audit.
+
+The 17/17 suite on commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072 includes four red-team characterizations: shared-backend Ledger posting, Outbox claim/ack, Outbox metrics/requeue, and arbitrary tenant-role provisioning. Run https://github.com/tecpey/lottorito-platform/actions/runs/51653458541; artifact 17796200477; ZIP SHA-256 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. The green result means the expected authority paths were reproduced, not that they are secure.
