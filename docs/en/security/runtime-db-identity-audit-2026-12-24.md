@@ -1,0 +1,101 @@
+# Runtime Database Identity Audit — PostgreSQL 18.7 / LOT-OPS-006
+
+**Document ID:** LOT-SEC-RUNTIME-DB-001 | **Version:** 1.0.0 | **Status:** Static source audit complete; runtime architecture and identity gate remain OPEN | **Date:** 2026-12-24
+
+## 1. Scope and evidence boundary
+
+This is a read-only audit of branch `security/pg18-v2-v4-tenant-ledger-proof` at source baseline `7d99b3fef64b484f598c4fcbae055097533f8376`. It reviewed the platform TypeScript source, package scripts, V1–V4/V19 role and policy migrations, the V19 PostgreSQL 18.7 security test, and the P-08 deployment-scope statement.
+
+No application source, migration, workflow, runtime secret, production database or deployment was changed or accessed by this audit. Findings below are static repository facts unless explicitly labelled as an inference. They do not prove the configuration of an external deployment.
+
+## 2. Verified findings
+
+### RTA-01 — No composed/deployable application runtime is present in the reviewed platform skeleton
+
+- The tracked `platform/src/` tree contains 20 TypeScript files. It contains `server.ts` and bounded-context modules, but no concrete composition/bootstrap entrypoint that constructs the database pools, wires services and workers, registers the concrete plugins, and starts the server.
+- `buildServer()` returns a Fastify instance; the reviewed `server.ts` contains no `listen()` call or executable bootstrap.
+- `platform/package.json` declares `start: node dist/server.js`; the compiled module currently exports the factory rather than starting a listener. This command is therefore not evidence of a running application server.
+- `/readyz` checks a database only when an optional `probePool` is supplied; if it is omitted, the handler returns `ready`. It does not verify database identity, role attributes, role membership, RLS status or a worker.
+- The P-08 scope document explicitly says the repository has no production application or deployable product runtime and that P-08 is a vendor-neutral fixture.
+
+**Conclusion:** do not describe the reviewed repository snapshot as a deployed runtime. The runtime identity question is currently an implementation/composition gate, not a verified fact about a running production service.
+
+### RTA-02 — TenantPool is a shared-credential/GUC pool, not a per-tenant LOGIN pool
+
+- `TenantPoolOptions` accepts one `connectionString`; the constructor creates one `pg.Pool` from that value.
+- `withTenantTransaction()` opens a transaction and sets only `app.tenant_id` using transaction-local `set_config`. It does not call `resolveTenantRole()`, obtain a tenant secret, choose a per-tenant connection string, verify `session_user`, or issue `SET LOCAL ROLE`.
+- Product scope is set separately by some service methods, e.g. `PayoutService.setProduct()`; the pool itself does not establish it.
+- No call site for `resolveTenantRole()` or `new TenantPool()` was found in the reviewed `platform/src/` tree. The broker helper resolves a role name and validates the mapping/role existence; it does not retrieve a password or construct a connection pool.
+
+**Conclusion:** the broker's per-tenant identity path is not wired into the reviewed platform source. The pool's shape indicates a shared backend credential model, but the actual authenticated LOGIN and its role memberships are not declared or verified by the composition layer.
+
+### RTA-03 — Required role-switching contract is not implemented or proved end-to-end
+
+- V1 defines `lottorito_app` as `NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS`.
+- V2 defines `ledger_executor` as `NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS`; it owns `post_journal` and has the ledger table privileges used by direct ledger queries.
+- V3 defines `outbox_executor` as `NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS`; it has the outbox-delivery table privileges used by direct worker operations.
+- V19's restrictive ceiling identifies the trusted-backend path when the authenticated `session_user` is a member of `lottorito_app`. It does not itself provision a LOGIN or grant that LOGIN the required `SET` membership in `ledger_executor` / `outbox_executor`.
+- The V19 CI test creates a disposable `lottorito_backend_ci` LOGIN and grants it membership in `lottorito_app`. It proves `session_user` and the trusted membership predicate, then proves SECURITY DEFINER posting and outbox claim/ack positive controls. It does not exercise the production `TenantPool` adapter, `SET LOCAL ROLE ledger_executor` for direct ledger reads, or `SET LOCAL ROLE outbox_executor` for direct worker table operations.
+- `PayoutService` explicitly documents that its injected runner is responsible for tenant GUC and app-role setup, but no concrete runner is present in the reviewed platform source.
+- `OutboxRelay` receives injected `connect/release` callbacks. Its methods do not themselves establish a transaction-local tenant/product context or role; correctness depends on an adapter that is not present in the reviewed source.
+
+**Conclusion:** V19 proves its tested SQL authorization paths, not the complete application database session contract. The membership graph and controlled role-switching behavior remain unproved for a concrete application LOGIN.
+
+### RTA-04 — Role membership semantics matter to the V19 trust predicate
+
+PostgreSQL distinguishes membership from immediately inherited privileges and from permission to execute `SET ROLE`. `pg_has_role(..., 'MEMBER')` answers membership; `SET ROLE` requires the relevant `SET` option through the membership chain. `session_user` remains the authenticated connection identity while `current_user` changes after `SET ROLE` and during SECURITY DEFINER execution. Therefore a future runtime gate must check both:
+1. the authenticated `session_user` is an explicitly approved member of `lottorito_app`; and
+2. the session has only the intended `SET` paths to executor roles, with no superuser or `BYPASSRLS` capability.
+
+Do not infer either property from `current_user`, a successful `SET ROLE` under a superuser test connection, or the existence of a broker mapping.
+
+## 3. Architecture decision required before implementation
+
+V19 intentionally supports two trust modes; the repository has not yet made their runtime ownership explicit.
+
+### Mode A — Shared trusted backend LOGIN (fits the current TenantPool shape)
+
+A dedicated non-superuser application LOGIN authenticates the backend. Its authenticated `session_user` is an approved member of `lottorito_app`; transaction-local tenant/product context is derived from the verified application session; narrowly scoped `SET LOCAL ROLE` transitions provide only the table privileges required by a specific operation. The application is the trusted tenant-context enforcement point. This model is compatible with a bounded shared pool, but requires a rigorously tested backend trust boundary, credential management, role graph and transaction adapter.
+
+### Mode B — Per-tenant/product database LOGIN
+
+Each tenant/product pool authenticates as its mapped tenant role. The database derives tenant/product identity from `session_user`; tenant roles are never members of trusted app/executor roles. This reduces reliance on tenant GUCs for that connection but requires secret issuance/rotation, pool lifecycle and connection-capacity controls. The reviewed `TenantPool` does not implement this mode.
+
+These modes must not be mixed implicitly. A decision record must specify which components use each mode (API, payout worker, outbox worker, management/broker), exact role-membership edges and allowed `SET` transitions, credential owner/rotation/revocation, pool isolation, and fail-closed startup behavior. The separate payout Worker identity option in Issue #144 remains its own unapproved decision and is not settled by this report.
+
+## 4. Required next proof — no implementation assumed
+
+1. Approve the runtime trust mode and component-by-component identity matrix.
+2. Specify dedicated LOGIN role attributes and exact membership edges, including `INHERIT` and `SET` options; verify no superuser, `BYPASSRLS`, CREATEROLE or unintended membership.
+3. Build a real PostgreSQL 18.7 integration test using the same concrete adapter intended for runtime:
+   - connect over TCP with the dedicated LOGIN (not superuser and not `SET SESSION AUTHORIZATION));
+   - assert `session_user`, `current_user`, role attributes and `pg_has_role` membership;
+   - prove the exact allowed `SET LOCAL ROLE` transitions and deny all unapproved transitions;
+   - prove tenant A/B isolation under forged tenant and product GUCs;
+   - prove direct SELECT paths, posting, outbox claim/ack and all required payout operations;
+   - prove rollback, pooled connection reuse, concurrent A/B checkouts and no context/role leakage;
+   - prove startup/readiness fails closed for a wrong LOGIN, superuser, `BYPASSRLS`, missing membership or missing role-switch capability.
+4. Only after the adapter proof, integrate the complete supported migration chain (including V17/V18 where applicable) and rerun the security suite.
+5. Keep deployment credentials and production configuration owner-gated; do not use CI passwords as production credentials.
+
+## 5. Source inventory
+
+| Source | Reviewed evidence |
+|---|---|
+| `platform/src/tenants/pool.ts` | single connectionString; transaction + tenant GUC; no broker or role selection |
+| `platform/src/tenants/credential-broker.ts` | role mapping/provisioning helpers; no secret retrieval or pool wiring |
+| `platform/src/server.ts` | app factory; optional probe; no listener or DB identity gate |
+| `platform/src/payout/service.ts` | injected runner; runner expected to set role |
+| `platform/src/outbox/relay.ts` | injected connection callbacks; context/role adapter external |
+| `platform/db/migrations/V1`–`V4`, `V19` | role attributes, privileges, policies and identity ceiling |
+| `platform/test/pg18-v2-v4.security.test.mjs` | real LOGIN security controls; not full runtime adapter |
+| `platform/package.json` | start script targets the factory module |
+| `docs/en/engineering/prototypes/p08-deployment-health-rollback.md` | explicitly states no production application/deployable runtime |
+
+## 6. Research references
+
+- PostgreSQL 18, [Role Membership](https://www.postgresql.org/docs/18/role-membership.html): membership, `INHERIT`, and `SET` are distinct.
+- PostgreSQL 18, [SET ROLE](https://www.postgresql.org/docs/18/sql-set-role.html): `SET ROLE` changes `current_user`, not the authenticated `session_user`; requires the `SET` membership option.
+- PostgreSQL 18, [System Information Functions](https://www.postgresql.org/docs/18/functions-info.html): `session_user` and `current_user` semantics.
+
+**Release boundary:** this audit changes no runtime code and authorizes no migration, merge, production credential issuance or deployment.
