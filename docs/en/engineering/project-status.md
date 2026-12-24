@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.3 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-23
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.4 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current verified continuation — V14 atomic attempt fencing (2026-12-24)
