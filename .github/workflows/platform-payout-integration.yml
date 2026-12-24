@@ -73,6 +73,8 @@ jobs:
 
       - name: Record exact PostgreSQL version
         working-directory: platform
+        env:
+          PAYOUT_TEST_DATABASE_URL: postgres://postgres:payout-integration-ci-only-not-production@127.0.0.1:5432/lottorito_platform
         run: |
           node --input-type=module -e 'import { Pool } from "pg"; const p = new Pool({ connectionString: process.env.PAYOUT_TEST_DATABASE_URL }); const r = await p.query("SHOW server_version"); process.stdout.write(r.rows[0].server_version + "\n"); await p.end();' | tee "$RUNNER_TEMP/postgres-version.txt"
 
