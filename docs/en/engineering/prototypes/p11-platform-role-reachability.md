@@ -1,6 +1,6 @@
 # P-11 — Platform Role Reachability and PostgreSQL Security Characterization
 
-**Document ID:** LOT-PROT-P11-001 | **Version:** 0.2.0 | **Status:** PostgreSQL 18.7 characterization verified; exposures reproduced (not a security pass) | **Review date:** 2026-12-25
+**Document ID:** LOT-PROT-P11-001 | **Version:** 0.3.0 | **Status:** PostgreSQL 18.7 characterization verified; exposures reproduced (not a security pass) | **Review date:** 2026-12-25
 
 ## Purpose and decision boundary
 
@@ -29,6 +29,7 @@ A separate, pre-existing branch, [security/pg18-v2-v4-tenant-ledger-proof](https
 - PostgreSQL: 18.7, using the existing postgres:18.7-bookworm CI image convention.
 - Node.js: 26.13.0.
 - node-postgres: exact version resolved from platform/package-lock.json.
+- Migration-defined role baseline, captured before test-only changes: lottorito_app is NOLOGIN; creds_owner is LOGIN + CREATEROLE + NOINHERIT; ledger_executor and outbox_executor are NOLOGIN. V4-created Tenant Roles are also NOLOGIN.
 - Tenant IDs, account IDs, passwords, journal events and all inserted records are synthetic and generated for the disposable CI database.
 
 The harness fails closed if the migration version set differs from the frozen list. It records SHA-256 for every SQL migration, PostgreSQL version/version_num, createrole_self_grant, Node.js version, node-postgres version and checked-out source commit in its JSON output.
@@ -36,7 +37,7 @@ The harness fails closed if the migration version set differs from the frozen li
 ## Implemented experiment
 
 1. Apply every migration in the frozen main migration set to a fresh PostgreSQL database using the administrative test connection.
-2. Enable LOGIN only for the existing lottorito_app and creds_owner roles in the disposable database. Provision synthetic Tenant A, Tenant B and Tenant C through the actual V4 SECURITY DEFINER provisioning function; enable LOGIN only for A and B. Tenant C remains NOLOGIN. No production credential is used.
+2. Capture migration-defined role attributes first. In the disposable database only, set a test password and enable LOGIN for lottorito_app; provision synthetic Tenant A, Tenant B and Tenant C through the actual V4 SECURITY DEFINER provisioning function; enable LOGIN only for A and B. Tenant C remains NOLOGIN. creds_owner is already LOGIN in V4, but receives only a temporary test password. No production credential is used.
 3. Snapshot pg_roles, pg_auth_members, pg_has_role reachability (MEMBER, USAGE and SET), SECURITY DEFINER owners and EXECUTE reachability, table ACLs and pg_policies composition.
 4. Verify the implicit CREATEROLE membership created for creds_owner and whether that role can grant itself SET on a Tenant Role inside a transaction that is rolled back.
 5. Attempt SET ROLE from lottorito_app and Tenant A to both ledger_executor and outbox_executor, and from Tenant A to Tenant B. Capture the actual PostgreSQL SQLSTATE.
@@ -59,11 +60,11 @@ A green CI run means the current-state behaviors were reproduced. It does not me
 
 PostgreSQL 18 automatically creates an ADMIN membership from a non-superuser CREATEROLE role to a role it creates. The expected membership options are ADMIN=true, INHERIT=false and SET=false under the default createrole_self_grant setting. The harness checks the catalog and attempts a self-grant of SET inside a transaction, then rolls it back.
 
-This is not a direct membership in ledger_executor or outbox_executor. It does mean the statement in V4 that creds_owner is never a member of any Tenant Role is inaccurate: it has an implicit ADMIN membership, although it cannot immediately inherit or SET ROLE by default. ADMIN is a powerful role-administration capability and must be treated as part of the credential-broker trust boundary.
+This is not a direct membership in ledger_executor or outbox_executor. It does mean the statement in V4 that creds_owner is never a member of any Tenant Role is inaccurate: it has an implicit ADMIN membership, although it cannot immediately inherit or SET ROLE by default. V4 defines creds_owner as LOGIN + CREATEROLE + NOINHERIT; the migration does not itself establish that a usable password or production connection path exists. ADMIN is a powerful role-administration capability and must be treated as part of the credential-broker trust boundary.
 
 ### P11-BROKER-01 — Shared backend can invoke Tenant Role provisioning
 
-lottorito_app has direct EXECUTE on the V4 provisioning function. The real PostgreSQL run used it to create an arbitrary synthetic Tenant C mapping and NOLOGIN role. Catalog checks confirmed the new role is not SUPERUSER and does not have BYPASSRLS. This is provisioning, role-namespace and resource authority. It is not evidence that lottorito_app can log in as Tenant C or that Tenant C credentials were issued. The production database login and API authorization path remain unverified.
+lottorito_app has direct EXECUTE on the V4 provisioning function. The real PostgreSQL run used a test-only LOGIN for this NOLOGIN role to create an arbitrary synthetic Tenant C mapping and NOLOGIN role. Catalog checks confirmed the new role is not SUPERUSER and does not have BYPASSRLS. This is provisioning, role-namespace and resource authority. It is not evidence that the migration-defined lottorito_app can log in in production, that it can log in as Tenant C, or that Tenant C credentials were issued. The production database login and API authorization path remain unverified.
 
 ### P11-ROLE-02 — Executor membership versus direct function EXECUTE
 
@@ -73,17 +74,17 @@ Actual SET ROLE attempts by Tenant A and lottorito_app to ledger_executor and ou
 
 The expected negative control is that a direct SELECT by Tenant A remains scoped to Tenant A even when app.tenant_id is forged to Tenant B. The adversarial function call is different: post_journal is SECURITY DEFINER and runs with current_user=ledger_executor while session_user remains Tenant A. The executor GUC policy and the PUBLIC session_user policy are both applicable and permissive policies OR-combine. A Tenant B GUC can therefore satisfy the executor policy inside the function.
 
-The run reproduced a balanced journal written under Tenant B by Tenant A after setting the Tenant B GUC. This proves that V4's cross-neutralisation explanation is incorrect for this SECURITY DEFINER path. It is a database-level cross-tenant exposure in the migration design, not proof that an external attacker has reached the database in production.
+The run reproduced a balanced journal written under Tenant B by a test-login Tenant A after setting the Tenant B GUC. The migration-created Tenant Roles are NOLOGIN; the harness enabled LOGIN only in the disposable database. This proves that V4's cross-neutralisation explanation is incorrect for this SECURITY DEFINER path if Tenant Login is activated. It is a database-level cross-tenant exposure in the migration design, not proof that an external attacker has reached the database in production.
 
 ### P11-LEDGER-01 — Tenant Role direct financial DML
 
 V4 grants Tenant Roles SELECT, INSERT, UPDATE and DELETE on multiple ledger tables. The harness tests the actual PostgreSQL privileges and an end-to-end direct-write sequence that bypasses post_journal. It also checks whether the Tenant Role can change allow_negative_balance after the V5 trigger rejects an overdraft.
 
-The run reproduced this sequence. V5 correctly rejected the initial credit-only insert with SQLSTATE 22023. Tenant A then changed allow_negative_balance from false to true and inserted a credit-only line, leaving a negative derived balance and an unbalanced direct-written journal. This demonstrates that V5's trigger is not a substitute for restricting direct financial DML. It does not imply that UPDATE/DELETE immutability triggers were bypassed; the test uses direct INSERT and an allowed account configuration UPDATE.
+The run reproduced this sequence with a test-login Tenant A (the migration-created Tenant Role is NOLOGIN). V5 correctly rejected the initial credit-only insert with SQLSTATE 22023. Tenant A then changed allow_negative_balance from false to true and inserted a credit-only line, leaving a negative derived balance and an unbalanced direct-written journal. This demonstrates that V5's trigger is not a substitute for restricting direct financial DML before Tenant Login is enabled. It does not imply that UPDATE/DELETE immutability triggers were bypassed; the test uses direct INSERT and an allowed account configuration UPDATE.
 
 ### P11-OUTBOX-01 — Shared GUC and actor provenance
 
-V16 grants lottorito_app EXECUTE on metrics and requeue SECURITY DEFINER functions. Those functions scope data using app.tenant_id/app.product_id and accept p_actor as a caller-supplied string. The run confirmed that lottorito_app can read Tenant B metrics with a caller-set GUC and persist the supplied actor string verbatim in the requeue audit. This characterizes the SQL trust boundary only.
+V16 grants lottorito_app EXECUTE on metrics and requeue SECURITY DEFINER functions. Those functions scope data using app.tenant_id/app.product_id and accept p_actor as a caller-supplied string. The run confirmed that a test-login lottorito_app can read Tenant B metrics with a caller-set GUC and persist the supplied actor string verbatim in the requeue audit. The migration-defined lottorito_app is NOLOGIN, and the actual production connection identity/role mapping is unverified. This characterizes the SQL trust boundary only.
 
 This characterizes the SQL trust boundary. It does not prove that the production HTTP route accepts an untrusted actor; that requires separate API/runtime authorization and wiring tests.
 
