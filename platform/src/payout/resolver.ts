@@ -37,10 +37,34 @@ export interface ResolutionView {
   maker: string;
   checker: string | null;
   status: string;
+  /** MC-2: checker's decision note, bound at approval time, immutable. */
+  checkerNote: string | null;
+  /** MC-1: who rejected, when, and why (NULL unless status = 'rejected'). */
+  rejectedBy: string | null;
+  rejectedAt: string | null;
+  rejectReason: string | null;
 }
 
 export class BreakResolutionService {
   constructor(private readonly runner: ResolveRunner) {}
+
+  /**
+   * MC-1 (LDR-099): a governed REJECT path — maker or checker may reject a
+   * proposed or approved resolution WITH a mandatory reason; the break's
+   * one-OPEN-resolution index is freed without executing the (wrong)
+   * decision. Terminal rows are never rejectable.
+   */
+  async reject(resolutionId: string, actor: string, reason: string):
+    Promise<{ resolutionId: string; status: string; rejectedBy: string }> {
+    return this.runner(async (client) => {
+      await setProductScope(client);
+      const r = await client.query<{ reject_break_resolution: { resolution_id: string; status: string; rejected_by: string } }>(
+        `SELECT private.reject_break_resolution($1,$2,$3) AS reject_break_resolution`,
+        [resolutionId, actor, reason]);
+      const j = r.rows[0]!.reject_break_resolution;
+      return { resolutionId: j.resolution_id, status: j.status, rejectedBy: j.rejected_by };
+    });
+  }
 
   /** Maker proposes a resolution intent (content-immutable once proposed). */
   async propose(input: ResolutionInput): Promise<{ resolutionId: string }> {
@@ -56,14 +80,19 @@ export class BreakResolutionService {
     });
   }
 
-  /** Checker approves the exact intent (maker-checker enforced in the DB). */
-  async approve(resolutionId: string, approver: string, ttlMinutes = 60):
+  /**
+   * Checker approves the exact intent (maker-checker enforced in the DB).
+   * MC-2 (LDR-099): the checker may bind a decision note at approval time;
+   * the note is immutable afterwards (guard-enforced).
+   */
+  async approve(resolutionId: string, approver: string, ttlMinutes = 60,
+                note?: string):
     Promise<{ resolutionId: string; approvedUntil: string }> {
     return this.runner(async (client) => {
       await setProductScope(client);
       const r = await client.query<{ approve_break_resolution: { resolution_id: string; approved_until: string } }>(
-        `SELECT private.approve_break_resolution($1,$2,$3) AS approve_break_resolution`,
-        [resolutionId, approver, ttlMinutes]);
+        `SELECT private.approve_break_resolution($1,$2,$3,$4) AS approve_break_resolution`,
+        [resolutionId, approver, ttlMinutes, note ?? null]);
       const j = r.rows[0]!.approve_break_resolution;
       return { resolutionId: j.resolution_id, approvedUntil: j.approved_until };
     });
@@ -138,7 +167,8 @@ export class BreakResolutionService {
     return this.runner(async (client) => {
       await setProductScope(client);
       const r = await client.query<Record<string, unknown>>(
-        `SELECT resolution_id, break_id, decision, trace_ref, maker, checker, status
+        `SELECT resolution_id, break_id, decision, trace_ref, maker, checker, status,
+                checker_note, rejected_by, rejected_at, reject_reason
            FROM public.payout_break_resolutions
           WHERE resolution_id = $1`, [resolutionId]);
       const row = r.rows[0];
@@ -149,7 +179,11 @@ export class BreakResolutionService {
                traceRef: (row.trace_ref as string | null) ?? null,
                maker: row.maker as string,
                checker: (row.checker as string | null) ?? null,
-               status: row.status as string };
+               status: row.status as string,
+               checkerNote: (row.checker_note as string | null) ?? null,
+               rejectedBy: (row.rejected_by as string | null) ?? null,
+               rejectedAt: row.rejected_at ? String(row.rejected_at) : null,
+               rejectReason: (row.reject_reason as string | null) ?? null };
     });
   }
 
@@ -157,7 +191,8 @@ export class BreakResolutionService {
     return this.runner(async (client) => {
       await setProductScope(client);
       const r = await client.query<Record<string, unknown>>(
-        `SELECT resolution_id, break_id, decision, trace_ref, maker, checker, status
+        `SELECT resolution_id, break_id, decision, trace_ref, maker, checker, status,
+                checker_note, rejected_by, rejected_at, reject_reason
            FROM public.payout_break_resolutions
           WHERE break_id = $1 ORDER BY created_at`, [breakId]);
       return r.rows.map(row => ({ resolutionId: row.resolution_id as string,
@@ -165,7 +200,11 @@ export class BreakResolutionService {
         traceRef: (row.trace_ref as string | null) ?? null,
         maker: row.maker as string,
         checker: (row.checker as string | null) ?? null,
-        status: row.status as string }));
+        status: row.status as string,
+        checkerNote: (row.checker_note as string | null) ?? null,
+        rejectedBy: (row.rejected_by as string | null) ?? null,
+        rejectedAt: row.rejected_at ? String(row.rejected_at) : null,
+        rejectReason: (row.reject_reason as string | null) ?? null }));
     });
   }
 }
