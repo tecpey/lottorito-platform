@@ -1,5 +1,7 @@
 # P-12 — Executor Capability Isolation
 
+**Document ID:** LOT-PROT-P12-001 | **Version:** 0.1.0 | **Status:** Diagnostic harness, Phase A only; CI verification pending | **Review date:** 2026-12-25
+
 **Experiment:** LOT-PROT-P12-001  
 **Status:** Diagnostic harness, Phase A only  
 **Base:** `f9cc3886979385bf4adfdb7adf820a17b1fe5676`  
