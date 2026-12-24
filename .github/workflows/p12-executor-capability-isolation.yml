@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   postgres-acl-attribution:
-    name: Node.js 26.13.0 + PostgreSQL 18.7 (P12-A + B1)
+    name: Node.js 26.13.0 + PostgreSQL 18.7 (P12-A + B1 + B2)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -61,7 +61,7 @@ jobs:
       - name: Install locked node-postgres dependency
         working-directory: platform
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Apply pinned Main migrations and attribute effective ACLs
+      - name: Apply pinned Main migrations, attribute callability and execute synthetic Payout functions
         working-directory: platform
         run: node ../prototypes/p12-executor-capability-isolation/run.mjs
       - name: Upload diagnostic evidence
