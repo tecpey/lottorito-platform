@@ -87,7 +87,7 @@ The follow-up analysis is recorded in [LOT-SEC-RUNTIME-DB-MATRIX-001](runtime-db
 - TenantPool sets app.tenant_id but not app.product_id. OutboxRelay's reviewed class does not establish a transaction or either GUC before invoking functions that require them.
 - PayoutService performs a direct ledger_accounts SELECT, but no shared-app read-only capability or concrete runner is proved. SET access to ledger_executor is not an acceptable shortcut because that role has direct ledger INSERT privileges.
 - V4 creates creds_owner as LOGIN + CREATEROLE and grants broker functions to lottorito_app. Owner LOGIN and runtime broker capability require separation.
-- V4 tenant_role_binding remains SECURITY DEFINER with a search_path that does not put pg_temp last and an unqualified tenant_role_map reference. PostgreSQL's documented temp-schema resolution warrants a targeted hostile-temp-table negative test and hardening.
+- V4 tenant_role_binding remains SECURITY DEFINER without explicitly listing pg_temp last, but its tenant_role_map reference is schema-qualified; no temp-shadowing exploit is established by the reviewed body. Several V6–V15 payout SECURITY DEFINER functions also use search_path = public, private while their inspected table references appear schema-qualified. Complete the name-resolution audit and standardize search paths; do not claim a reproduced exploit.
 - /readyz can report ready without a database probe; startup/readiness must fail closed on missing identity and capability checks.
 
 These are source-level findings and design gates. The tenant_role_binding shadowing path is not yet a reproduced exploit. The matrix's hybrid option is provisional and has not been approved as an ADR.
