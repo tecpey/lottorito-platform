@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.187.5 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
+**Document ID:** LOT-OPS-001 | **Version:** 1.187.6 | **Status:** Maintained verified baseline | **Reviewed:** 2026-12-24
 
 
 ## Current follow-up — preserve payout reconciliation audit provenance (2026-12-24)
@@ -441,4 +441,10 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 
 - V14/V17 prove same-date lease takeover and atomic finalization fencing only. The start predicate checks the requested `run_date`, so a running batch for day D does not block a different-date batch for the same tenant/product/kind. Takeover replaces prior stage data and resets counters without immutable per-attempt history; V10 reconciliation-link writes are not bound to the attempt token.
 - B2 remains open. Required work: cross-date single-active-batch invariant; recover/reconcile or explicitly resolve the prior run before a newer date starts; immutable attempt history; attempt-bound reconciliation writes; adversarial cross-date and stale-writer tests. Issue #135 remains open. No merge or production action.
+
+## LDR-102 synced-base exact-head validation — 2026-12-24
+
+- PR #157 exact candidate HEAD `86582cff844e103f3160308a9bd9fa73fd69cca0`: PostgreSQL Integration `51637478868` PASS; Documentation Governance `51637479919` PASS. Checkout merge commit `6fd9f2403159634a86fc661678c509652ba16ef0`, parents latest PR #156 base `379a77962b0a64048aa843be08518c5864f4f0e2` and candidate `86582cff844e103f3160308a9bd9fa73fd69cca0`.
+- Node.js 26.13 / PostgreSQL 18.7; build PASS; lease PGlite 8/8; batch coordinator PGlite 6/6; real PostgreSQL tests 4/4; zero failures/skips. PG4 verifies V18's audit metadata precedence on real PostgreSQL. Artifact SHA-256: `eb7bd926b180d48c28a088ddc282c456ea7d474e3058d05c00494592bf2eb908`.
+- PR #157 is synchronized with PR #156's current base and reports mergeable; it remains Draft and unmerged. Issue #135 remains open because B2 policy conformance is incomplete. No merge, production migration, scheduler activation or deployment.
 
