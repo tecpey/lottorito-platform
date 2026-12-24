@@ -94,6 +94,8 @@ A skipped PostgreSQL test, a PGlite-only result, or a successful migration parse
 This candidate does not prove or approve:
 
 - production Worker identity, LOGIN credentials, credential broker issuance, or pool isolation;
+
+**Shared-executor limitation:** The eight existing Payout domain functions retain explicit `ledger_executor` grants for current API operations. This migration therefore does not isolate a Worker from those domain operations at the database-principal level. A process holding the shared `ledger_executor` credential could invoke those operations without going through the V11 wrappers. This candidate proves that the new V11 Runtime path uses the Lane/Attempt/Batch fences; it does not prove that the Worker has a separately authenticated database identity or is technically unable to bypass that path. Issue #144 must close before a Worker credential is issued or the scheduler is enabled.
 - scheduler/server wiring, operational lease defaults, or production cutover;
 - Retry/Waiver authority, maker-checker identity provenance, or actor authentication;
 - due-occurrence continuity for missed dates;
