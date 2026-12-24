@@ -91,7 +91,7 @@ jobs:
           npm test 2>&1 | tee "$RUNNER_TEMP/payout-integration-pglite-tests.log"
           status=${PIPESTATUS[0]}
           set -e
-          printf 'PGLITE_TEST_EXIT_CODE=%s\\n' "$status" | tee "$RUNNER_TEMP/payout-integration-pglite-manifest.txt"
+          printf 'PGLITE_TEST_EXIT_CODE=%s\n' "$status" | tee "$RUNNER_TEMP/payout-integration-pglite-manifest.txt"
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           echo 'PGLITE_TEST_OUTCOME=PASS' | tee -a "$RUNNER_TEMP/payout-integration-pglite-manifest.txt"
 
