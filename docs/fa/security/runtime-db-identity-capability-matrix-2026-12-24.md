@@ -95,13 +95,13 @@ V4 نقش‌های Tenant را با NOLOGIN ایجاد می‌کند. تست Pos
 
 **اصلاح معماری لازم:** مالک SECURITY DEFINER باید NOLOGIN باشد؛ یک سرویس Broker جداگانه و محدود فقط EXECUTE توابع تأییدشدهٔ Broker را دریافت کند؛ CREATEROLE از LOGINهای Runtime حذف شود؛ صدور، چرخش، ابطال و Invalidate کردن Pool به‌صورت Out-of-band تعریف شوند. Password مربوط به Tenant نباید در رکوردهای برنامه یا Chat ذخیره یا Log شود.
 
-### F-06 — یک search_path مربوط به SECURITY DEFINER هنوز نیازمند بررسی هدفمند است
+### F-06 — موجودی Search Path توابع SECURITY DEFINER به ممیزی کامل نیاز دارد
 
-V19 توابع resolve_tenant_id، resolve_product_id و provision_tenant_role را به Search Pathهایی منتقل می‌کند که pg_temp صریحاً در انتهای آن‌ها قرار دارد. اما تابع tenant_role_binding در V4 همچنان SECURITY DEFINER است و Search Path آن pg_catalog, private_creds است؛ ارجاع به tenant_role_map نیز بدون نام Schema انجام می‌شود.
+V19 توابع resolve_tenant_id، resolve_product_id و provision_tenant_role را به Search Pathهایی منتقل می‌کند که pg_temp صریحاً در انتهای آن‌ها قرار دارد. اما تابع tenant_role_binding در V4 همچنان SECURITY DEFINER است و Search Path آن به‌جای درج صریح pg_temp، برابر pg_catalog, private_creds است. بدنهٔ تابع، private_creds.tenant_role_map را با نام کامل Schema ارجاع می‌دهد؛ بنابراین Exploit مشخص سایه‌اندازی Temporary Table از منبع بررسی‌شده اثبات نمی‌شود.
 
-طبق مستندات PostgreSQL، اگر Schema موقت صریحاً در انتهای Search Path قرار نگیرد، به‌طور پیش‌فرض ابتدا جست‌وجو می‌شود. بنابراین یک Relation موقت می‌تواند نام Relation بدون Schema را در تابع SECURITY DEFINER سایه‌اندازی کند. قابلیت بهره‌برداری دقیق و امکان دسترسی مهاجم نیازمند Negative Test متمرکز روی PostgreSQL 18.7 است؛ تا آن زمان این یک یافتهٔ امنیتی در سطح منبع است، نه Exploit بازتولیدشده.
+موجودی گسترده‌تر، توابع SECURITY DEFINER مربوط به Payout در V6 تا V15 را با Search Path برابر public, private نشان داد. ارجاعات جدول بررسی‌شده ظاهراً Schema-qualified هستند؛ صرف این Search Path به‌تنهایی Exploit را اثبات نمی‌کند. این یک شکاف در یکنواختی Hardening است که به ممیزی تابع‌به‌تابع Resolution نام نیاز دارد، نه یک آسیب‌پذیری بازتولیدشده.
 
-**اصلاح معماری لازم:** تابع باید با ارجاع کامل private_creds.tenant_role_map و Search Path امنی که به pg_temp ختم می‌شود جایگزین شود؛ سپس با ساخت Temporary Table مخرب هم‌نام اثبات شود تابع فقط Mapping محافظت‌شده را می‌خواند. تمام توابع SECURITY DEFINER در زنجیرهٔ کامل Migrationهای پشتیبانی‌شده نیز باید ممیزی شوند.
+**اصلاح معماری لازم:** Resolution نام Relation، Function، Operator، Type و SQL پویا برای تمام توابع SECURITY DEFINER ممیزی شود؛ Search Pathها در صورت تناسب به Schemaهای مورد اعتماد و pg_temp در انتها استاندارد شوند؛ برای هر ارجاع بدون Schema، Negative Control با Object موقت مخرب افزوده شود. تا وقتی تست PostgreSQL 18.7 آن را نشان نداده، نباید این مورد Exploit بازتولیدشده نامیده شود.
 
 ### F-07 — Readiness می‌تواند بدون بررسی هویت دیتابیس ready اعلام شود
 
