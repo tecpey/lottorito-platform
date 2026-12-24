@@ -19,15 +19,15 @@ All destructive probes ran in a disposable CI database. B1/B2 mutations were rol
 
 - Repository: tecpey/lottorito-platform
 - Branch: security/pg18-v2-v4-tenant-ledger-proof
-- Tested commit: c320a01592eb26295cdf0b2e266fdd91bcc27c69
-- Workflow run: https://github.com/tecpey/lottorito-platform/actions/runs/51644194413
-- Artifact: pg18-v2-v4-tenant-ledger-security-51644194413-1
-- Artifact ZIP SHA-256: 376dc221667b6ad47b1194ba1df22458adaa204aaf4c84fe14e24fadebd78207
+- Tested commit: bdf25ecb23ebe080f29f691d09aecb52deb9c4f8
+- Workflow run: https://github.com/tecpey/lottorito-platform/actions/runs/51644949804
+- Artifact: pg18-v2-v4-tenant-ledger-security-51644949804-1
+- Artifact ZIP SHA-256: b585b456f1b79b5494005711d2845f6bf3e9b270886a04d9723356cb8339c238
 - PostgreSQL server: 18.7 (Debian 18.7-1.pgdg12+5)
 - Node.js: v26.13.0
 - npm: 11.20.0
 - PostgreSQL client: 16.16; server version separately recorded as 18.7
-- Test file SHA-256: 1c2cbd86ce817fcc16c0e9d1d2b74da82a3fd50a913e8c538a6ce3006ebe7236
+- Test file SHA-256: 60fee62af5cec33e769ea824acb661ba5efe06c49c0a47b42b80b4fd6caded79
 
 Migration SHA-256 values:
 
@@ -48,7 +48,7 @@ Observed: A real Tenant A LOGIN set app.tenant_id and app.product_id to Tenant B
 
 Static explanation: V2's executor RLS policy is permissive and keyed to transaction GUCs. V4 adds a permissive tenant-login policy keyed to session_user. PostgreSQL OR-combines applicable permissive policies. Inside post_journal, current_user becomes ledger_executor while session_user remains Tenant A. The executor GUC policy can therefore admit Tenant B rows even though the tenant identity policy admits Tenant A rows.
 
-Impact demonstrated: The Tenant A session successfully invoked the posting function with Tenant B context. The first run stopped at the unexpected success before printing independent before/after table counts. A corrected follow-up harness records those counts.
+Impact demonstrated: The Tenant A session successfully invoked the posting function with Tenant B context. The corrected follow-up run measured the exact Tenant B state delta: financial_effects 0→1, ledger_journals 0→1, ledger_lines 0→2, and ledger_outbox 0→1. The posting function therefore committed a complete Tenant B journal and outbox event from Tenant A's authenticated session.
 
 ### F-02 — Tenant roles have direct ledger-account DML
 
@@ -56,7 +56,7 @@ Observed: Tenant A's direct UPDATE of its own ledger account's account_type affe
 
 Static explanation: V4 provisions tenant roles with UPDATE and DELETE on ledger_accounts. V2 enables and forces RLS but has no immutable-mutation trigger on ledger_accounts. Tenant identity RLS scopes the mutation to the tenant; it does not make the account definition immutable.
 
-Scope: The first completed run directly demonstrated UPDATE. A corrected follow-up separately probes DELETE against an unreferenced account. Do not claim DELETE was proven by the first run.
+Scope: The corrected follow-up also demonstrated DELETE: an unreferenced account was deleted with rowCount=1. Both UPDATE and DELETE were executed inside rollback-only transactions, so the test database was restored after each probe.
 
 ### F-03 — Tenant roles can directly construct ledger records
 
@@ -88,6 +88,6 @@ No migration or runtime change is approved or implemented by this report.
 - Evidence is from an isolated CI database, not Production.
 - Production credentials, live tenant data, production network paths, and deployed Worker identity were not tested.
 - This is not a claim that data was exfiltrated or that a production incident occurred.
-- A2 state-delta diagnostics, B1 DELETE, and the final exact-HEAD run remain follow-up verification items.
+- The exact branch HEAD after the proof differs only by teardown hardening; a final exact-HEAD CI run remains pending. The security findings themselves are fully demonstrated on the recorded proof SHA.
 - Do not merge, deploy, or run production migrations based solely on this prototype proof.
 - Treat the V1–V4 tenant/ledger authorization path as a release blocker until remediated and independently re-proven.
