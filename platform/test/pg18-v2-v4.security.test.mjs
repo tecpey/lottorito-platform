@@ -260,6 +260,52 @@ test("trusted backend control: authenticated app LOGIN can post using its transa
   assert.equal(result.rows[0]?.duplicate, false);
 });
 
+test("trusted backend outbox control: V19 ceiling preserves outbox claim and acknowledgement", async () => {
+  const claimed = await withTransaction(trustedBackend, async () => {
+    await setContext(trustedBackend, TENANT_A);
+    return trustedBackend.query(
+      "SELECT * FROM public.claim_outbox_events($1,$2,$3)",
+      [10, 30, "pg18-v19-worker"],
+    );
+  });
+  assert.ok(claimed.rows.length >= 1, "trusted backend must still claim tenant-scoped outbox events");
+  for (const event of claimed.rows) {
+    const ack = await withTransaction(trustedBackend, async () => {
+      await setContext(trustedBackend, TENANT_A);
+      return trustedBackend.query(
+        "SELECT public.ack_outbox_event($1,$2) AS acknowledged",
+        [event.event_id, event.lease_token],
+      );
+    });
+    assert.equal(ack.rows[0].acknowledged, true);
+  }
+});
+
+test("RLS: every ledger relation remains ENABLE+FORCE with a restrictive identity ceiling", async () => {
+  const result = await admin.query(
+    `SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
+       EXISTS (
+         SELECT 1 FROM pg_policies p
+          WHERE p.schemaname = 'public'
+            AND p.tablename = c.relname
+            AND p.policyname = c.relname || '_identity_ceiling'
+            AND p.permissive = 'RESTRICTIVE'
+       ) AS has_restrictive_ceiling
+       FROM pg_class c
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public'
+        AND c.relname = ANY($1::text[])
+      ORDER BY c.relname`,
+    [["ledger_accounts", "financial_effects", "posting_requests", "ledger_journals", "ledger_lines", "ledger_outbox"]],
+  );
+  assert.equal(result.rows.length, 6);
+  for (const row of result.rows) {
+    assert.equal(row.relrowsecurity, true, `RLS disabled on ${row.relname}`);
+    assert.equal(row.relforcerowsecurity, true, `FORCE RLS disabled on ${row.relname}`);
+    assert.equal(row.has_restrictive_ceiling, true, `restrictive ceiling missing on ${row.relname}`);
+  }
+});
+
 test("A1 control: Tenant A cannot read Tenant B accounts by forging GUC outside SECURITY DEFINER", async () => {
   const visible = await withTransaction(a, async () => {
     await setContext(a, TENANT_B);
