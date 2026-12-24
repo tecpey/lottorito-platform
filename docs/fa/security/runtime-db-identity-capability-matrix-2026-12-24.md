@@ -1,7 +1,7 @@
 # ماتریس هویت دیتابیس و قابلیت‌های Runtime
 
 **شناسه سند:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**نسخه:** ۰.۲.۴  
+**نسخه:** ۰.۲.۵  
 **وضعیت:** پیش‌نویس بازبینی معماری — دورزدن Outbox توسط Backend مشترک بازتولید شده؛ هیچ تصمیم معماری تصویب نشده است  
 **تاریخ:** ۲۰۲۶-۱۲-۲۴  
 **مبنای بررسی:** security/pg18-v2-v4-tenant-ledger-proof در Commit برابر با 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
@@ -223,3 +223,8 @@ server.ts در صورت نبود probePool مقدار ready برمی‌گردا�
 ## F-11 — Membership نشانگر اعتماد خالص اعتبارسنجی شد، اما به‌تنهایی جداسازی Tenant ایجاد نمی‌کند
 
 Characterization با LOGIN واقعی روی PostgreSQL 18.7 تأیید کرد دستور GRANT marker TO login WITH INHERIT FALSE, SET FALSE مقدار pg_has_role(login, marker, 'MEMBER')=true را ایجاد می‌کند، در حالی که USAGE و SET برابر false هستند؛ مجوزهای Schema که فقط به نشانگر داده شده‌اند به LOGIN ارث نمی‌رسند و SET ROLE با خطای 42501 رد می‌شود. این نتیجه استفاده از نشانگر فاقد Capability را برای طبقه‌بندی Worker مورد اعتماد مستقل، بدون تجمیع مجوزهای سرویس در آن Role، پشتیبانی می‌کند. محدودیت حیاتی: اگر LOGIN مشترک API مربوط به Tenantها عضو نشانگر Ledger شود، شاخهٔ GUC در V19 همچنان Context بین‌Tenant Ledger را مجاز می‌کند. بنابراین API نباید عضو این نشانگر باشد. برای Ledger، Outbox و Broker نشانگرهای مستقل لازم است که فقط به هویت سرویس جداگانه و احرازشده اختصاص یابند. نشانگر نباید مالک هیچ Objectی باشد و نباید مجوز Object داشته باشد. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
+
+
+## F-12 — PgBouncer فقط در صورتی گزینهٔ معتبر است که هویت Backend برای هر Tenant حفظ شود
+
+مستندات رسمی PgBouncer میان Pool مستقل برای هر User و اجبار یک User دیتابیسی تفاوت می‌گذارند: اگر در پیکربندی Database گزینهٔ `user=` تنظیم نشود، PgBouncer با نام کاربر Client به PostgreSQL متصل می‌شود و برای هر زوج (Database, User) یک Pool دارد؛ اگر `user=` تنظیم شود، تمام Clientها با همان هویت Server اجباری متصل می‌شوند و جداسازی `session_user` برای Tenantها از بین می‌رود. بنابراین Poolهای per-user به کنترل ظرفیت صریح (`pool_size`، `max_user_connections`، `max_db_connections`) و اندازه‌گیری عملیاتی نیاز دارند. در Transaction Pooling، اتصال Server فقط به مدت یک Transaction به Client اختصاص می‌یابد و `SET/RESET` سطح Session پشتیبانی نمی‌شود؛ TenantPool فعلی از `set_config(..., true)` تراکنش‌محور استفاده می‌کند، اما سازگاری دقیق این مسیر با نسخهٔ منتخب PgBouncer باید پیش از پذیرش، در Integration Test واقعی اثبات شود. این مورد را آزموده‌شده تلقی نکنید. منابع: [پیکربندی PgBouncer — User دیتابیس و Poolهای per-user](https://www.pgbouncer.org/config)؛ [ویژگی‌های PgBouncer — سازگاری Transaction Pooling](https://www.pgbouncer.org/features.html). در این شاخه هیچ نسخه، پیکربندی یا Integration مربوط به PgBouncer انتخاب یا آزموده نشده است.
