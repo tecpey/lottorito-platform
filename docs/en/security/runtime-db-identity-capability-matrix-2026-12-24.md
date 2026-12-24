@@ -1,7 +1,7 @@
 # Runtime Database Identity and Capability Matrix
 
 **Document ID:** LOT-SEC-RUNTIME-DB-MATRIX-001  
-**Version:** 0.2.4  
+**Version:** 0.2.5  
 **Status:** Draft for architecture review — Outbox shared-backend bypass reproduced; no architecture decision approved  
 **Date:** 2026-12-24  
 **Baseline:** security/pg18-v2-v4-tenant-ledger-proof at 95a532ef45bb22aa80c7e20dac1a9b8d81fff3a2  
@@ -223,3 +223,8 @@ The 17/17 suite on commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072 includes this
 ## F-11 — Pure trust-marker membership is validated, but does not confer tenant isolation by itself
 
 PostgreSQL 18.7 real-login characterization confirms that GRANT marker TO login WITH INHERIT FALSE, SET FALSE yields pg_has_role(login, marker, 'MEMBER')=true, while USAGE and SET are false; marker-only schema privileges are not inherited and SET ROLE fails with 42501. This supports using a capability-free marker to classify a dedicated trusted worker without bundling its service permissions into that role. Critical limitation: if a shared tenant-facing API LOGIN receives the Ledger marker, the V19 GUC branch still authorizes cross-tenant Ledger context. Therefore the API must not be a member. Distinct markers are required for Ledger, Outbox and Broker, each assigned only to its separately authenticated service identity. The marker must own no objects and carry no object privileges. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
+
+
+## F-12 — PgBouncer is a viable candidate only if backend identity remains per tenant
+
+Official PgBouncer configuration distinguishes per-user pools from a forced database user: without a database-level `user=` override, PgBouncer logs into PostgreSQL as the client user and maintains a pool per (database,user); with `user=`, all clients are forced through that single server identity and tenant-specific `session_user` isolation is lost. Per-user pools therefore require explicit capacity controls (`pool_size`, `max_user_connections`, `max_db_connections`) and operational measurement. Transaction pooling assigns a server connection only for the duration of a transaction and does not support session-level `SET/RESET`; the current TenantPool uses transaction-local `set_config(..., true)`, but compatibility of that exact path with the selected PgBouncer version must be proven in a real integration test before adoption. Do not treat this as already validated. References: [PgBouncer configuration — database user and per-user pools](https://www.pgbouncer.org/config); [PgBouncer features — transaction pooling compatibility](https://www.pgbouncer.org/features.html). No PgBouncer version, configuration, or runtime integration has been selected or tested in this branch.
