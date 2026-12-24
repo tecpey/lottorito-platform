@@ -1,12 +1,24 @@
 # P-11 — ممیزی قابلیت دسترسی نقش‌ها و امنیت PostgreSQL در پلتفرم
 
-**شناسه سند:** LOT-PROT-P11-001 | **نسخه:** ۰.۱.۰ | **وضعیت:** Harness تشخیصی پیاده‌سازی‌شده؛ CI واقعی PostgreSQL در انتظار اجرا | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
+**شناسه سند:** LOT-PROT-P11-001 | **نسخه:** ۰.۲.۰ | **وضعیت:** مشخصه‌سازی PostgreSQL 18.7 راستی‌آزمایی شد؛ افشاها بازتولید شدند (نه قبولی امنیتی) | **تاریخ بازبینی:** ۲۰۲۶-۱۲-۲۵
 
 ## هدف و مرز تصمیم
 
 این آزمایش موقت و صرفاً مبتنی بر داده ساختگی، قابلیت دسترسی واقعی Roleها، توابع، جداول و Policyهای RLS را روی PostgreSQL واقعی 18.7 و با Migrationهای خود پلتفرم مشخص می‌کند. این آزمایش ادامه ممیزی فقط‌خواندنی قبلی است و دقیقاً مجموعه Migration موجود در نسخه مبنای main را اجرا می‌کند.
 
 این کار اصلاح نقص، طراحی نهایی Credential عملیاتی، قبولی کامل جداسازی Tenant، تست نفوذ بیرونی، تأیید آمادگی Production یا مجوز فعال‌سازی Tenant Login، Workerهای Outbox یا پرداخت نیست. هیچ Migration یا کد Runtime پلتفرم را تغییر نمی‌دهد.
+
+## رکورد راستی‌آزمایی — ۲۰۲۶-۱۲-۲۵
+
+- اجرای GitHub Actions: [51674089298](https://github.com/tecpey/lottorito-platform/actions/runs/51674089298) — با موفقیت روی Commit دقیق 611ad8de6a75f951a6f86a3f81a091e1fb4ef9b8 تکمیل شد.
+- Artifact شواهد تغییرناپذیر: [p11-platform-role-reachability-51674089298-1](https://github.com/tecpey/lottorito-platform/actions/runs/51674089298/artifacts/17802904823)، با اندازه ۵٬۹۷۹ بایت و نگهداری ۳۰روزه.
+- PostgreSQL: نسخه 18.7 (Debian 18.7-1.pgdg12+5)، مقدار server_version_num برابر 180007؛ مقدار createrole_self_grant خالی و مطابق پیش‌فرض بود.
+- Node.js: نسخه v26.13.0؛ node-postgres: نسخه 8.23.1.
+- SHA-256 منبع تست: 02ab494494b8775eb83e1c176b5b805a71721a9d5511e0331a71ef1332af16e4.
+- Migrationهای دقیق: ۱۵ فایل، V1 تا V10 و V12 تا V16؛ SHA-256 هر فایل SQL در گزارش Artifact ثبت شده است.
+- نتیجه: ۵ مورد EXPOSURE_CONFIRMED، دو مورد NEGATIVE_CONTROL_PASS و یک Snapshot از Catalog با وضعیت OBSERVED. سبزشدن Workflow به این معناست که یافته‌های مورد انتظار با موفقیت بازتولید شدند؛ این نتیجه قبولی امنیتی نیست.
+
+یک شاخه مستقل و از قبل موجود با نام [security/pg18-v2-v4-tenant-ledger-proof](https://github.com/tecpey/lottorito-platform/tree/security/pg18-v2-v4-tenant-ledger-proof)، Candidate مربوط به V19 و گزارش تست واقعی PostgreSQL با نتیجه ۱۹/۱۹ دارد. آن Candidate در main نیست و در اجرای P-11 وارد نشده است. شواهد اصلاح V19 را از مشخصه‌سازی خط مبنای main در این سند جدا نگه دارید.
 
 ## خط مبنای منجمد منبع
 
@@ -24,14 +36,14 @@
 ## محدوده پیاده‌سازی‌شده آزمایش
 
 ۱. اجرای همه Migrationهای فهرست منجمدشده روی دیتابیس PostgreSQL تازه و با اتصال مدیریتی آزمایش.
-۲. فعال‌کردن LOGIN فقط برای نقش‌های موجود lottorito_app و creds_owner در دیتابیس موقت؛ ساخت دو Tenant Role ساختگی از طریق تابع واقعی Provisioning در V4 از نوع SECURITY DEFINER و سپس فعال‌کردن LOGIN برای همان Roleهای آزمایشی. هیچ Credential عملیاتی استفاده نمی‌شود.
+۲. فعال‌کردن LOGIN فقط برای نقش‌های موجود lottorito_app و creds_owner در دیتابیس موقت؛ ساخت سه Tenant ساختگی A و B و C از طریق تابع واقعی Provisioning در V4؛ فعال‌کردن LOGIN فقط برای A و B و نگه‌داشتن C در وضعیت NOLOGIN. هیچ Credential عملیاتی استفاده نمی‌شود.
 ۳. تهیه Snapshot از pg_roles، pg_auth_members، قابلیت دسترسی MEMBER/USAGE/SET در pg_has_role، مالکیت و EXECUTE توابع SECURITY DEFINER، ACL جداول و ترکیب Policyهای pg_policies.
 ۴. بررسی عضویت ضمنی CREATEROLE برای creds_owner و آزمون اینکه آیا این نقش می‌تواند داخل تراکنشی که در پایان Rollback می‌شود، به خودش SET برای یک Tenant Role اعطا کند.
-۵. آزمون SET ROLE از lottorito_app و Tenant A به ledger_executor و از Tenant A به Tenant B؛ SQLSTATE واقعی PostgreSQL ثبت می‌شود.
+۵. آزمون SET ROLE از lottorito_app و Tenant A به هر دو ledger_executor و outbox_executor و از Tenant A به Tenant B؛ SQLSTATE واقعی PostgreSQL ثبت می‌شود.
 ۶. مقایسه SELECT مستقیم Tenant A با GUC جعلی Tenant B در برابر فراخوانی post_journal توسط Tenant A با همان GUC جعلی.
 ۷. آزمون INSERT مستقیم Tenant A در financial_effects و ledger_journals، سپس آزمون گیت موجودی V5، امکان UPDATE فیلد allow_negative_balance توسط Tenant Role و درج Ledger Line فقط-اعتباری.
 ۸. فراخوانی توابع Metrics و Requeue در V16 با lottorito_app، GUC متعلق به Tenant B و مقدار Actor ارسالی فراخواننده؛ سپس بررسی رکورد Audit.
-۹. تولید گزارش JSON شامل Snapshotهای Catalog، Hashهای Migration، منشأ دقیق اجرای تست و یافته‌های مشاهده‌شده. CI همین گزارش را در Job Summary نیز ثبت می‌کند.
+۹. تولید گزارش JSON شامل Snapshotهای Catalog، Hashهای Migration، منشأ دقیق اجرای تست و یافته‌های مشاهده‌شده؛ ذخیره فایل‌های JSON و provenance و بارگذاری آن‌ها به‌عنوان Artifact سی‌روزه GitHub Actions.
 
 ## تفسیر امنیتی و یافته‌های تحت آزمون
 
@@ -49,21 +61,29 @@ PostgreSQL 18 هنگام ساخت Role توسط یک نقش غیر-Superuser د�
 
 این عضویت مستقیم در ledger_executor یا outbox_executor نیست. بااین‌حال، عبارت V4 که می‌گوید creds_owner عضو هیچ Tenant Roleای نمی‌شود دقیق نیست: این نقش یک عضویت ضمنی ADMIN دارد، هرچند به‌صورت پیش‌فرض نمی‌تواند Privilegeهای آن Role را به ارث ببرد یا SET ROLE کند. ADMIN یک اختیار مدیریتی قدرتمند است و باید بخشی از مرز اعتماد Credential Broker تلقی شود.
 
+### P11-BROKER-01 — Backend مشترک می‌تواند Provisioning نقش Tenant را اجرا کند
+
+lottorito_app مجوز مستقیم EXECUTE روی تابع Provisioning در V4 دارد. اجرای واقعی PostgreSQL از این قابلیت برای ساخت Mapping ساختگی Tenant C و Role با وضعیت NOLOGIN استفاده کرد. بررسی Catalog تأیید کرد Role جدید SUPERUSER نیست و BYPASSRLS نیز ندارد. این قابلیت، اختیار Provisioning، کنترل Namespace نقش‌ها و مصرف منابع است؛ مدرک ورود lottorito_app به‌عنوان Tenant C یا صدور Credential برای Tenant C نیست. Login دیتابیس Production و مسیر Authorization در API همچنان راستی‌آزمایی نشده‌اند.
+
+### P11-ROLE-02 — تفاوت عضویت Executor با EXECUTE مستقیم تابع
+
+تلاش واقعی SET ROLE توسط Tenant A و lottorito_app به ledger_executor و outbox_executor با SQLSTATE برابر 42501 رد شد؛ Tenant A همچنین نتوانست به Tenant B سوئیچ کند. این نتیجه تأیید می‌کند در گراف Membership آزمایش‌شده مسیر SET ROLE وجود ندارد. اما جلوی EXECUTE مستقیم توابع SECURITY DEFINER را نمی‌گیرد: Tenant A روی post_journal مجوز EXECUTE دارد و lottorito_app روی post_journal، Provisioning برورکر، Metrics و Requeue در V16 مجوز EXECUTE دارد. EXECUTE مستقیم و SET ROLE دو مسیر اختیار مستقل‌اند و باید جداگانه ممیزی شوند.
+
 ### P11-RLS-02 — ترکیب Policyها داخل SECURITY DEFINER
 
 کنترل منفی مورد انتظار این است که SELECT مستقیم Tenant A حتی با جعل GUC به Tenant B، همچنان فقط داده‌های Tenant A را نشان دهد. اما فراخوانی تابع متفاوت است: post_journal از نوع SECURITY DEFINER است و با current_user=ledger_executor اجرا می‌شود، درحالی‌که session_user همچنان Tenant A است. در این وضعیت Policy مربوط به GUC برای Executor و Policy عمومی مبتنی بر session_user هر دو قابل اعمال‌اند و Policyهای permissive با OR ترکیب می‌شوند. بنابراین GUC متعلق به Tenant B می‌تواند داخل تابع، شرط Policy مربوط به Executor را برآورده کند.
 
-اگر این رفتار بازتولید شود، ثبت یک Journal متوازن برای Tenant B نشان می‌دهد توضیح cross-neutralisation در V4 برای این مسیر SECURITY DEFINER صحیح نیست. این یک افشای بین‌Tenant در طراحی Migration است؛ نه اثبات دسترسی مهاجم خارجی به دیتابیس Production.
+این اجرا ثبت یک Journal متوازن برای Tenant B توسط Tenant A را پس از تنظیم GUC متعلق به Tenant B بازتولید کرد. بنابراین توضیح cross-neutralisation در V4 برای این مسیر SECURITY DEFINER صحیح نیست. این یک افشای بین‌Tenant در طراحی Migration است؛ نه اثبات دسترسی مهاجم خارجی به دیتابیس Production.
 
 ### P11-LEDGER-01 — نوشتن مستقیم مالی توسط Tenant Role
 
 V4 به Tenant Roleها روی چند جدول Ledger مجوز SELECT، INSERT، UPDATE و DELETE می‌دهد. Harness هم Privilege واقعی PostgreSQL و هم یک توالی نوشتن مستقیم را آزمایش می‌کند که post_journal را دور می‌زند. همچنین بررسی می‌کند Tenant Role پس از آنکه Trigger در V5 اضافه‌برداشت را رد کرد، آیا می‌تواند allow_negative_balance را تغییر دهد یا خیر.
 
-اگر بازتولید شود، این توالی نشان می‌دهد Trigger مربوط به V5 جایگزین محدودکردن DML مستقیم مالی نیست: نقشی که می‌تواند Gate حساب را تغییر دهد و Ledger Line درج کند، قادر است هم مرز ثبت مالی مورد انتظار و هم سیاست کفایت موجودی حساب را دور بزند. این نتیجه به معنی دورزدن Triggerهای تغییرناپذیری UPDATE/DELETE نیست؛ تست از INSERT مستقیم و UPDATE مجاز پیکربندی حساب استفاده می‌کند.
+این توالی در اجرا بازتولید شد. V5 درج اولیه Line فقط-اعتباری را با SQLSTATE برابر 22023 به‌درستی رد کرد. سپس Tenant A مقدار allow_negative_balance را از false به true تغییر داد و Line فقط-اعتباری را درج کرد؛ نتیجه، موجودی مشتق منفی و Journal ثبت‌شده مستقیم و نامتوازن بود. این رفتار نشان می‌دهد Trigger مربوط به V5 جایگزین محدودکردن DML مستقیم مالی نیست. این نتیجه به معنی دورزدن Triggerهای تغییرناپذیری UPDATE/DELETE نیست؛ تست از INSERT مستقیم و UPDATE مجاز پیکربندی حساب استفاده می‌کند.
 
 ### P11-OUTBOX-01 — اعتماد به GUC مشترک و منشأ Actor
 
-در V16 به lottorito_app مجوز EXECUTE برای توابع SECURITY DEFINER مربوط به Metrics و Requeue داده شده است. این توابع با app.tenant_id و app.product_id محدوده داده را تعیین می‌کنند و p_actor را به‌صورت رشته ارسالی فراخواننده می‌پذیرند. Harness بررسی می‌کند آیا Login مشترک برنامه می‌تواند Metrics مربوط به Tenant B را بخواند و Actor دلخواه خود را در Audit ثبت کند.
+در V16 به lottorito_app مجوز EXECUTE برای توابع SECURITY DEFINER مربوط به Metrics و Requeue داده شده است. این توابع با app.tenant_id و app.product_id محدوده داده را تعیین می‌کنند و p_actor را به‌صورت رشته ارسالی فراخواننده می‌پذیرند. اجرا تأیید کرد lottorito_app با GUC تنظیم‌شده توسط فراخواننده می‌تواند Metrics مربوط به Tenant B را بخواند و رشته Actor ارسالی را عیناً در Audit مربوط به Requeue ثبت کند. این فقط مرز اعتماد SQL را مشخص می‌کند.
 
 این آزمایش مرز اعتماد SQL را مشخص می‌کند؛ اثبات نمی‌کند که Route واقعی HTTP نیز Actor غیرمعتبر را می‌پذیرد. برای آن، تست جداگانه Authorization و سیم‌کشی API/Runtime لازم است.
 
@@ -74,7 +94,8 @@ V4 به Tenant Roleها روی چند جدول Ledger مجوز SELECT، INSERT،
 | P11-01 | اجرای مجموعه دقیق Migrationها | هر ۱۵ Migration روی PostgreSQL 18.7 اجرا شوند |
 | P11-02 | منشأ Catalog | گزارش Role، Membership، Function، ACL، Policy و Hash Migration تولید شود |
 | P11-03 | عضویت creds_owner | ADMIN=true، INHERIT=false، SET=false؛ Self-grant موقت SET قابل استفاده و سپس Rollback شود |
-| P11-04 | کنترل منفی SET ROLE | Tenant A و lottorito_app نتوانند به ledger_executor و Tenant A نتواند به Tenant B سوئیچ کند |
+| P11-04 | کنترل منفی SET ROLE | Tenant A و lottorito_app نتوانند به ledger_executor یا outbox_executor و Tenant A نتواند به Tenant B سوئیچ کند |
+| P11-10 | اختیار Provisioning برورکر | lottorito_app بتواند Mapping/Role با NOLOGIN برای Tenant C بسازد؛ هیچ Loginای اعطا نشود |
 | P11-05 | SELECT مستقیم با GUC جعلی | Tenant A فقط داده Tenant A را ببیند |
 | P11-06 | post_journal با GUC جعلی | افشای موجود بازتولید یا رفتار مشاهده‌شده برای بازبینی ثبت شود |
 | P11-07 | DML مستقیم Ledger و V5 | SQLSTATE واقعی و وضعیت Journal/Line/Account ثبت شود |
@@ -89,7 +110,7 @@ V4 به Tenant Roleها روی چند جدول Ledger مجوز SELECT، INSERT،
     npm ci --ignore-scripts --no-audit --no-fund
     ADMIN_DATABASE_URL='postgres://postgres:<test-password>@127.0.0.1:5432/lottorito_p11' node ../prototypes/p11-platform-role-reachability/run.mjs
 
-Workflow گیت‌هاب دیتابیس موقت را ایجاد می‌کند، نسخه Node.js را ثابت نگه می‌دارد، دقیقاً Head مربوط به PR را Checkout می‌کند، Migrationها را اجرا و آزمایش را انجام می‌دهد. هیچ دیتابیس Production یا سرویس خارجی فراخوانی نمی‌شود.
+Workflow گیت‌هاب دیتابیس موقت را ایجاد می‌کند، نسخه Node.js را ثابت نگه می‌دارد، دقیقاً Head مربوط به PR را Checkout می‌کند، Migrationها را اجرا، آزمایش را انجام و Artifact شامل JSON/provenance را بارگذاری می‌کند. هیچ دیتابیس Production یا سرویس خارجی فراخوانی نمی‌شود.
 
 ## محدودیت‌های صریح
 
@@ -99,6 +120,13 @@ Workflow گیت‌هاب دیتابیس موقت را ایجاد می‌کند،
 - هیچ ادعایی درباره SQL Injection، تسخیر Process، مرز شبکه، TLS، KMS، Backup، Failover، Load یا رخداد عملیاتی مطرح نمی‌شود.
 - Harness مرز Privilegeهای SQL را مشخص می‌کند و آن را اصلاح نمی‌کند.
 - موفقیت Workflow مجوز فعال‌سازی Tenant Login، صدور Credential، اجرای Job پرداخت یا پردازش وجه واقعی نیست.
+
+## منابع مرجع رسمی
+
+- [ویژگی‌های Role و عضویت خودکار CREATEROLE در PostgreSQL 18](https://www.postgresql.org/docs/18/role-attributes.html).
+- [تنظیم createrole_self_grant در PostgreSQL 18](https://www.postgresql.org/docs/18/runtime-config-client.html).
+- [CREATE POLICY و ترکیب Policyهای permissive/restrictive](https://www.postgresql.org/docs/18/sql-createpolicy.html).
+- [راهنمای SECURITY DEFINER و search_path امن در PostgreSQL 18](https://www.postgresql.org/docs/18/sql-createfunction.html).
 
 ## پیگیری‌های الزامی پیش از فعال‌سازی
 
