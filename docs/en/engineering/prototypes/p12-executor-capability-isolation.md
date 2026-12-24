@@ -24,7 +24,7 @@
 - PostgreSQL 18.7 (server_version_num 180007), Node.js v26.13.0, node-postgres 8.23.1.
 - All 15 migration files matched their pinned P-11 SHA-256 values.
 - Result: all 11 identified private Payout SECURITY DEFINER functions have a PUBLIC EXECUTE ACL entry; effective EXECUTE was confirmed for `outbox_executor`, `lottorito_app` and synthetic Tenant A/B roles. `outbox_executor` also has USAGE on schema `private`.
-- Interpretation: this confirms a database ACL exposure in the frozen Main baseline. It does not prove a production worker can authenticate as `outbox_executor`, nor does it test invocation of the Payout functions against business fixtures. Phase B remains open.
+- Interpretation: this confirms a database ACL exposure in the frozen Main baseline. It does not prove a production worker can authenticate as `outbox_executor`. P12-B1 invokes only `start_payout_batch` with synthetic Tenant A/B contexts; the remaining ten Payout functions and complete business workflows remain untested. Phase B remains partially open.
 
 ## Purpose
 
