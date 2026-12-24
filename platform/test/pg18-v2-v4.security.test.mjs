@@ -332,6 +332,27 @@ guardedTest("red-team characterization: shared backend can inspect and requeue T
   assert.equal(audit.rows[0].count, 1, "expected forged-context requeue to append Tenant B audit row");
 });
 
+// RED-TEAM CHARACTERIZATION: V19 explicitly trusts shared-backend GUC
+// context. This demonstrates that the trusted LOGIN is multi-tenant authority,
+// not a tenant-isolated identity when compromised or subject to SQL injection.
+guardedTest("red-team characterization: shared backend can post a Tenant B journal by forging GUC", async () => {
+  const posted = await withTransaction(trustedBackend, () =>
+    postJournal(
+      trustedBackend,
+      TENANT_B,
+      ACCOUNT_B_DEBIT,
+      ACCOUNT_B_CREDIT,
+      "pg18-ledger-forged-guc-b",
+    ),
+  );
+  assert.ok(posted.rows[0]?.journal_id, "expected shared backend forged-context post to succeed");
+  const persisted = await admin.query(
+    "SELECT count(*)::int AS count FROM public.ledger_journals WHERE tenant_id=$1 AND product_id=$2 AND journal_id=$3",
+    [TENANT_B, PRODUCT, posted.rows[0].journal_id],
+  );
+  assert.equal(persisted.rows[0].count, 1, "expected journal to persist under Tenant B identity");
+});
+
 guardedTest("ACL: existing and future tenant roles are read/post-only; broker/app roles hold no ledger DML", async () => {
   const tables = [
     "public.ledger_accounts", "public.financial_effects", "public.posting_requests",
