@@ -64,7 +64,7 @@ async function makeDb() {
                    "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
                    "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
     "V15__resolution_reject_and_note.sql",
-                   "V13__recon_control_information.sql"]) {
+                   "V13__recon_control_information.sql", "V17__payout_break_rbac.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -73,6 +73,16 @@ async function makeDb() {
       ('${TENANT_A}', '${PROD}', '${CASH}',      'CASH',         'USD', 'asset',    false,  1),
       ('${TENANT_A}', '${PROD}', '${PAYABLE}',   'MERCHANT-PAY', 'USD', 'liability', false, -1),
       ('${TENANT_A}', '${PROD}', '${CLEARING}',  'PAYOUT-CLEAR', 'USD', 'clearing',  false, -1);
+  `);
+  // RBAC seed (V17/LDR-101). The maker subject ALSO holds the checker role
+  // so test 5 still exercises the maker-checker invariant itself (a
+  // dual-role member approving their OWN proposal) rather than the RBAC gate.
+  await db.exec(`
+    INSERT INTO public.tenant_member_roles (tenant_id, product_id, subject, role, granted_by) VALUES
+      ('${TENANT_A}', '${PROD}', 'maker@example.test',   'maker',    'seed'),
+      ('${TENANT_A}', '${PROD}', 'maker@example.test',   'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'checker@example.test', 'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'op@example.test',      'operator', 'seed');
   `);
   return db;
 }
@@ -156,6 +166,21 @@ async function makeBreak(db: PGlite, svc: PayoutService, recon: PayoutReconServi
   return { payoutId: p.payoutId, breakId: br[0]!.break_id as string };
 }
 
+/** Direct-PGlite probe (same contract as the production Pool probe). */
+function pgProbe(db: PGlite) {
+  return {
+    async hasActiveMembership(tenantId: string, productId: string,
+                              subject: string, roles: readonly string[]) {
+      const r = await raw(db,
+        `SELECT 1 FROM public.tenant_member_roles
+          WHERE tenant_id = $1::uuid AND product_id = $2
+            AND subject = $3 AND role = ANY ($4::text[]) AND status = 'active' LIMIT 1`,
+        [tenantId, productId, subject, roles as unknown as string[]]);
+      return r.length > 0;
+    },
+  };
+}
+
 let app: FastifyInstance | null = null;
 
 async function makeApp(db: PGlite, resolver: BreakResolutionService): Promise<FastifyInstance> {
@@ -169,7 +194,7 @@ async function makeApp(db: PGlite, resolver: BreakResolutionService): Promise<Fa
     },
     authenticatedPlugins: [async (scope) => {
       await scope.register(payoutRoutes, { service: new PayoutService(scopedRunner(db)) });
-      await scope.register(resolutionRoutes, { resolver });
+      await scope.register(resolutionRoutes, { resolver, membership: pgProbe(db) });
     }],
   });
   await built.ready();

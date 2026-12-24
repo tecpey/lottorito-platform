@@ -62,7 +62,7 @@ async function makeDb() {
                    "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
                    "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
     "V15__resolution_reject_and_note.sql",
-                   "V13__recon_control_information.sql"]) {
+                   "V13__recon_control_information.sql", "V17__payout_break_rbac.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -71,6 +71,16 @@ async function makeDb() {
       ('${TENANT_A}', '${PROD}', '${CASH}',      'CASH',         'USD', 'asset',    false,  1),
       ('${TENANT_A}', '${PROD}', '${PAYABLE}',   'MERCHANT-PAY', 'USD', 'liability', false, -1),
       ('${TENANT_A}', '${PROD}', '${CLEARING}',  'PAYOUT-CLEAR', 'USD', 'clearing',  false, -1);
+  `);
+  // RBAC seed (V17/LDR-101). The 'maker' subject ALSO holds the checker
+  // role so the maker-checker-invariant test still exercises that invariant
+  // (dual-role member approving their OWN proposal) under RBAC.
+  await db.exec(`
+    INSERT INTO public.tenant_member_roles (tenant_id, product_id, subject, role, granted_by) VALUES
+      ('${TENANT_A}', '${PROD}', 'maker',  'maker',    'seed'),
+      ('${TENANT_A}', '${PROD}', 'maker',  'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'checker','checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'ops',    'operator', 'seed');
   `);
   return db;
 }
