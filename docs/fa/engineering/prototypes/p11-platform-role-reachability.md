@@ -11,7 +11,7 @@
 ## رکورد راستی‌آزمایی — ۲۰۲۶-۱۲-۲۵
 
 - اجرای GitHub Actions: [51675106709](https://github.com/tecpey/lottorito-platform/actions/runs/51675106709) — با موفقیت روی Head فعلی PR و Commit دقیق 75c26dc58dca7f8df704a2bb648ba7666ee18a17 تکمیل شد.
-- Artifact شواهد تغییرناپذیر: [p11-platform-role-reachability-51674823511-1](https://github.com/tecpey/lottorito-platform/actions/runs/51674823511/artifacts/17804132745)، با اندازه ۶٬۱۲۷ بایت و نگهداری ۳۰روزه.
+- Artifact شواهد تغییرناپذیر: [p11-platform-role-reachability-51675106709-1](https://github.com/tecpey/lottorito-platform/actions/runs/51675106709/artifacts/17803194080)، با اندازه ۶٬۱۱۱ بایت و نگهداری ۳۰روزه.
 - PostgreSQL: نسخه 18.7 (Debian 18.7-1.pgdg12+5)، مقدار server_version_num برابر 180007؛ مقدار createrole_self_grant خالی و مطابق پیش‌فرض بود.
 - Node.js: نسخه v26.13.0؛ node-postgres: نسخه 8.23.1.
 - SHA-256 منبع تست: 334a456a4683d83d7ce20a627d96e34055b662e4e7ca58cf164ab5f5b12a4753.
