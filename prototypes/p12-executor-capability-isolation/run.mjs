@@ -72,7 +72,7 @@ const report = {
 await client.connect();
 try {
   const db = (await client.query("SELECT current_database() AS database, current_user AS current_user, current_setting('server_version') AS version, current_setting('server_version_num') AS version_num")).rows[0];
-  assert.match(db.version, /^18\.7(?:\\s|$)/, "P-12 requires PostgreSQL 18.7.");
+  assert.match(db.version, /^18\.7(?:\s|$)/, "P-12 requires PostgreSQL 18.7.");
   report.database = db;
   const lock = JSON.parse(readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"));
   const pgVersion = lock.packages?.["node_modules/pg"]?.version ?? "unknown";
