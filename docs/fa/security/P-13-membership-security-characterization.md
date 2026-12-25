@@ -1,5 +1,8 @@
 # P-13 — مشخصه‌یابی امنیت Membership در PostgreSQL واقعی
 
+**شناسه سند:** LOT-SEC-P13-001 | **نسخه:** ۰.۱.۰ | **وضعیت:** Candidate تشخیصی؛ در انتظار شواهد CI و بازبینی مستقل
+
+
 **وضعیت:** Candidate تشخیصی؛ بدون اصلاح Runtime یا Migration  
 **Baseline:** Main در زمان ایجاد Branch، `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **Branch:** `research/p13-membership-security-characterization`  
