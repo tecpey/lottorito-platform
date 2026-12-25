@@ -1,6 +1,6 @@
 # مرز قابلیت‌های P-15B — Harness تشخیصی PostgreSQL واقعی
 
-**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۳ | **وضعیت:** اجرای تشخیصی روی PostgreSQL واقعی انجام شده؛ پذیرش امنیتی اثبات نشده است
+**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۴ | **وضعیت:** اجرای تشخیصی روی PostgreSQL واقعی انجام شده؛ پذیرش امنیتی اثبات نشده است
 
 ## هدف
 
@@ -93,10 +93,10 @@ Workflow مربوط به CI آزمون تشخیصی را روی PostgreSQL نس�
 ## وضعیت فعلی پیاده‌سازی
 
 - Harness و Workflow ماتریس CI روی شاخه پژوهشی مستقل پیاده‌سازی شده‌اند.
-- PR شماره ۱۷۳ همچنان **Draft/Open** است و Merge نشده است. شاخه مستقیماً از Main با Commit برابر `96e62dc7cab08725eb49808cff8737fce0a4bb60` منشعب شده، ۸ Commit جلو و صفر Commit عقب است و اکنون روی `b9f04b10353a312fe79142c3315dc88e54a500ad` قرار دارد.
-- اجرای Matrix روی Commit دقیق شاخه، Run شماره 51826560426، روی PostgreSQL نسخه‌های 16.16 و 18.7 با موفقیت کامل شد. اجرای Documentation Governance با شماره 51826560418 نیز موفق بود. سبز بودن Workflow فقط تکمیل Characterization و تولید شواهد را نشان می‌دهد؛ Verdict امنیتی هر دو اجرا FAIL است.
-- Artifact نسخه PostgreSQL 16.16: شناسه 17864607389؛ SHA-256 فایل ZIP برابر `38816da1fd4f9bea178614a74228a9ce8d9277a654d7664b9057f639ef951177` و SHA-256 گزارش JSON برابر `d281933c2aa2c6ae848601ff7c0bec11d8e6bf85670e559fd9070fc05820fd0c`.
-- Artifact نسخه PostgreSQL 18.7: شناسه 17864811320؛ SHA-256 فایل ZIP برابر `3f26d0f7a6699dcae08301d101c087406ea02c2a04585eb5c30de14fe79a6f06` و SHA-256 گزارش JSON برابر `24fba478a1f90825e5eac746bada0384ab32d60aca2dd1d0244ed676ae697cbd`. Sidecar هر دو JSON با بایت‌های دقیق گزارش تطبیق دارد.
+- PR شماره ۱۷۳ همچنان **Draft/Open** است و Merge نشده است. شاخه مستقیماً از Main با Commit برابر `96e62dc7cab08725eb49808cff8737fce0a4bb60` منشعب شده، ۹ Commit جلو و صفر Commit عقب است و اکنون روی `a5c33026ef5c0813b975b31f63e3e6f0eed6bc52` قرار دارد.
+- اجرای Matrix روی Commit دقیق شاخه، Run شماره 51826809440، روی PostgreSQL نسخه‌های 16.16 و 18.7 با موفقیت کامل شد. اجرای Documentation Governance با شماره 51826809445 نیز موفق بود. سبز بودن Workflow فقط تکمیل Characterization و تولید شواهد را نشان می‌دهد؛ Verdict امنیتی هر دو اجرا FAIL است.
+- Artifact نسخه PostgreSQL 16.16: شناسه 17865070521؛ SHA-256 فایل ZIP برابر `64e49eaae9561c021a6139e34467f80e64878adec13f8a32313a7f02504d3536` و SHA-256 گزارش JSON برابر `bc28d0629f88fc0151612c2128bbd8570e5ead0f5eeb6529f0436814af8f30bd`.
+- Artifact نسخه PostgreSQL 18.7: شناسه 17865170064؛ SHA-256 فایل ZIP برابر `f5de20beb0e3d4b658e3e12acc19a666bd236018a7c5d7a6cfa560b3c279c6bf` و SHA-256 گزارش JSON برابر `fa27e2117f5da1c8a8a597e34d59664e73c883a0b9fc7f896379aab2e71893bb`. Sidecar هر دو JSON با بایت‌های دقیق گزارش تطبیق دارد.
 - هر دو گزارش تمام ۱۸ Migration SQL موجود در Manifest صریح Main را اجرا کردند، Node.js 22.16.0 و pg 8.23.1 را ثبت کردند، از نشست‌های ساختگی Tenant و Worker با احراز هویت SCRAM استفاده کردند و پاک‌سازی را بدون هیچ منبع باقی‌مانده به پایان رساندند.
 - **F-01 — بحرانی:** INSERT مستقیم Tenant Login روی جداول ledger_accounts، financial_effects، posting_requests، ledger_journals و ledger_lines مجاز بود. INSERT مستقیم در ledger_outbox و TRUNCATE رد شدند. UPDATE مستقیم allow_negative_balance و DELETE یک حساب بدون ارجاع نیز مجاز بود.
 - **F-02 — بحرانی:** Tenant Login می‌تواند تنظیم محافظت حساب در برابر موجودی منفی را مستقیماً تغییر دهد.

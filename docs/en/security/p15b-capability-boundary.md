@@ -1,6 +1,6 @@
 # P-15B Capability Boundary — Real PostgreSQL Diagnostic Harness
 
-**Document ID:** LOT-SEC-P15B-001 | **Version:** 0.1.3 | **Status:** Real PostgreSQL baseline executed; security acceptance not established
+**Document ID:** LOT-SEC-P15B-001 | **Version:** 0.1.4 | **Status:** Real PostgreSQL baseline executed; security acceptance not established
 
 ## Purpose
 
@@ -87,10 +87,10 @@ The CI workflow runs the diagnostic against PostgreSQL 16.16 and 18.7. The test 
 ## Current implementation state
 
 - Harness and CI workflow are implemented on the isolated research branch.
-- PR #173 remains **Draft/Open** and is not merged. The branch is based directly on Main `96e62dc7cab08725eb49808cff8737fce0a4bb60`, is 8 commits ahead and 0 behind, and points to `b9f04b10353a312fe79142c3315dc88e54a500ad`.
-- Exact-head PostgreSQL matrix run 51826560426 completed successfully on PostgreSQL 16.16 and 18.7. Documentation Governance run 51826560418 also completed successfully. Green workflow status means characterization and evidence generation completed; both security verdicts are FAIL.
-- PostgreSQL 16.16 artifact: ID 17864607389; ZIP SHA-256 `38816da1fd4f9bea178614a74228a9ce8d9277a654d7664b9057f639ef951177`; JSON SHA-256 `d281933c2aa2c6ae848601ff7c0bec11d8e6bf85670e559fd9070fc05820fd0c`.
-- PostgreSQL 18.7 artifact: ID 17864811320; ZIP SHA-256 `3f26d0f7a6699dcae08301d101c087406ea02c2a04585eb5c30de14fe79a6f06`; JSON SHA-256 `24fba478a1f90825e5eac746bada0384ab32d60aca2dd1d0244ed676ae697cbd`. Both JSON sidecars match the exact report bytes.
+- PR #173 remains **Draft/Open** and is not merged. The branch is based directly on Main `96e62dc7cab08725eb49808cff8737fce0a4bb60`, is 9 commits ahead and 0 behind, and points to `a5c33026ef5c0813b975b31f63e3e6f0eed6bc52`.
+- Exact-head PostgreSQL matrix run 51826809440 completed successfully on PostgreSQL 16.16 and 18.7. Documentation Governance run 51826809445 also completed successfully. Green workflow status means characterization and evidence generation completed; both security verdicts are FAIL.
+- PostgreSQL 16.16 artifact: ID 17865070521; ZIP SHA-256 `64e49eaae9561c021a6139e34467f80e64878adec13f8a32313a7f02504d3536`; JSON SHA-256 `bc28d0629f88fc0151612c2128bbd8570e5ead0f5eeb6529f0436814af8f30bd`.
+- PostgreSQL 18.7 artifact: ID 17865170064; ZIP SHA-256 `f5de20beb0e3d4b658e3e12acc19a666bd236018a7c5d7a6cfa560b3c279c6bf`; JSON SHA-256 `fa27e2117f5da1c8a8a597e34d59664e73c883a0b9fc7f896379aab2e71893bb`. Both JSON sidecars match the exact report bytes.
 - Both reports applied all 18 SQL migrations in the explicit Main manifest, recorded Node.js 22.16.0 and pg 8.23.1, used SCRAM-authenticated synthetic Tenant and Worker sessions, and completed cleanup with zero residual resources.
 - **F-01 — Critical:** Tenant Login direct INSERT was allowed on ledger_accounts, financial_effects, posting_requests, ledger_journals and ledger_lines. Direct INSERT into ledger_outbox and TRUNCATE were denied. Direct UPDATE of allow_negative_balance and DELETE of an unreferenced account were allowed.
 - **F-02 — Critical:** Tenant Login can directly alter account negative-balance protection configuration.
