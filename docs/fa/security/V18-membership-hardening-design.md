@@ -1,6 +1,6 @@
 # طرح سخت‌سازی چرخهٔ Membership در V18
 
-**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۰ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
+**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۱ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
 **Baseline:** `main` در SHA `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **مرتبط:** PR #169، Issue #170، Issue #171، Issue #144
 
@@ -29,7 +29,7 @@
 - `tenantFromSession`، مقدار `TenantContext.subject` را از Claim تأییدشدهٔ `sub` می‌سازد.
 - Routeهای Membership، Actor را از `request.tenant.subject` می‌گیرند و Schema بدنه، فیلد Actor اضافی را نمی‌پذیرد.
 - اما توابع V18 پارامتر متنی Actor می‌پذیرند و عضویت همان Subject را بررسی می‌کنند؛ خود تابع اثبات نمی‌کند Subject ارسالی همان Principal احراز‌شدهٔ دیتابیس است.
-- `ledger_executor` در V2 از نوع NOLOGIN است؛ V2 به آن USAGE روی Schema خصوصی `private` می‌دهد و V18 توابع مدیریت Membership را به آن GRANT می‌کند. در Migrationهای V1–V19 مسیر عضویت Login واقعی در این Role اثبات نشده است.
+- `ledger_executor` در V2 از نوع NOLOGIN است؛ V2 به آن USAGE روی Schema خصوصی `private` می‌دهد و V18 توابع مدیریت Membership را به آن GRANT می‌کند. در تمام ۱۸ Migration موجود در Main (V1–V10 و V12–V19؛ V11 در Main وجود ندارد)، هیچ `GRANT ledger_executor TO ...` برای Login واقعی پیدا نشد. این بررسی، Grantهای خارج از Migration را رد نمی‌کند.
 - P13-02 فقط نشان می‌دهد Login مصنوعی که در دیتابیس ایزوله به `ledger_executor` عضویت داده شده، قادر به ارسال Actor متفاوت است. این تست، دسترسی Production را اثبات نمی‌کند.
 - مسیر واقعی Runner، Credential و Mount شدن Route در Composition Root هنوز اثبات نشده است.
 
