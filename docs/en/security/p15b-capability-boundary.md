@@ -1,6 +1,6 @@
 # P-15B Capability Boundary — Real PostgreSQL Diagnostic Harness
 
-**Document ID:** LOT-SEC-P15B-001 | **Version:** 0.1.4 | **Status:** Real PostgreSQL baseline executed; security acceptance not established
+**Document ID:** LOT-SEC-P15B-001 | **Version:** 0.1.5 | **Status:** Real PostgreSQL baseline executed; security acceptance not established
 
 ## Purpose
 
@@ -87,7 +87,7 @@ The CI workflow runs the diagnostic against PostgreSQL 16.16 and 18.7. The test 
 ## Current implementation state
 
 - Harness and CI workflow are implemented on the isolated research branch.
-- PR #173 remains **Draft/Open** and is not merged. The branch is based directly on Main `96e62dc7cab08725eb49808cff8737fce0a4bb60`, is 9 commits ahead and 0 behind, and points to `a5c33026ef5c0813b975b31f63e3e6f0eed6bc52`.
+- PR #173 remains **Draft/Open** and is not merged. The branch is based directly on Main `96e62dc7cab08725eb49808cff8737fce0a4bb60`. At the exact-head evidence run, the tested commit was `a5c33026ef5c0813b975b31f63e3e6f0eed6bc52` (9 commits ahead, 0 behind); subsequent branch changes only updated the bilingual evidence record and did not alter the harness.
 - Exact-head PostgreSQL matrix run 51826809440 completed successfully on PostgreSQL 16.16 and 18.7. Documentation Governance run 51826809445 also completed successfully. Green workflow status means characterization and evidence generation completed; both security verdicts are FAIL.
 - PostgreSQL 16.16 artifact: ID 17865070521; ZIP SHA-256 `64e49eaae9561c021a6139e34467f80e64878adec13f8a32313a7f02504d3536`; JSON SHA-256 `bc28d0629f88fc0151612c2128bbd8570e5ead0f5eeb6529f0436814af8f30bd`.
 - PostgreSQL 18.7 artifact: ID 17865170064; ZIP SHA-256 `f5de20beb0e3d4b658e3e12acc19a666bd236018a7c5d7a6cfa560b3c279c6bf`; JSON SHA-256 `fa27e2117f5da1c8a8a597e34d59664e73c883a0b9fc7f896379aab2e71893bb`. Both JSON sidecars match the exact report bytes.
