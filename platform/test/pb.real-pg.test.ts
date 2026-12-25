@@ -304,7 +304,8 @@ async function p13MakeDb(): Promise<P13Env> {
 
   const db = new pg.Client({ ...ADMIN, database: dbName });
   await db.connect();
-  // Do not pre-create private: V2 must create it with ledger_owner as schema owner.\n  await db.query("CREATE SCHEMA IF NOT EXISTS platform; CREATE SCHEMA IF NOT EXISTS app_data;");
+  // V2 must create private with ledger_owner as its owner.
+  await db.query("CREATE SCHEMA IF NOT EXISTS platform; CREATE SCHEMA IF NOT EXISTS app_data;");
   const migrations = [
     "V1__tenant_rls_baseline.sql",
     "V2__ledger_baseline.sql",
