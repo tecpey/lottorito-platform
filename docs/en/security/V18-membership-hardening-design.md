@@ -1,6 +1,6 @@
 # V18 Membership Lifecycle Hardening Design
 
-**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.1 | **Status:** Proposed design; not approved  
+**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.2 | **Status:** Proposed design; not approved  
 **Baseline:** `main` at `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **Related:** PR #169, Issue #170, Issue #171, Issue #144
 
@@ -57,31 +57,46 @@ In the Reject function, after locking and reading the change row:
 
 ### 3.2 Tenant/Product-scoped serialization
 
-**Initial preferred option:** a transaction-level Advisory Lock with a deterministic, namespaced key for the pair `(tenant_id, product_id)`.
+**Preferred option after initial review:** a persistent Guard Row for each `(tenant_id, product_id)` pair in the private schema.
 
-Conceptual key expression:
+Conceptual structure:
 
 ```sql
-pg_advisory_xact_lock(
-  pg_catalog.hashtextextended(
-    'lottorito:membership:' || tenant_id::text || ':' || product_id,
-    731942
-  )
-)
+CREATE TABLE private.membership_scope_guard (
+  tenant_id uuid NOT NULL,
+  product_id text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (tenant_id, product_id)
+);
 ```
 
-This is a design sketch, not a final migration. Hash collisions must cause only additional serialization, never a missed lock for the same pair. The key and namespace must be audited against all other project Advisory Locks.
+Internal lock helper, within the same transaction:
+
+```sql
+INSERT INTO private.membership_scope_guard (tenant_id, product_id)
+VALUES (p_tenant_id, p_product_id)
+ON CONFLICT DO NOTHING;
+
+PERFORM 1
+FROM private.membership_scope_guard
+WHERE tenant_id = p_tenant_id
+  AND product_id = p_product_id
+FOR UPDATE;
+```
+
+This is a design sketch, not a final migration. The unique constraint coordinates concurrent first creation of a Guard Row; `SELECT ... FOR UPDATE` serializes transactions for the same scope. The row remains for each Tenant/Product; delete it only as part of Tenant/Product deletion after proving no active transaction can depend on it. The table should be owned by `ledger_owner`, with no direct PUBLIC or Executor access; only owner-executed SECURITY DEFINER functions should touch it.
 
 Required rules:
 
-1. Use a transaction-level lock, not a session-level lock; release it on Commit/Rollback and do not let it survive connection pooling.
-2. Every Membership state-mutating function must acquire the same lock for its Tenant/Product: at minimum propose, approve, apply, reject, and cancel if approved.
-3. Acquire the lock before any `FOR UPDATE` on a change row and before Actor authorization; then revalidate Actor in the same scope.
+1. Hold the row lock in the same transaction; Commit/Rollback releases it.
+2. Every Membership state-mutating function must lock the same Tenant/Product row: at minimum propose, approve, apply, reject, and cancel if approved.
+3. Acquire the Guard Row lock before any `FOR UPDATE` on a change row and before Actor authorization; then revalidate Actor in the same scope.
 4. In Apply, after acquiring the lock: validate the active Actor, lock the change row, validate approval/TTL, count active Admins, then mutate Membership and append Audit in the same transaction.
 5. Propose should also acquire the lock before its initial count and insertion to avoid creating proposals from inconsistent observations.
-6. Different Tenant/Product scopes must not be globally serialized.
+6. Different Tenant/Product scopes have different Guard Rows and must not be globally serialized.
+7. Do not use `SKIP LOCKED` for the Guard Row; Membership operations must wait and then evaluate the new state, not skip a locked scope.
 
-**Alternative:** a guard table keyed by Tenant/Product and locked with `SELECT ... FOR UPDATE`. Evaluate this if hash-based locking is not acceptable for auditability or operational stability. Choose only after a prototype and two-session real-PostgreSQL tests.
+**Alternative:** a transaction-level Advisory Lock with a deterministic namespaced Tenant/Product key. This avoids a persistent table, but a hash key can collide (which must only cause additional serialization), and every call path must explicitly obey the lock convention. PostgreSQL defines Advisory Locks as application-defined; the database does not ensure every path acquires them. Choose only after a prototype and two-session real-PostgreSQL tests.
 
 ### 3.3 Lock and authorization order
 
@@ -154,8 +169,9 @@ This is a proposed design, not an approved ADR or implementation authorization. 
 
 ## 7. Official references
 
-- PostgreSQL 18 — Advisory Locks: https://www.postgresql.org/docs/18/explicit-locking.html
-- PostgreSQL 18 — Advisory Lock Functions: https://www.postgresql.org/docs/18/functions-admin.html
+- PostgreSQL 18 — Row-Level Locks / SELECT FOR UPDATE: https://www.postgresql.org/docs/18/explicit-locking.html
+- PostgreSQL 18 — SELECT locking clause: https://www.postgresql.org/docs/18/sql-select.html
+- PostgreSQL 18 — Advisory Locks (alternative): https://www.postgresql.org/docs/18/functions-admin.html
 - PostgreSQL 18 — Transaction Isolation: https://www.postgresql.org/docs/18/transaction-iso.html
 - PostgreSQL 18 — Safe SECURITY DEFINER Functions: https://www.postgresql.org/docs/18/sql-createfunction.html
 - PostgreSQL 18 — session_user/current_user: https://www.postgresql.org/docs/18/functions-info.html
