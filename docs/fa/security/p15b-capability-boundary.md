@@ -1,6 +1,6 @@
 # مرز قابلیت‌های P-15B — Harness تشخیصی PostgreSQL واقعی
 
-**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۲ | **وضعیت:** اجرای تشخیصی روی PostgreSQL واقعی انجام شده؛ پذیرش امنیتی اثبات نشده است
+**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۳ | **وضعیت:** اجرای تشخیصی روی PostgreSQL واقعی انجام شده؛ پذیرش امنیتی اثبات نشده است
 
 ## هدف
 
@@ -92,14 +92,20 @@ Workflow مربوط به CI آزمون تشخیصی را روی PostgreSQL نس�
 
 ## وضعیت فعلی پیاده‌سازی
 
-- منبع Harness: به Branch پژوهشی P-15B افزوده شده است.
-- ماتریس CI: به‌عنوان Workflow تشخیصی افزوده شده است.
-- اجرای PostgreSQL واقعی: در اجرای CI شماره 51820083293 روی PostgreSQL 16.16 و 18.7 تکمیل شد؛ هر دو گزارش مقدار overall_security_verdict=FAIL و cleanup=COMPLETED ثبت کردند.
-- Artifact نسخه 16.16: شناسه 17861069553؛ SHA-256 فایل ZIP برابر `55d7c38635623237aeb2c1743b4005e7502595fdc49e145c25a739e03342549b` و SHA-256 گزارش JSON برابر `21a87433cca52ff8d7087af6084b81eb74f8ed8d95d2b348c6a0c17cbd20411b`.
-- Artifact نسخه 18.7: شناسه 17862295516؛ SHA-256 فایل ZIP برابر `a593ff21011d74ca747db52a870e1d312f37e365e754b0267cbfa1271d30c6d4` و SHA-256 گزارش JSON برابر `b6e2f76148ca5a429d0db4ada6b6a20b4f2150762bef987c91f8ecf998315244`.
-- هر دو گزارش دقیقاً ۱۸ Migration فهرست Main را اجرا کردند، Node.js 22.16.0 و pg 8.23.1 را ثبت کردند و پاک‌سازی را بدون منبع باقی‌مانده به پایان رساندند. Commit مبنا `96e62dc7cab08725eb49808cff8737fce0a4bb60` و Commit شاخه آزمایش‌شده `0879e100abe4ee69a41370204afe405b3c149127` بود.
-- یافته‌های مشاهده‌شده: DML مستقیم Tenant روی جداول مالی؛ تغییر مستقیم `allow_negative_balance`؛ ثبت اثر مالی Tenant B از نشست Tenant A با GUC جعلی در مسیر post_journal؛ دسترسی Outbox Executor به توابع SECURITY DEFINER مربوط به Payout و Membership؛ و پذیرش fencing token برابر NULL در برابر Attempt epoch 2.
-- کنترل SELECT مستقیم با GUC جعلی هیچ سطر Tenant B را نمایش نداد؛ اما مسیر SECURITY DEFINER یک Effect مالی و Journal متعلق به Tenant B را ثبت کرد. آخرین نسخه Harness تعداد Lineها، جمع Debit/Credit و وضعیت Journal را نیز ثبت می‌کند؛ همچنین قابل‌فراخوانی بودن تابع را با ترکیب Schema USAGE و Function EXECUTE می‌سنجد و فقط وجود Password Hash را بدون افشای آن گزارش می‌کند. اعتبارسنجی CI دقیق همین نسخه هنوز در انتظار است.
-- در Fixture دورریختنی، Role با نام `creds_owner` دارای ویژگی‌های LOGIN و CREATEROLE ثبت شد. Harness فقط وجود یا نبود Password Hash را گزارش می‌کند و خود Hash را افشا نمی‌کند. دسترسی واقعی به Credentialهای Production و صدور Secret Manager آزمایش نشده‌اند؛ از این Fixture نمی‌توان وجود مسیر Login عملیاتی را نتیجه گرفت.
-- اصلاح امنیتی: صریحاً خارج از محدوده این تغییر است.
-- وضعیت پذیرش: اثبات نشده است.
+- Harness و Workflow ماتریس CI روی شاخه پژوهشی مستقل پیاده‌سازی شده‌اند.
+- PR شماره ۱۷۳ همچنان **Draft/Open** است و Merge نشده است. شاخه مستقیماً از Main با Commit برابر `96e62dc7cab08725eb49808cff8737fce0a4bb60` منشعب شده، ۸ Commit جلو و صفر Commit عقب است و اکنون روی `b9f04b10353a312fe79142c3315dc88e54a500ad` قرار دارد.
+- اجرای Matrix روی Commit دقیق شاخه، Run شماره 51826560426، روی PostgreSQL نسخه‌های 16.16 و 18.7 با موفقیت کامل شد. اجرای Documentation Governance با شماره 51826560418 نیز موفق بود. سبز بودن Workflow فقط تکمیل Characterization و تولید شواهد را نشان می‌دهد؛ Verdict امنیتی هر دو اجرا FAIL است.
+- Artifact نسخه PostgreSQL 16.16: شناسه 17864607389؛ SHA-256 فایل ZIP برابر `38816da1fd4f9bea178614a74228a9ce8d9277a654d7664b9057f639ef951177` و SHA-256 گزارش JSON برابر `d281933c2aa2c6ae848601ff7c0bec11d8e6bf85670e559fd9070fc05820fd0c`.
+- Artifact نسخه PostgreSQL 18.7: شناسه 17864811320؛ SHA-256 فایل ZIP برابر `3f26d0f7a6699dcae08301d101c087406ea02c2a04585eb5c30de14fe79a6f06` و SHA-256 گزارش JSON برابر `24fba478a1f90825e5eac746bada0384ab32d60aca2dd1d0244ed676ae697cbd`. Sidecar هر دو JSON با بایت‌های دقیق گزارش تطبیق دارد.
+- هر دو گزارش تمام ۱۸ Migration SQL موجود در Manifest صریح Main را اجرا کردند، Node.js 22.16.0 و pg 8.23.1 را ثبت کردند، از نشست‌های ساختگی Tenant و Worker با احراز هویت SCRAM استفاده کردند و پاک‌سازی را بدون هیچ منبع باقی‌مانده به پایان رساندند.
+- **F-01 — بحرانی:** INSERT مستقیم Tenant Login روی جداول ledger_accounts، financial_effects، posting_requests، ledger_journals و ledger_lines مجاز بود. INSERT مستقیم در ledger_outbox و TRUNCATE رد شدند. UPDATE مستقیم allow_negative_balance و DELETE یک حساب بدون ارجاع نیز مجاز بود.
+- **F-02 — بحرانی:** Tenant Login می‌تواند تنظیم محافظت حساب در برابر موجودی منفی را مستقیماً تغییر دهد.
+- **F-03 — بحرانی:** SELECT مستقیم Tenant A با GUC جعلی Tenant B هیچ سطر Tenant B را برنگرداند؛ اما فراخوانی SECURITY DEFINER تابع post_journal با همان GUC جعلی، یک Effect مالی و یک Journal ثبت‌شده متعلق به Tenant B ایجاد کرد. Journal دو Line داشت: Debit برابر ۱۰۰ واحد خرد و Credit برابر ۱۰۰ واحد خرد؛ بنابراین سند متوازن بود. این یک نوشتن مالی بین‌مستاجریِ اثبات‌شده در Fixture دورریختنی Migrationهاست.
+- **F-04 — بالا:** یک Worker ساختگی غیر Superuser که امکان SET ROLE outbox_executor داشت، تابع private.start_payout_batch را فراخوانی کرد. کنترل مثبت Claim در Outbox نیز موفق بود.
+- **F-05 — بحرانی:** همان Outbox Executor تابع private.propose_member_change را با ارسال Subject مدیر فعال Fixture به‌عنوان Proposer فراخوانی کرد. این رفتار اعتماد لایه دیتابیس به پارامتر Actor را نشان می‌دهد؛ اما دسترسی‌پذیری Route عملیاتی HTTP یا Credential واقعی Worker را اثبات نمی‌کند.
+- **F-06 — بحرانی:** تابع private.finish_payout_batch مقدار NULL را برای پارامتر fencing-attempt در برابر Batch با Attempt epoch برابر ۲ پذیرفت و وضعیت succeeded برگرداند.
+- قابلیت واقعی فراخوانی توابع از ترکیب Schema USAGE و Function EXECUTE محاسبه می‌شود. برای توابع Payout و Membership بررسی‌شده، outbox_executor و ledger_executor امکان فراخوانی دارند؛ lottorito_app با وجود EXECUTE مؤثر، فاقد USAGE روی Schema خصوصی است و از این مسیر امکان فراخوانی ندارد.
+- Role با نام creds_owner در Fixture دورریختنی دارای LOGIN و CREATEROLE است، اما has_password=false ثبت شد. احراز هویت Production، صدور Secret از Secret Manager، چرخش Credential و امکان اتصال واقعی هنوز آزمایش نشده‌اند.
+- **اثبات‌نشده:** قابلیت بهره‌برداری در Production، دسترسی واقعی Credentialهای Worker، جعل Actor در HTTP، اتصال Composition Root عملیاتی، Default ACLهای DBA در دیتابیس مستقر و هرگونه اثر واقعی بر مشتری یا وجوه.
+- **هیچ اصلاح امنیتی انجام نشده است.** هیچ Migration، Runtime، ACL، Role موجود، Credential عملیاتی یا Deployment در Main تغییر نکرده است. این نتیجه تشخیصی مجوز Merge یا Deployment نیست.
+- پذیرش امنیتی: **FAIL / پذیرفته‌نشده**. پیش از فعال‌سازی Tenant Login، Worker پرداخت، Membership Executor یا هر جریان مالی واقعی، اصلاحات و یک مجموعه آزمون مستقل Security Acceptance پس از اصلاح لازم است.
