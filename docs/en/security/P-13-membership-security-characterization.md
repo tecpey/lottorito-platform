@@ -1,6 +1,6 @@
 # P-13 — Membership Security Characterization on Real PostgreSQL
 
-**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.3 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
+**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.4 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
 
 
 **Status:** Diagnostic candidate; no runtime or migration remediation  
@@ -48,10 +48,10 @@ The Trigger and Advisory Lock exist only in the synthetic test database; no prod
 
 ## Real execution evidence and artifact provenance
 
-**Tested PR head:** `37b31fa28bb71c36d626559f1866008c845f29c8`  
-**CI merge commit:** `c68c9a7315d23e2135ed46e8d58e73d76521505e`  
-**Workflow run:** [51789716131](https://github.com/tecpey/lottorito-platform/actions/runs/51789716131) — success  
-**Documentation Governance:** [51789716133](https://github.com/tecpey/lottorito-platform/actions/runs/51789716133) — success
+**Tested PR head:** `9821bec8b3aa4e48bbd47b41fea4576b05968c80`  
+**CI merge commit:** `832867f6a381a26ebaa39e2769fd7fa66d15e937`  
+**Workflow run:** [51789874543](https://github.com/tecpey/lottorito-platform/actions/runs/51789874543) — success  
+**Documentation Governance:** [51789874347](https://github.com/tecpey/lottorito-platform/actions/runs/51789874347) — success
 
 | Component | PostgreSQL 16.16 | PostgreSQL 18.7 |
 |---|---:|---:|
@@ -67,8 +67,8 @@ All three characterizations, P13-01, P13-02, and P13-03, were reproduced on both
 
 **TAP artifacts for this PR head:**
 
-- PostgreSQL 16.16 — ID `17850645109` — SHA-256: `d272ec80288308f18dcb9f3b6f8bddf2d3c97b7320d44d7be060c50e22ac001f`
-- PostgreSQL 18.7 — ID `17850251567` — SHA-256: `f4fb0e8029ee068f44124a4541b0e3b1f92fce05c7be0687062cfea89ce104c2`
+- PostgreSQL 16.16 — ID `17850680186` — SHA-256: `bc83ee9ff01ec30bbf74ab734406071b1d0312a6df157f147a9b137d55eb759a`
+- PostgreSQL 18.7 — ID `17850511005` — SHA-256: `9f6f7c5c4aeea7ef436946514f4d2a7d521d7475729ba975ff2d642c526ce415`
 
 These TAP artifacts were generated from the CI merge commit above, which combines the recorded PR head with its Main base. They remain available until GitHub's artifact expiry.
 
