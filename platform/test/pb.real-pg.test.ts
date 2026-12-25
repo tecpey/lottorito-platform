@@ -436,12 +436,12 @@ test("P13-01 CHARACTERIZATION: proposer can reject their own pending membership 
   assert.equal(rejected.rejected_by, env.adminA);
 });
 
-test("P13-02 CHARACTERIZATION: executor login can supply another active admin as actor", { timeout: 30000 }, async () => {
+test("P13-02 CHARACTERIZATION: executor-capable LOGIN can supply another active admin as actor", { timeout: 30000 }, async () => {
   const env = await p13MakeDb();
   const changeId = await p13AsExecutor(env, async (client) => {
     const result = await client.query(
-      "SELECT private.propose_member_change($1, 'grant', 'maker', $2) AS id",
-      ["p13-spoof-target@example.test", env.adminA],
+      "SELECT private.propose_member_change($1, $2, $3, $4) AS id",
+      ["p13-spoof-target@example.test", "grant", "maker", env.adminA],
     );
     return result.rows[0].id as string;
   });
@@ -453,20 +453,24 @@ test("P13-02 CHARACTERIZATION: executor login can supply another active admin as
   await root.query(`GRANT ledger_executor TO "${loginRole}"`);
   await root.end();
 
+  // CI uses a TCP service with trust auth, so connect as the synthetic
+  // non-superuser LOGIN itself. For local Unix-socket runs, peer auth may
+  // bind to the OS user; use the superuser-only session-authorization
+  // fallback there while keeping the same database role semantics.
+  const actualLogin = !PB_HOST.startsWith("/");
   const client = new pg.Client({
     ...ADMIN,
+    ...(actualLogin ? { user: loginRole } : {}),
     database: env.dbName,
     application_name: "p13_actor_spoof",
   });
-  await client.connect();
   try {
-    // A superuser-only test harness switches to a synthetic non-superuser
-    // LOGIN; this proves the capability if such a login can assume executor.
-    await client.query(`SET SESSION AUTHORIZATION "${loginRole}"`);
+    await client.connect();
+    if (!actualLogin) await client.query(`SET SESSION AUTHORIZATION "${loginRole}"`);
     await client.query("BEGIN");
     await client.query("SET LOCAL ROLE ledger_executor");
     await client.query(
-      "SELECT set_config('app.tenant_id', $1, true), set_config('app.product_id', $2, true)",
+      "SELECT set_config($$app.tenant_id$$, $1, true), set_config($$app.product_id$$, $2, true)",
       [env.tenantId, env.productId],
     );
     const identity = await client.query("SELECT session_user, current_user");
@@ -488,15 +492,22 @@ test("P13-02 CHARACTERIZATION: executor login can supply another active admin as
     await client.end();
   }
 
-  const audit = new pg.Client({ ...ADMIN, database: env.dbName });
-  await audit.connect();
-  const row = await audit.query(
-    `SELECT actor FROM public.membership_change_audit
-      WHERE change_id = $1 AND event = 'rejected'`,
-    [changeId],
-  );
-  assert.equal(row.rows[0]?.actor, env.adminB);
-  await audit.end();
+  try {
+    const audit = new pg.Client({ ...ADMIN, database: env.dbName });
+    await audit.connect();
+    const row = await audit.query(
+      "SELECT actor FROM public.membership_change_audit WHERE change_id = $1 AND event = $2",
+      [changeId, "rejected"],
+    );
+    assert.equal(row.rows[0]?.actor, env.adminB);
+    await audit.end();
+  } finally {
+    const cleanup = new pg.Client(ADMIN);
+    await cleanup.connect();
+    await cleanup.query(`REVOKE ledger_executor FROM "${loginRole}"`).catch(() => {});
+    await cleanup.query(`DROP ROLE IF EXISTS "${loginRole}"`).catch(() => {});
+    await cleanup.end();
+  }
 });
 
 test("P13-03 CHARACTERIZATION: concurrent revocation can remove both active admins", { timeout: 30000 }, async () => {
