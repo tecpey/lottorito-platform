@@ -1,6 +1,6 @@
 # طرح سخت‌سازی چرخهٔ Membership در V18
 
-**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۱ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
+**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۲ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
 **Baseline:** `main` در SHA `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **مرتبط:** PR #169، Issue #170، Issue #171، Issue #144
 
@@ -57,31 +57,46 @@ V17 و V18 از `search_path = public, private` استفاده می‌کنند. 
 
 ### ۳.۲ Serialization در سطح Tenant/Product
 
-**گزینهٔ پیشنهادی اولیه:** Transaction-level Advisory Lock با کلید قطعی و Namespaced برای زوج `(tenant_id, product_id)`.
+**گزینهٔ ترجیحی پس از بازبینی اولیه:** یک Guard Row پایدار برای هر زوج `(tenant_id, product_id)` در Schema خصوصی.
 
-نمونهٔ مفهومی کلید:
+ساختار مفهومی:
 
 ```sql
-pg_advisory_xact_lock(
-  pg_catalog.hashtextextended(
-    'lottorito:membership:' || tenant_id::text || ':' || product_id,
-    731942
-  )
-)
+CREATE TABLE private.membership_scope_guard (
+  tenant_id uuid NOT NULL,
+  product_id text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (tenant_id, product_id)
+);
 ```
 
-این عبارت فقط طرح مفهومی است و هنوز Migration نهایی نیست. Hash collision در این طراحی باید صرفاً باعث Serialization اضافی شود، نه از دست‌رفتن قفل برای یک زوج یکسان. کلید و Namespace باید با سایر Advisory Lockهای پروژه ممیزی شوند.
+تابع داخلی قفل‌گذاری در همان Transaction:
+
+```sql
+INSERT INTO private.membership_scope_guard (tenant_id, product_id)
+VALUES (p_tenant_id, p_product_id)
+ON CONFLICT DO NOTHING;
+
+PERFORM 1
+FROM private.membership_scope_guard
+WHERE tenant_id = p_tenant_id
+  AND product_id = p_product_id
+FOR UPDATE;
+```
+
+این قطعه فقط طرح مفهومی است؛ Migration نهایی نیست. Unique Constraint، ایجاد هم‌زمان اولین Guard Row را هماهنگ می‌کند و `SELECT ... FOR UPDATE` تراکنش‌ها را روی همان Scope سریال می‌کند. Guard Row برای هر Tenant/Product باقی می‌ماند؛ حذف آن فقط در چرخهٔ حذف Tenant/Product و پس از اطمینان از نبود تراکنش فعال مجاز است. جدول باید مالک `ledger_owner` داشته باشد و هیچ دسترسی مستقیم به Executorها یا PUBLIC ندهد؛ فقط توابع SECURITY DEFINER مالک جدول آن را لمس کنند.
 
 قواعد الزامی:
 
-1. قفل Transaction-level باشد، نه Session-level؛ در Commit/Rollback آزاد شود و با Pooling باقی نماند.
-2. تمام توابع تغییردهندهٔ State عضویت، قفل یکسان همان Tenant/Product را بگیرند: حداقل propose، approve، apply، reject و در صورت تصویب cancel.
-3. قفل باید پیش از هر `FOR UPDATE` روی Change Row و پیش از بررسی نقش Actor گرفته شود؛ سپس Actor در همان Scope دوباره اعتبارسنجی شود.
+1. قفل Row در همان Transaction نگه داشته شود و در Commit/Rollback آزاد شود.
+2. تمام توابع تغییردهندهٔ State عضویت، قفل همان Tenant/Product را بگیرند: حداقل propose، approve، apply، reject و در صورت تصویب cancel.
+3. Guard Row باید پیش از هر `FOR UPDATE` روی Change Row و پیش از بررسی نقش Actor قفل شود؛ سپس Actor در همان Scope دوباره اعتبارسنجی شود.
 4. در Apply، پس از گرفتن قفل: Actor فعال بررسی شود، Change Row قفل شود، Approval/TTL بررسی شود، شمارش Admin فعال انجام شود، سپس تغییر Membership و Audit در همان Transaction ثبت شود.
 5. در Propose نیز قفل پیش از شمارش اولیه و ثبت درخواست گرفته شود تا پیشنهادهای ناسازگار تولید نشوند.
-6. عملیات Tenant/Productهای متفاوت نباید به‌صورت سراسری یکدیگر را متوقف کنند.
+6. Tenant/Productهای متفاوت Guard Row متفاوت دارند و نباید به‌صورت سراسری یکدیگر را متوقف کنند.
+7. Guard Row نباید با `SKIP LOCKED` خوانده شود؛ عملیات Membership نیازمند انتظار و سپس ارزیابی State جدید است، نه عبور از Scope قفل‌شده.
 
-**گزینهٔ جایگزین:** جدول Guard با کلید اصلی Tenant/Product و `SELECT ... FOR UPDATE`. اگر تیم قفل Hash-based را برای ممیزی یا پایداری مناسب نداند، این گزینه بررسی شود. انتخاب نهایی فقط پس از Prototype و تست دو Session واقعی انجام شود.
+**گزینهٔ جایگزین:** Transaction-level Advisory Lock با کلید Namespaced و قطعی برای زوج Tenant/Product. این گزینه جدول دائمی نمی‌خواهد، اما کلید Hash می‌تواند Collision داشته باشد (که باید فقط Serialization اضافی ایجاد کند) و رعایت آن کاملاً به تمام Call Pathها وابسته است. PostgreSQL Advisory Lock را به‌عنوان قفل Application-defined تعریف می‌کند و خود دیتابیس تضمین نمی‌کند همهٔ مسیرها آن را بگیرند. انتخاب نهایی فقط پس از Prototype و تست دو Session واقعی انجام شود.
 
 ### ۳.۳ ترتیب قفل و مجوز
 
@@ -154,8 +169,9 @@ Issue #171 باید قبل از Migration تعیین تکلیف شود. پیشن
 
 ## ۷. منابع رسمی
 
-- PostgreSQL 18 — Advisory Locks: https://www.postgresql.org/docs/18/explicit-locking.html
-- PostgreSQL 18 — Advisory Lock Functions: https://www.postgresql.org/docs/18/functions-admin.html
+- PostgreSQL 18 — Row-Level Locks / SELECT FOR UPDATE: https://www.postgresql.org/docs/18/explicit-locking.html
+- PostgreSQL 18 — SELECT locking clause: https://www.postgresql.org/docs/18/sql-select.html
+- PostgreSQL 18 — Advisory Locks (alternative): https://www.postgresql.org/docs/18/functions-admin.html
 - PostgreSQL 18 — Transaction Isolation: https://www.postgresql.org/docs/18/transaction-iso.html
 - PostgreSQL 18 — Safe SECURITY DEFINER Functions: https://www.postgresql.org/docs/18/sql-createfunction.html
 - PostgreSQL 18 — session_user/current_user: https://www.postgresql.org/docs/18/functions-info.html
