@@ -1,6 +1,6 @@
 # V18 Membership Lifecycle Hardening Design
 
-**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.4 | **Status:** Proposed design; not approved  
+**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.5 | **Status:** Proposed design; not approved  
 **Baseline:** `main` at `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **Related:** PR #169, Issue #170, Issue #171, Issue #144
 
@@ -44,7 +44,7 @@ The Main source review produced the following evidence:
 - `MembershipAdminService` accepts an injected `MembershipRunner`; it does not construct a production Runner. Its `setScope` method sets only `app.product_id` and explicitly assigns the tenant GUC and DB role to the Runner.
 - `TenantPool.withTenantTransaction` opens a READ COMMITTED transaction and sets `app.tenant_id` with transaction-local configuration. The inspected implementation does not execute `SET ROLE ledger_executor` or connect to `resolveTenantRole` / the Credential Broker.
 - V4's Credential Broker creates tenant roles as `NOLOGIN`; password issuance is explicitly deferred to an out-of-band Secret Manager. `credential-broker.ts` resolves a role binding but does not itself issue a usable Password/Login credential for a Pool.
-- `platform/src/server.ts` exports `buildServer`. Route mounting is supplied through the optional `authenticatedPlugins` array; this file does not itself mount `membershipRoutes`. `platform/package.json` maps `start` to `node dist/server.js`, while the inspected server module does not create a listener or composition root at module load.
+- `platform/src/server.ts` exports only `buildServer`. Route mounting is supplied through the optional `authenticatedPlugins` array; this file does not itself mount `membershipRoutes`. In addition, `platform/tsconfig.json` sets `rootDir` to `.` and `outDir` to `dist`, compiling only `src/**/*.ts` and `test/**/*.ts`; therefore `src/server.ts` emits to `dist/src/server.js`, not `dist/server.js`. No `platform/server.ts` or corresponding root entrypoint was found, while `platform/package.json` maps `start` to `node dist/server.js`. This is a directly verifiable mismatch between the start script and TypeScript output path; the declared start target does not match the inspected server source.
 - The Membership test constructs a synthetic PGlite Runner and executes `SET LOCAL ROLE ledger_executor` plus GUC setup inside that test harness. This proves test behavior, not Production Login, Role Membership, Secret, Pool, or Route wiring.
 - Therefore, the inspected source does not establish which real Login can reach the Membership Executor, who may assume it, or how an HTTP request is connected to that Runner.
 
