@@ -1,6 +1,6 @@
 # V18 Membership Lifecycle Hardening Design
 
-**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.3 | **Status:** Proposed design; not approved  
+**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.4 | **Status:** Proposed design; not approved  
 **Baseline:** `main` at `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **Related:** PR #169, Issue #170, Issue #171, Issue #144
 
@@ -37,7 +37,20 @@ This document proposes a hardening design for the Membership lifecycle. It does 
 
 The V18 header describes proposer cancellation before approval, but no cancellation function, service method, route, or test exists. This is tracked separately in Issue #171.
 
-### 2.5 ACL and SECURITY DEFINER
+### 2.5 Runner and composition-root path is not yet proven
+
+The Main source review produced the following evidence:
+
+- `MembershipAdminService` accepts an injected `MembershipRunner`; it does not construct a production Runner. Its `setScope` method sets only `app.product_id` and explicitly assigns the tenant GUC and DB role to the Runner.
+- `TenantPool.withTenantTransaction` opens a READ COMMITTED transaction and sets `app.tenant_id` with transaction-local configuration. The inspected implementation does not execute `SET ROLE ledger_executor` or connect to `resolveTenantRole` / the Credential Broker.
+- V4's Credential Broker creates tenant roles as `NOLOGIN`; password issuance is explicitly deferred to an out-of-band Secret Manager. `credential-broker.ts` resolves a role binding but does not itself issue a usable Password/Login credential for a Pool.
+- `platform/src/server.ts` exports `buildServer`. Route mounting is supplied through the optional `authenticatedPlugins` array; this file does not itself mount `membershipRoutes`. `platform/package.json` maps `start` to `node dist/server.js`, while the inspected server module does not create a listener or composition root at module load.
+- The Membership test constructs a synthetic PGlite Runner and executes `SET LOCAL ROLE ledger_executor` plus GUC setup inside that test harness. This proves test behavior, not Production Login, Role Membership, Secret, Pool, or Route wiring.
+- Therefore, the inspected source does not establish which real Login can reach the Membership Executor, who may assume it, or how an HTTP request is connected to that Runner.
+
+This is **not proof of an exploit or proof that no external deployment exists**. It is an evidence gap in the repository as inspected. Before technical approval of ACLs or activation, prove the Composition Root, listener, route mount, concrete Runner, Pool/connection factory, Login, and Role Membership chain with a real integration test.
+
+### 2.6 ACL and SECURITY DEFINER
 
 V18 grants its SECURITY DEFINER functions to `ledger_executor`. PostgreSQL grants EXECUTE to PUBLIC by default for new functions, but this migration revokes PUBLIC access to the private schema and grants schema USAGE only to the Executor; PUBLIC EXECUTE alone must therefore not be misrepresented as direct reachability. Still, the remediation should make ACLs explicit and least-privileged.
 
@@ -158,6 +171,7 @@ All critical tests must run on real PostgreSQL 16 and 18; PGlite is supplementar
 11. Approved cancellation contract: only the proposer may cancel only a Proposed change; a different Actor, wrong scope, and every other state fail closed.
 13. Replay with the same idempotency identity must not create a duplicate Audit event or state transition; the same key with different content must conflict.
 14. Race Cancel against Apply/Approve using the Scope Guard and two real sessions; exactly one valid winner and a consistent Audit trail must remain.
+15. Run a real integration test from the HTTP route through the Composition Root, Runner, Pool, and PostgreSQL using the actual Login and Role Membership; make the Secret/credential path and route mount traceable.
 12. Race tests use a deterministic barrier and two independent connections; `Promise.all` or Sleep alone is not sufficient evidence.
 
 ## 5. Migration ordering and dependencies
