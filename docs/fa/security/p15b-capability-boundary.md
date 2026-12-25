@@ -1,6 +1,6 @@
 # مرز قابلیت‌های P-15B — Harness تشخیصی PostgreSQL واقعی
 
-**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۱ | **وضعیت:** اجرای تشخیصی روی PostgreSQL واقعی انجام شده؛ پذیرش امنیتی اثبات نشده است
+**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۲ | **وضعیت:** اجرای تشخیصی روی PostgreSQL واقعی انجام شده؛ پذیرش امنیتی اثبات نشده است
 
 ## هدف
 
@@ -14,7 +14,7 @@ Harness رفتار مشاهده‌شده را از پذیرش امنیتی جد�
 
 ۱. ابتدا پوشه واقعی Migrationهای SQL با Manifest صریح Main مقایسه می‌شود؛ وجود هر فایل فهرست‌نشده اجرای آزمون را متوقف می‌کند. سپس V1 تا V10 و V12 تا V19 روی دیتابیس اختصاصی همان Run اجرا می‌شوند. V11 در Main وجود ندارد و ساخته یا شبیه‌سازی نمی‌شود.
 
-۲. ثبت Roleهای PostgreSQL، عضویت Roleها، ACL مستقیم جدول و تابع، دسترسی مؤثر، Default Privileges، سیاست‌های RLS و تنظیمات توابع SECURITY DEFINER.
+۲. ثبت ویژگی‌های Roleهای PostgreSQL (از جمله وجود یا نبود Password Hash بدون افشای خود Hash)، عضویت Roleها، ACL مستقیم جدول و تابع، Default Privileges، سیاست‌های RLS و تنظیمات SECURITY DEFINER. دسترسی واقعی به تابع جدا از EXECUTE ACL گزارش می‌شود و برای قابل‌فراخوانی بودن، هم‌زمانی Schema USAGE و Function EXECUTE لازم است.
 
 ۳. ساخت Loginهای ساختگی Tenant A و Tenant B با تابع Credential Broker موجود و فعال‌کردن LOGIN فقط در Cluster دورریختنی آزمون.
 
@@ -99,7 +99,7 @@ Workflow مربوط به CI آزمون تشخیصی را روی PostgreSQL نس�
 - Artifact نسخه 18.7: شناسه 17862295516؛ SHA-256 فایل ZIP برابر `a593ff21011d74ca747db52a870e1d312f37e365e754b0267cbfa1271d30c6d4` و SHA-256 گزارش JSON برابر `b6e2f76148ca5a429d0db4ada6b6a20b4f2150762bef987c91f8ecf998315244`.
 - هر دو گزارش دقیقاً ۱۸ Migration فهرست Main را اجرا کردند، Node.js 22.16.0 و pg 8.23.1 را ثبت کردند و پاک‌سازی را بدون منبع باقی‌مانده به پایان رساندند. Commit مبنا `96e62dc7cab08725eb49808cff8737fce0a4bb60` و Commit شاخه آزمایش‌شده `0879e100abe4ee69a41370204afe405b3c149127` بود.
 - یافته‌های مشاهده‌شده: DML مستقیم Tenant روی جداول مالی؛ تغییر مستقیم `allow_negative_balance`؛ ثبت اثر مالی Tenant B از نشست Tenant A با GUC جعلی در مسیر post_journal؛ دسترسی Outbox Executor به توابع SECURITY DEFINER مربوط به Payout و Membership؛ و پذیرش fencing token برابر NULL در برابر Attempt epoch 2.
-- کنترل SELECT مستقیم با GUC جعلی هیچ سطر Tenant B را نمایش نداد؛ اما مسیر SECURITY DEFINER یک Effect مالی و Journal متعلق به Tenant B را ثبت کرد. نسخه فعلی Harness علاوه بر این، تعداد Lineها، جمع Debit/Credit و وضعیت Journal را ثبت می‌کند تا اثر اقتصادی مستقلاً تطبیق داده شود؛ اجرای Matrix روی Commit دقیق همین نسخه هنوز در انتظار است.
-- در Fixture دورریختنی، Role با نام `creds_owner` دارای ویژگی‌های LOGIN و CREATEROLE ثبت شد. دسترسی واقعی به Credentialهای Production و صدور Secret Manager آزمایش نشده‌اند؛ از این Fixture نمی‌توان وجود مسیر Login عملیاتی را نتیجه گرفت.
+- کنترل SELECT مستقیم با GUC جعلی هیچ سطر Tenant B را نمایش نداد؛ اما مسیر SECURITY DEFINER یک Effect مالی و Journal متعلق به Tenant B را ثبت کرد. آخرین نسخه Harness تعداد Lineها، جمع Debit/Credit و وضعیت Journal را نیز ثبت می‌کند؛ همچنین قابل‌فراخوانی بودن تابع را با ترکیب Schema USAGE و Function EXECUTE می‌سنجد و فقط وجود Password Hash را بدون افشای آن گزارش می‌کند. اعتبارسنجی CI دقیق همین نسخه هنوز در انتظار است.
+- در Fixture دورریختنی، Role با نام `creds_owner` دارای ویژگی‌های LOGIN و CREATEROLE ثبت شد. Harness فقط وجود یا نبود Password Hash را گزارش می‌کند و خود Hash را افشا نمی‌کند. دسترسی واقعی به Credentialهای Production و صدور Secret Manager آزمایش نشده‌اند؛ از این Fixture نمی‌توان وجود مسیر Login عملیاتی را نتیجه گرفت.
 - اصلاح امنیتی: صریحاً خارج از محدوده این تغییر است.
 - وضعیت پذیرش: اثبات نشده است.

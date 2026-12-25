@@ -1,6 +1,6 @@
 # P-15B Capability Boundary — Real PostgreSQL Diagnostic Harness
 
-**Document ID:** LOT-SEC-P15B-001 | **Version:** 0.1.1 | **Status:** Real PostgreSQL baseline executed; security acceptance not established
+**Document ID:** LOT-SEC-P15B-001 | **Version:** 0.1.2 | **Status:** Real PostgreSQL baseline executed; security acceptance not established
 
 ## Purpose
 
@@ -13,7 +13,7 @@ The harness deliberately separates observed behavior from security acceptance. A
 The first executable slice:
 
 1. Compares the actual SQL migration directory with the explicit Main manifest, fails closed if any migration is unlisted, then applies V1–V10 and V12–V19 to a run-scoped database. V11 is absent from Main and is not synthesized.
-2. Captures PostgreSQL roles, role memberships, direct function/table ACLs, effective privileges, default privileges, RLS policies, and SECURITY DEFINER function settings.
+2. Captures PostgreSQL role attributes (including whether a password hash is configured, without exposing it), role memberships, direct function/table ACLs, default privileges, RLS policies, and SECURITY DEFINER settings. Function reachability is reported separately from EXECUTE ACL: the effective callable check requires both schema USAGE and function EXECUTE.
 3. Creates synthetic Tenant A and Tenant B Login roles through the existing credential-broker function, then enables LOGIN only inside the disposable test cluster.
 4. Attempts direct Tenant financial-table INSERTs, account protection-flag mutation, and TRUNCATE inside a transaction that is rolled back.
 5. Runs a same-tenant post_journal positive control. It then proves that a direct Tenant A SELECT remains scoped to A after forging Tenant B GUCs, and separately tests whether the SECURITY DEFINER post_journal path can create a Tenant B effect under those same forged GUCs. It records the persisted journal, line count, debit/credit totals and status.
@@ -93,7 +93,7 @@ The CI workflow runs the diagnostic against PostgreSQL 16.16 and 18.7. The test 
 - PostgreSQL 18.7 artifact: 17862295516; ZIP SHA-256 `a593ff21011d74ca747db52a870e1d312f37e365e754b0267cbfa1271d30c6d4`; JSON SHA-256 `b6e2f76148ca5a429d0db4ada6b6a20b4f2150762bef987c91f8ecf998315244`.
 - Both reports applied the exact 18-file Main manifest, recorded Node.js 22.16.0 and pg 8.23.1, and completed cleanup with no residual resources. The run's base commit was `96e62dc7cab08725eb49808cff8737fce0a4bb60`; tested branch head was `0879e100abe4ee69a41370204afe405b3c149127`.
 - Observed findings: direct Tenant DML on financial tables; direct mutation of `allow_negative_balance`; Tenant A-to-B posting through forged GUCs inside `post_journal`; Outbox Executor access to Payout and Membership SECURITY DEFINER functions; and NULL fencing-token acceptance against attempt epoch 2.
-- The direct forged-GUC SELECT control returned zero Tenant B rows, while the SECURITY DEFINER posting path persisted one Tenant B effect and journal. The current harness revision additionally records line count, debit/credit totals and journal status; these expanded fields are pending the next exact-head matrix run.
-- `creds_owner` is catalogued as LOGIN + CREATEROLE in the disposable migration fixture. Production credential reachability and Secret Manager issuance remain untested; do not infer a production login path from this fixture.
+- The direct forged-GUC SELECT control returned zero Tenant B rows, while the SECURITY DEFINER posting path persisted one Tenant B effect and journal. The latest harness revision adds explicit line count, debit/credit totals and journal status, plus effective callable (schema USAGE + function EXECUTE) and password-presence metadata; these additions are pending exact-head CI validation.
+- `creds_owner` is catalogued as LOGIN + CREATEROLE in the disposable migration fixture. The harness reports only whether a password hash is present, never the hash itself. Production credential reachability and Secret Manager issuance remain untested; do not infer a production login path from this fixture.
 - Security remediation: explicitly out of scope.
 - Acceptance status: not established.

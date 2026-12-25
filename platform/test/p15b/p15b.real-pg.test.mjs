@@ -166,8 +166,10 @@ async function countTenantLedgerRows(db, tenantId) {
 
 async function collectCatalog(db, tenantRole) {
   const roles = await db.query(
-    "SELECT rolname, rolcanlogin, rolinherit, rolsuper, rolcreaterole, rolbypassrls " +
-      "FROM pg_roles WHERE rolname = ANY($1::text[]) ORDER BY rolname",
+    "SELECT r.rolname, r.rolcanlogin, r.rolinherit, r.rolsuper, r.rolcreaterole, " +
+      "r.rolbypassrls, r.rolvaliduntil, r.rolconnlimit, " +
+      "EXISTS (SELECT 1 FROM pg_authid a WHERE a.oid = r.oid AND a.rolpassword IS NOT NULL) AS has_password " +
+      "FROM pg_roles r WHERE r.rolname = ANY($1::text[]) ORDER BY r.rolname",
     [[...MIGRATION_OWNED_ROLES, tenantRole, "outbox_executor"]],
   );
   const memberships = await db.query(
@@ -192,9 +194,18 @@ async function collectCatalog(db, tenantRole) {
       "'privilege', a.privilege_type, 'grantable', a.is_grantable) " +
       "ORDER BY a.grantee, a.privilege_type) FROM aclexplode(" +
       "COALESCE(p.proacl, acldefault('f', p.proowner))) a), '[]'::jsonb) AS acl_entries, " +
+      "has_schema_privilege('outbox_executor', n.oid, 'USAGE') AS outbox_schema_usage, " +
+      "has_schema_privilege('ledger_executor', n.oid, 'USAGE') AS ledger_schema_usage, " +
+      "has_schema_privilege('lottorito_app', n.oid, 'USAGE') AS app_schema_usage, " +
       "has_function_privilege('outbox_executor', p.oid, 'EXECUTE') AS outbox_effective_execute, " +
       "has_function_privilege('ledger_executor', p.oid, 'EXECUTE') AS ledger_effective_execute, " +
-      "has_function_privilege('lottorito_app', p.oid, 'EXECUTE') AS app_effective_execute " +
+      "has_function_privilege('lottorito_app', p.oid, 'EXECUTE') AS app_effective_execute, " +
+      "(has_schema_privilege('outbox_executor', n.oid, 'USAGE') AND " +
+      " has_function_privilege('outbox_executor', p.oid, 'EXECUTE')) AS outbox_callable, " +
+      "(has_schema_privilege('ledger_executor', n.oid, 'USAGE') AND " +
+      " has_function_privilege('ledger_executor', p.oid, 'EXECUTE')) AS ledger_callable, " +
+      "(has_schema_privilege('lottorito_app', n.oid, 'USAGE') AND " +
+      " has_function_privilege('lottorito_app', p.oid, 'EXECUTE')) AS app_callable " +
       "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace " +
       "WHERE n.nspname IN ('public', 'private', 'private_creds') " +
       "AND (p.prosecdef OR n.nspname = 'private') " +
