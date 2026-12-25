@@ -18,15 +18,22 @@
  */
 import type { FastifyInstance } from "fastify";
 import type { BreakResolutionService } from "./resolver.js";
+import { requireMembership, membershipDenied, type MembershipProbe } from "./membership.js";
 
 const UUID = { type: "string", format: "uuid" } as const;
 
 export interface ResolutionRoutesOptions {
   resolver: BreakResolutionService;
+  /**
+   * RBAC membership probe (LOT-P3-STAGE-11, LDR-101). Required: routes are
+   * fail-closed — building the plugin without a probe leaves every
+   * membership check failing with 403, never open.
+   */
+  membership: MembershipProbe;
 }
 
 export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRoutesOptions): Promise<void> {
-  const { resolver } = opts;
+  const { resolver, membership } = opts;
 
   /**
    * MC-3 (LDR-099): actor identity is fail-closed — a session without a
@@ -43,6 +50,31 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
     return subject;
   };
 
+  /**
+   * RBAC layer 1 (LDR-101): the membership row IS the source of truth
+   * (membership-table pattern — never the session/JWT). No active
+   * membership in THIS (tenant, product) -> 403 before any resolver call.
+   * The DB backstop (V17) re-checks inside the SECURITY DEFINER functions.
+   */
+  const requireMembership = async (
+    request: { tenant?: { subject?: string; tenantId?: string; productScope?: string } },
+    probe: MembershipProbe,
+    roles: readonly string[],
+    action: string,
+  ): Promise<void> => {
+    const ctx = request.tenant;
+    // unreachable in practice: requireActor already validated the subject,
+    // but fail closed rather than assume
+    if (!ctx?.subject || !ctx.tenantId || !ctx.productScope) {
+      throw Object.assign(new Error("rbac: tenant context missing"), { statusCode: 403 });
+    }
+    const subject = ctx.subject;
+    const tenantId = ctx.tenantId;
+    const productId = ctx.productScope;
+    const ok = await probe.hasActiveMembership(tenantId, productId, subject, roles);
+    if (!ok) throw membershipDenied(action);
+  };
+
   // domain errors -> precise 4xx codes — never a bare 500 (kanggle 2026-12
   // mapping: state conflicts 409, business rules 422). The scope guard in
   // resolver.ts throws a plain Error, so it is mapped here too (fail-closed
@@ -50,6 +82,10 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
   app.setErrorHandler((err: Error & { statusCode?: number }, _request, reply) => {
     const msg = err.message ?? "";
     if (msg === "product scope does not permit payout operations") {
+      return reply.code(403).send({ error: msg });
+    }
+    // RBAC (LDR-101): the API gate and the DB backstop share the 'rbac:' prefix
+    if (msg.startsWith("rbac:")) {
       return reply.code(403).send({ error: msg });
     }
     if (/not allowed|maker-checker|not found|already resolved|not proposed|not approved|already open|duplicate key|immutable|not rejectable/i.test(msg)) {
@@ -85,6 +121,8 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
     const p = request.params as { id: string };
     // session-bound maker: a client-supplied maker is ignored (MC-3)
     const maker = requireActor(request);
+    // RBAC layer 1 (LDR-101): active maker/admin membership, from DATA
+    await requireMembership(request, membership, ["maker", "admin"], "maker");
     const out = await resolver.propose({
       breakId: p.id, decision: b.decision,
       ...(b.traceRef !== undefined ? { traceRef: b.traceRef } : {}),
@@ -108,8 +146,10 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
   }, async (request) => {
     const b = (request.body ?? {}) as { ttlMinutes?: number; note?: string };
     const p = request.params as { id: string };
-    // session-bound checker: the V6/V9/V15 DB guard is the backstop (MC-3)
+    // session-bound checker: the V6/V9/V15/V17 DB guard is the backstop (MC-3)
     const checker = requireActor(request);
+    // RBAC layer 1 (LDR-101)
+    await requireMembership(request, membership, ["checker", "admin"], "checker");
     return resolver.approve(p.id, checker, b.ttlMinutes ?? 60, b.note);
   });
 
@@ -128,6 +168,9 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
     const b = request.body as { reason: string };
     const p = request.params as { id: string };
     const actor = requireActor(request);
+    // RBAC layer 1 (LDR-101): all four operational roles may reject
+    await requireMembership(request, membership,
+      ["maker", "checker", "operator", "admin"], "operational");
     return resolver.reject(p.id, actor, b.reason);
   });
 
@@ -141,6 +184,8 @@ export async function resolutionRoutes(app: FastifyInstance, opts: ResolutionRou
   }, async (request) => {
     const p = request.params as { id: string };
     const operator = requireActor(request);
+    // RBAC layer 1 (LDR-101)
+    await requireMembership(request, membership, ["operator", "admin"], "operator");
     return resolver.apply(p.id, operator);
   });
 

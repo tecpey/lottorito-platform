@@ -25,13 +25,30 @@ async function makeDb() {
     "V4__tenant_credential_broker.sql", "V5__withdrawal_sufficiency_gate.sql",
     "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
     "V8__payout_reconciliation.sql", "V13__recon_control_information.sql",
-    "V9__payout_break_resolution.sql", "V15__resolution_reject_and_note.sql"]) await db.exec(MIG(m));
+    "V9__payout_break_resolution.sql", "V15__resolution_reject_and_note.sql",
+    "V17__payout_break_rbac.sql"]) await db.exec(MIG(m));
   await db.exec(`
     INSERT INTO public.ledger_accounts (tenant_id, product_id, account_id, account_code, currency_code,
                                         account_type, allow_negative_balance, balance_sign) VALUES
       ('${TENANT_A}', '${PROD}', '${CASH}',      'CASH',         'USD', 'asset',    false,  1),
       ('${TENANT_A}', '${PROD}', '${PAYABLE}',   'MERCHANT-PAY', 'USD', 'liability', false, -1),
       ('${TENANT_A}', '${PROD}', '${CLEARING}',  'PAYOUT-CLEAR', 'USD', 'clearing',  false, -1);
+  `);
+  // RBAC seed (V17/LDR-101): memberships are DATA, seeded by the tenant admin.
+  // maker-3 ALSO holds the checker role so MC5 still exercises the
+  // maker-checker invariant itself (a dual-role member approving their OWN
+  // proposal) rather than the new RBAC gate.
+  await db.exec(`
+    INSERT INTO public.tenant_member_roles (tenant_id, product_id, subject, role, granted_by) VALUES
+      ('${TENANT_A}', '${PROD}', 'maker-1',   'maker',    'seed'),
+      ('${TENANT_A}', '${PROD}', 'maker-2',   'maker',    'seed'),
+      ('${TENANT_A}', '${PROD}', 'maker-3',   'maker',    'seed'),
+      ('${TENANT_A}', '${PROD}', 'maker-3',   'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'maker-4',   'maker',    'seed'),
+      ('${TENANT_A}', '${PROD}', 'checker-1', 'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'checker-2', 'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'checker-4', 'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'op-1',      'operator', 'seed');
   `);
   return db;
 }
