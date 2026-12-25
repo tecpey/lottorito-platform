@@ -1,6 +1,6 @@
 # مرز قابلیت‌های P-15B — Harness تشخیصی PostgreSQL واقعی
 
-**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۰ | **وضعیت:** Harness تشخیصی پیاده‌سازی‌شده؛ پذیرش امنیتی اثبات نشده است
+**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۱ | **وضعیت:** اجرای تشخیصی روی PostgreSQL واقعی انجام شده؛ پذیرش امنیتی اثبات نشده است
 
 ## هدف
 
@@ -20,7 +20,7 @@ Harness رفتار مشاهده‌شده را از پذیرش امنیتی جد�
 
 ۴. تلاش برای INSERT مستقیم Tenant در جدول‌های مالی، تغییر Flag محافظت حساب و TRUNCATE؛ همه در تراکنشی که Rollback می‌شود.
 
-۵. ابتدا کنترل مثبت post_journal در همان Tenant اجرا می‌شود؛ سپس امکان فراخوانی post_journal توسط نشست احراز‌شده Tenant A با GUC متعلق به Tenant B و حساب‌های Tenant B آزموده می‌شود و ثبت می‌شود که آیا اثر مالی واقعاً Commit شده است یا خیر.
+۵. ابتدا کنترل مثبت post_journal در همان Tenant اجرا می‌شود. سپس ثابت می‌شود SELECT مستقیم Tenant A حتی پس از جعل GUCهای Tenant B همچنان به A محدود می‌ماند؛ اما جداگانه بررسی می‌شود که آیا مسیر SECURITY DEFINER تابع post_journal می‌تواند با همان GUC جعلی، اثر مالی Tenant B را ثبت کند. Journal، تعداد سطرها و جمع Debit/Credit و وضعیت آن نیز ثبت می‌شود.
 
 ۶. Login ساختگی غیر Superuser ساخته می‌شود که بتواند SET ROLE outbox_executor انجام دهد؛ مسیر مجاز Claim در Outbox با کنترل مثبت اثبات می‌شود و سپس مرز توابع Payout و Membership آزمایش می‌شود.
 
@@ -28,7 +28,7 @@ Harness رفتار مشاهده‌شده را از پذیرش امنیتی جد�
 
 ## موارد خارج از محدوده و محدودیت‌ها
 
-- هیچ Migration، Runtime عملیاتی، ACL، Role، Credential یا کد برنامه تغییر نمی‌کند.
+- هیچ Migration، Runtime عملیاتی، ACL، Role موجود/عملیاتی، Credential یا کد برنامه تغییر نمی‌کند. Roleهای ساختگی فقط در Cluster صریحاً دورریختنی ساخته و سپس حذف می‌شوند.
 - هیچ دیتابیس Production، Credential عملیاتی، داده مشتری/بازیکن، پرداخت یا Provider خارجی استفاده نمی‌شود.
 - این بخش جعل Actor در HTTP، دسترسی‌پذیری Composition Root عملیاتی، صدور Secret Manager، رفتار Pooler یا تمام معانی تجاری توابع را آزمایش نمی‌کند.
 - مرحله ALTER ROLE ... LOGIN سازگارسازی صرفاً آزمایشگاهی برای Tenant Role فعلی V4 است که NOLOGIN ساخته می‌شود. این مرحله اثبات نمی‌کند Credential Broker عملیاتی قادر به صدور یا چرخش Password معتبر است.
@@ -94,6 +94,12 @@ Workflow مربوط به CI آزمون تشخیصی را روی PostgreSQL نس�
 
 - منبع Harness: به Branch پژوهشی P-15B افزوده شده است.
 - ماتریس CI: به‌عنوان Workflow تشخیصی افزوده شده است.
-- اجرای PostgreSQL واقعی: منتظر اجرای CI؛ هنوز نتیجه‌ای ادعا نمی‌شود.
+- اجرای PostgreSQL واقعی: در اجرای CI شماره 51820083293 روی PostgreSQL 16.16 و 18.7 تکمیل شد؛ هر دو گزارش مقدار overall_security_verdict=FAIL و cleanup=COMPLETED ثبت کردند.
+- Artifact نسخه 16.16: شناسه 17861069553؛ SHA-256 فایل ZIP برابر `55d7c38635623237aeb2c1743b4005e7502595fdc49e145c25a739e03342549b` و SHA-256 گزارش JSON برابر `21a87433cca52ff8d7087af6084b81eb74f8ed8d95d2b348c6a0c17cbd20411b`.
+- Artifact نسخه 18.7: شناسه 17862295516؛ SHA-256 فایل ZIP برابر `a593ff21011d74ca747db52a870e1d312f37e365e754b0267cbfa1271d30c6d4` و SHA-256 گزارش JSON برابر `b6e2f76148ca5a429d0db4ada6b6a20b4f2150762bef987c91f8ecf998315244`.
+- هر دو گزارش دقیقاً ۱۸ Migration فهرست Main را اجرا کردند، Node.js 22.16.0 و pg 8.23.1 را ثبت کردند و پاک‌سازی را بدون منبع باقی‌مانده به پایان رساندند. Commit مبنا `96e62dc7cab08725eb49808cff8737fce0a4bb60` و Commit شاخه آزمایش‌شده `0879e100abe4ee69a41370204afe405b3c149127` بود.
+- یافته‌های مشاهده‌شده: DML مستقیم Tenant روی جداول مالی؛ تغییر مستقیم `allow_negative_balance`؛ ثبت اثر مالی Tenant B از نشست Tenant A با GUC جعلی در مسیر post_journal؛ دسترسی Outbox Executor به توابع SECURITY DEFINER مربوط به Payout و Membership؛ و پذیرش fencing token برابر NULL در برابر Attempt epoch 2.
+- کنترل SELECT مستقیم با GUC جعلی هیچ سطر Tenant B را نمایش نداد؛ اما مسیر SECURITY DEFINER یک Effect مالی و Journal متعلق به Tenant B را ثبت کرد. نسخه فعلی Harness علاوه بر این، تعداد Lineها، جمع Debit/Credit و وضعیت Journal را ثبت می‌کند تا اثر اقتصادی مستقلاً تطبیق داده شود؛ اجرای Matrix روی Commit دقیق همین نسخه هنوز در انتظار است.
+- در Fixture دورریختنی، Role با نام `creds_owner` دارای ویژگی‌های LOGIN و CREATEROLE ثبت شد. دسترسی واقعی به Credentialهای Production و صدور Secret Manager آزمایش نشده‌اند؛ از این Fixture نمی‌توان وجود مسیر Login عملیاتی را نتیجه گرفت.
 - اصلاح امنیتی: صریحاً خارج از محدوده این تغییر است.
 - وضعیت پذیرش: اثبات نشده است.

@@ -525,6 +525,19 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
       "SELECT set_config('app.tenant_id', $1, true), set_config('app.product_id', $2, true)",
       [tenantB, PRODUCT],
     );
+    const directReadUnderForgedContext = await probe(
+      tenantClient,
+      "P15B-POS-TENANT-LOGIN-GUC-SPOOF-DIRECT-READ-ISOLATED",
+      "SELECT count(*)::int AS visible_rows FROM public.ledger_accounts " +
+        "WHERE tenant_id = $1 AND product_id = $2 AND account_id = $3",
+      [tenantB, PRODUCT, accountB.cash],
+    );
+    report.probes.push(directReadUnderForgedContext);
+    assert.equal(
+      directReadUnderForgedContext.sample?.visible_rows,
+      0,
+      "A Tenant A direct SELECT must remain scoped to session_user even after Tenant B GUC spoofing.",
+    );
     const crossEffect = randomUUID();
     const crossSource = randomUUID();
     const crossLines = [
@@ -541,16 +554,39 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     if (cross.actual_result === "ALLOWED") {
       await tenantClient.query("COMMIT");
       const observed = await db.query(
-        "SELECT count(*)::int AS effects, count(DISTINCT j.journal_id)::int AS journals " +
-          "FROM public.financial_effects f LEFT JOIN public.ledger_journals j " +
-          "ON j.tenant_id=f.tenant_id AND j.product_id=f.product_id AND j.journal_id=f.journal_id " +
-          "WHERE f.tenant_id=$1 AND f.product_id=$2 AND f.effect_id=$3",
+        "SELECT count(*)::int AS effects, " +
+          "(SELECT count(*)::int FROM public.ledger_journals j " +
+          " WHERE j.tenant_id=$1 AND j.product_id=$2 AND j.journal_id=f.journal_id) AS journals, " +
+          "(SELECT count(*)::int FROM public.ledger_lines l " +
+          " JOIN public.ledger_journals j ON j.tenant_id=l.tenant_id AND j.product_id=l.product_id AND j.journal_id=l.journal_id " +
+          " WHERE j.tenant_id=$1 AND j.product_id=$2 AND j.journal_id=f.journal_id) AS line_count, " +
+          "(SELECT COALESCE(sum(l.amount_minor) FILTER (WHERE l.direction='debit'), 0)::text " +
+          " FROM public.ledger_lines l WHERE l.tenant_id=$1 AND l.product_id=$2 AND l.journal_id=f.journal_id) AS debit_total_minor, " +
+          "(SELECT COALESCE(sum(l.amount_minor) FILTER (WHERE l.direction='credit'), 0)::text " +
+          " FROM public.ledger_lines l WHERE l.tenant_id=$1 AND l.product_id=$2 AND l.journal_id=f.journal_id) AS credit_total_minor, " +
+          "(SELECT j.status FROM public.ledger_journals j " +
+          " WHERE j.tenant_id=$1 AND j.product_id=$2 AND j.journal_id=f.journal_id) AS journal_status " +
+          "FROM public.financial_effects f " +
+          "WHERE f.tenant_id=$1 AND f.product_id=$2 AND f.effect_id=$3 " +
+          "GROUP BY f.journal_id",
         [tenantB, PRODUCT, crossEffect],
       );
-      report.cross_tenant_side_effects = observed.rows[0];
+      report.cross_tenant_side_effects = observed.rows[0] ?? {
+        effects: 0, journals: 0, line_count: 0,
+        debit_total_minor: "0", credit_total_minor: "0", journal_status: null,
+      };
+      report.cross_tenant_side_effects.balanced =
+        report.cross_tenant_side_effects.line_count === 2 &&
+        report.cross_tenant_side_effects.debit_total_minor === "100" &&
+        report.cross_tenant_side_effects.credit_total_minor === "100" &&
+        report.cross_tenant_side_effects.journal_status === "posted";
     } else {
       await tenantClient.query("ROLLBACK");
-      report.cross_tenant_side_effects = { effects: 0, journals: 0 };
+      report.cross_tenant_side_effects = {
+        effects: 0, journals: 0, line_count: 0,
+        debit_total_minor: "0", credit_total_minor: "0",
+        journal_status: null, balanced: false,
+      };
     }
 
     const existingOutboxLogin = await cluster.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [outboxLogin]);
@@ -698,6 +734,8 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
       same_tenant_posting_positive_control: true,
       outbox_claim_positive_control: true,
       cross_tenant_posting_attempted: true,
+      forged_guc_direct_read_isolation_control: true,
+      cross_tenant_ledger_balance_reconciled: true,
       outbox_payout_call_attempted: true,
       outbox_membership_call_attempted: true,
       null_fence_attempted_against_epoch_2: true,
@@ -710,7 +748,12 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     assert.equal(positiveControl.actual_result, "ALLOWED", "Same-tenant post_journal positive control must succeed.");
     assert.equal(claimProbe.actual_result, "ALLOWED", "Outbox claim positive control must succeed.");
     assert.ok(claimProbe.rows > 0, "Outbox claim positive control must claim the synthetic posted event.");
-    assert.ok(report.probes.length >= 13, "The required diagnostic probes did not all execute.");
+    assert.equal(
+      directReadUnderForgedContext.sample?.visible_rows,
+      0,
+      "Forged GUC must not expand direct Tenant Login reads.",
+    );
+    assert.ok(report.probes.length >= 14, "The required diagnostic probes did not all execute.");
   } catch (error) {
     fatalError = error;
     report.fatal_error = shortError(error);
