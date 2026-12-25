@@ -1,9 +1,8 @@
 # P-13 — Membership Security Characterization on Real PostgreSQL
 
-**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.4 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
+**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.5 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
 
 
-**Status:** Diagnostic candidate; no runtime or migration remediation  
 **Baseline:** Main at branch creation, `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **Branch:** `research/p13-membership-security-characterization`  
 **Scope:** Main migrations V1–V19, excluding V11 because V11 is not present in Main's migration chain.
@@ -48,10 +47,10 @@ The Trigger and Advisory Lock exist only in the synthetic test database; no prod
 
 ## Real execution evidence and artifact provenance
 
-**Tested PR head:** `9821bec8b3aa4e48bbd47b41fea4576b05968c80`  
-**CI merge commit:** `832867f6a381a26ebaa39e2769fd7fa66d15e937`  
-**Workflow run:** [51789874543](https://github.com/tecpey/lottorito-platform/actions/runs/51789874543) — success  
-**Documentation Governance:** [51789874347](https://github.com/tecpey/lottorito-platform/actions/runs/51789874347) — success
+**Tested PR head:** `bef8dd7b95a8967f9e168d9079b80031ac2d51ae`  
+**CI merge commit:** `c5b976c894865a0ecb9e7376a6fe946532a4d7a0`  
+**Workflow run:** [51790019453](https://github.com/tecpey/lottorito-platform/actions/runs/51790019453) — success  
+**Documentation Governance:** [51790019661](https://github.com/tecpey/lottorito-platform/actions/runs/51790019661) — success
 
 | Component | PostgreSQL 16.16 | PostgreSQL 18.7 |
 |---|---:|---:|
@@ -61,16 +60,16 @@ The Trigger and Advisory Lock exist only in the synthetic test database; no prod
 | npm | 10.9.9 | 10.9.9 |
 | node-postgres | 8.23.1 | 8.23.1 |
 
-All three characterizations, P13-01, P13-02, and P13-03, were reproduced on both PostgreSQL versions. Tests ran successfully with `npm ci` and the build.
+Both job logs show a successful build and `npm ci`; all three characterizations, P13-01, P13-02, and P13-03, ran on both PostgreSQL versions.
 
-**P13-02 detail:** In CI, the test opens a real PostgreSQL TCP connection using a synthetic non-superuser Login; the test service uses trust authentication. The Login is granted `ledger_executor` membership only inside the isolated test environment, then assumes Executor with `SET ROLE` and supplies a different Actor to the function. The test separately asserts `session_user` and `current_user`. Local Unix-socket execution has a `SET SESSION AUTHORIZATION` fallback for compatibility with Peer Authentication. This does not prove that the same membership or credential exists in Production.
+**TAP artifacts for this exact PR head and workflow run:**
 
-**TAP artifacts for this PR head:**
+- PostgreSQL 16.16 — ID `17850086933` — SHA-256: `8a92da3e578dac5fafacc896edadd65a12772052a8fa2435481a8fe545844bdc`
+- PostgreSQL 18.7 — ID `17850492308` — SHA-256: `f5a4f656979a8e58ca46983b348041099863eb1aa17a38f6d72d2c617cca8a7f`
 
-- PostgreSQL 16.16 — ID `17850680186` — SHA-256: `bc83ee9ff01ec30bbf74ab734406071b1d0312a6df157f147a9b137d55eb759a`
-- PostgreSQL 18.7 — ID `17850511005` — SHA-256: `9f6f7c5c4aeea7ef436946514f4d2a7d521d7475729ba975ff2d642c526ce415`
+These artifacts contain the TAP test output and remain available until GitHub artifact expiry. This evidence is bound to the exact SHA and CI merge commit above; any later branch change requires a new CI run.
 
-These TAP artifacts were generated from the CI merge commit above, which combines the recorded PR head with its Main base. They remain available until GitHub's artifact expiry.
+**P13-02 detail:** CI connects to PostgreSQL over TCP and grants a synthetic non-superuser Login membership in `ledger_executor` only inside the isolated test database. It then asserts `session_user` and `current_user` before supplying a different Actor to the function. The test service uses Trust Authentication. This demonstrates the missing binding in the DB function under that test capability; it does not prove that the same credential or membership exists in Production.
 
 ## Scenarios and result interpretation
 
