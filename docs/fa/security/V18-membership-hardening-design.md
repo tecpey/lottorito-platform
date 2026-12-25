@@ -1,6 +1,6 @@
 # طرح سخت‌سازی چرخهٔ Membership در V18
 
-**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۴ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
+**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۵ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
 **Baseline:** `main` در SHA `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **مرتبط:** PR #169، Issue #170، Issue #171، Issue #144
 
@@ -44,7 +44,7 @@ Header در V18، لغو توسط پیشنهاددهنده پیش از Approval 
 - `MembershipAdminService` یک `MembershipRunner` تزریق‌شده می‌پذیرد؛ خود سرویس Runner تولیدی نمی‌سازد. `setScope` فقط `app.product_id` را تنظیم می‌کند و صریحاً Tenant GUC و DB Role را مسئولیت Runner می‌داند.
 - `TenantPool.withTenantTransaction` تراکنش READ COMMITTED باز می‌کند و `app.tenant_id` را با `SET LOCAL` تنظیم می‌کند؛ در پیاده‌سازی فعلی، `SET ROLE ledger_executor` یا اتصال به `resolveTenantRole`/Credential Broker دیده نمی‌شود.
 - Credential Broker در V4 نقش Tenant را با `NOLOGIN` می‌سازد؛ صدور Password را صریحاً به Secret Manager خارج از این Slice موکول می‌کند. کد `credential-broker.ts` نقش را resolve می‌کند، اما خودش Password یا Login قابل‌استفاده در Pool صادر نمی‌کند.
-- `platform/src/server.ts` فقط `buildServer` را export می‌کند. Mount کردن Routeها از طریق آرایهٔ اختیاری `authenticatedPlugins` انجام می‌شود؛ خود این فایل `membershipRoutes` را mount نمی‌کند. `platform/package.json` نیز `start` را به `node dist/server.js` متصل می‌کند، درحالی‌که فایل Server بررسی‌شده در سطح ماژول Listener یا Composition Root ایجاد نمی‌کند.
+- `platform/src/server.ts` فقط `buildServer` را export می‌کند. Mount کردن Routeها از طریق آرایهٔ اختیاری `authenticatedPlugins` انجام می‌شود؛ خود این فایل `membershipRoutes` را mount نمی‌کند. علاوه بر این، `platform/tsconfig.json` مقدار `rootDir` را `.` و `outDir` را `dist` قرار داده و فقط `src/**/*.ts` و `test/**/*.ts` را کامپایل می‌کند؛ بنابراین `src/server.ts` به `dist/src/server.js` خروجی می‌دهد، نه `dist/server.js`. در مخزن، `platform/server.ts` یا Entry Point ریشه‌ای متناظر پیدا نشد، درحالی‌که `platform/package.json` فرمان `start` را به `node dist/server.js` متصل کرده است. این یک ناسازگاری قابل‌اثبات میان Script و مسیر خروجی TypeScript است؛ مسیر اعلام‌شدهٔ Start با فایل Server بررسی‌شده منطبق نیست.
 - تست Membership، Runner مصنوعی PGlite را می‌سازد و در آن `SET LOCAL ROLE ledger_executor` و GUCها را تنظیم می‌کند. این شاهد رفتار تستی است، نه اثبات Login، Role Membership، Secret، Pool یا Route wiring در Production.
 - در نتیجه، از سورس بررسی‌شده هنوز نمی‌توان تعیین کرد کدام Login واقعی به Membership Executor دسترسی خواهد داشت، چه کسی مجاز به Assume کردن آن است، یا درخواست HTTP چگونه به همان Runner متصل می‌شود.
 
