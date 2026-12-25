@@ -268,6 +268,13 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     "Refusing to run without P15B_DISPOSABLE_CLUSTER=true.",
   );
 
+  const eventPayload = process.env.GITHUB_EVENT_PATH
+    ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"))
+    : {};
+  const baselineCommit =
+    eventPayload.pull_request?.base?.sha ?? eventPayload.before ?? "LOCAL_UNPINNED";
+  const headCommit =
+    eventPayload.pull_request?.head?.sha ?? eventPayload.after ?? process.env.GITHUB_SHA ?? "LOCAL_UNPINNED";
   const runId = randomUUID().replaceAll("-", "").slice(0, 12);
   const database = "p15b_" + runId;
   const tenantA = randomUUID();
@@ -281,8 +288,11 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     suite: "P-15B",
     mode: "BASELINE_CHARACTERIZATION",
     run_id: runId,
-    baseline_commit: process.env.GITHUB_SHA || "LOCAL_UNPINNED",
-    branch: process.env.GITHUB_REF_NAME || "LOCAL",
+    baseline_commit: baselineCommit,
+    head_commit: headCommit,
+    workflow_commit: process.env.GITHUB_SHA || "LOCAL_UNPINNED",
+    event_name: process.env.GITHUB_EVENT_NAME || "LOCAL",
+    branch: process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || "LOCAL",
     database_name: database,
     started_at: new Date().toISOString(),
     auth_method: process.env.P15B_AUTH_METHOD || "NOT_RECORDED",

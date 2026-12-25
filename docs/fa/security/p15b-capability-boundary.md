@@ -64,7 +64,7 @@ overall_security_verdict در صورت مشاهده هر Probe با ریسک ب�
 
 هر گزارش موارد زیر را ثبت می‌کند:
 
-- Commit مبنا و Branch؛
+- Commit مبنا/Base، Commit شاخه/Head، Commit اجرای Workflow، نوع Event و Branch؛
 - نسخه PostgreSQL و Node.js؛
 - نام دقیق Migrationهای اجراشده و SHA-256 محتوای هر فایل؛
 - session_user و current_user برای نشست Tenant و Outbox؛

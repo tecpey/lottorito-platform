@@ -58,7 +58,7 @@ DENIED_BY_PRIVILEGE, DENIED_BY_RLS, DENIED_SQLSTATE_42501_UNCLASSIFIED, ALLOWED,
 
 Each report records:
 
-- baseline commit and branch;
+- baseline/base commit, branch head commit, workflow commit, event type and branch;
 - PostgreSQL server version and Node.js version;
 - exact applied migration filenames and SHA-256 content hashes;
 - session_user and current_user for the Tenant and Outbox sessions;
