@@ -268,3 +268,302 @@ test("PB4.5 concurrent A/B isolation under real connection churn (pool-safe)", a
   assert.equal(results.filter(t => t === env.tenA).length, 3);
   assert.equal(results.filter(t => t === env.tenB).length, 3);
 });
+
+
+/* -------------------------------------------------------------------------
+ * P-13 — Membership security characterization (REAL PostgreSQL).
+ *
+ * These are intentionally diagnostic tests, not security acceptance tests.
+ * A PASS records that the current Main behavior is reproducible. The tests
+ * must be inverted into secure negative assertions when a separately
+ * reviewed remediation migration is introduced.
+ * ---------------------------------------------------------------------- */
+
+interface P13Env {
+  dbName: string;
+  tenantId: string;
+  productId: string;
+  adminA: string;
+  adminB: string;
+}
+
+async function p13MakeDb(): Promise<P13Env> {
+  const tenantId = randomUUID();
+  const productId = "affiliate_agent";
+  const adminA = "p13-admin-a@example.test";
+  const adminB = "p13-admin-b@example.test";
+  const dbName = `p13_${Date.now()}_${randomUUID().replace(/-/g, "").slice(0, 8)}`;
+  const root = new pg.Client(ADMIN);
+  await root.connect();
+  const stale = await root.query("SELECT datname FROM pg_database WHERE datname LIKE 'p13\\_%'");
+  for (const row of stale.rows) {
+    await root.query(`DROP DATABASE IF EXISTS "${row.datname}"`).catch(() => {});
+  }
+  await root.query(`CREATE DATABASE "${dbName}"`);
+  await root.end();
+
+  const db = new pg.Client({ ...ADMIN, database: dbName });
+  await db.connect();
+  await db.query("CREATE SCHEMA IF NOT EXISTS platform; CREATE SCHEMA IF NOT EXISTS app_data; CREATE SCHEMA IF NOT EXISTS private;");
+  const migrations = [
+    "V1__tenant_rls_baseline.sql",
+    "V2__ledger_baseline.sql",
+    "V3__outbox_delivery_baseline.sql",
+    "V4__tenant_credential_broker.sql",
+    "V5__withdrawal_sufficiency_gate.sql",
+    "V6__payout_domain_baseline.sql",
+    "V7__payout_events_and_sweeper.sql",
+    "V8__payout_reconciliation.sql",
+    "V9__payout_break_resolution.sql",
+    "V10__payout_batch_runs.sql",
+    "V12__destination_fingerprint_rehash.sql",
+    "V13__recon_control_information.sql",
+    "V14__batch_lease_takeover.sql",
+    "V15__resolution_reject_and_note.sql",
+    "V16__outbox_observability_and_requeue.sql",
+    "V17__payout_break_rbac.sql",
+    "V18__membership_admin.sql",
+    "V19__tenant_role_revocation.sql",
+  ];
+  for (const migration of migrations) await db.query(MIG(migration));
+  await db.query(
+    "INSERT INTO platform.tenants (id, legal_name) VALUES ($1, $2)",
+    [tenantId, "P-13 synthetic tenant"],
+  );
+  await db.query(
+    `INSERT INTO public.tenant_member_roles
+       (tenant_id, product_id, subject, role, status, granted_by)
+     VALUES
+       ($1, $2, $3, 'admin', 'active', 'p13-bootstrap'),
+       ($1, $2, $4, 'admin', 'active', 'p13-bootstrap')`,
+    [tenantId, productId, adminA, adminB],
+  );
+  await db.end();
+  return { dbName, tenantId, productId, adminA, adminB };
+}
+
+async function p13AsExecutor<T>(
+  env: P13Env,
+  fn: (client: pg.Client) => Promise<T>,
+  applicationName = "p13_executor",
+): Promise<T> {
+  const client = new pg.Client({
+    ...ADMIN,
+    database: env.dbName,
+    application_name: applicationName,
+  });
+  await client.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SET LOCAL ROLE ledger_executor");
+    await client.query(
+      "SELECT set_config('app.tenant_id', $1, true), set_config('app.product_id', $2, true)",
+      [env.tenantId, env.productId],
+    );
+    const value = await fn(client);
+    await client.query("COMMIT");
+    return value;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
+async function p13ProposeRevoke(
+  env: P13Env,
+  target: string,
+  proposer: string,
+): Promise<string> {
+  return p13AsExecutor(env, async (client) => {
+    const result = await client.query(
+      "SELECT private.propose_member_change($1, 'revoke', 'admin', $2) AS id",
+      [target, proposer],
+    );
+    return result.rows[0].id as string;
+  });
+}
+
+async function p13Approve(env: P13Env, changeId: string, approver: string): Promise<void> {
+  await p13AsExecutor(env, async (client) => {
+    await client.query(
+      "SELECT private.approve_member_change($1, $2, 10)",
+      [changeId, approver],
+    );
+  });
+}
+
+async function p13Apply(
+  env: P13Env,
+  changeId: string,
+  operator: string,
+  applicationName: string,
+): Promise<void> {
+  await p13AsExecutor(env, async (client) => {
+    await client.query(
+      "SELECT private.apply_member_change($1, $2)",
+      [changeId, operator],
+    );
+  }, applicationName);
+}
+
+test("P13-01 CHARACTERIZATION: proposer can reject their own pending membership change", { timeout: 30000 }, async () => {
+  const env = await p13MakeDb();
+  const changeId = await p13AsExecutor(env, async (client) => {
+    const result = await client.query(
+      "SELECT private.propose_member_change($1, 'grant', 'maker', $2) AS id",
+      ["p13-new-maker@example.test", env.adminA],
+    );
+    return result.rows[0].id as string;
+  });
+
+  // Known gap: V18 documents "any admin except the proposer", but the
+  // function never compares p_actor with proposed_by. This test passes only
+  // to preserve a reproducible characterization; it is NOT an acceptance.
+  const rejected = await p13AsExecutor(env, async (client) => {
+    const result = await client.query(
+      "SELECT private.reject_member_change($1, $2, $3) AS result",
+      [changeId, env.adminA, "P13 characterization: proposer self-reject"],
+    );
+    return result.rows[0].result as { status: string; rejected_by: string };
+  });
+  assert.equal(rejected.status, "rejected");
+  assert.equal(rejected.rejected_by, env.adminA);
+});
+
+test("P13-02 CHARACTERIZATION: executor login can supply another active admin as actor", { timeout: 30000 }, async () => {
+  const env = await p13MakeDb();
+  const changeId = await p13AsExecutor(env, async (client) => {
+    const result = await client.query(
+      "SELECT private.propose_member_change($1, 'grant', 'maker', $2) AS id",
+      ["p13-spoof-target@example.test", env.adminA],
+    );
+    return result.rows[0].id as string;
+  });
+
+  const loginRole = `p13_exec_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+  const root = new pg.Client({ ...ADMIN, database: env.dbName });
+  await root.connect();
+  await root.query(`CREATE ROLE "${loginRole}" LOGIN NOINHERIT`);
+  await root.query(`GRANT ledger_executor TO "${loginRole}"`);
+  await root.end();
+
+  const client = new pg.Client({
+    ...ADMIN,
+    database: env.dbName,
+    application_name: "p13_actor_spoof",
+  });
+  await client.connect();
+  try {
+    // A superuser-only test harness switches to a synthetic non-superuser
+    // LOGIN; this proves the capability if such a login can assume executor.
+    await client.query(`SET SESSION AUTHORIZATION "${loginRole}"`);
+    await client.query("BEGIN");
+    await client.query("SET LOCAL ROLE ledger_executor");
+    await client.query(
+      "SELECT set_config('app.tenant_id', $1, true), set_config('app.product_id', $2, true)",
+      [env.tenantId, env.productId],
+    );
+    const identity = await client.query("SELECT session_user, current_user");
+    assert.equal(identity.rows[0].session_user, loginRole);
+    assert.equal(identity.rows[0].current_user, "ledger_executor");
+
+    // The authenticated database principal is p13_exec_..., but the
+    // function accepts adminB as p_actor because it validates membership,
+    // not the caller-to-actor binding.
+    await client.query(
+      "SELECT private.reject_member_change($1, $2, $3)",
+      [changeId, env.adminB, "P13 characterization: actor argument mismatch"],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    await client.end();
+  }
+
+  const audit = new pg.Client({ ...ADMIN, database: env.dbName });
+  await audit.connect();
+  const row = await audit.query(
+    `SELECT actor FROM public.membership_change_audit
+      WHERE change_id = $1 AND event = 'rejected'`,
+    [changeId],
+  );
+  assert.equal(row.rows[0]?.actor, env.adminB);
+  await audit.end();
+});
+
+test("P13-03 CHARACTERIZATION: concurrent revocation can remove both active admins", { timeout: 30000 }, async () => {
+  const env = await p13MakeDb();
+  // Each target's revoke is proposed by the other active admin and approved
+  // by the target. Both are valid under the current V18 state machine.
+  const revokeA = await p13ProposeRevoke(env, env.adminA, env.adminB);
+  await p13Approve(env, revokeA, env.adminA);
+  const revokeB = await p13ProposeRevoke(env, env.adminB, env.adminA);
+  await p13Approve(env, revokeB, env.adminB);
+
+  const controller = new pg.Client({
+    ...ADMIN,
+    database: env.dbName,
+    application_name: "p13_race_controller",
+  });
+  await controller.connect();
+  const lockKeyA = 130013;
+  const lockKeyB = 1;
+  await controller.query(`
+    CREATE FUNCTION public.p13_membership_update_gate()
+    RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(${lockKeyA}, ${lockKeyB});
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER p13_membership_update_gate
+      BEFORE UPDATE OF status ON public.tenant_member_roles
+      FOR EACH ROW
+      WHEN (OLD.role = 'admin' AND OLD.status = 'active' AND NEW.status = 'revoked')
+      EXECUTE FUNCTION public.p13_membership_update_gate();
+  `);
+  await controller.query("SELECT pg_advisory_lock($1, $2)", [lockKeyA, lockKeyB]);
+
+  const taskA = p13Apply(env, revokeA, env.adminB, "p13_race_apply_a");
+  const taskB = p13Apply(env, revokeB, env.adminA, "p13_race_apply_b");
+  let waiters = 0;
+  const deadline = Date.now() + 12000;
+  while (Date.now() < deadline) {
+    const result = await controller.query(
+      `SELECT count(*)::int AS n
+         FROM pg_stat_activity
+        WHERE application_name = ANY($1::text[])
+          AND wait_event_type = 'Lock'
+          AND wait_event = 'advisory'`,
+      [["p13_race_apply_a", "p13_race_apply_b"]],
+    );
+    waiters = result.rows[0].n as number;
+    if (waiters === 2) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
+  await controller.query("SELECT pg_advisory_unlock($1, $2)", [lockKeyA, lockKeyB]);
+  const settled = await Promise.allSettled([taskA, taskB]);
+  await controller.end();
+  assert.equal(waiters, 2, "both transactions must pass the lockout count and reach the test gate");
+  for (const result of settled) {
+    assert.equal(result.status, "fulfilled", result.status === "rejected" ? String(result.reason) : "");
+  }
+
+  const verify = new pg.Client({ ...ADMIN, database: env.dbName });
+  await verify.connect();
+  const active = await verify.query(
+    `SELECT count(*)::int AS n FROM public.tenant_member_roles
+      WHERE tenant_id = $1 AND product_id = $2
+        AND role = 'admin' AND status = 'active'`,
+    [env.tenantId, env.productId],
+  );
+  await verify.end();
+  // Characterization assertion: both transactions observed the other admin
+  // before either UPDATE. This is the unsafe behavior the remediation must
+  // prevent; the eventual security regression test must assert n >= 1.
+  assert.equal(active.rows[0].n, 0);
+});
