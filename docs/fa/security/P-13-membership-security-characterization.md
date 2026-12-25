@@ -1,6 +1,6 @@
 # P-13 — مشخصه‌یابی امنیت Membership در PostgreSQL واقعی
 
-**شناسه سند:** LOT-SEC-P13-001 | **نسخه:** ۰.۱.۰ | **وضعیت:** Candidate تشخیصی؛ در انتظار شواهد CI و بازبینی مستقل
+**شناسه سند:** LOT-SEC-P13-001 | **نسخه:** ۰.۱.۱ | **وضعیت:** سه رفتار روی PostgreSQL واقعی بازتولید شد؛ اصلاح امنیتی هنوز انجام نشده
 
 
 **وضعیت:** Candidate تشخیصی؛ بدون اصلاح Runtime یا Migration  
@@ -45,6 +45,29 @@ Trigger و Advisory Lock این تست فقط در دیتابیس مصنوعی �
 - تست Race از دو Connection مستقل، Application Name مجزا، Barrier مبتنی بر Advisory Lock و مشاهدهٔ `pg_stat_activity` استفاده می‌کند.
 - CI روی PostgreSQL 16 و 18.7 اجرا می‌شود.
 - تست‌ها فقط دادهٔ مصنوعی دارند و به Production Credential یا سرویس پرداخت متصل نیستند.
+
+## شواهد اجرای واقعی و منشأ Artifact
+
+**Commit آزموده‌شده:** `8019bdc313abee92386ac67e42349744d297fb9b`  
+**Workflow Run:** [51789146077](https://github.com/tecpey/lottorito-platform/actions/runs/51789146077) — موفق  
+**Documentation Governance:** [51789150414](https://github.com/tecpey/lottorito-platform/actions/runs/51789150414) — موفق
+
+| مؤلفه | PostgreSQL 16.16 | PostgreSQL 18.7 |
+|---|---:|---:|
+| PB + P-13 tests | ۱۴/۱۴ موفق | ۱۴/۱۴ موفق |
+| ناموفق | ۰ | ۰ |
+| Node.js | v22.24.0 | v22.24.0 |
+| npm | 10.9.9 | 10.9.9 |
+| node-postgres | 8.23.1 | 8.23.1 |
+
+هر سه Characterization یعنی P13-01، P13-02 و P13-03 در هر دو نسخه بازتولید شدند. این نتایج، رفتار فعلی را تأیید می‌کنند؛ به معنی پذیرش امنیتی آن رفتارها نیستند.
+
+**Artifactهای TAP:**
+
+- PostgreSQL 16.16 — شناسه `17849813802` — SHA-256: `068dbec90afa6da2b4b31a19ae6c149c61b2d161cd8c2d79c4761db4ef130bec`
+- PostgreSQL 18.7 — شناسه `17849023804` — SHA-256: `f1a32b20499a6e15f7091aa2bc3dc044764f923076e31087abd1632cd9854c62`
+
+این Artifactها خروجی آزمون همان Commit هستند و برای بازبینی مستقل تا زمان انقضای GitHub Artifact در دسترس‌اند. P13-02 فقط قابلیت جعل Actor را در یک محیط مصنوعی که Login آزمایشی به `ledger_executor` اعطا شده نشان می‌دهد؛ دسترسی واقعی Production یا Credential Worker را اثبات نمی‌کند.
 
 ## سناریوها و تفسیر نتیجه
 
