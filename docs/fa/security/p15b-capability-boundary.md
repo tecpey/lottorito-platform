@@ -1,0 +1,99 @@
+# مرز قابلیت‌های P-15B — Harness تشخیصی PostgreSQL واقعی
+
+**شناسه سند:** LOT-SEC-P15B-001 | **نسخه:** ۰.۱.۰ | **وضعیت:** Harness تشخیصی پیاده‌سازی‌شده؛ پذیرش امنیتی اثبات نشده است
+
+## هدف
+
+P-15B مرز قابلیت‌های دیتابیس را روی یک PostgreSQL تازه و کاملاً دورریختنی مشخص می‌کند. این کار مکمل P-11/P-12/P-13 و طراحی سخت‌سازی V18 است. این تغییر نه اصلاح امنیتی است، نه تأیید آمادگی Production و نه گواهی امنیت.
+
+Harness رفتار مشاهده‌شده را از پذیرش امنیتی جدا می‌کند. یک اجرای تشخیصی کامل ممکن است به‌درستی نتیجه FAIL بدهد. موفقیت Process تست فقط به معنی تکمیل Probeها و تولید مدرک است؛ به معنی امن بودن Schema فعلی نیست.
+
+## محدوده
+
+نخستین بخش اجرایی:
+
+۱. اجرای Manifest کامل Migrationهای Main شامل V1 تا V10 و V12 تا V19 روی یک دیتابیس اختصاصی همان Run. V11 در Main وجود ندارد و ساخته یا شبیه‌سازی نمی‌شود.
+
+۲. ثبت Roleهای PostgreSQL، عضویت Roleها، ACL مستقیم جدول و تابع، دسترسی مؤثر، Default Privileges، سیاست‌های RLS و تنظیمات توابع SECURITY DEFINER.
+
+۳. ساخت Loginهای ساختگی Tenant A و Tenant B با تابع Credential Broker موجود و فعال‌کردن LOGIN فقط در Cluster دورریختنی آزمون.
+
+۴. تلاش برای INSERT مستقیم Tenant در جدول‌های مالی، تغییر Flag محافظت حساب و TRUNCATE؛ همه در تراکنشی که Rollback می‌شود.
+
+۵. آزمون امکان فراخوانی post_journal توسط نشست احراز‌شده Tenant A با GUC متعلق به Tenant B و حساب‌های Tenant B؛ Harness ثبت می‌کند که آیا اثر مالی واقعاً Commit شده است یا خیر.
+
+۶. ساخت Login ساختگی غیر Superuser که بتواند SET ROLE outbox_executor انجام دهد و سپس مرز توابع Payout و Membership را آزمایش کند.
+
+۷. تولید گزارش JSON شواهد و فایل جداگانه SHA-256. رمزها و Connection URLها هرگز وارد گزارش نمی‌شوند.
+
+## موارد خارج از محدوده و محدودیت‌ها
+
+- هیچ Migration، Runtime عملیاتی، ACL، Role، Credential یا کد برنامه تغییر نمی‌کند.
+- هیچ دیتابیس Production، Credential عملیاتی، داده مشتری/بازیکن، پرداخت یا Provider خارجی استفاده نمی‌شود.
+- این بخش جعل Actor در HTTP، دسترسی‌پذیری Composition Root عملیاتی، صدور Secret Manager، رفتار Pooler یا تمام معانی تجاری توابع را آزمایش نمی‌کند.
+- مرحله ALTER ROLE ... LOGIN سازگارسازی صرفاً آزمایشگاهی برای Tenant Role فعلی V4 است که NOLOGIN ساخته می‌شود. این مرحله اثبات نمی‌کند Credential Broker عملیاتی قادر به صدور یا چرخش Password معتبر است.
+- موفقیت فراخوانی تابع از Login ساختگی Outbox، قابلیت دسترسی دیتابیس در همین Fixture را ثابت می‌کند؛ نه اینکه Worker عملیاتی اکنون چنین Credentialای دارد.
+- Roleهای PostgreSQL در سطح Cluster مشترک‌اند. بنابراین Harness به Cluster تازه و دورریختنی نیاز دارد و اگر Roleهای Migration از قبل وجود داشته باشند، از اجرا خودداری می‌کند.
+- ماتریس CI باید PostgreSQL 16 و 18 را پوشش دهد. اجرای محلی نیز باید روی Cluster دورریختنی و به همان اندازه تازه انجام شود.
+
+## قرارداد ایمنی
+
+متغیرهای الزامی:
+
+- P15B_ADMIN_URL: آدرس اتصال Superuser به دیتابیس postgres در یک Cluster دورریختنی.
+- P15B_DISPOSABLE_CLUSTER=true: تأیید صریح اپراتور برای محیط دورریختنی.
+- P15B_AUTH_METHOD: برچسب صادقانه روش احراز هویت، مانند scram-sha-256.
+- P15B_ARTIFACT_DIR: مسیر اختیاری خروجی شواهد.
+
+Harness بدون تأیید صریح، اتصال Superuser به دیتابیس postgres و نبود Roleهای Migration از اجرا خودداری می‌کند. فقط یک دیتابیس با نام p15b_<run-id> و Roleهای ساختگی و یکتای Tenant/Worker ایجاد می‌کند. پاک‌سازی فقط همین منابع دقیق را هدف می‌گیرد؛ هیچ دیتابیس قدیمی را با جست‌وجوی Prefix عمومی حذف نمی‌کند.
+
+اگر پاک‌سازی شکست بخورد، نام منابع باقی‌مانده در گزارش ثبت و اجرای تست ناموفق می‌شود. تا زمان بررسی Cluster، نباید آن را دوباره استفاده کرد.
+
+## حالت‌های آزمون و معنای Verdict
+
+| حالت | معنا | امکان اعلام Security PASS |
+|---|---|---:|
+| Baseline Characterization | ثبت رفتار Migrationهای فعلی Main و شناسایی نقض‌های مشاهده‌شده | خیر |
+| Security Acceptance | مجموعهٔ آینده پس از اصلاح که همه کنترل‌های منفی را به دلیل درست رد و کنترل‌های مثبت را موفق می‌کند | فقط پس از پوشش کامل |
+
+overall_security_verdict در صورت مشاهده هر Probe با ریسک بالا یا بحرانی FAIL خواهد بود. در غیر این صورت مقدار NOT_ESTABLISHED باقی می‌ماند؛ این نسخهٔ اولیه هرگز Security PASS صادر نمی‌کند.
+
+نتایج DENIED_BY_PRIVILEGE، DENIED_BY_RLS، DENIED_SQLSTATE_42501_UNCLASSIFIED، ALLOWED و سایر خطاها جداگانه نگهداری می‌شوند. خطای Foreign Key، رد شدن توسط Trigger یا خطای نامرتبط نباید به‌عنوان رد ACL گزارش شود.
+
+## قرارداد شواهد
+
+هر گزارش موارد زیر را ثبت می‌کند:
+
+- Commit مبنا و Branch؛
+- نسخه PostgreSQL و Node.js؛
+- نام دقیق Migrationهای اجراشده و SHA-256 محتوای هر فایل؛
+- session_user و current_user برای نشست Tenant و Outbox؛
+- ویژگی‌های Role و گزینه‌های عضویت Roleها؛
+- مالک تابع، SECURITY DEFINER، تنظیمات search_path، ACL مستقیم و وضعیت PUBLIC EXECUTE؛
+- مالک جدول، RLS/FORCE RLS، ACL مستقیم و دسترسی مؤثر Tenant؛
+- تعریف سیاست‌های RLS و Default ACLها؛
+- نتیجه Probe، SQLSTATE، متن محدودشده خطا و آثار جانبی مشاهده‌شده؛
+- نتیجه پاک‌سازی و شناسه دقیق منابع باقی‌مانده.
+
+فایل جداگانه .sha256 بایت‌های دقیق گزارش JSON را Hash می‌کند. Git Blob SHA با SHA-256 محتوای فایل دو شناسه متفاوت‌اند و نباید با هم اشتباه شوند.
+
+## روش اجرا
+
+از مسیر platform/:
+
+    npm ci
+    npm run build
+    P15B_DISPOSABLE_CLUSTER=true \
+    P15B_ADMIN_URL='postgres://postgres:<disposable-password>@localhost:5432/postgres' \
+    P15B_AUTH_METHOD='scram-sha-256' \
+    node --test --test-timeout=120000 test/p15b/p15b.real-pg.test.mjs
+
+Workflow مربوط به CI آزمون تشخیصی را روی PostgreSQL نسخه‌های 16.16 و 18.7 اجرا می‌کند. ممکن است Process تست موفق خارج شود، در حالی که overall_security_verdict در Artifact برابر FAIL باشد؛ این رفتار در مرحله Characterization عمدی است و نباید به‌عنوان معیار انتشار تلقی شود.
+
+## وضعیت فعلی پیاده‌سازی
+
+- منبع Harness: به Branch پژوهشی P-15B افزوده شده است.
+- ماتریس CI: به‌عنوان Workflow تشخیصی افزوده شده است.
+- اجرای PostgreSQL واقعی: منتظر اجرای CI؛ هنوز نتیجه‌ای ادعا نمی‌شود.
+- اصلاح امنیتی: صریحاً خارج از محدوده این تغییر است.
+- وضعیت پذیرش: اثبات نشده است.
