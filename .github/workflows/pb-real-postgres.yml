@@ -26,9 +26,13 @@ permissions:
 jobs:
   pb-real-postgres:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres-version: ["16", "18.7"]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres-version }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_DB: postgres
@@ -55,7 +59,7 @@ jobs:
           npm ci || npm install
           npm run build
 
-      - name: Run PB suite on real PostgreSQL
+      - name: Run PB and P-13 membership characterization suites on real PostgreSQL
         working-directory: platform
         env:
           PB_REAL_SOCKET: localhost
