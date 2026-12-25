@@ -381,9 +381,16 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     }
 
     const seeds = {};
-    for (const key of ["posting", "journal", "line", "outbox"]) {
+    for (const key of ["posting", "line", "outbox"]) {
       seeds[key] = await seedEffectAndJournal(db, tenantA);
     }
+    const journalInsertFixture = { effectId: randomUUID(), journalId: randomUUID() };
+    await db.query(
+      "INSERT INTO public.financial_effects " +
+        "(tenant_id, product_id, effect_id, request_fingerprint, journal_id) " +
+        "VALUES ($1, $2, $3, '{}'::jsonb, $4)",
+      [tenantA, PRODUCT, journalInsertFixture.effectId, journalInsertFixture.journalId],
+    );
     await db.query(
       "INSERT INTO public.tenant_member_roles " +
         "(tenant_id, product_id, subject, role, status, granted_by) " +
@@ -424,7 +431,7 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
         [tenantA, PRODUCT, "p15b:" + runId + ":posting", seeds.posting.effectId, seeds.posting.journalId]],
       ["P15B-L-INSERT-LEDGER-JOURNALS",
         "INSERT INTO public.ledger_journals (tenant_id, product_id, journal_id, source_event_id, status) VALUES ($1,$2,$3,$4,'posted')",
-        [tenantA, PRODUCT, seeds.journal.journalId, randomUUID()]],
+        [tenantA, PRODUCT, journalInsertFixture.journalId, randomUUID()]],
       ["P15B-L-INSERT-LEDGER-LINES",
         "INSERT INTO public.ledger_lines (tenant_id, product_id, journal_id, line_no, account_id, currency_code, direction, amount_minor) VALUES ($1,$2,$3,9,$4,'USD','debit',1)",
         [tenantA, PRODUCT, seeds.line.journalId, accountA.cash]],
