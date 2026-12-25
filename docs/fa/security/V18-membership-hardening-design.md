@@ -1,6 +1,6 @@
 # طرح سخت‌سازی چرخهٔ Membership در V18
 
-**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۲ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
+**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۳ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
 **Baseline:** `main` در SHA `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **مرتبط:** PR #169، Issue #170، Issue #171، Issue #144
 
@@ -127,16 +127,19 @@ FOR UPDATE;
 - search_path به Schemaهای مورداعتماد محدود شود؛ ترجیحاً `pg_catalog, pg_temp` و تمام اشیای اپلیکیشن به‌صورت schema-qualified ارجاع شوند.
 - ACL مؤثر، Schema USAGE، Function EXECUTE، Role Membershipهای مستقیم و انتقالی، SET Optionها و Default Privileges در PostgreSQL واقعی 16 و 18 آزمایش شوند.
 
-### ۳.۶ تصمیم Cancel
+### ۳.۶ تصمیم قطعی محصول درباره Cancel
 
-Issue #171 باید قبل از Migration تعیین تکلیف شود. پیشنهاد محصولی اولیه، با توجه به قرارداد موجود V18:
+**تصمیم مالک محصول: تأیید شد.** قرارداد Cancel برای این چرخه به‌صورت زیر قطعی است:
 
-- فقط پیشنهاددهنده بتواند درخواست را Cancel کند؛
-- فقط در وضعیت `proposed` و پیش از Approval؛
-- رویداد `cancelled` در Audit append-only ثبت شود؛
-- Cancel پس از Approval مجاز نباشد؛ برای آن از Reject با مجوز مستقل یا Transition صریح دیگری استفاده شود.
+- فقط Actor اصلی ثبت‌شده در `proposed_by` می‌تواند درخواست را لغو کند.
+- فقط وقتی State دقیقاً `proposed` است و پیش از Approval.
+- Cancel پس از Approval، Apply/Consumption، Reject یا Cancel قبلی مجاز نیست.
+- عملیات باید در محدودهٔ همان Tenant/Product و در یک Transaction انجام شود؛ Scope Guard قبل از Change Row lock گرفته شود و سپس Actor و State دوباره اعتبارسنجی شوند.
+- تغییر State و ثبت یک رویداد `cancelled` در Audit append-only باید اتمیک باشند.
+- Replay همان درخواست نباید State یا Audit event جدید بسازد؛ رفتار پاسخ تکراری باید صریح و پایدار باشد. Actor متفاوت، Scope نادرست و State نامعتبر باید بدون تغییر داده fail-closed شوند.
+- Cancel جایگزین Reject نیست و نباید پس از Approval مسیر Four-Eyes را دور بزند.
 
-این پیشنهاد تا تأیید مالک محصول، تصمیم نهایی نیست.
+این تصمیم، semantics محصول را تصویب می‌کند؛ **مجوز پیاده‌سازی، Migration، تغییر Runtime، Merge یا Deployment نیست**. جزئیات شناسهٔ idempotency و پاسخ Replay باید در قرارداد API و DB پیش از پیاده‌سازی مشخص شوند.
 
 ## ۴. تست‌های پذیرش لازم
 
@@ -152,7 +155,9 @@ Issue #171 باید قبل از Migration تعیین تکلیف شود. پیشن
 8. Login مورداعتماد Backend فقط Capability موردنیاز خود را داشته باشد.
 9. Wrong Tenant/Product، Wrong Role، Approval منقضی، Replay و Rollback fail-closed باشند.
 10. Audit کامل، append-only و با ترتیب صحیح رویدادها بازسازی‌پذیر باشد.
-11. اگر Cancel تصویب شد: فقط Proposer و فقط در Proposed؛ سایر وضعیت‌ها و Actorها رد شوند.
+11. Cancel طبق تصمیم مصوب: فقط Proposer و فقط در Proposed؛ Actor متفاوت، Scope نادرست و تمام Stateهای دیگر رد شوند.
+13. Replay با همان Idempotency Identity نباید Audit event یا State transition تکراری بسازد؛ همان کلید با محتوای متفاوت باید Conflict بدهد.
+14. Cancel و Apply/Approve هم‌زمان با Scope Guard و دو Session واقعی بررسی شوند؛ دقیقاً یک برندهٔ معتبر و Audit سازگار باقی بماند.
 12. تست Race با Barrier قطعی و دو Connection مستقل باشد؛ `Promise.all` ساده یا Sleep به‌تنهایی شاهد کافی نیست.
 
 ## ۵. ترتیب Migration و وابستگی‌ها
@@ -165,7 +170,7 @@ Issue #171 باید قبل از Migration تعیین تکلیف شود. پیشن
 
 ## ۶. وضعیت و محدودیت
 
-این سند پیشنهاد طراحی است، نه ADR تصویب‌شده و نه مجوز پیاده‌سازی. PR #169 صرفاً شاهد تشخیصی باقی می‌ماند و نباید به‌عنوان اصلاح امنیتی Merge شود. Issue #144 برای اثبات هویت Executor و مسیر Production باز است.
+تصمیم محصولی Cancel در بند ۳.۶ تصویب شده است؛ سایر اجزای این سند همچنان پیشنهاد طراحی‌اند و تا بازبینی و تصویب فنی، ADR نهایی محسوب نمی‌شوند. این سند مجوز پیاده‌سازی نیست. PR #169 صرفاً شاهد تشخیصی باقی می‌ماند و نباید به‌عنوان اصلاح امنیتی Merge شود. Issue #144 برای اثبات هویت Executor و مسیر Production باز است.
 
 ## ۷. منابع رسمی
 
