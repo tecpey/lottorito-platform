@@ -1,6 +1,6 @@
 # P-13 — Membership Security Characterization on Real PostgreSQL
 
-**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.1 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
+**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.2 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
 
 
 **Status:** Diagnostic candidate; no runtime or migration remediation  
@@ -48,9 +48,10 @@ The Trigger and Advisory Lock exist only in the synthetic test database; no prod
 
 ## Real execution evidence and artifact provenance
 
-**Tested commit:** `8019bdc313abee92386ac67e42349744d297fb9b`  
-**Workflow run:** [51789146077](https://github.com/tecpey/lottorito-platform/actions/runs/51789146077) — success  
-**Documentation Governance:** [51789150414](https://github.com/tecpey/lottorito-platform/actions/runs/51789150414) — success
+**Tested PR head:** `998b276404d2bb1866c8313c7816c398aa571723`  
+**CI merge commit:** `2ea18436d3a7bed6653a76f455f724e792765023`  
+**Workflow run:** [51789327356](https://github.com/tecpey/lottorito-platform/actions/runs/51789327356) — success  
+**Documentation Governance:** [51789327372](https://github.com/tecpey/lottorito-platform/actions/runs/51789327372) — success
 
 | Component | PostgreSQL 16.16 | PostgreSQL 18.7 |
 |---|---:|---:|
@@ -60,14 +61,16 @@ The Trigger and Advisory Lock exist only in the synthetic test database; no prod
 | npm | 10.9.9 | 10.9.9 |
 | node-postgres | 8.23.1 | 8.23.1 |
 
-All three characterizations, P13-01, P13-02, and P13-03, were reproduced on both PostgreSQL versions. These results confirm current behavior; they do not constitute security acceptance of that behavior.
+All three characterizations, P13-01, P13-02, and P13-03, were reproduced on both PostgreSQL versions. Tests ran successfully with `npm ci` and the build. These results confirm current behavior; they do not constitute security acceptance.
 
-**TAP artifacts:**
+**TAP artifacts for this PR head:**
 
-- PostgreSQL 16.16 — ID `17849813802` — SHA-256: `068dbec90afa6da2b4b31a19ae6c149c61b2d161cd8c2d79c4761db4ef130bec`
-- PostgreSQL 18.7 — ID `17849023804` — SHA-256: `f1a32b20499a6e15f7091aa2bc3dc044764f923076e31087abd1632cd9854c62`
+- PostgreSQL 16.16 — ID `17849679680` — SHA-256: `6a9e74c33ddd2d0926bf3da950175107efda475565d0bff4ea2b60be5c51171f`
+- PostgreSQL 18.7 — ID `17850381422` — SHA-256: `93aaaa5ebf6c76d1697cfb8ce82cbfae07f3003d7de810c28bf91e2656f63b1f`
 
-These artifacts are the test outputs for the exact commit above and remain available for independent review until GitHub's artifact expiry. P13-02 demonstrates Actor spoofing only in a synthetic environment where a test Login is granted `ledger_executor); it does not prove Production reachability or the existence of a real Worker credential.
+These TAP artifacts were generated from the CI merge commit above, which combines the recorded PR head with its Main base. They remain available until GitHub's artifact expiry.
+
+P13-02 demonstrates Actor spoofing only in a synthetic environment where a test Login is granted `ledger_executor); it does not prove Production reachability or the existence of a real Worker credential.
 
 ## Scenarios and result interpretation
 
