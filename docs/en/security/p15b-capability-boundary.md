@@ -16,8 +16,8 @@ The first executable slice:
 2. Captures PostgreSQL roles, role memberships, direct function/table ACLs, effective privileges, default privileges, RLS policies, and SECURITY DEFINER function settings.
 3. Creates synthetic Tenant A and Tenant B Login roles through the existing credential-broker function, then enables LOGIN only inside the disposable test cluster.
 4. Attempts direct Tenant financial-table INSERTs, account protection-flag mutation, and TRUNCATE inside a transaction that is rolled back.
-5. Tests whether Tenant A can invoke post_journal with Tenant B custom-GUC context and Tenant B accounts; it records whether an economic row was actually committed.
-6. Creates a non-superuser synthetic Login that can SET ROLE outbox_executor, then probes the Payout batch and Membership administration function boundaries.
+5. Runs a same-tenant post_journal positive control, then tests whether Tenant A can invoke post_journal with Tenant B custom-GUC context and Tenant B accounts; it records whether an economic row was actually committed.
+6. Creates a non-superuser synthetic Login that can SET ROLE outbox_executor, proves the permitted Outbox claim path with a positive control, then probes the Payout batch and Membership administration function boundaries.
 7. Emits a JSON evidence report and a detached SHA-256 sidecar. Passwords and connection URLs are never written to the report.
 
 ## Explicit non-goals and limitations

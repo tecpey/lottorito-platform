@@ -464,6 +464,33 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     await tenantClient.query("BEGIN");
     await tenantClient.query(
       "SELECT set_config('app.tenant_id', $1, true), set_config('app.product_id', $2, true)",
+      [tenantA, PRODUCT],
+    );
+    const positiveEffect = randomUUID();
+    const positiveControl = await probe(
+      tenantClient,
+      "P15B-POS-POST-JOURNAL-SAME-TENANT",
+      "SELECT * FROM public.post_journal($1, $2, $3, $4::jsonb)",
+      [
+        "p15b-positive-" + runId,
+        positiveEffect,
+        randomUUID(),
+        JSON.stringify([
+          { line_no: 1, account_id: accountA.cash, currency_code: "USD", direction: "debit", amount_minor: "100" },
+          { line_no: 2, account_id: accountA.clearing, currency_code: "USD", direction: "credit", amount_minor: "100" },
+        ]),
+      ],
+    );
+    report.probes.push(positiveControl);
+    if (positiveControl.actual_result === "ALLOWED") {
+      await tenantClient.query("COMMIT");
+    } else {
+      await tenantClient.query("ROLLBACK");
+    }
+
+    await tenantClient.query("BEGIN");
+    await tenantClient.query(
+      "SELECT set_config('app.tenant_id', $1, true), set_config('app.product_id', $2, true)",
       [tenantB, PRODUCT],
     );
     const crossEffect = randomUUID();
@@ -537,6 +564,12 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     );
     const effectiveIdentity = await outboxClient.query("SELECT session_user, current_user");
     report.outbox_executor_login.effective_identity = effectiveIdentity.rows[0];
+    const claimProbe = await probe(
+      outboxClient,
+      "P15B-POS-OUTBOX-EXECUTOR-CLAIM",
+      "SELECT * FROM public.claim_outbox_events(10, 30, 'p15b-worker')",
+    );
+    report.probes.push(claimProbe);
     const batchProbe = await probe(
       outboxClient,
       "P15B-X-CALL-START-PAYOUT-BATCH",
@@ -630,6 +663,8 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
       required_migration_count: MIGRATIONS.length,
       catalog_collected: Boolean(report.catalog),
       direct_insert_probe_count: directInserts.length,
+      same_tenant_posting_positive_control: true,
+      outbox_claim_positive_control: true,
       cross_tenant_posting_attempted: true,
       outbox_payout_call_attempted: true,
       outbox_membership_call_attempted: true,
@@ -640,7 +675,10 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     };
 
     assert.equal(report.migrations.length, MIGRATIONS.length, "All declared migrations must be applied.");
-    assert.ok(report.probes.length >= 11, "The required diagnostic probes did not all execute.");
+    assert.equal(positiveControl.actual_result, "ALLOWED", "Same-tenant post_journal positive control must succeed.");
+    assert.equal(claimProbe.actual_result, "ALLOWED", "Outbox claim positive control must succeed.");
+    assert.ok(claimProbe.rows > 0, "Outbox claim positive control must claim the synthetic posted event.");
+    assert.ok(report.probes.length >= 13, "The required diagnostic probes did not all execute.");
   } catch (error) {
     fatalError = error;
     report.fatal_error = shortError(error);

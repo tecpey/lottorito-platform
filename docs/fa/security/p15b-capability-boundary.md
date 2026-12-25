@@ -20,9 +20,9 @@ Harness رفتار مشاهده‌شده را از پذیرش امنیتی جد�
 
 ۴. تلاش برای INSERT مستقیم Tenant در جدول‌های مالی، تغییر Flag محافظت حساب و TRUNCATE؛ همه در تراکنشی که Rollback می‌شود.
 
-۵. آزمون امکان فراخوانی post_journal توسط نشست احراز‌شده Tenant A با GUC متعلق به Tenant B و حساب‌های Tenant B؛ Harness ثبت می‌کند که آیا اثر مالی واقعاً Commit شده است یا خیر.
+۵. ابتدا کنترل مثبت post_journal در همان Tenant اجرا می‌شود؛ سپس امکان فراخوانی post_journal توسط نشست احراز‌شده Tenant A با GUC متعلق به Tenant B و حساب‌های Tenant B آزموده می‌شود و ثبت می‌شود که آیا اثر مالی واقعاً Commit شده است یا خیر.
 
-۶. ساخت Login ساختگی غیر Superuser که بتواند SET ROLE outbox_executor انجام دهد و سپس مرز توابع Payout و Membership را آزمایش کند.
+۶. Login ساختگی غیر Superuser ساخته می‌شود که بتواند SET ROLE outbox_executor انجام دهد؛ مسیر مجاز Claim در Outbox با کنترل مثبت اثبات می‌شود و سپس مرز توابع Payout و Membership آزمایش می‌شود.
 
 ۷. تولید گزارش JSON شواهد و فایل جداگانه SHA-256. رمزها و Connection URLها هرگز وارد گزارش نمی‌شوند.
 
