@@ -1,5 +1,8 @@
 # P-13 — Membership Security Characterization on Real PostgreSQL
 
+**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.0 | **Status:** Diagnostic candidate; pending CI evidence and independent review
+
+
 **Status:** Diagnostic candidate; no runtime or migration remediation  
 **Baseline:** Main at branch creation, `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **Branch:** `research/p13-membership-security-characterization`  
