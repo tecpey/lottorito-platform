@@ -326,20 +326,23 @@ async function p13MakeDb(): Promise<P13Env> {
     "V18__membership_admin.sql",
     "V19__tenant_role_revocation.sql",
   ];
-  for (const migration of migrations) await db.query(MIG(migration));
-  await db.query(
-    "INSERT INTO platform.tenants (id, legal_name) VALUES ($1, $2)",
-    [tenantId, "P-13 synthetic tenant"],
-  );
-  await db.query(
-    `INSERT INTO public.tenant_member_roles
-       (tenant_id, product_id, subject, role, status, granted_by)
-     VALUES
-       ($1, $2, $3, 'admin', 'active', 'p13-bootstrap'),
-       ($1, $2, $4, 'admin', 'active', 'p13-bootstrap')`,
-    [tenantId, productId, adminA, adminB],
-  );
-  await db.end();
+  try {
+    for (const migration of migrations) await db.query(MIG(migration));
+    await db.query(
+      "INSERT INTO platform.tenants (id, legal_name) VALUES ($1, $2)",
+      [tenantId, "P-13 synthetic tenant"],
+    );
+    await db.query(
+      `INSERT INTO public.tenant_member_roles
+         (tenant_id, product_id, subject, role, status, granted_by)
+       VALUES
+         ($1, $2, $3, 'admin', 'active', 'p13-bootstrap'),
+         ($1, $2, $4, 'admin', 'active', 'p13-bootstrap')`,
+      [tenantId, productId, adminA, adminB],
+    );
+  } finally {
+    await db.end();
+  }
   return { dbName, tenantId, productId, adminA, adminB };
 }
 
