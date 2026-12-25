@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.2.0 | **Status:** Design proposal; owner policy accepted; implementation not started | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 1.2.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
 
 ## 1. Purpose and authority
 
@@ -60,9 +60,9 @@ Add `payout_batch_attempts`: one immutable attempt identity per worker acquisiti
 
 Attempt outcomes must distinguish at least `running`, `succeeded`, `failed`, and `lease_expired`. Lease expiry is not a business failure.
 
-Add append-only lane/decision events for claim, heartbeat, expiry, recovery, operator retry, and operator waiver/resolution. Operator decisions must include authenticated actor identity, decision type, reason, evidence reference/digest, and timestamp. Never infer actor identity from a client-supplied free-form string.
+Add append-only lane/decision events for claim, expiry, recovery, terminal outcomes, operator retry, and operator waiver/resolution. Heartbeat updates the current lane/attempt heartbeat timestamps only; do not append every heartbeat, to avoid unbounded high-frequency write amplification. Operator decisions must include authenticated actor identity, decision type, reason, evidence reference/digest, and timestamp. Never infer actor identity from a client-supplied free-form string.
 
-The Recon reference must be a composite foreign key over `(tenant_id, product_id, recon_run_id)` to `payout_recon_runs`; verify the exact referenced key in the migration before implementation.
+The Recon reference must be bound to the exact attempt: `payout_recon_runs` carries `batch_id` and `attempt_id` with a composite foreign key to `payout_batch_attempts`, while the attempt's `recon_run_id` references `(tenant_id, product_id, attempt_id, run_id)` on the Recon row. A tenant/product-only link is insufficient.
 
 ## 4. State and recovery contract
 
@@ -126,6 +126,28 @@ The required control-flow rule is precise: `LeaseLost` is not a stage failure an
 - Revoke or disable legacy unfenced worker entry points as part of the controlled cutover.
 - Do not claim production migration safety until upgrade, rollback/forward-recovery, and concurrent-session tests run against the supported PostgreSQL version.
 
+## 7.1 V11 database implementation slice — draft, not production-ready
+
+A separate stacked branch, `feat/payout-batch-v11-db-review`, now contains an additive V11 migration and focused tests. The migration is deliberately not yet wired into the TypeScript batch worker.
+
+Implemented in this draft:
+- Lane configuration, execution-lane, attempt, and append-only lane-event tables.
+- Forced RLS and no direct table-write grants to `ledger_executor`; narrow `SECURITY DEFINER` functions use a trusted `pg_catalog, pg_temp` search path.
+- Claim, heartbeat, in-transaction fence assertion, terminal finish, and a batch-attempt-bound reconciliation wrapper. Fencing tokens are serialized as decimal strings in JSON so JavaScript consumers cannot lose bigint precision. Claim responses include the actual logical `runDate` for claimed, recovered, busy, blocked, and already-succeeded batches; a recovery response therefore cannot be mistaken for the scheduler's newly requested date. Long reconciliation transactions revalidate and renew the still-live lease at transaction end; if the lease expired during the transaction, reconciliation rolls back. Finalization also revalidates at the end before commit.
+- Exact attempt linkage for Recon: the reconciliation row carries the batch and attempt identity; composite foreign keys prevent attaching a run from another attempt. Important scope boundary: the wrapped V8 reconciliation still scans the Tenant/Product-wide settled/in-transit population; the V11 link is audit attribution to the claiming attempt, not a date-filtered subset of that logical batch.
+- The migration takes transaction-scoped `SHARE ROW EXCLUSIVE` locks on `payout_recon_runs` and then `payout_batch_runs` before V10 preflight/backfill. This preserves the existing Recon→Batch lock order and prevents concurrent V10 row mutations from racing the snapshot. It does not drain workers or fence external work; the required stop/drain remains mandatory. V10 backfill preflight rejects multiple unresolved batches per lane and a succeeded batch after an unresolved batch. A legacy running row is represented by a running attempt with an already-expired lease and token 0; the first V11 claim records its expiry and recovers the same logical batch with token 1. Old workers must be stopped and drained before migration.
+- No lease defaults are seeded. A claim fails closed until an explicit tenant/product/pipeline lease configuration exists. Config updates serialize on the same Lane row and are rejected while it is running or blocked, preventing TTL changes mid-attempt.
+- **Tenant identity trust boundary:** V11 definer functions resolve tenant/product from the `app.tenant_id` / `app.product_id` transaction context used by the current trusted-backend executor path. This is not database-authenticated tenant identity and does not close the known shared-executor/custom-GUC trust boundary. V4 tenant LOGIN roles are deliberately not members of executor roles and do not receive V11 function grants; the current V11 path assumes only the trusted application backend holds the executor credential. Per-tenant credential issuance and dedicated tenant pools remain a separate owner-gated workstream. Do not expose the shared executor credential or these definer capabilities to tenants.
+
+Explicitly not implemented in this slice:
+- Operator retry/waiver authorization and audit workflow. A failed batch leaves the lane blocked; there is no bypass or silent release.
+- The V11 migration revokes `ledger_executor` access to the legacy V10 `start_payout_batch`, `finish_payout_batch`, and `record_payout_recon_run` functions, while granting the V11 capability functions. This is a migration-time access cutover, not proof that the V11 runtime or scheduler has been deployed. A real-PostgreSQL privilege regression test must verify both sides of this boundary.
+- Real PostgreSQL production concurrency proof, runtime cutover, merge, or deployment.
+
+PGlite migration/state tests and a PostgreSQL 18.7 two-session integration suite are included, including a bigint precision boundary test above JavaScript's maximum safe integer. Their result is determined only by the workflow run on the exact branch HEAD; no test result is inferred from source inspection. This draft must remain separate from production until the runtime calls the V11 capability functions in the same transaction as each side effect and the old unfenced path is disabled during a controlled drain/cutover.
+
+**Exact-head evidence (2026-12-23):** PostgreSQL Integration run `51425688318` and push run `51425673296` both completed successfully on `0985702a69df4424e0526f611e78cbb73d6eb381`. The job ran Node.js 26.13 and PostgreSQL 18.7. Build/compile passed; the PGlite-inclusive suite reported 137 tests (132 passed, 0 failed, 5 skipped); the real PostgreSQL multi-session suite reported 5 tests (5 passed, 0 failed, 0 skipped). The five real-PostgreSQL checks cover legacy-row recovery/stale-attempt fencing, bigint token precision, two-session concurrent first claims, blocking a later date behind a recorded failed batch, and the V10-to-V11 executor privilege boundary. This is database-slice CI evidence only: it is not a combined DB+Runtime candidate, schedule-continuity proof, production migration rehearsal, runtime cutover, or production-readiness approval.
+
 ## 8. Acceptance test matrix
 
 The decisive suite must run against real PostgreSQL using at least two independent connections (PGlite remains supplemental):
@@ -145,18 +167,51 @@ The decisive suite must run against real PostgreSQL using at least two independe
 
 Record exact PostgreSQL version, isolation level, schema/migration checksum, connection count, test command, CI run ID and tested commit SHA. A timeout, skipped integration test, or PGlite-only result is not a pass.
 
-## 9. Open decisions and explicit non-claims
+## 9. Due-occurrence continuity — required follow-up (not implemented in V11)
+
+The V11 lane serializes tracked batches and blocks a later date while a tracked prior batch is unresolved. It does **not** prove that every date that should have been due is represented. The current claim function accepts a requested date greater than `last_resolved_run_date`; if date D succeeded and no row was ever created for D+1, a caller can request D+2. The existing PostgreSQL test for a failed tracked batch does not cover this omission case.
+
+### Proposed database contract (design only)
+
+Treat a due occurrence as a first-class, immutable scheduling obligation, separate from a payout Batch and separate from a worker Attempt:
+
+- A versioned schedule definition belongs to exactly one Tenant/Product/Pipeline and records the approved calendar-policy version, IANA timezone identifier when local civil time is relevant, generator/build identity, and the effective date range.
+- A materialization record attests that a specific schedule version was completely evaluated over a bounded date range. It records the range, generator version, timezone-database release where applicable, source/input digest, output digest, and completion time. A mere maximum date is not a completeness proof.
+- Each materialized due occurrence has a stable ID, logical due date (and due instant/cutoff if the approved policy requires one), schedule-version reference, and lifecycle state. Batch and Attempt references are attached atomically when claimed; success or an authorized waiver resolves that occurrence. Failed or expired work remains unresolved.
+- Claim locks the Lane first, then the schedule coverage/occurrence records in one transaction. It may claim only the earliest eligible unstarted occurrence inside a verified materialization range. If coverage is absent, stale, discontinuous, or inconsistent, fail closed; do not accept a caller-supplied later date as authority.
+- A schedule-policy change must not rewrite claimed or historical occurrences. Future unclaimed occurrences require an explicit versioned supersession event with actor, reason, and evidence. Never infer historical missing occurrences from V10 Batch rows: those rows record starts, not obligations that were never started.
+
+The materializer is a trust boundary: a coverage manifest proves which generator/input produced the listed set, not that the calendar policy itself is correct. Its recurrence rules, holiday sources, exceptions, and change-control therefore need independent tests and owner approval. Do not silently equate “daily” with either every Gregorian date or business days.
+
+### Required PostgreSQL acceptance tests
+
+1. Materialize due slots D, D+1, D+2; complete D; request D+2 while D+1 is pending/unstarted. Claim must return a blocked/not-due outcome and create no Batch or Attempt for D+2.
+2. Missing or incomplete coverage must fail closed even if the caller supplies a later date.
+3. Duplicate materialization of the same version/range/digest is idempotent; conflicting output for the same immutable version/range is rejected and audited.
+4. A schedule-version change cannot mutate claimed, failed, succeeded, or waived occurrences; future unclaimed supersession is explicit and auditable.
+5. Lease expiry recovers the same occurrence and logical Batch with a higher fencing token; it does not create a replacement occurrence.
+6. Cross-tenant/product reads, materialization, claims, and supersession fail closed.
+7. Test local cutoff generation across DST gaps/folds and timezone-rule updates only after the owner has selected the calendar policy and IANA timezone semantics.
+
+### Calendar and timezone boundary
+
+The formal model's finite ordered due-slot set is an input, not a calendar algorithm. IANA's timezone database records civil-time transitions and notes that timezone rules and even offsets can change; a fixed UTC offset is therefore not a durable substitute for an IANA zone when local civil time matters. RFC 5545 provides a standard recurrence representation using DTSTART/RRULE/RDATE/EXDATE and TZID, but it does not choose this product's business-day or holiday policy. PostgreSQL uses IANA timezone data for named zones and documents the DST implications of fixed offsets. These sources inform implementation mechanics; they do not decide the owner policy.
+
+## 10. Open decisions and explicit non-claims
 
 Still open: lease TTL/heartbeat values; Worker identity source; operator role and four-eyes policy; retry/waiver evidence schema; business timezone/calendar and missed-date policy; supported PostgreSQL version and deployment cutover procedure.
 
 This design does not establish a production scheduler, production database, real payout rail, custody, jurisdictional approval, or production readiness.
 
-## 10. References
+## 11. References
 
 - PostgreSQL 18, `SELECT` locking clauses: https://www.postgresql.org/docs/current/sql-select.html
 - PostgreSQL 18, explicit row-level locking: https://www.postgresql.org/docs/18/explicit-locking.html
 - PostgreSQL date/time functions (`clock_timestamp` vs transaction timestamp): https://www.postgresql.org/docs/19/functions-datetime.html
 - PostgreSQL `CREATE FUNCTION`, safe `SECURITY DEFINER` search path and PUBLIC grants: https://www.postgresql.org/docs/current/sql-createfunction.html
 - Martin Kleppmann, “How to do distributed locking” (fencing tokens): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+- IANA Time Zone Database theory: https://data.iana.org/time-zones/theory.html
+- RFC 5545, iCalendar recurrence and timezone identifiers: https://www.rfc-editor.org/rfc/rfc5545.html
+- PostgreSQL date/time types and timezone handling: https://www.postgresql.org/docs/current/datatype-datetime.html
 
 

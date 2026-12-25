@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۲.۰ | **وضعیت:** پیشنهاد طراحی؛ سیاست مالک پذیرفته شده؛ پیاده‌سازی آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۱.۲.۰ | **وضعیت:** سیاست مالک پذیرفته شده؛ Primitiveهای دیتابیس در شاخه بازبینی مستقل آماده شده‌اند؛ اتصال Runtime و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
 
 ## ۱. هدف و مرجعیت
 
@@ -135,6 +135,28 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 - مسیرهای قدیمی Worker بدون Fence در Cutover کنترل‌شده لغو یا غیرفعال شوند.
 - ایمنی Migration Production تا اجرای تست Upgrade، Rollback/Forward-Recovery و رقابت چندنشستی روی نسخه پشتیبانی‌شده PostgreSQL تأیید نمی‌شود.
 
+## ۷.۱ اسلایس پیاده‌سازی دیتابیس V11 — پیش‌نویس، غیرقابل استفاده در Production
+
+در شاخه مستقل و متکی به PR طراحی، `feat/payout-batch-v11-db-review`، یک Migration افزایشی V11 و آزمون‌های متمرکز اضافه شده است. این Migration هنوز به Worker مبتنی بر TypeScript متصل نشده است.
+
+موارد پیاده‌سازی‌شده در این پیش‌نویس:
+- جدول‌های پیکربندی Lane، Execution Lane، Attempt و Eventهای Append-only مربوط به Lane.
+- فعال‌سازی اجباری RLS و حذف مجوز نوشتن مستقیم جدول‌ها برای `ledger_executor`؛ توابع محدود `SECURITY DEFINER` از Search Path مورداعتماد `pg_catalog, pg_temp` استفاده می‌کنند.
+- توابع Claim، Heartbeat، Assert کردن Fence درون تراکنش، پایان Terminal و Wrapper آشتی‌دهی متصل به Attempt دقیق. Fencing Tokenها در JSON به‌صورت رشته ده‌دهی برگردانده می‌شوند تا دقت bigint در مصرف‌کننده‌های JavaScript از بین نرود. پاسخ Claim در وضعیت‌های claimed، recovered، busy، blocked و succeeded تاریخ واقعی Batch منطقی (`runDate`) را برمی‌گرداند؛ بنابراین پاسخ Recovery با تاریخ جدید درخواستی Scheduler اشتباه گرفته نمی‌شود. تراکنش طولانی Reconciliation در پایان، Lease را دوباره اعتبارسنجی و در صورت زنده‌بودن تمدید می‌کند؛ اگر Lease در طول تراکنش منقضی شده باشد، کل Reconciliation Rollback می‌شود. Finalization نیز پیش از Commit در انتها دوباره اعتبارسنجی می‌شود.
+- اتصال دقیق Recon به Attempt: ردیف Reconciliation شناسه Batch و Attempt را نگه می‌دارد و Composite Foreign Keyها مانع اتصال Run متعلق به Attempt دیگر می‌شوند. مرز مهم دامنه: تابع V8 که فراخوانی می‌شود همچنان کل جمعیت settled/in-transit در سطح Tenant/Product را اسکن می‌کند؛ لینک V11 انتساب حسابرسی به Attempt اجراکننده است، نه فیلتر کردن داده‌ها به تاریخ همان Batch منطقی.
+- Migration پیش از Preflight/Backfill نسخه V10، قفل‌های تراکنشی `SHARE ROW EXCLUSIVE` را ابتدا روی `payout_recon_runs` و سپس روی `payout_batch_runs` می‌گیرد. این ترتیب، ترتیب قفل موجود Recon→Batch در V10 را حفظ می‌کند و مانع رقابت Mutationهای هم‌زمان ردیف‌های V10 با Snapshot می‌شود. این قفل‌ها جایگزین Drain کردن Workerها یا Fence کردن کار خارجی نیستند؛ توقف و Drain جداگانه همچنان الزامی است. Preflight برای Backfill نسخه V10، وجود چند Batch حل‌نشده در یک Lane یا Batch موفق پس از Batch حل‌نشده را رد می‌کند. ردیف قدیمی Running به‌صورت Attempt جاری با Lease منقضی و Token صفر بازنمایی می‌شود؛ اولین Claim نسخه V11 انقضا را ثبت و همان Batch منطقی را با Token یک بازیابی می‌کند. Workerهای قدیمی باید پیش از Migration متوقف و Drain شوند.
+- هیچ مقدار پیش‌فرضی برای Lease درج نمی‌شود. Claim تا زمان ثبت پیکربندی صریح Lease برای Tenant/Product/Pipeline با Fail-Closed متوقف می‌ماند. تغییر پیکربندی روی همان ردیف Lane قفل و سریال می‌شود و هنگام Running یا Blocked بودن Lane رد می‌شود تا TTL در میانه Attempt تغییر نکند.
+- **مرز اعتماد هویت Tenant:** توابع Definer در V11، Tenant/Product را از زمینه تراکنشی `app.tenant_id` و `app.product_id` در مسیر فعلی Trusted Backend Executor می‌خوانند. این هویت احرازشده‌ی دیتابیس نیست و مرز اعتماد شناخته‌شده‌ی Shared Executor/Custom GUC را نمی‌بندد. نقش‌های LOGIN مربوط به Tenant در V4 عمداً عضو نقش‌های Executor نیستند و Grant اجرای توابع V11 را دریافت نمی‌کنند؛ مسیر فعلی V11 فرض می‌کند فقط Backend مورداعتماد برنامه Credential مربوط به Executor را دارد. صدور Credential اختصاصی هر Tenant و Poolهای جداگانه، جریان کاری مستقلی است که همچنان نیازمند تصمیم مالک است. Credential مشترک Executor و این قابلیت‌های Definer نباید در اختیار Tenant قرار گیرند.
+
+مواردی که صریحاً در این اسلایس پیاده‌سازی نشده‌اند:
+- مجوزدهی Operator برای Retry/Waiver و گردش‌کار Audit آن. Batch ناموفق، Lane را Blocked نگه می‌دارد؛ هیچ مسیر دورزدن یا آزادسازی بی‌صدا وجود ندارد.
+- Migration نسخه V11 دسترسی `ledger_executor` به توابع قدیمی `start_payout_batch`، `finish_payout_batch` و `record_payout_recon_run` در V10 را لغو و Capability Functionهای نسخه V11 را مجاز می‌کند. این یک Cutover دسترسی در زمان Migration است، نه اثبات استقرار Runtime یا Scheduler نسخه V11. یک آزمون Regression روی PostgreSQL واقعی باید هر دو سوی این مرز دسترسی را بررسی کند.
+- اثبات هم‌زمانی Production با PostgreSQL، Cutover Runtime، Merge یا Deploy.
+
+آزمون‌های Migration/State با PGlite و مجموعه آزمون دو Session واقعی PostgreSQL 18.7، همراه با آزمون مرز دقت bigint فراتر از بیشینه عدد صحیح امن JavaScript، اضافه شده‌اند. نتیجه فقط بر اساس Workflow اجراشده روی HEAD دقیق شاخه تعیین می‌شود؛ از روی بررسی Source، PASS فرض نمی‌شود. این پیش‌نویس تا زمان اتصال Runtime به Capabilityهای V11 در همان تراکنش هر اثر جانبی و غیرفعال‌سازی مسیر قدیمی بدون Fence در Cutover کنترل‌شده، نباید وارد Production شود.
+
+**شواهد روی HEAD دقیق (۲۰۲۶-۱۲-۲۳):** اجرای PostgreSQL Integration با شناسه `51425688318` و اجرای Push با شناسه `51425673296` هر دو روی SHA `0985702a69df4424e0526f611e78cbb73d6eb381` با موفقیت کامل شدند. Job با Node.js 26.13 و PostgreSQL 18.7 اجرا شد. Build/Compile موفق بود؛ مجموعه PGlite شامل ۱۳۷ تست (۱۳۲ موفق، صفر ناموفق، ۵ Skip) و مجموعه PostgreSQL واقعی چندنشستی شامل ۵ تست (۵ موفق، صفر ناموفق، صفر Skip) بود. پنج تست PostgreSQL واقعی شامل بازیابی ردیف قدیمی و Fence کردن Attempt منقضی، دقت Bigint Token، Claim هم‌زمان در دو Session، مسدودشدن تاریخ بعدی پشت Batch شکست‌خورده ثبت‌شده و مرز دسترسی Executor بین V10 و V11 است. این شواهد فقط CI اسلایس دیتابیس را اثبات می‌کند؛ Candidate یکپارچه DB+Runtime، پیوستگی سررسیدها، تمرین مهاجرت Production، Cutover Runtime یا تأیید آمادگی Production را اثبات نمی‌کند.
+
 ## ۸. ماتریس پذیرش
 
 مجموعه تعیین‌کننده باید روی PostgreSQL واقعی و حداقل دو اتصال مستقل اجرا شود؛ PGlite فقط مکمل باقی می‌ماند:
@@ -165,18 +187,57 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 
 نسخه دقیق PostgreSQL، سطح Isolation، Checksum مهاجرت/Schema، تعداد اتصال‌ها، دستور تست، شناسه CI و SHA کد آزموده‌شده ثبت شوند. Timeout، تست Skipشده یا نتیجه صرفاً PGlite، Pass محسوب نمی‌شود.
 
-## ۹. تصمیم‌های باز و ادعاهای صریحاً خارج از دامنه
+## ۹. پیوستگی سررسیدها — پیگیری الزامی (در V11 پیاده‌سازی نشده)
+
+Lane در V11، Batchهای ثبت‌شده را سریال می‌کند و تا وقتی Batch قبلیِ ثبت‌شده حل‌نشده باشد، تاریخ بعدی را مسدود می‌کند؛ اما اثبات نمی‌کند تمام تاریخ‌هایی که باید سررسید می‌شدند، واقعاً ثبت شده‌اند. تابع Claim فعلی تاریخ درخواستی را در صورت بزرگ‌تر بودن از `last_resolved_run_date` می‌پذیرد؛ بنابراین اگر تاریخ D موفق شده باشد و هیچ ردیفی برای D+1 ایجاد نشده باشد، فراخواننده می‌تواند D+2 را درخواست کند. تست فعلی PostgreSQL برای Batch شکست‌خورده‌ای که ثبت شده، این حالت حذف کامل سررسید را پوشش نمی‌دهد.
+
+### قرارداد پیشنهادی دیتابیس (صرفاً طراحی)
+
+سررسید را به‌عنوان یک تعهد زمان‌بندی مستقل و تغییرناپذیر مدل کنید؛ جدا از Batch پرداخت و جدا از Attempt کارگر:
+
+- تعریف Schedule نسخه‌دار دقیقاً متعلق به یک Tenant/Product/Pipeline است و نسخه سیاست تقویم تأییدشده، شناسه منطقه زمانی IANA در صورت نیاز به زمان مدنی محلی، هویت Generator/Build و بازه اثرگذاری را ثبت می‌کند.
+- رکورد Materialization گواهی می‌کند یک نسخه Schedule در یک بازه محدود به‌طور کامل ارزیابی شده است. بازه، نسخه Generator، نسخه پایگاه داده منطقه زمانی در صورت کاربرد، Digest ورودی/منبع، Digest خروجی و زمان تکمیل ثبت می‌شوند. صرفاً ثبت بیشترین تاریخ، اثبات کامل بودن نیست.
+- هر Due Occurrence مادی‌سازی‌شده شناسه پایدار، تاریخ منطقی سررسید (و در صورت الزام سیاست مصوب، لحظه/مهلت دقیق)، ارجاع به نسخه Schedule و وضعیت چرخه عمر دارد. ارجاع Batch و Attempt هنگام Claim به‌صورت اتمیک متصل می‌شود؛ موفقیت یا Waiver مجاز آن سررسید را حل می‌کند. کار شکست‌خورده یا منقضی‌مانده همچنان حل‌نشده است.
+- Claim ابتدا Lane و سپس رکوردهای پوشش Schedule/Occurrence را در همان تراکنش قفل می‌کند. فقط قدیمی‌ترین Occurrence آغازنشده در محدوده Materialization معتبر قابل Claim است. نبود پوشش، کهنگی، ناپیوستگی یا ناسازگاری باید Fail Closed شود؛ تاریخ بزرگ‌تری که فراخواننده ارسال کرده، مرجع مجاز محسوب نمی‌شود.
+- تغییر سیاست Schedule نباید Occurrenceهای Claim‌شده یا تاریخی را بازنویسی کند. جایگزینی Occurrenceهای آینده که هنوز آغاز نشده‌اند، به رویداد Supersession نسخه‌دار با Actor، دلیل و شواهد نیاز دارد. Occurrenceهای تاریخی مفقود را از ردیف‌های Batch نسخه V10 استنتاج نکنید؛ آن ردیف‌ها شروع کار را ثبت می‌کنند، نه تعهدهایی را که هرگز آغاز نشده‌اند.
+
+Materializer یک مرز اعتماد است: Manifest پوشش مشخص می‌کند کدام Generator و ورودی، مجموعه ثبت‌شده را تولید کرده‌اند؛ اما به‌تنهایی صحت سیاست تقویم را اثبات نمی‌کند. قواعد تکرار، منابع تعطیلات، استثناها و کنترل تغییر آن باید مستقلاً آزموده و به تأیید مالک برسند. «روزانه» را بی‌صدا معادل تمام روزهای تقویمی یا روزهای کاری فرض نکنید.
+
+### تست‌های پذیرش الزامی PostgreSQL
+
+۱. سررسیدهای D، D+1 و D+2 را Materialize کنید؛ D را موفق کنید؛ در حالی که D+1 هنوز Pending/آغازنشده است، D+2 را درخواست کنید. Claim باید وضعیت Blocked/Not Due برگرداند و برای D+2 هیچ Batch یا Attempt نسازد.
+
+۲. نبود پوشش یا ناقص بودن آن باید حتی در صورت ارسال تاریخ بزرگ‌تر از سوی فراخواننده، Fail Closed شود.
+
+۳. Materialization تکراری با همان Version/Range/Digest باید Idempotent باشد؛ خروجی متعارض برای همان Version/Range تغییرناپذیر باید رد و Audit شود.
+
+۴. تغییر Version تقویم نباید Occurrenceهای Claim‌شده، شکست‌خورده، موفق یا Waive‌شده را تغییر دهد؛ Supersession سررسیدهای آینده و آغازنشده باید صریح و قابل‌ممیزی باشد.
+
+۵. انقضای Lease باید همان Occurrence و همان Batch منطقی را با Fencing Token بزرگ‌تر بازیابی کند؛ Occurrence جایگزین نسازد.
+
+۶. خواندن، Materialization، Claim و Supersession بین Tenant/Product باید Fail Closed شود.
+
+۷. تولید مهلت محلی در شکاف/تکرار ساعت DST و به‌روزرسانی قواعد منطقه زمانی فقط پس از انتخاب سیاست تقویم و معنای منطقه زمانی توسط مالک آزموده شود.
+
+### مرز تقویم و منطقه زمانی
+
+مجموعه متناهی و مرتب سررسیدها در مدل رسمی، ورودی مدل است و الگوریتم تقویم نیست. پایگاه داده منطقه زمانی IANA گذارهای زمان مدنی را ثبت می‌کند و تصریح می‌کند قواعد منطقه زمانی و حتی Offsetها ممکن است تغییر کنند؛ بنابراین اگر زمان مدنی محلی اهمیت دارد، Offset ثابت UTC جایگزین بادوامی برای منطقه زمانی IANA نیست. RFC 5545 نمایش استاندارد تکرار را با DTSTART/RRULE/RDATE/EXDATE و TZID ارائه می‌کند، اما سیاست روز کاری یا تعطیلات این محصول را تعیین نمی‌کند. PostgreSQL برای نام منطقه زمانی از داده IANA استفاده می‌کند و پیامدهای DST برای Offset ثابت را مستند کرده است. این منابع روش پیاده‌سازی را راهنمایی می‌کنند؛ سیاست مالک را تعیین نمی‌کنند.
+
+## ۱۰. تصمیم‌های باز و ادعاهای صریحاً خارج از دامنه
 
 موارد باز: مقادیر TTL/Heartbeat؛ منبع هویت Worker؛ نقش اپراتور و سیاست چهارچشم؛ قالب شواهد Retry/Waiver؛ منطقه زمانی/تقویم کسب‌وکار و سیاست تاریخ ازدست‌رفته؛ نسخه PostgreSQL پشتیبانی‌شده و روش Cutover استقرار.
 
 این طراحی وجود Scheduler عملیاتی، دیتابیس Production، Rail پرداخت واقعی، حضانت، تأیید حوزه قضایی یا آمادگی Production را اثبات نمی‌کند.
 
-## ۱۰. منابع
+## ۱۱. منابع
 
 - PostgreSQL 18، قفل‌گذاری در `SELECT`: https://www.postgresql.org/docs/current/sql-select.html
 - PostgreSQL 18، قفل‌گذاری صریح ردیف‌ها: https://www.postgresql.org/docs/18/explicit-locking.html
 - توابع تاریخ/زمان PostgreSQL (`clock_timestamp` در برابر زمان تراکنش): https://www.postgresql.org/docs/19/functions-datetime.html
 - دستور `CREATE FUNCTION` در PostgreSQL، ایمنی `SECURITY DEFINER` و مجوز PUBLIC: https://www.postgresql.org/docs/current/sql-createfunction.html
 - Martin Kleppmann، «How to do distributed locking» (Fencing Token): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+- نظریه پایگاه داده منطقه زمانی IANA: https://data.iana.org/time-zones/theory.html
+- استاندارد RFC 5545 برای تکرار تقویمی و شناسه منطقه زمانی: https://www.rfc-editor.org/rfc/rfc5545.html
+- انواع تاریخ/زمان و منطقه زمانی در PostgreSQL: https://www.postgresql.org/docs/current/datatype-datetime.html
 
 
