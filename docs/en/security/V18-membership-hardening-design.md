@@ -1,6 +1,6 @@
 # V18 Membership Lifecycle Hardening Design
 
-**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.2 | **Status:** Proposed design; not approved  
+**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.3 | **Status:** Proposed design; not approved  
 **Baseline:** `main` at `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **Related:** PR #169, Issue #170, Issue #171, Issue #144
 
@@ -127,16 +127,19 @@ This option does not replace proof of the Production path. If a shared-backend m
 - Restrict search_path to trusted schemas; prefer `pg_catalog, pg_temp` and schema-qualify all application objects.
 - Test effective ACLs, schema USAGE, function EXECUTE, direct/transitive Role Memberships, SET options, and Default Privileges on real PostgreSQL 16 and 18.
 
-### 3.6 Cancellation decision
+### 3.6 Approved product decision: cancellation
 
-Issue #171 must be resolved before the migration. Initial product recommendation, based on the existing V18 contract:
+**Product-owner decision: APPROVED.** The cancellation contract for this lifecycle is fixed as follows:
 
-- Only the proposer may cancel;
-- only while status is `proposed`, before approval;
-- append a `cancelled` event to immutable Audit;
-- cancellation after approval is not permitted; use Reject by an independent authorized actor or another explicitly defined transition.
+- Only the original Actor recorded in `proposed_by` may cancel the change.
+- Cancellation is allowed only while the exact state is `proposed`, before Approval.
+- Cancellation after Approval, Apply/Consumption, Rejection, or a prior cancellation is forbidden.
+- The operation must be scoped to the same Tenant/Product and run in one transaction. Acquire the Scope Guard before the Change Row lock, then revalidate Actor and State.
+- The state transition and one `cancelled` append-only Audit event must commit atomically.
+- Replaying the same request must not create another state change or Audit event; duplicate-response semantics must be explicit and stable. A different Actor, wrong scope, or invalid state must fail closed without data mutation.
+- Cancel is not Reject and must not bypass the Four-Eyes control after Approval.
 
-This remains a proposal until the product owner approves it.
+This decision approves product semantics only. It does **not** authorize implementation, a migration, runtime changes, merge, or deployment. The idempotency-key identity and replay response must be specified in the DB/API contract before implementation.
 
 ## 4. Required acceptance tests
 
@@ -152,7 +155,9 @@ All critical tests must run on real PostgreSQL 16 and 18; PGlite is supplementar
 8. The trusted Backend Login has only the required capability.
 9. Wrong Tenant/Product, wrong Role, expired approval, replay, and rollback fail closed.
 10. The full append-only Audit chain is reconstructable and correctly ordered.
-11. If cancellation is approved: only the proposer may cancel only a Proposed change; other actors/states fail closed.
+11. Approved cancellation contract: only the proposer may cancel only a Proposed change; a different Actor, wrong scope, and every other state fail closed.
+13. Replay with the same idempotency identity must not create a duplicate Audit event or state transition; the same key with different content must conflict.
+14. Race Cancel against Apply/Approve using the Scope Guard and two real sessions; exactly one valid winner and a consistent Audit trail must remain.
 12. Race tests use a deterministic barrier and two independent connections; `Promise.all` or Sleep alone is not sufficient evidence.
 
 ## 5. Migration ordering and dependencies
@@ -165,7 +170,7 @@ All critical tests must run on real PostgreSQL 16 and 18; PGlite is supplementar
 
 ## 6. Status and limitations
 
-This is a proposed design, not an approved ADR or implementation authorization. PR #169 remains diagnostic evidence only and must not be merged as a security fix. Issue #144 remains open for Executor identity and Production-path proof.
+The product semantics for cancellation in §3.6 are approved. The remaining design elements are still proposals and are not a final approved ADR until technical review. This document does not authorize implementation. PR #169 remains diagnostic evidence only and must not be merged as a security fix. Issue #144 remains open for Executor identity and Production-path proof.
 
 ## 7. Official references
 
