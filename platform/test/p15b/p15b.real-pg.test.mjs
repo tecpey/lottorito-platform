@@ -13,7 +13,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -347,6 +347,16 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
     db = new pg.Client(makeDbUrl(adminUrl, database));
     await db.connect();
     await db.query("CREATE SCHEMA platform");
+
+    const actualMigrationFiles = readdirSync(MIGRATIONS_DIR)
+      .filter((file) => file.endsWith(".sql"))
+      .sort();
+    assert.deepEqual(
+      actualMigrationFiles,
+      [...MIGRATIONS].sort(),
+      "Migration directory changed; explicitly reconcile the P-15B manifest before characterization.",
+    );
+    report.migration_manifest_sha256 = sha256(JSON.stringify(MIGRATIONS));
 
     for (const file of MIGRATIONS) {
       const content = readFileSync(join(MIGRATIONS_DIR, file), "utf8");

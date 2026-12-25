@@ -12,7 +12,7 @@ The harness deliberately separates observed behavior from security acceptance. A
 
 The first executable slice:
 
-1. Applies the complete Main migration manifest V1–V10 and V12–V19 to a run-scoped database. V11 is absent from Main and is not synthesized.
+1. Compares the actual SQL migration directory with the explicit Main manifest, fails closed if any migration is unlisted, then applies V1–V10 and V12–V19 to a run-scoped database. V11 is absent from Main and is not synthesized.
 2. Captures PostgreSQL roles, role memberships, direct function/table ACLs, effective privileges, default privileges, RLS policies, and SECURITY DEFINER function settings.
 3. Creates synthetic Tenant A and Tenant B Login roles through the existing credential-broker function, then enables LOGIN only inside the disposable test cluster.
 4. Attempts direct Tenant financial-table INSERTs, account protection-flag mutation, and TRUNCATE inside a transaction that is rolled back.
