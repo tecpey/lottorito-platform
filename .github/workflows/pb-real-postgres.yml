@@ -1,0 +1,62 @@
+name: Real-PostgreSQL Security Audit (PB suite)
+
+# Runs the PB1/PB4 security suite (platform/test/pb.real-pg.test.ts)
+# against a REAL PostgreSQL service container on every change that can
+# affect the tenant-identity plane — the same evidence that closed the
+# two owner-gated gaps (LDR-104), now automated per PR.
+
+on:
+  push:
+    paths:
+      - "platform/test/pb.real-pg.test.ts"
+      - "platform/src/tenants/**"
+      - "platform/db/migrations/**"
+      - ".github/workflows/pb-real-postgres.yml"
+  pull_request:
+    paths:
+      - "platform/test/pb.real-pg.test.ts"
+      - "platform/src/tenants/**"
+      - "platform/db/migrations/**"
+      - ".github/workflows/pb-real-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pb-real-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+
+      - name: Install & build
+        working-directory: platform
+        run: |
+          npm ci || npm install
+          npm run build
+
+      - name: Run PB suite on real PostgreSQL
+        working-directory: platform
+        env:
+          PB_REAL_SOCKET: localhost
+        run: node --test --test-timeout=30000 dist/test/pb.real-pg.test.js

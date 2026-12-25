@@ -28,8 +28,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIG = (f: string) => readFileSync(join(HERE, "..", "..", "db", "migrations", f), "utf8");
 
 const PROD = "affiliate_agent";
-const SOCK = process.env.PB_REAL_SOCKET || "/workspace/pgdata/lottorito-pg";
-const ADMIN = { host: SOCK, user: "postgres", database: "postgres" };
+// PB_REAL_SOCKET is a unix-socket DIRECTORY (sandbox default) or a TCP
+// host like "localhost" (CI service container) — pg distinguishes them.
+const PB_HOST = process.env.PB_REAL_SOCKET || "/workspace/pgdata/lottorito-pg";
+const ADMIN: pg.ClientConfig = { host: PB_HOST, user: "postgres", database: "postgres" };
 
 /** Reap stale test databases from previous runs (they hold role grants). */
 async function reapStale(): Promise<void> {
