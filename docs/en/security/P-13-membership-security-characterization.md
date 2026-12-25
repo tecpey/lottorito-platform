@@ -1,6 +1,6 @@
 # P-13 — Membership Security Characterization on Real PostgreSQL
 
-**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.0 | **Status:** Diagnostic candidate; pending CI evidence and independent review
+**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.1 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
 
 
 **Status:** Diagnostic candidate; no runtime or migration remediation  
@@ -45,6 +45,29 @@ The Trigger and Advisory Lock exist only in the synthetic test database; no prod
 - The race test uses two independent connections, distinct Application Names, an Advisory-Lock barrier, and `pg_stat_activity` observation.
 - CI runs against PostgreSQL 16 and 18.7.
 - Tests use synthetic data only and do not connect to Production credentials or payment services.
+
+## Real execution evidence and artifact provenance
+
+**Tested commit:** `8019bdc313abee92386ac67e42349744d297fb9b`  
+**Workflow run:** [51789146077](https://github.com/tecpey/lottorito-platform/actions/runs/51789146077) — success  
+**Documentation Governance:** [51789150414](https://github.com/tecpey/lottorito-platform/actions/runs/51789150414) — success
+
+| Component | PostgreSQL 16.16 | PostgreSQL 18.7 |
+|---|---:|---:|
+| PB + P-13 tests | 14/14 passed | 14/14 passed |
+| Failed | 0 | 0 |
+| Node.js | v22.24.0 | v22.24.0 |
+| npm | 10.9.9 | 10.9.9 |
+| node-postgres | 8.23.1 | 8.23.1 |
+
+All three characterizations, P13-01, P13-02, and P13-03, were reproduced on both PostgreSQL versions. These results confirm current behavior; they do not constitute security acceptance of that behavior.
+
+**TAP artifacts:**
+
+- PostgreSQL 16.16 — ID `17849813802` — SHA-256: `068dbec90afa6da2b4b31a19ae6c149c61b2d161cd8c2d79c4761db4ef130bec`
+- PostgreSQL 18.7 — ID `17849023804` — SHA-256: `f1a32b20499a6e15f7091aa2bc3dc044764f923076e31087abd1632cd9854c62`
+
+These artifacts are the test outputs for the exact commit above and remain available for independent review until GitHub's artifact expiry. P13-02 demonstrates Actor spoofing only in a synthetic environment where a test Login is granted `ledger_executor); it does not prove Production reachability or the existence of a real Worker credential.
 
 ## Scenarios and result interpretation
 
