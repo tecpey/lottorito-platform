@@ -1,6 +1,6 @@
 # طرح سخت‌سازی چرخهٔ Membership در V18
 
-**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۳ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
+**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۴ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
 **Baseline:** `main` در SHA `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **مرتبط:** PR #169، Issue #170، Issue #171، Issue #144
 
@@ -37,7 +37,20 @@
 
 Header در V18، لغو توسط پیشنهاددهنده پیش از Approval را ذکر می‌کند؛ اما تابع، Service، Route و تستی برای Cancel وجود ندارد. این مورد در Issue #171 جداگانه ثبت شده است.
 
-### ۲.۵ ACL و SECURITY DEFINER
+### ۲.۵ مسیر Runner و Composition Root هنوز اثبات نشده است
+
+بازبینی کد Main این شواهد را نشان می‌دهد:
+
+- `MembershipAdminService` یک `MembershipRunner` تزریق‌شده می‌پذیرد؛ خود سرویس Runner تولیدی نمی‌سازد. `setScope` فقط `app.product_id` را تنظیم می‌کند و صریحاً Tenant GUC و DB Role را مسئولیت Runner می‌داند.
+- `TenantPool.withTenantTransaction` تراکنش READ COMMITTED باز می‌کند و `app.tenant_id` را با `SET LOCAL` تنظیم می‌کند؛ در پیاده‌سازی فعلی، `SET ROLE ledger_executor` یا اتصال به `resolveTenantRole`/Credential Broker دیده نمی‌شود.
+- Credential Broker در V4 نقش Tenant را با `NOLOGIN` می‌سازد؛ صدور Password را صریحاً به Secret Manager خارج از این Slice موکول می‌کند. کد `credential-broker.ts` نقش را resolve می‌کند، اما خودش Password یا Login قابل‌استفاده در Pool صادر نمی‌کند.
+- `platform/src/server.ts` فقط `buildServer` را export می‌کند. Mount کردن Routeها از طریق آرایهٔ اختیاری `authenticatedPlugins` انجام می‌شود؛ خود این فایل `membershipRoutes` را mount نمی‌کند. `platform/package.json` نیز `start` را به `node dist/server.js` متصل می‌کند، درحالی‌که فایل Server بررسی‌شده در سطح ماژول Listener یا Composition Root ایجاد نمی‌کند.
+- تست Membership، Runner مصنوعی PGlite را می‌سازد و در آن `SET LOCAL ROLE ledger_executor` و GUCها را تنظیم می‌کند. این شاهد رفتار تستی است، نه اثبات Login، Role Membership، Secret، Pool یا Route wiring در Production.
+- در نتیجه، از سورس بررسی‌شده هنوز نمی‌توان تعیین کرد کدام Login واقعی به Membership Executor دسترسی خواهد داشت، چه کسی مجاز به Assume کردن آن است، یا درخواست HTTP چگونه به همان Runner متصل می‌شود.
+
+این یافته **اثبات Exploit یا اثبات نبودن هرگونه Deployment خارجی نیست**؛ یک شکاف شواهدی در مخزن فعلی است. پیش از تصویب فنی ACL و قبل از فعال‌سازی، باید Composition Root، Listener، Route mount، Runner واقعی، Pool/Connection factory، Login و زنجیرهٔ Role Membership با یک تست یکپارچهٔ واقعی اثبات شوند.
+
+### ۲.۶ ACL و SECURITY DEFINER
 
 V18 توابع SECURITY DEFINER را به `ledger_executor` می‌دهد. PostgreSQL به‌طور پیش‌فرض EXECUTE را به PUBLIC اعطا می‌کند، ولی در این Migration، Schema خصوصی از PUBLIC سلب دسترسی شده و USAGE فقط به Executor داده شده است؛ بنابراین نباید از PUBLIC EXECUTE به‌تنهایی نتیجهٔ دسترسی‌پذیری مستقیم گرفت. با این حال، سخت‌سازی باید ACL را صریح و حداقلی کند.
 
@@ -158,6 +171,7 @@ FOR UPDATE;
 11. Cancel طبق تصمیم مصوب: فقط Proposer و فقط در Proposed؛ Actor متفاوت، Scope نادرست و تمام Stateهای دیگر رد شوند.
 13. Replay با همان Idempotency Identity نباید Audit event یا State transition تکراری بسازد؛ همان کلید با محتوای متفاوت باید Conflict بدهد.
 14. Cancel و Apply/Approve هم‌زمان با Scope Guard و دو Session واقعی بررسی شوند؛ دقیقاً یک برندهٔ معتبر و Audit سازگار باقی بماند.
+15. تست یکپارچهٔ واقعی از HTTP route تا Composition Root، Runner، Pool و PostgreSQL با Login و Role Membership واقعی اجرا شود؛ مسیر Secret/credential و Route mount نیز قابل‌ردیابی باشد.
 12. تست Race با Barrier قطعی و دو Connection مستقل باشد؛ `Promise.all` ساده یا Sleep به‌تنهایی شاهد کافی نیست.
 
 ## ۵. ترتیب Migration و وابستگی‌ها
