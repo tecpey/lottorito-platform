@@ -159,7 +159,7 @@ before(async () => {
     await admin.query("CREATE SCHEMA IF NOT EXISTS platform; CREATE SCHEMA IF NOT EXISTS app_data;");
     for (const migration of PRE_INTEGRATION) await admin.query(MIG(migration));
     await admin.query(
-      "INSERT INTO public.payout_batch_runs (tenant_id,product_id,batch_id,run_date,kind,status,started_by,stages) VALUES ($1,$2,$3::uuid,'2026-12-22',$4,'running','legacy-worker',$5::jsonb)",
+      "INSERT INTO public.payout_batch_runs (tenant_id,product_id,batch_id,run_date,kind,status,started_by,stages,attempt) VALUES ($1,$2,$3::uuid,'2026-12-22',$4,'running','legacy-worker',$5::jsonb,7)",
       [TENANT_A, PRODUCT, LEGACY_BATCH, KIND, JSON.stringify({ recon_run_id: "legacy-recon-identity", recon_rule_version: 7, reconciliation_counters: { matched: 4, pending: 2 } })],
     );
     await admin.query(MIG("V17__payout_execution_lane_integration.sql"));
@@ -192,8 +192,9 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
   assert.equal(recovered.runDate, "2026-12-22");
   assert.equal(recovered.recovered, true);
   assert.equal(recovered.fencingToken, '1');
-  assert.equal(Number((await pool!.query("SELECT attempt FROM public.payout_batch_runs WHERE batch_id=$1::uuid", [LEGACY_BATCH])).rows[0].attempt), 2,
-    "V11 legacy recovery must advance the independent V14/V17 batch epoch");
+  assert.equal(recovered.attemptNo, 2, "V11 Attempt numbering remains independent of the pre-existing V14 batch epoch");
+  assert.equal(Number((await pool!.query("SELECT attempt FROM public.payout_batch_runs WHERE batch_id=$1::uuid", [LEGACY_BATCH])).rows[0].attempt), 8,
+    "V11 legacy recovery must advance the independent V14/V17 batch epoch from its pre-existing value");
 
   const first = {
     batchId: String(recovered.batchId),
@@ -220,8 +221,9 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
   assert.equal(next.status, "claimed");
   assert.equal(next.batchId, LEGACY_BATCH);
   assert.equal(next.fencingToken, '2');
+  assert.equal(next.attemptNo, 3, "the V11 Attempt sequence advances independently");
   assert.notEqual(next.attemptId, recovered.attemptId);
-  assert.equal(Number((await pool!.query("SELECT attempt FROM public.payout_batch_runs WHERE batch_id=$1::uuid", [LEGACY_BATCH])).rows[0].attempt), 3,
+  assert.equal(Number((await pool!.query("SELECT attempt FROM public.payout_batch_runs WHERE batch_id=$1::uuid", [LEGACY_BATCH])).rows[0].attempt), 9,
     "each V11 recovery must advance the V14/V17 batch epoch exactly once");
 
   await assert.rejects(
@@ -242,14 +244,26 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
     await ownerProbe.query("SELECT set_config($1,$2,true), set_config($3,$4,true)",
       ["app.tenant_id", TENANT_A, "app.product_id", PRODUCT]);
     await ownerProbe.query("SET LOCAL ROLE ledger_owner");
+    await ownerProbe.query("SAVEPOINT stale_batch_epoch_probe");
     await assert.rejects(
       ownerProbe.query(
-        "SELECT private.finish_payout_batch($1::uuid,'failed','{}'::jsonb,'{}'::jsonb,'[]'::jsonb,2)",
+        "SELECT private.finish_payout_batch($1::uuid,'failed','{}'::jsonb,'{}'::jsonb,'[]'::jsonb,8)",
         [LEGACY_BATCH],
       ),
       (error: unknown) => (error as { code?: string }).code === "40001",
       "V17 must reject the stale independent batch epoch",
     );
+    await ownerProbe.query("ROLLBACK TO SAVEPOINT stale_batch_epoch_probe");
+    await ownerProbe.query("SAVEPOINT null_batch_epoch_probe");
+    await assert.rejects(
+      ownerProbe.query(
+        "SELECT private.finish_payout_batch($1::uuid,'failed','{}'::jsonb,'{}'::jsonb,'[]'::jsonb,NULL::integer)",
+        [LEGACY_BATCH],
+      ),
+      (error: unknown) => (error as { code?: string }).code === "22023",
+      "V17 must reject a NULL batch epoch instead of bypassing fencing",
+    );
+    await ownerProbe.query("ROLLBACK TO SAVEPOINT null_batch_epoch_probe");
   } finally {
     await ownerProbe.query("ROLLBACK").catch(() => undefined);
     ownerProbe.release();
@@ -269,7 +283,7 @@ test("real PostgreSQL recovers legacy batch and fences stale attempt on same wor
     "SELECT attempt, stages FROM public.payout_batch_runs WHERE batch_id=$1::uuid",
     [LEGACY_BATCH],
   )).rows[0];
-  assert.equal(Number(finalBatch.attempt), 3);
+  assert.equal(Number(finalBatch.attempt), 9);
   assert.equal(finalBatch.stages.recon_run_id, "legacy-recon-identity");
   assert.equal(finalBatch.stages.recon_rule_version, 7);
   assert.deepEqual(finalBatch.stages.reconciliation_counters, { matched: 4, pending: 2 });

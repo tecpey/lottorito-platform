@@ -1,8 +1,8 @@
 # Payout V11/V17/V18 Integration — Forward Migration and Verification Contract
 
 **Document ID:** LOT-PAYOUT-INT-001  
-**Version:** 0.1.0  
-**Status:** Draft candidate; implementation and combined CI verification pending  
+**Version:** 0.1.1  
+**Status:** Draft candidate; exact-head CI verified; integration and release approval pending  
 **Base:** `main` at `f9cc3886979385bf4adfdb7adf820a17b1fe5676`  
 **Branch:** `integration/payout-v11-v17-v18`  
 **Date:** 2026-12-25
@@ -39,7 +39,7 @@ The following values have different owners and meanings and must never be substi
 
 For each V11 recovery of an existing running logical batch, the transaction locks the Lane and Batch, marks the previous V11 Attempt expired, increments the V14/V17 integer batch epoch exactly once, creates the next V11 Attempt, advances the Lane fencing token, and records the recovery event. All of these changes commit or roll back together.
 
-A new logical batch starts with the V14 default batch epoch of 1, V11 `attempt_no=1`, and the next Lane fencing token. A recovery advances all three according to their own domains.
+A V10 backfill creates the first V11 audit Attempt with `attempt_no=1` independently of the pre-existing V14/V17 batch epoch; the two counters are not required to match. A new logical batch starts with the V14 default batch epoch of 1, V11 `attempt_no=1`, and the next Lane fencing token. A recovery advances both independent counters and the Lane fencing token according to their own domains.
 
 The V11 finalizer reads the current batch integer epoch under the Batch row lock and passes that exact value to the V17 finalizer. It does not derive it from `attempt_no` or the bigint fencing token.
 
