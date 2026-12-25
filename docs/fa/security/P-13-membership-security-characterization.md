@@ -1,6 +1,6 @@
 # P-13 — مشخصه‌یابی امنیت Membership در PostgreSQL واقعی
 
-**شناسه سند:** LOT-SEC-P13-001 | **نسخه:** ۰.۱.۴ | **وضعیت:** سه رفتار روی PostgreSQL واقعی بازتولید شد؛ اصلاح امنیتی هنوز انجام نشده
+**شناسه سند:** LOT-SEC-P13-001 | **نسخه:** ۰.۱.۵ | **وضعیت:** سه رفتار روی PostgreSQL واقعی بازتولید شد؛ اصلاح امنیتی هنوز انجام نشده
 
 
 **وضعیت:** Candidate تشخیصی؛ بدون اصلاح Runtime یا Migration  
@@ -48,10 +48,10 @@ Trigger و Advisory Lock این تست فقط در دیتابیس مصنوعی �
 
 ## شواهد اجرای واقعی و منشأ Artifact
 
-**PR Head آزموده‌شده:** `9821bec8b3aa4e48bbd47b41fea4576b05968c80`  
-**Merge Commit اجراشده در CI:** `832867f6a381a26ebaa39e2769fd7fa66d15e937`  
-**Workflow Run:** [51789874543](https://github.com/tecpey/lottorito-platform/actions/runs/51789874543) — موفق  
-**Documentation Governance:** [51789874347](https://github.com/tecpey/lottorito-platform/actions/runs/51789874347) — موفق
+**PR Head آزموده‌شده:** `bef8dd7b95a8967f9e168d9079b80031ac2d51ae`  
+**Merge Commit اجراشده در CI:** `c5b976c894865a0ecb9e7376a6fe946532a4d7a0`  
+**Workflow Run:** [51790019453](https://github.com/tecpey/lottorito-platform/actions/runs/51790019453) — موفق  
+**Documentation Governance:** [51790019661](https://github.com/tecpey/lottorito-platform/actions/runs/51790019661) — موفق
 
 | مؤلفه | PostgreSQL 16.16 | PostgreSQL 18.7 |
 |---|---:|---:|
@@ -61,16 +61,16 @@ Trigger و Advisory Lock این تست فقط در دیتابیس مصنوعی �
 | npm | 10.9.9 | 10.9.9 |
 | node-postgres | 8.23.1 | 8.23.1 |
 
-هر سه Characterization یعنی P13-01، P13-02 و P13-03 در هر دو نسخه بازتولید شدند. تست‌ها با `npm ci` و Build موفق اجرا شدند.
+Log هر دو Job نشان می‌دهد Build و `npm ci` موفق بوده و هر سه Characterization یعنی P13-01، P13-02 و P13-03 در هر دو نسخه اجرا شده‌اند.
 
-**جزئیات P13-02:** در CI، تست یک اتصال TCP واقعی PostgreSQL با Login مصنوعی غیرسوپریوزر ایجاد می‌کند؛ سرویس آزمایشی از Trust Authentication استفاده می‌کند. Login فقط در محیط تست عضو `ledger_executor` می‌شود، سپس با `SET ROLE` وارد Executor شده و Actor متفاوتی را به تابع می‌فرستد. `session_user` و `current_user` جداگانه assert می‌شوند. اجرای محلی از Unix Socket برای سازگاری با Peer Authentication، fallback مبتنی بر `SET SESSION AUTHORIZATION` دارد. این تست، وجود چنین عضویت یا Credential در Production را اثبات نمی‌کند.
+**Artifactهای TAP مربوط به همین PR Head و همین Workflow Run:**
 
-**Artifactهای TAP مربوط به همین PR Head:**
+- PostgreSQL 16.16 — شناسه `17850086933` — SHA-256: `8a92da3e578dac5fafacc896edadd65a12772052a8fa2435481a8fe545844bdc`
+- PostgreSQL 18.7 — شناسه `17850492308` — SHA-256: `f5a4f656979a8e58ca46983b348041099863eb1aa17a38f6d72d2c617cca8a7f`
 
-- PostgreSQL 16.16 — شناسه `17850680186` — SHA-256: `bc83ee9ff01ec30bbf74ab734406071b1d0312a6df157f147a9b137d55eb759a`
-- PostgreSQL 18.7 — شناسه `17850511005` — SHA-256: `9f6f7c5c4aeea7ef436946514f4d2a7d521d7475729ba975ff2d642c526ce415`
+Artifactها TAP خروجی تست‌ها هستند و تا انقضای GitHub در دسترس می‌مانند. این شواهد به SHA دقیق بالا و Merge Commit ثبت‌شده محدود است؛ هر تغییر بعدی در شاخه به اجرای CI جدید نیاز دارد.
 
-Artifactها خروجی TAP تست‌های اجراشده روی Merge Commit بالا هستند؛ Merge Commit شامل Main مبنا و PR Head ثبت‌شده است. این Artifactها تا تاریخ انقضای GitHub در دسترس‌اند.
+**جزئیات P13-02:** در CI، تست از TCP به PostgreSQL متصل می‌شود و یک Login مصنوعی غیرسوپریوزر را در همان دیتابیس آزمایشی به `ledger_executor` Grant می‌کند. سپس `session_user` و `current_user` را Assert کرده و Actor متفاوتی را به تابع می‌فرستد. سرویس تست از Trust Authentication استفاده می‌کند. این سناریو نبود Binding در تابع DB را تحت این Capability آزمایشی نشان می‌دهد؛ وجود چنین Credential یا Membership در Production را اثبات نمی‌کند.
 
 ## سناریوها و تفسیر نتیجه
 
