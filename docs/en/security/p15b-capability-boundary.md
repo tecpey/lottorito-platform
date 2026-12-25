@@ -39,7 +39,7 @@ Required environment:
 - P15B_AUTH_METHOD: truthful authentication method label for the run, for example scram-sha-256.
 - Optional P15B_ARTIFACT_DIR: evidence output directory.
 
-The harness refuses to run without the opt-in, a superuser connection to postgres, and absence of the migration-owned cluster roles. It creates only one database named p15b_<run-id> and uniquely named synthetic tenant/worker roles. Cleanup targets only those exact resources. It never searches for or drops stale databases by a broad prefix.
+The harness refuses to run without the opt-in, a superuser connection to postgres, and absence of the migration-owned cluster roles. It holds a cluster-scoped advisory lock for the full run so two harness instances cannot race over the fixed migration-owned Role names. It creates only one database named p15b_<run-id> and uniquely named synthetic tenant/worker roles. Cleanup targets only those exact resources. It never searches for or drops stale databases by a broad prefix.
 
 If cleanup fails, the report records residual resource names and the run fails. Do not reuse a cluster after an incomplete cleanup until it has been inspected.
 

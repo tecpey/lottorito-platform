@@ -323,6 +323,11 @@ test("P-15B real PostgreSQL baseline characterization", async (t) => {
   try {
     cluster = new pg.Client(adminUrl);
     await cluster.connect();
+    await cluster.query(
+      "SELECT pg_advisory_lock(hashtextextended('lottorito:p15b:cluster-guard', 0))",
+    );
+    report.safety.cluster_guard_lock =
+      "session-scoped advisory lock held until exact-resource cleanup completes";
     const identity = await cluster.query(
       "SELECT current_database() AS database, current_user AS actor, r.rolsuper AS is_superuser " +
         "FROM pg_roles r WHERE r.rolname = current_user",
