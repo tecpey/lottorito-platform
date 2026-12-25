@@ -1,6 +1,6 @@
 # P-13 — مشخصه‌یابی امنیت Membership در PostgreSQL واقعی
 
-**شناسه سند:** LOT-SEC-P13-001 | **نسخه:** ۰.۱.۱ | **وضعیت:** سه رفتار روی PostgreSQL واقعی بازتولید شد؛ اصلاح امنیتی هنوز انجام نشده
+**شناسه سند:** LOT-SEC-P13-001 | **نسخه:** ۰.۱.۲ | **وضعیت:** سه رفتار روی PostgreSQL واقعی بازتولید شد؛ اصلاح امنیتی هنوز انجام نشده
 
 
 **وضعیت:** Candidate تشخیصی؛ بدون اصلاح Runtime یا Migration  
@@ -48,9 +48,10 @@ Trigger و Advisory Lock این تست فقط در دیتابیس مصنوعی �
 
 ## شواهد اجرای واقعی و منشأ Artifact
 
-**Commit آزموده‌شده:** `8019bdc313abee92386ac67e42349744d297fb9b`  
-**Workflow Run:** [51789146077](https://github.com/tecpey/lottorito-platform/actions/runs/51789146077) — موفق  
-**Documentation Governance:** [51789150414](https://github.com/tecpey/lottorito-platform/actions/runs/51789150414) — موفق
+**PR Head آزموده‌شده:** `998b276404d2bb1866c8313c7816c398aa571723`  
+**Merge-commit آزموده‌شده در CI:** `2ea18436d3a7bed6653a76f455f724e792765023`  
+**Workflow Run:** [51789327356](https://github.com/tecpey/lottorito-platform/actions/runs/51789327356) — موفق  
+**Documentation Governance:** [51789327372](https://github.com/tecpey/lottorito-platform/actions/runs/51789327372) — موفق
 
 | مؤلفه | PostgreSQL 16.16 | PostgreSQL 18.7 |
 |---|---:|---:|
@@ -60,14 +61,16 @@ Trigger و Advisory Lock این تست فقط در دیتابیس مصنوعی �
 | npm | 10.9.9 | 10.9.9 |
 | node-postgres | 8.23.1 | 8.23.1 |
 
-هر سه Characterization یعنی P13-01، P13-02 و P13-03 در هر دو نسخه بازتولید شدند. این نتایج، رفتار فعلی را تأیید می‌کنند؛ به معنی پذیرش امنیتی آن رفتارها نیستند.
+هر سه Characterization یعنی P13-01، P13-02 و P13-03 در هر دو نسخه بازتولید شدند. تست‌ها با `npm ci` و Build موفق اجرا شدند. این نتایج رفتار فعلی را تأیید می‌کنند، نه پذیرش امنیتی آن را.
 
-**Artifactهای TAP:**
+**Artifactهای TAP مربوط به همین PR Head:**
 
-- PostgreSQL 16.16 — شناسه `17849813802` — SHA-256: `068dbec90afa6da2b4b31a19ae6c149c61b2d161cd8c2d79c4761db4ef130bec`
-- PostgreSQL 18.7 — شناسه `17849023804` — SHA-256: `f1a32b20499a6e15f7091aa2bc3dc044764f923076e31087abd1632cd9854c62`
+- PostgreSQL 16.16 — شناسه `17849679680` — SHA-256: `6a9e74c33ddd2d0926bf3da950175107efda475565d0bff4ea2b60be5c51171f`
+- PostgreSQL 18.7 — شناسه `17850381422` — SHA-256: `93aaaa5ebf6c76d1697cfb8ce82cbfae07f3003d7de810c28bf91e2656f63b1f`
 
-این Artifactها خروجی آزمون همان Commit هستند و برای بازبینی مستقل تا زمان انقضای GitHub Artifact در دسترس‌اند. P13-02 فقط قابلیت جعل Actor را در یک محیط مصنوعی که Login آزمایشی به `ledger_executor` اعطا شده نشان می‌دهد؛ دسترسی واقعی Production یا Credential Worker را اثبات نمی‌کند.
+Artifactها خروجی TAP تست‌های اجراشده روی Merge Commit بالا هستند؛ Merge Commit شامل Main مبنا و PR Head ثبت‌شده است. این Artifactها تا تاریخ انقضای GitHub در دسترس‌اند.
+
+P13-02 فقط قابلیت جعل Actor را در محیط مصنوعی که Login آزمایشی به `ledger_executor` اعطا شده نشان می‌دهد؛ دسترسی واقعی Production یا Credential Worker را اثبات نمی‌کند.
 
 ## سناریوها و تفسیر نتیجه
 
