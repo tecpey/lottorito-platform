@@ -12,6 +12,7 @@
     "test:postgres": "node --test dist/test/payout.lane.pg.test.js"
   },
   "dependencies": {
+    "@electric-sql/pglite-socket": "^0.3.5",
     "fastify": "^5.12.0",
     "pg": "^8.23.0",
     "undici": "^8.14.1"

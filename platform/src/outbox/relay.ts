@@ -2,10 +2,15 @@
  * Outbox relay worker — per ADR-003 Stage A (LOT-TECH-ADR-002).
  * Planned extraction from the CI-verified P-03C/D relay pattern.
  *
- * Delivery semantics (deep-research-aligned): at-least-once with
+ * Delivery semantics (deep-research-aligned): AT-LEAST-ONCE with
  * lease + fencing token (lease_token regenerated per claim; ack/nack
  * accepted only for the current lease), bounded attempts with
  * dead-letter quarantine, and consumer-inbox idempotency.
+ * ORDERING IS NOT GUARANTEED: claim() returns events in created_at order,
+ * but concurrent workers may deliver out of order — consumers needing
+ * order must enforce it themselves (per-aggregate sequencing). The
+ * contract is at-least-once + consumer-inbox idempotency, NOT ordered
+ * delivery and NOT exactly-once (OB-3, LDR-100).
  * The tenant identity comes from the pool GUCs — never from arguments.
  */
 import type { PoolClient } from "pg";
@@ -92,6 +97,32 @@ export class OutboxRelay {
       const r = await c.query<{ applied: boolean }>(
         "SELECT consume_outbox_event($1,$2) AS applied", [consumerName, eventId]);
       return r.rows[0]?.applied === true;
+    } finally { this.release(c); }
+  }
+
+  /** OB-1 (LDR-100): per-status counts + oldest pending/dead ages. */
+  async metrics(): Promise<Record<string, number>> {
+    requireTenant();
+    const c = await this.connect();
+    try {
+      const r = await c.query<{ outbox_delivery_metrics: Record<string, number> }>(
+        "SELECT outbox_delivery_metrics() AS outbox_delivery_metrics");
+      return r.rows[0]?.outbox_delivery_metrics ?? {};
+    } finally { this.release(c); }
+  }
+
+  /**
+   * OB-2 (LDR-100): audited dead-letter replay — dead -> pending with
+   * attempts reset; actor + note are mandatory and append-only audited.
+   */
+  async requeueDead(eventId: string, actor: string, note: string): Promise<Record<string, unknown>> {
+    requireTenant();
+    const c = await this.connect();
+    try {
+      const r = await c.query<{ requeue_dead_outbox_event: Record<string, unknown> }>(
+        "SELECT requeue_dead_outbox_event($1,$2,$3) AS requeue_dead_outbox_event",
+        [eventId, actor, note]);
+      return r.rows[0]?.requeue_dead_outbox_event ?? {};
     } finally { this.release(c); }
   }
 

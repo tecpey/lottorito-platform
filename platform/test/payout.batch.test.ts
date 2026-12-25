@@ -25,6 +25,17 @@ import { PayoutService, type QueryClient } from "../src/payout/service.js";
 import { PayoutReconService } from "../src/payout/recon.js";
 import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
 
+/** Source-declared control block for a statement (section 7.2 contract). */
+function declaredControl(rows: Array<{ amountMinor: string; entryType: "credit" | "debit" }>) {
+  return {
+    declaredRowCount: rows.length,
+    declaredControlTotalMinor: rows
+      .reduce((a, r) => a + BigInt(r.amountMinor) * (r.entryType === "credit" ? 1n : -1n), 0n)
+      .toString(),
+  };
+}
+
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIG = (f: string) => readFileSync(join(HERE, "..", "..", "db", "migrations", f), "utf8");
 
@@ -43,7 +54,8 @@ async function makeDb(): Promise<PGlite> {
                    "V4__tenant_credential_broker.sql", "V5__withdrawal_sufficiency_gate.sql",
                    "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
                    "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
-                   "V10__payout_batch_runs.sql"]) {
+    "V15__resolution_reject_and_note.sql",
+                   "V10__payout_batch_runs.sql", "V13__recon_control_information.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -175,7 +187,8 @@ test("4. alert on AGE, not count: stuck payout fires the alert", async () => {
     WHERE payout_id = '${p}'`);
   // reconcile once so the recon stage has scope (in_transit -> status_mismatch break)
   await recon.ingestStatement({ source: "bank", externalRef: `stmt-b4`,
-    businessDate: "2026-12-23",
+    currencyCode: "USD", businessDate: "2026-12-23",
+    control: { declaredRowCount: 1, declaredControlTotalMinor: "1000" },
     rows: [{ reference: "tr-b4", amountMinor: "1000", currencyCode: "USD",
              valueDate: "2026-12-23", entryType: "credit" as const }] });
   const r = await batch.runDailyBatch("2026-12-26");
@@ -198,7 +211,7 @@ test("5. recon run is linked to the batch (audit)", async () => {
   const recon = new PayoutReconService(runner(db));
   const batch = new PayoutBatchService(svc, runner(db));
   await recon.ingestStatement({ source: "bank", externalRef: "stmt-b5",
-    businessDate: "2026-12-23", rows: [] });
+    currencyCode: "USD", control: { declaredRowCount: 0, declaredControlTotalMinor: "0" }, businessDate: "2026-12-23", rows: [] });
   await batch.runDailyBatch("2026-12-27");
   const row = (await raw(db,
     `SELECT stages FROM public.payout_batch_runs WHERE run_date = '2026-12-27'`))[0]!;

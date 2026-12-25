@@ -61,3 +61,18 @@ export function tenantFromSession(session: {
     : 'lottorito';
   return { tenantId: session.orgId, subject: session.sub, productScope: scope };
 }
+
+/**
+ * Re-bind the tenant context into the CURRENT async execution context without
+ * introducing an await point (ADR-002/ADR-009; LDR-094).
+ *
+ * `runWithTenant(ctx, fn)` only spans `fn` — a fastify `onRequest` hook that
+ * used it left every route handler OUTSIDE the AsyncLocalStorage scope, so
+ * `requireTenant()` failed closed at runtime (LOT-P0-TENANT-CONTEXT-AUDIT).
+ * `enterWith` mutates the running context instead: the hook, the request
+ * lifecycle and every awaited continuation stay inside the scope, while
+ * concurrent requests remain isolated (verified by the P0 probe suite).
+ */
+export function bindTenantToScope(ctx: TenantContext): void {
+  storage.enterWith(ctx);
+}

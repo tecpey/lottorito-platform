@@ -39,7 +39,8 @@ export interface BatchStageOutcome {
 
 export interface BatchRunResult {
   batchId: string;
-  status: "succeeded" | "failed";
+  /** SB-1 (LDR-098): 'running' is reported verbatim for an existing live run */
+  status: "succeeded" | "failed" | "running";
   existing: boolean;
   stages: BatchStageOutcome[];
   alerts: Array<{ state: string; oldestSeconds: number; thresholdSeconds: number }>;
@@ -75,8 +76,13 @@ export class PayoutBatchService {
       return r.rows[0]!.start_payout_batch;
     });
     if (start.existing) {
-      return { batchId: start.batchId, status: start.status === "succeeded" ? "succeeded" : "failed",
-               existing: true, stages: [], alerts: [] };
+      // SB-1 (LDR-098): report the ACTUAL status — a still-running batch is
+      // 'running', not a failure; only terminal statuses map to themselves.
+      const status: BatchRunResult["status"] =
+        start.status === "succeeded" ? "succeeded"
+        : start.status === "failed" ? "failed"
+        : "running";
+      return { batchId: start.batchId, status, existing: true, stages: [], alerts: [] };
     }
     const batchId = start.batchId;
 

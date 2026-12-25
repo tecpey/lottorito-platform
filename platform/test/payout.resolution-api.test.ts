@@ -31,6 +31,17 @@ import { payoutRoutes, resolutionRoutes, PayoutService, PayoutReconService,
          BreakResolutionService, type QueryClient } from "../src/payout/index.js";
 import { runWithTenant, type TenantContext } from "../src/tenants/context.js";
 
+/** Source-declared control block for a statement (section 7.2 contract). */
+function declaredControl(rows: Array<{ amountMinor: string; entryType: "credit" | "debit" }>) {
+  return {
+    declaredRowCount: rows.length,
+    declaredControlTotalMinor: rows
+      .reduce((a, r) => a + BigInt(r.amountMinor) * (r.entryType === "credit" ? 1n : -1n), 0n)
+      .toString(),
+  };
+}
+
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIG = (f: string) => readFileSync(join(HERE, "..", "..", "db", "migrations", f), "utf8");
 
@@ -51,7 +62,9 @@ async function makeDb() {
   for (const f of ["V1__tenant_rls_baseline.sql", "V2__ledger_baseline.sql",
                    "V4__tenant_credential_broker.sql", "V5__withdrawal_sufficiency_gate.sql",
                    "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
-                   "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql"]) {
+                   "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
+    "V15__resolution_reject_and_note.sql",
+                   "V13__recon_control_information.sql", "V17__payout_break_rbac.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -60,6 +73,16 @@ async function makeDb() {
       ('${TENANT_A}', '${PROD}', '${CASH}',      'CASH',         'USD', 'asset',    false,  1),
       ('${TENANT_A}', '${PROD}', '${PAYABLE}',   'MERCHANT-PAY', 'USD', 'liability', false, -1),
       ('${TENANT_A}', '${PROD}', '${CLEARING}',  'PAYOUT-CLEAR', 'USD', 'clearing',  false, -1);
+  `);
+  // RBAC seed (V17/LDR-101). The maker subject ALSO holds the checker role
+  // so test 5 still exercises the maker-checker invariant itself (a
+  // dual-role member approving their OWN proposal) rather than the RBAC gate.
+  await db.exec(`
+    INSERT INTO public.tenant_member_roles (tenant_id, product_id, subject, role, granted_by) VALUES
+      ('${TENANT_A}', '${PROD}', 'maker@example.test',   'maker',    'seed'),
+      ('${TENANT_A}', '${PROD}', 'maker@example.test',   'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'checker@example.test', 'checker',  'seed'),
+      ('${TENANT_A}', '${PROD}', 'op@example.test',      'operator', 'seed');
   `);
   return db;
 }
@@ -87,8 +110,21 @@ function runner(db: PGlite) {
     return db.transaction(async (tx: Tx) => {
       await tx.query("SELECT set_config($1,$2,true)", ["app.tenant_id", ctx.tenantId]);
       await tx.query("SET LOCAL ROLE ledger_executor");
-      return runWithTenant(ctx, () => fn(tx as unknown as QueryClient));
+      void ctx; // ALS context is bound by the real server hook (LDR-094)
+      return fn(tx as unknown as QueryClient);
     });
+  };
+}
+
+/** Background-style runner for calls made OUTSIDE any HTTP request (seeding,
+ * makeBreak). This mirrors how production background jobs (sweeper, batch
+ * coordinator) bind their context explicitly via runWithTenant — it is NOT
+ * the HTTP path: resolver calls go through the real server hook (LDR-094)
+ * with runner() below and must NOT use this. */
+function scopedRunner(db: PGlite) {
+  return async <T>(fn: (c: QueryClient) => Promise<T>): Promise<T> => {
+    const ctx = sessionCtx;
+    return runWithTenant(ctx, () => runner(db)(fn));
   };
 }
 
@@ -120,7 +156,7 @@ async function makeBreak(db: PGlite, svc: PayoutService, recon: PayoutReconServi
   await svc.payoutEvent(p.payoutId, "submit", "system");
   await svc.payoutEvent(p.payoutId, "ack", "rail", { trace_ref: trace });
   await recon.ingestStatement({ source: "bank", externalRef: `stmt-${trace}`,
-    businessDate: "2026-12-23",
+    currencyCode: "USD", control: { declaredRowCount: 1, declaredControlTotalMinor: amount }, businessDate: "2026-12-23",
     rows: [{ reference: trace, amountMinor: amount, currencyCode: "USD",
              valueDate: "2026-12-23", entryType: "credit" as const }] });
   await recon.runReconciliation();
@@ -128,6 +164,21 @@ async function makeBreak(db: PGlite, svc: PayoutService, recon: PayoutReconServi
     `SELECT break_id FROM public.payout_recon_breaks
       WHERE payout_id = $1 AND reason = 'status_mismatch' AND status = 'open'`, [p.payoutId]);
   return { payoutId: p.payoutId, breakId: br[0]!.break_id as string };
+}
+
+/** Direct-PGlite probe (same contract as the production Pool probe). */
+function pgProbe(db: PGlite) {
+  return {
+    async hasActiveMembership(tenantId: string, productId: string,
+                              subject: string, roles: readonly string[]) {
+      const r = await raw(db,
+        `SELECT 1 FROM public.tenant_member_roles
+          WHERE tenant_id = $1::uuid AND product_id = $2
+            AND subject = $3 AND role = ANY ($4::text[]) AND status = 'active' LIMIT 1`,
+        [tenantId, productId, subject, roles as unknown as string[]]);
+      return r.length > 0;
+    },
+  };
 }
 
 let app: FastifyInstance | null = null;
@@ -142,8 +193,8 @@ async function makeApp(db: PGlite, resolver: BreakResolutionService): Promise<Fa
       return { orgId: ctx.tenantId, sub: ctx.subject, scope: ctx.productScope };
     },
     authenticatedPlugins: [async (scope) => {
-      await scope.register(payoutRoutes, { service: new PayoutService(runner(db)) });
-      await scope.register(resolutionRoutes, { resolver });
+      await scope.register(payoutRoutes, { service: new PayoutService(scopedRunner(db)) });
+      await scope.register(resolutionRoutes, { resolver, membership: pgProbe(db) });
     }],
   });
   await built.ready();
@@ -177,8 +228,8 @@ test("2. product scope fail-closed: platform scope -> 403", async () => {
 
 test("3. propose over HTTP: evidence rules -> 422", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h3", "1000");
@@ -196,8 +247,8 @@ test("3. propose over HTTP: evidence rules -> 422", async () => {
 
 test("4. propose success -> 201 + location; duplicate open intent -> 409", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h4", "1000");
@@ -216,8 +267,8 @@ test("4. propose success -> 201 + location; duplicate open intent -> 409", async
 
 test("5. maker-checker over HTTP: maker cannot approve own resolution -> 409", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h5", "1000");
@@ -233,8 +284,8 @@ test("5. maker-checker over HTTP: maker cannot approve own resolution -> 409", a
 
 test("6. checker approves -> apply -> payout settled with journal", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { payoutId, breakId } = await makeBreak(db, svc, recon, "tr-h6", "1000");
@@ -257,8 +308,8 @@ test("6. checker approves -> apply -> payout settled with journal", async () => 
 
 test("7. single-use: second apply -> 409", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h7", "1000");
@@ -278,8 +329,8 @@ test("7. single-use: second apply -> 409", async () => {
 
 test("8. approval expiry -> 422 on apply", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h8", "1000");
@@ -301,8 +352,8 @@ test("8. approval expiry -> 422 on apply", async () => {
 
 test("9. reads: get -> 200, unknown -> 404, list by break", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h9", "1000");
@@ -323,8 +374,8 @@ test("9. reads: get -> 200, unknown -> 404, list by break", async () => {
 
 test("10. route schema: bad body -> 400 (no domain call)", async () => {
   const db = await makeDb();
-  const svc = new PayoutService(runner(db));
-  const recon = new PayoutReconService(runner(db));
+  const svc = new PayoutService(scopedRunner(db));
+  const recon = new PayoutReconService(scopedRunner(db));
   const resolver = new BreakResolutionService(runner(db));
   const a = await makeApp(db, resolver);
   const { breakId } = await makeBreak(db, svc, recon, "tr-h10", "1000");
