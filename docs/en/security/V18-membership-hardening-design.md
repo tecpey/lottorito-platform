@@ -1,6 +1,6 @@
 # V18 Membership Lifecycle Hardening Design
 
-**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.0 | **Status:** Proposed design; not approved  
+**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.1 | **Status:** Proposed design; not approved  
 **Baseline:** `main` at `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
 **Related:** PR #169, Issue #170, Issue #171, Issue #144
 
@@ -29,7 +29,7 @@ This document proposes a hardening design for the Membership lifecycle. It does 
 - `tenantFromSession` builds `TenantContext.subject` from the verified `sub` claim.
 - Membership routes derive Actor from `request.tenant.subject` and reject extra Actor fields in request bodies.
 - V18 functions nevertheless accept a text Actor parameter and validate membership for that supplied subject; the function itself does not prove that the supplied subject is the authenticated database Principal.
-- V2 creates `ledger_executor` as NOLOGIN, grants it USAGE on private schema, and V18 grants the Membership administration functions to it. Migrations V1–V19 do not establish a real Login's membership in this role.
+- V2 creates `ledger_executor` as NOLOGIN, grants it USAGE on private schema, and V18 grants the Membership administration functions to it. A scan of all 18 migrations present on Main (V1–V10 and V12–V19; V11 is absent from Main) found no `GRANT ledger_executor TO ...` for a real Login. This does not rule out out-of-migration grants.
 - P13-02 proves only that a synthetic Login granted `ledger_executor` membership inside an isolated database can supply a different Actor. It does not prove Production reachability.
 - The actual runner, credential path, and production composition-root mounting of the routes have not been established by repository evidence.
 
