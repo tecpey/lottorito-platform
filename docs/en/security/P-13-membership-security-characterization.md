@@ -1,6 +1,6 @@
 # P-13 — Membership Security Characterization on Real PostgreSQL
 
-**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.2 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
+**Document ID:** LOT-SEC-P13-001 | **Version:** 0.1.3 | **Status:** Three behaviors reproduced on real PostgreSQL; no security remediation applied
 
 
 **Status:** Diagnostic candidate; no runtime or migration remediation  
@@ -48,10 +48,10 @@ The Trigger and Advisory Lock exist only in the synthetic test database; no prod
 
 ## Real execution evidence and artifact provenance
 
-**Tested PR head:** `998b276404d2bb1866c8313c7816c398aa571723`  
-**CI merge commit:** `2ea18436d3a7bed6653a76f455f724e792765023`  
-**Workflow run:** [51789327356](https://github.com/tecpey/lottorito-platform/actions/runs/51789327356) — success  
-**Documentation Governance:** [51789327372](https://github.com/tecpey/lottorito-platform/actions/runs/51789327372) — success
+**Tested PR head:** `37b31fa28bb71c36d626559f1866008c845f29c8`  
+**CI merge commit:** `c68c9a7315d23e2135ed46e8d58e73d76521505e`  
+**Workflow run:** [51789716131](https://github.com/tecpey/lottorito-platform/actions/runs/51789716131) — success  
+**Documentation Governance:** [51789716133](https://github.com/tecpey/lottorito-platform/actions/runs/51789716133) — success
 
 | Component | PostgreSQL 16.16 | PostgreSQL 18.7 |
 |---|---:|---:|
@@ -61,16 +61,16 @@ The Trigger and Advisory Lock exist only in the synthetic test database; no prod
 | npm | 10.9.9 | 10.9.9 |
 | node-postgres | 8.23.1 | 8.23.1 |
 
-All three characterizations, P13-01, P13-02, and P13-03, were reproduced on both PostgreSQL versions. Tests ran successfully with `npm ci` and the build. These results confirm current behavior; they do not constitute security acceptance.
+All three characterizations, P13-01, P13-02, and P13-03, were reproduced on both PostgreSQL versions. Tests ran successfully with `npm ci` and the build.
+
+**P13-02 detail:** In CI, the test opens a real PostgreSQL TCP connection using a synthetic non-superuser Login; the test service uses trust authentication. The Login is granted `ledger_executor` membership only inside the isolated test environment, then assumes Executor with `SET ROLE` and supplies a different Actor to the function. The test separately asserts `session_user` and `current_user`. Local Unix-socket execution has a `SET SESSION AUTHORIZATION` fallback for compatibility with Peer Authentication. This does not prove that the same membership or credential exists in Production.
 
 **TAP artifacts for this PR head:**
 
-- PostgreSQL 16.16 — ID `17849679680` — SHA-256: `6a9e74c33ddd2d0926bf3da950175107efda475565d0bff4ea2b60be5c51171f`
-- PostgreSQL 18.7 — ID `17850381422` — SHA-256: `93aaaa5ebf6c76d1697cfb8ce82cbfae07f3003d7de810c28bf91e2656f63b1f`
+- PostgreSQL 16.16 — ID `17850645109` — SHA-256: `d272ec80288308f18dcb9f3b6f8bddf2d3c97b7320d44d7be060c50e22ac001f`
+- PostgreSQL 18.7 — ID `17850251567` — SHA-256: `f4fb0e8029ee068f44124a4541b0e3b1f92fce05c7be0687062cfea89ce104c2`
 
 These TAP artifacts were generated from the CI merge commit above, which combines the recorded PR head with its Main base. They remain available until GitHub's artifact expiry.
-
-P13-02 demonstrates Actor spoofing only in a synthetic environment where a test Login is granted `ledger_executor); it does not prove Production reachability or the existence of a real Worker credential.
 
 ## Scenarios and result interpretation
 
