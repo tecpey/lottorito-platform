@@ -51,7 +51,9 @@ async function makeDb() {
                    "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
                    "V15__resolution_reject_and_note.sql",
                    "V13__recon_control_information.sql", "V17__payout_break_rbac.sql",
-                   "V18__membership_admin.sql"]) {
+                   "V18__membership_admin.sql",
+                   "V23__membership_security_hardening.sql",
+                   "V24__membership_cancel_contract.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -215,7 +217,7 @@ test("M4. four-eyes: proposer cannot approve; single-use approval; reject frees 
   await assert.rejects(() => adm.approve(changeId, "boss2@example.test", 60),
     /not proposed/);
   // reject frees the (subject, role) slot so a NEW proposal is possible
-  await adm.reject(changeId, "boss@example.test", "wrong role for nina");
+  await adm.reject(changeId, "boss2@example.test", "wrong role for nina");
   const { changeId: c2 } = await adm.propose("nina", "grant", "checker", "boss@example.test");
   assert.ok(c2);
   await db.close();
@@ -307,4 +309,34 @@ test("M8. RBAC: only admins may propose/approve/apply/reject/list; list shows st
   assert.equal(mine!.targetSubject, "nina");
   assert.equal(mine!.proposedBy, "boss@example.test");
   await db.close();
+});
+
+test("M9. cancel contract: proposer withdraws pending change; others refused; terminal states blocked (Issue #171)", async () => {
+  const db = await makeDb();
+  await db.exec(`INSERT INTO public.tenant_member_roles
+    (tenant_id, product_id, subject, role, status, granted_by) VALUES
+    ('${TENANT_A}', '${PROD}', 'boss@example.test', 'admin', 'active', 'boot'),
+    ('${TENANT_A}', '${PROD}', 'peer@example.test', 'admin', 'active', 'boot')`);
+  const adm = new MembershipAdminService(runner(db) as never);
+
+  // boss proposes to revoke peer (an active admin); peer (not proposer) cannot cancel
+  const { changeId } = await adm.propose("peer@example.test", "revoke", "admin", "boss@example.test");
+  await assert.rejects(() => adm.cancel(changeId, "peer@example.test", "not mine"),
+    /maker violation: only the proposer may cancel/);
+
+  // proposer cancels
+  const c = await adm.cancel(changeId, "boss@example.test", "withdrawn");
+  assert.equal(c.status, "cancelled");
+  assert.equal(c.cancelledBy, "boss@example.test");
+
+  // terminal: cannot approve/apply/reject a cancelled change
+  await assert.rejects(() => adm.approve(changeId, "peer@example.test", 60), /change is not proposed/);
+  await assert.rejects(() => adm.apply(changeId, "peer@example.test"), /change is not approved/);
+  await assert.rejects(() => adm.reject(changeId, "peer@example.test", "late"), /change is not rejectable/);
+
+  // approved change can no longer be withdrawn by the proposer
+  const { changeId: id2 } = await adm.propose("peer@example.test", "revoke", "admin", "boss@example.test");
+  await adm.approve(id2, "peer@example.test", 60);
+  await assert.rejects(() => adm.cancel(id2, "boss@example.test", "too late"),
+    /only pending changes can be withdrawn/);
 });

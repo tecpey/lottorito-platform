@@ -42,6 +42,7 @@ const MIGRATIONS = [
   "V20__payout_batch_atomic_fencing.sql",
   "V21__preserve_payout_recon_audit_link.sql",
   "V23__membership_security_hardening.sql",
+  "V24__membership_cancel_contract.sql",
 ];
 
 const MIGRATION_OWNED_ROLES = [
