@@ -26,9 +26,13 @@ permissions:
 jobs:
   pb-real-postgres:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres-version: ["16.16", "18.7"]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres-version }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_DB: postgres
@@ -52,11 +56,29 @@ jobs:
       - name: Install & build
         working-directory: platform
         run: |
-          npm ci || npm install
+          npm ci
           npm run build
 
-      - name: Run PB suite on real PostgreSQL
+      - name: Capture runtime provenance
+        working-directory: platform
+        run: |
+          node --version
+          npm --version
+          npm ls pg --depth=0
+
+      - name: Run PB and P-13 membership characterization suites on real PostgreSQL
         working-directory: platform
         env:
           PB_REAL_SOCKET: localhost
-        run: node --test --test-timeout=30000 dist/test/pb.real-pg.test.js
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap --test-timeout=30000 dist/test/pb.real-pg.test.js | tee p13-real-postgres.tap
+
+      - name: Upload real-PostgreSQL test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pb-p13-postgres-${{ matrix.postgres-version }}-${{ github.sha }}
+          path: platform/p13-real-postgres.tap
+          if-no-files-found: warn
+          retention-days: 30
