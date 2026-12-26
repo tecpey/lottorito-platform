@@ -104,7 +104,12 @@ before(async () => {
       "V10__payout_batch_runs.sql",
       "V13__recon_control_information.sql",
       "V14__batch_lease_takeover.sql",
+<<<<<<< HEAD
       "V20__payout_batch_atomic_fencing.sql",
+=======
+      "V17__payout_batch_atomic_fencing.sql",
+      "V21__preserve_payout_recon_audit_link.sql",
+>>>>>>> pr157
     ]) {
       await admin.query(MIG(migration));
     }
@@ -220,4 +225,51 @@ test("PG3. a takeover waiting behind a current finisher cannot reopen a terminal
     finisherClient.release();
     takeoverClient.release();
   }
+});
+
+test("PG4. V18 preserves pre-recorded reconciliation audit metadata over conflicting final payload", { skip: !DATABASE_URL }, async () => {
+  const initial = await runExecutor("v18-audit-start", client => start(client, "2099-01-04", "v18-worker"));
+  const batchId = String(initial.batchId);
+  const attempt = Number(initial.attempt);
+  const auditRunId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const conflictingRunId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+  await runExecutor("v18-audit-record", async client => {
+    await client.query(
+      "SELECT private.record_payout_recon_run($1::uuid,$2::uuid,7,10,8,1,1)",
+      [batchId, auditRunId],
+    );
+  });
+
+  await runExecutor("v18-audit-finish", async client => {
+    await client.query(
+      "SELECT private.finish_payout_batch($1::uuid,'succeeded',$2::jsonb,$3::jsonb,$4::jsonb,$5::integer)",
+      [batchId, JSON.stringify({
+        recon_run_id: conflictingRunId,
+        recon: { stage: "recon", ok: true },
+        sweep: { stage: "sweep", ok: true },
+      }), JSON.stringify({
+        recon_scoped: 10, recon_matched: 8, recon_pending: 1, recon_breaks: 1,
+      }), JSON.stringify([]), attempt],
+    );
+  });
+
+  if (!pool) throw new Error("PostgreSQL test pool is not initialized");
+  const persisted = await pool.query(
+    "SELECT status, stages, counters FROM public.payout_batch_runs WHERE tenant_id=$1 AND product_id=$2 AND batch_id=$3",
+    [TENANT, PRODUCT, batchId],
+  );
+  assert.equal(persisted.rowCount, 1);
+  assert.equal(persisted.rows[0].status, "succeeded");
+  const stages = persisted.rows[0].stages as Record<string, unknown>;
+  const counters = persisted.rows[0].counters as Record<string, number>;
+  assert.equal(stages.recon_run_id, auditRunId);
+  assert.equal(stages.recon_rule_version, 7);
+  assert.equal(stages.recon_scoped, 10);
+  assert.equal(stages.recon_matched, 8);
+  assert.equal(stages.recon_pending, 1);
+  assert.equal(stages.recon_breaks_new, 1);
+  assert.equal((stages.recon as { ok?: boolean }).ok, true);
+  assert.equal((stages.sweep as { ok?: boolean }).ok, true);
+  assert.equal(counters.recon_pending, 1);
 });
