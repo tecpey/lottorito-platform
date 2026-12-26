@@ -6,12 +6,9 @@ on:
     branches: [main, 'fix/payout-v14-atomic-attempt-fencing']
     paths:
       - 'platform/db/migrations/V14__batch_lease_takeover.sql'
-<<<<<<< HEAD
       - 'platform/db/migrations/V20__payout_batch_atomic_fencing.sql'
-=======
-      - 'platform/db/migrations/V17__payout_batch_atomic_fencing.sql'
       - 'platform/db/migrations/V21__preserve_payout_recon_audit_link.sql'
->>>>>>> pr157
+
       - 'platform/src/payout/batch.ts'
       - 'platform/test/batch.lease.test.ts'
       - 'platform/test/payout.batch.test.ts'

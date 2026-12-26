@@ -24,11 +24,7 @@ async function makeDb() {
     "V4__tenant_credential_broker.sql", "V5__withdrawal_sufficiency_gate.sql",
     "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
     "V8__payout_reconciliation.sql", "V13__recon_control_information.sql",
-<<<<<<< HEAD
-    "V10__payout_batch_runs.sql", "V14__batch_lease_takeover.sql", "V20__payout_batch_atomic_fencing.sql"]) await db.exec(MIG(m));
-=======
-    "V10__payout_batch_runs.sql", "V14__batch_lease_takeover.sql", "V17__payout_batch_atomic_fencing.sql", "V21__preserve_payout_recon_audit_link.sql"]) await db.exec(MIG(m));
->>>>>>> pr157
+    "V10__payout_batch_runs.sql", "V14__batch_lease_takeover.sql", "V20__payout_batch_atomic_fencing.sql", "V21__preserve_payout_recon_audit_link.sql"]) await db.exec(MIG(m));
   return db;
 }
 
