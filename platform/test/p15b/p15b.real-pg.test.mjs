@@ -39,6 +39,8 @@ const MIGRATIONS = [
   "V17__payout_break_rbac.sql",
   "V18__membership_admin.sql",
   "V19__tenant_role_revocation.sql",
+  "V20__payout_batch_atomic_fencing.sql",
+  "V21__preserve_payout_recon_audit_link.sql",
 ];
 
 const MIGRATION_OWNED_ROLES = [
