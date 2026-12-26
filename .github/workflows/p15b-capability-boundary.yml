@@ -1,0 +1,84 @@
+name: P-15B Capability Boundary — Diagnostic PostgreSQL Matrix
+
+on:
+  pull_request:
+    paths:
+      - "platform/test/p15b/**"
+      - "platform/db/migrations/**"
+      - ".github/workflows/p15b-capability-boundary.yml"
+      - "platform/package.json"
+      - "platform/package-lock.json"
+  push:
+    branches:
+      - "research/p15b-capability-boundary"
+    paths:
+      - "platform/test/p15b/**"
+      - "platform/db/migrations/**"
+      - ".github/workflows/p15b-capability-boundary.yml"
+      - "platform/package.json"
+      - "platform/package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  characterize:
+    name: PostgreSQL ${{ matrix.postgres }} — baseline characterization
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["16.16", "18.7"]
+    concurrency:
+      group: p15b-diagnostic-${{ github.workflow }}-${{ github.ref }}-${{ matrix.postgres }}
+      cancel-in-progress: false
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: p15b-ci-disposable-only
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+
+      - name: Install dependencies deterministically and build
+        working-directory: platform
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run P-15B baseline characterization
+        working-directory: platform
+        env:
+          P15B_DISPOSABLE_CLUSTER: "true"
+          P15B_ADMIN_URL: postgres://postgres:p15b-ci-disposable-only@127.0.0.1:5432/postgres
+          P15B_AUTH_METHOD: scram-sha-256
+          P15B_ARTIFACT_DIR: test/p15b/artifacts
+        run: node --test --test-timeout=120000 test/p15b/p15b.real-pg.test.mjs
+
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p15b-postgres-${{ matrix.postgres }}-${{ github.run_id }}
+          path: platform/test/p15b/artifacts/
+          if-no-files-found: warn
+          retention-days: 30
