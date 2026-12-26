@@ -270,6 +270,7 @@ GPT-6 Luna، GPT-6.1 Terra/Sol و GPT-6.2 Sol/Astra همچنان کاندیده�
 | LDR-106 | سخت‌سازی V23 membership (four-eyes در reject، گارد lockout با قفل advisory، audit session_user) زیرمجموعه‌ی کشف‌محور LOT-SEC-V18-HARDENING-001 را پیاده می‌کند | Accepted | 2026-12-26 |
 | LDR-107 | قرارداد cancel در V24 (withdraw فقط توسط پیشنهاددهنده برای تغییرات در انتظار، قفل advisory از V23، audit session_user) پیاده‌سازی Issue #171 است | Accepted | 2026-12-26 |
 | LDR-108 | صدور credential در V25: تولید درون‌پلتفرمی credential های LOGIN برای هر tenant (SCRAM پین‌شده، audit فقط-fingerprint، EXECUTE فقط برای lottorito_app) تکمیل‌کننده LOT-OPS-006 است | Accepted | 2026-12-26 |
+| LDR-109 | TenantCredentialPool: pg Pool اختصاصی هر tenant که با role دیتابیسی خود tenant احراز هویت می‌شود و دو گارد هویتی دارد (session_user/current_user + binding ی credential) — حلقه‌ی هویت را کامل می‌کند | Accepted | 2026-12-26 |
 
 ## پروتکل تغییر تصمیم
 ۱. تغییر را همراه منطق، گزینه‌ها، اثر و شواهد پیشنهاد کنید.
