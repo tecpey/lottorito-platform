@@ -1,0 +1,208 @@
+name: Payout Lane Fencing Model
+# LOT-PAYOUT-001-FORMAL-001 v0.4.0: baseline plus stale-token, unresolved-batch, and same-batch-recovery negative controls.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'formal/PayoutLaneFencing.tla'
+      - 'formal/PayoutLaneFencing.cfg'
+      - 'formal/PayoutLaneFencingNoFenceMutant.cfg'
+      - 'formal/PayoutLaneFencingNoPriorBatchGuardMutant.cfg'
+      - 'formal/PayoutLaneFencingDifferentBatchRecoveryMutant.cfg'
+      - 'formal/PayoutLaneFencingNoDueDateGuardMutant.cfg'
+      - 'docs/en/engineering/payout-lane-fencing-formal-model.md'
+      - 'docs/fa/engineering/payout-lane-fencing-formal-model.md'
+      - '.github/workflows/payout-lane-fencing-model.yml'
+  push:
+    branches:
+      - 'feat/payout-batch-v11-lane-fencing'
+    paths:
+      - 'formal/PayoutLaneFencing.tla'
+      - 'formal/PayoutLaneFencing.cfg'
+      - 'formal/PayoutLaneFencingNoFenceMutant.cfg'
+      - 'formal/PayoutLaneFencingNoPriorBatchGuardMutant.cfg'
+      - 'formal/PayoutLaneFencingDifferentBatchRecoveryMutant.cfg'
+      - 'formal/PayoutLaneFencingNoDueDateGuardMutant.cfg'
+      - '.github/workflows/payout-lane-fencing-model.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payout-lane-fencing-model-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  bounded-model-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout exact tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Verify source identity and toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CHECKOUT_SHA"
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+          sha256sum formal/PayoutLaneFencing.tla formal/PayoutLaneFencing.cfg formal/PayoutLaneFencingNoFenceMutant.cfg formal/PayoutLaneFencingNoPriorBatchGuardMutant.cfg formal/PayoutLaneFencingDifferentBatchRecoveryMutant.cfg formal/PayoutLaneFencingNoDueDateGuardMutant.cfg
+
+      - name: Check correct fencing model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/payout-lane-tlc"
+          cd formal
+          set +e
+          timeout --signal=TERM --kill-after=20s 3m \
+            java -XX:+UseParallelGC -Xmx4g -cp "$RUNNER_TEMP/tla2tools.jar" \
+              tlc2.TLC -workers 2 -seed 1 -fp 0 \
+              -metadir "$RUNNER_TEMP/payout-lane-tlc/baseline-meta" \
+              -config PayoutLaneFencing.cfg PayoutLaneFencing.tla \
+              2>&1 | tee "$RUNNER_TEMP/payout-lane-tlc/baseline.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          printf 'BASELINE_TLC_EXIT_CODE=%s\n' "$status" | tee "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          if [ "$status" -eq 0 ] && grep -Fq 'Model checking completed. No error has been found.' "$RUNNER_TEMP/payout-lane-tlc/baseline.log"; then
+            echo 'BASELINE_OUTCOME=PASS_BOUNDED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          elif [ "$status" -eq 124 ]; then
+            echo 'BASELINE_OUTCOME=INCONCLUSIVE_TIMEOUT' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 124
+          else
+            echo 'BASELINE_OUTCOME=FAIL_OR_TOOL_ERROR' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 1
+          fi
+
+      - name: Verify no-fence negative control is detected
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd formal
+          set +e
+          timeout --signal=TERM --kill-after=20s 3m \
+            java -XX:+UseParallelGC -Xmx4g -cp "$RUNNER_TEMP/tla2tools.jar" \
+              tlc2.TLC -workers 2 -seed 1 -fp 0 \
+              -metadir "$RUNNER_TEMP/payout-lane-tlc/mutant-meta" \
+              -config PayoutLaneFencingNoFenceMutant.cfg PayoutLaneFencing.tla \
+              2>&1 | tee "$RUNNER_TEMP/payout-lane-tlc/mutant.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          printf 'MUTANT_TLC_EXIT_CODE=%s\n' "$status" | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          if [ "$status" -eq 124 ]; then
+            echo 'MUTANT_OUTCOME=INCONCLUSIVE_TIMEOUT' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 124
+          elif [ "$status" -ne 0 ] && grep -Fq 'Invariant NoStaleEffectAccepted is violated.' "$RUNNER_TEMP/payout-lane-tlc/mutant.log"; then
+            echo 'MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          else
+            echo 'MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_NOT_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+
+
+      - name: Verify unresolved-prior-batch guard negative control
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd formal
+          set +e
+          timeout --signal=TERM --kill-after=20s 3m \
+            java -XX:+UseParallelGC -Xmx4g -cp "$RUNNER_TEMP/tla2tools.jar" \
+              tlc2.TLC -workers 2 -seed 1 -fp 0 \
+              -metadir "$RUNNER_TEMP/payout-lane-tlc/prior-batch-mutant-meta" \
+              -config PayoutLaneFencingNoPriorBatchGuardMutant.cfg PayoutLaneFencing.tla \
+              2>&1 | tee "$RUNNER_TEMP/payout-lane-tlc/prior-batch-mutant.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          printf 'PRIOR_BATCH_MUTANT_TLC_EXIT_CODE=%s\n' "$status" | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          if [ "$status" -eq 124 ]; then
+            echo 'PRIOR_BATCH_MUTANT_OUTCOME=INCONCLUSIVE_TIMEOUT' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 124
+          elif [ "$status" -ne 0 ] && grep -Fq 'Invariant NoUnresolvedBatchOverlap is violated.' "$RUNNER_TEMP/payout-lane-tlc/prior-batch-mutant.log"; then
+            echo 'PRIOR_BATCH_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          else
+            echo 'PRIOR_BATCH_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_NOT_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+
+
+      - name: Verify same-logical-batch recovery negative control
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd formal
+          set +e
+          timeout --signal=TERM --kill-after=20s 3m \
+            java -XX:+UseParallelGC -Xmx4g -cp "$RUNNER_TEMP/tla2tools.jar" \
+              tlc2.TLC -workers 2 -seed 1 -fp 0 \
+              -metadir "$RUNNER_TEMP/payout-lane-tlc/different-batch-recovery-mutant-meta" \
+              -config PayoutLaneFencingDifferentBatchRecoveryMutant.cfg PayoutLaneFencing.tla \
+              2>&1 | tee "$RUNNER_TEMP/payout-lane-tlc/different-batch-recovery-mutant.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          printf 'DIFFERENT_BATCH_RECOVERY_MUTANT_TLC_EXIT_CODE=%s\n' "$status" | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          if [ "$status" -eq 124 ]; then
+            echo 'DIFFERENT_BATCH_RECOVERY_MUTANT_OUTCOME=INCONCLUSIVE_TIMEOUT' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 124
+          elif [ "$status" -ne 0 ] && grep -Fq 'Invariant NoUnresolvedBatchOverlap is violated.' "$RUNNER_TEMP/payout-lane-tlc/different-batch-recovery-mutant.log"; then
+            echo 'DIFFERENT_BATCH_RECOVERY_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          else
+            echo 'DIFFERENT_BATCH_RECOVERY_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_NOT_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+
+      - name: Verify due-date sequencing negative control
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd formal
+          set +e
+          timeout --signal=TERM --kill-after=20s 3m \
+            java -XX:+UseParallelGC -Xmx4g -cp "$RUNNER_TEMP/tla2tools.jar" \
+              tlc2.TLC -workers 2 -seed 1 -fp 0 \
+              -metadir "$RUNNER_TEMP/payout-lane-tlc/due-date-mutant-meta" \
+              -config PayoutLaneFencingNoDueDateGuardMutant.cfg PayoutLaneFencing.tla \
+              2>&1 | tee "$RUNNER_TEMP/payout-lane-tlc/due-date-mutant.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          printf 'DUE_DATE_MUTANT_TLC_EXIT_CODE=%s\\n' "$status" | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          if [ "$status" -eq 124 ]; then
+            echo 'DUE_DATE_MUTANT_OUTCOME=INCONCLUSIVE_TIMEOUT' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 124
+          elif [ "$status" -ne 0 ] && grep -Fq 'Invariant NoDueDateSkipped is violated.' "$RUNNER_TEMP/payout-lane-tlc/due-date-mutant.log"; then
+            echo 'DUE_DATE_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+          else
+            echo 'DUE_DATE_MUTANT_OUTCOME=EXPECTED_COUNTEREXAMPLE_NOT_DETECTED' | tee -a "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/payout-lane-tlc/manifest.txt"
+
+      - name: Preserve model-checking evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: payout-lane-fencing-tlc-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/java-version.txt
+            ${{ runner.temp }}/payout-lane-tlc/baseline.log
+            ${{ runner.temp }}/payout-lane-tlc/mutant.log
+            ${{ runner.temp }}/payout-lane-tlc/prior-batch-mutant.log
+            ${{ runner.temp }}/payout-lane-tlc/different-batch-recovery-mutant.log
+            ${{ runner.temp }}/payout-lane-tlc/due-date-mutant.log
+            ${{ runner.temp }}/payout-lane-tlc/manifest.txt
+          if-no-files-found: warn
+          retention-days: 90
