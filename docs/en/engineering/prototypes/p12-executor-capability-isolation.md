@@ -111,3 +111,5 @@ The target database must be fresh PostgreSQL 18.7. The migration checksum gate i
 - No platform migration, runtime, financial data, deployment or production configuration is changed.
 - No branch merge is requested.
 - CI success is evidence of reproducibility, not a remediation approval.
+
+> **Baseline note (2026-12-26):** This diagnostic was authored against the historical main baseline (V1–V10, V12–V16; V11 absent). Main now has V1–V21 (V11 lanes + runtime via #138/#175, V20 atomic fencing, V21 audit-link preservation). The P-12 finding about the V14 NULL-attempt fencing bypass is **resolved by V20**; the GUC/actor-provenance exposures remain valid inputs for the V18 hardening design (#172). A re-pinned follow-up against the current baseline is planned.
