@@ -30,6 +30,7 @@ const MIGRATIONS = [
   "V8__payout_reconciliation.sql",
   "V9__payout_break_resolution.sql",
   "V10__payout_batch_runs.sql",
+  "V11__payout_execution_lanes.sql",
   "V12__destination_fingerprint_rehash.sql",
   "V13__recon_control_information.sql",
   "V14__batch_lease_takeover.sql",
