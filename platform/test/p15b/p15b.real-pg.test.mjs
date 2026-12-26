@@ -43,6 +43,7 @@ const MIGRATIONS = [
   "V21__preserve_payout_recon_audit_link.sql",
   "V23__membership_security_hardening.sql",
   "V24__membership_cancel_contract.sql",
+  "V25__tenant_credential_issuance.sql",
 ];
 
 const MIGRATION_OWNED_ROLES = [

@@ -270,6 +270,7 @@ Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHE
 | LDR-096 | Authority and semantics for payout batch retry and waiver | Open owner decision; issue #145 | A failed logical batch blocks its Lane. Retry must create a new immutable Attempt for the same logical Batch with a higher fencing token; waiver must preserve the failed/waived outcome, append an audited decision and release the Lane without marking the Batch succeeded. Operator role, tenant/platform scope, four-eyes policy, self-approval, reason/evidence schema, idempotency and repeated-failure behavior remain undecided. | Obtain owner approval for role/approval/evidence semantics, then design authorization at the DB write boundary and real-PostgreSQL negative/concurrency tests. No operator bypass is implemented. |
 | LDR-106 | V23 membership hardening (four-eyes reject, advisory-locked lockout guard, session_user audit) implements LOT-SEC-V18-HARDENING-001 detection-scoped subset | Accepted | 2026-12-26 |
 | LDR-107 | V24 membership cancel contract (proposer-only withdrawal of pending changes, V23 advisory lock, audit session_user) implements Issue #171 | Accepted | 2026-12-26 |
+| LDR-108 | V25 tenant credential issuance: in-platform minting of per-tenant LOGIN credentials (SCRAM pinned, fingerprint-only audit, lottorito_app-only EXECUTE) completes LOT-OPS-006 | Accepted | 2026-12-26 |
 
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.

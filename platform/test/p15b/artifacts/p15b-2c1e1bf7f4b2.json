@@ -1,0 +1,36 @@
+{
+  "suite": "P-15B",
+  "mode": "BASELINE_CHARACTERIZATION",
+  "run_id": "2c1e1bf7f4b2",
+  "baseline_commit": "LOCAL_UNPINNED",
+  "head_commit": "LOCAL_UNPINNED",
+  "workflow_commit": "LOCAL_UNPINNED",
+  "event_name": "LOCAL",
+  "branch": "LOCAL",
+  "database_name": "p15b_2c1e1bf7f4b2",
+  "started_at": "2026-12-26T10:05:12.479Z",
+  "auth_method": "NOT_RECORDED",
+  "safety": {
+    "disposable_cluster_opt_in": true,
+    "migration_owned_roles_absent_before_run": null,
+    "only_run_scoped_database_and_roles_targeted_for_cleanup": true,
+    "secrets_written_to_report": false
+  },
+  "migrations": [],
+  "catalog": null,
+  "probes": [],
+  "findings": [],
+  "overall_security_verdict": "NOT_ESTABLISHED",
+  "cleanup": {
+    "status": "COMPLETED",
+    "residual_resources": [],
+    "database_targeted": null,
+    "roles_targeted": []
+  },
+  "fatal_error": {
+    "message": "connect ENOENT /workspace/pgdata/scram-cluster/.s.PGSQL.5499",
+    "sqlstate": "ENOENT",
+    "severity": null
+  },
+  "completed_at": "2026-12-26T10:05:12.496Z"
+}
