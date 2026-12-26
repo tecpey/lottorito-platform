@@ -1,0 +1,5434 @@
+{
+  "suite": "P-15B",
+  "mode": "BASELINE_CHARACTERIZATION",
+  "run_id": "5dd114ee68fd",
+  "baseline_commit": "LOCAL_UNPINNED",
+  "head_commit": "LOCAL_UNPINNED",
+  "workflow_commit": "LOCAL_UNPINNED",
+  "event_name": "LOCAL",
+  "branch": "LOCAL",
+  "database_name": "p15b_5dd114ee68fd",
+  "started_at": "2026-12-26T10:07:06.331Z",
+  "auth_method": "NOT_RECORDED",
+  "safety": {
+    "disposable_cluster_opt_in": true,
+    "migration_owned_roles_absent_before_run": true,
+    "only_run_scoped_database_and_roles_targeted_for_cleanup": true,
+    "secrets_written_to_report": false,
+    "cluster_guard_lock": "session-scoped advisory lock held until exact-resource cleanup completes"
+  },
+  "migrations": [
+    {
+      "file": "V1__tenant_rls_baseline.sql",
+      "sha256": "251dd71d8853e99db059c6d7a6e52e82a146695fcdab3279fe034865b59acc59",
+      "applied": true
+    },
+    {
+      "file": "V2__ledger_baseline.sql",
+      "sha256": "780e0f4711d54cd6faf78f4752412f069b6d8b09f92dded1a7206c301aa58bfc",
+      "applied": true
+    },
+    {
+      "file": "V3__outbox_delivery_baseline.sql",
+      "sha256": "d1e849966504dc5ab7d7d2b8c9482390fefacc635c78e3653de19bdcb076e93f",
+      "applied": true
+    },
+    {
+      "file": "V4__tenant_credential_broker.sql",
+      "sha256": "d291c263093d1eacaa992fea4bb3a61090a8ab04e8834c685b9b5b49f00ddf35",
+      "applied": true
+    },
+    {
+      "file": "V5__withdrawal_sufficiency_gate.sql",
+      "sha256": "c60605ceda173b9ae44fec6eb1335e1db6800aa57556ca609b5800eca05f574f",
+      "applied": true
+    },
+    {
+      "file": "V6__payout_domain_baseline.sql",
+      "sha256": "876123ccad023c3825df00e89a934ccd820d7c0d6e948a2f33444b62ca032073",
+      "applied": true
+    },
+    {
+      "file": "V7__payout_events_and_sweeper.sql",
+      "sha256": "2263daa5a13b3b8cd40693a6bf58b6f959498ac243601aaaa8dbd753c63779f9",
+      "applied": true
+    },
+    {
+      "file": "V8__payout_reconciliation.sql",
+      "sha256": "9f405b9d477a8409081025faa43f83e394c611822a61a6d4920128db2c744fe3",
+      "applied": true
+    },
+    {
+      "file": "V9__payout_break_resolution.sql",
+      "sha256": "d0a7b7bd437dd86923a99bd44394f2320714b14aaab5dc17d170aadb360e77a5",
+      "applied": true
+    },
+    {
+      "file": "V10__payout_batch_runs.sql",
+      "sha256": "60c30ed3117d86737e2f54b19d60d027b3e964f4bc2256b81871eb5b47978fb3",
+      "applied": true
+    },
+    {
+      "file": "V11__payout_execution_lanes.sql",
+      "sha256": "2b1a0525520ff1763c53079c974c92816281a89553f81e5ddbebb2cb401faec0",
+      "applied": true
+    },
+    {
+      "file": "V12__destination_fingerprint_rehash.sql",
+      "sha256": "8bdf8a05ad3bc8993eac47fe996aa13a3eebe656f28a48107447bbb90d432567",
+      "applied": true
+    },
+    {
+      "file": "V13__recon_control_information.sql",
+      "sha256": "8fa79b42ea49ecf9ea3747fe2c04d2d12106b5a255e11cceeaaf957ee27cd318",
+      "applied": true
+    },
+    {
+      "file": "V14__batch_lease_takeover.sql",
+      "sha256": "ceb369aa6b9b9399048ae967d5439d9031c5bf6a7ff5c98069b5eb12c8404b64",
+      "applied": true
+    },
+    {
+      "file": "V15__resolution_reject_and_note.sql",
+      "sha256": "bf2b9dfb987178dc23d98af3917231f7abc25b9a5d5fc17d4f22fbe466950477",
+      "applied": true
+    },
+    {
+      "file": "V16__outbox_observability_and_requeue.sql",
+      "sha256": "a754f300ba7401b59b5817fca905d46395ef8d865bf317da578ba8684fe4e242",
+      "applied": true
+    },
+    {
+      "file": "V17__payout_break_rbac.sql",
+      "sha256": "37a521de855eb0ba48f5051911179d0abea77d502489a36a5b6a700880cdd156",
+      "applied": true
+    },
+    {
+      "file": "V18__membership_admin.sql",
+      "sha256": "bf185492e338ffec37a64cde79df25e47674562894ea642c2f46f514a3e1f53b",
+      "applied": true
+    },
+    {
+      "file": "V19__tenant_role_revocation.sql",
+      "sha256": "04177d209479b837f347b01ee531b2debb6da65004b789ab21ede341bb650843",
+      "applied": true
+    },
+    {
+      "file": "V20__payout_batch_atomic_fencing.sql",
+      "sha256": "7497929687b428ae0165e74750f8ecb71125e982ad95b1b7c73b62e739f2b2ec",
+      "applied": true
+    },
+    {
+      "file": "V21__preserve_payout_recon_audit_link.sql",
+      "sha256": "a9270a1c62893f873cbe1e067240e6e13ff0c547524b9759d865471363d160d5",
+      "applied": true
+    },
+    {
+      "file": "V23__membership_security_hardening.sql",
+      "sha256": "eb780926f128efd996b261d81e94b33fc754e20a6bffc37fde711775f23a94a3",
+      "applied": true
+    },
+    {
+      "file": "V24__membership_cancel_contract.sql",
+      "sha256": "97aea6f85c1bafa17e853df91af3e4d220b4ac27c961920b82b913f97b9a5ed7",
+      "applied": true
+    },
+    {
+      "file": "V25__tenant_credential_issuance.sql",
+      "sha256": "4210fcbed4c32e4f290eba2af28a79050e024f36104e9242ef78f0b7fb95606c",
+      "applied": true
+    }
+  ],
+  "catalog": {
+    "schema_access": {
+      "outbox_private_usage": true,
+      "ledger_private_usage": true,
+      "app_private_usage": false,
+      "public_private_usage": false
+    },
+    "roles": [
+      {
+        "rolname": "creds_owner",
+        "rolcanlogin": true,
+        "rolinherit": false,
+        "rolsuper": false,
+        "rolcreaterole": true,
+        "rolbypassrls": false,
+        "rolvaliduntil": null,
+        "rolconnlimit": -1,
+        "has_password": false
+      },
+      {
+        "rolname": "ledger_executor",
+        "rolcanlogin": false,
+        "rolinherit": false,
+        "rolsuper": false,
+        "rolcreaterole": false,
+        "rolbypassrls": false,
+        "rolvaliduntil": null,
+        "rolconnlimit": -1,
+        "has_password": false
+      },
+      {
+        "rolname": "ledger_owner",
+        "rolcanlogin": false,
+        "rolinherit": false,
+        "rolsuper": false,
+        "rolcreaterole": false,
+        "rolbypassrls": false,
+        "rolvaliduntil": null,
+        "rolconnlimit": -1,
+        "has_password": false
+      },
+      {
+        "rolname": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+        "rolcanlogin": true,
+        "rolinherit": false,
+        "rolsuper": false,
+        "rolcreaterole": false,
+        "rolbypassrls": false,
+        "rolvaliduntil": null,
+        "rolconnlimit": -1,
+        "has_password": true
+      },
+      {
+        "rolname": "lottorito_app",
+        "rolcanlogin": false,
+        "rolinherit": false,
+        "rolsuper": false,
+        "rolcreaterole": false,
+        "rolbypassrls": false,
+        "rolvaliduntil": null,
+        "rolconnlimit": -1,
+        "has_password": false
+      },
+      {
+        "rolname": "outbox_executor",
+        "rolcanlogin": false,
+        "rolinherit": false,
+        "rolsuper": false,
+        "rolcreaterole": false,
+        "rolbypassrls": false,
+        "rolvaliduntil": null,
+        "rolconnlimit": -1,
+        "has_password": false
+      },
+      {
+        "rolname": "outbox_owner",
+        "rolcanlogin": false,
+        "rolinherit": false,
+        "rolsuper": false,
+        "rolcreaterole": false,
+        "rolbypassrls": false,
+        "rolvaliduntil": null,
+        "rolconnlimit": -1,
+        "has_password": false
+      }
+    ],
+    "memberships": [
+      {
+        "granted_role": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+        "member_role": "creds_owner",
+        "admin_option": true,
+        "inherit_option": false,
+        "set_option": false
+      },
+      {
+        "granted_role": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+        "member_role": "creds_owner",
+        "admin_option": true,
+        "inherit_option": false,
+        "set_option": false
+      }
+    ],
+    "functions": [
+      {
+        "schema_name": "private",
+        "signature": "private.apply_break_resolution(uuid,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.apply_destination_transition(uuid,text,text,jsonb)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.apply_member_change(uuid,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.apply_payout_transition(uuid,text,text,jsonb)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.approve_break_resolution(uuid,text,integer,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.approve_member_change(uuid,text,integer)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.assert_payout_batch_fence_v11(text,uuid,uuid,text,bigint)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": true,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.cancel_member_change(uuid,text,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.claim_payout_batch_v11(date,text,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": true,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb,integer)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, private, pg_temp"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": true,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": true,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.flag_payout_escalation(uuid,text,text,bigint,jsonb)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.guard_resolution_transition()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": null,
+        "direct_acl": null,
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.heartbeat_payout_batch_v11(text,uuid,uuid,text,bigint)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": true,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.list_member_changes(text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.member_ctx()",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.member_has_role(text,text[])",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.membership_change_audit_immutable()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": null,
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.membership_lock_key(uuid,text)",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": null,
+        "direct_acl": null,
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.payout_batch_attempts_guard_v11()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=pg_catalog"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.payout_batch_runs_attempt_guard()",
+        "owner": "postgres",
+        "security_definer": false,
+        "function_settings": null,
+        "direct_acl": null,
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.payout_batch_runs_guard()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": null,
+        "direct_acl": null,
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.payout_execution_lane_config_after_insert_v11()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=pg_catalog"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.payout_execution_lane_config_guard_v11()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=pg_catalog"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.payout_insert_guard()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": null,
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.payout_lane_events_immutable_v11()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=pg_catalog"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.propose_break_resolution(uuid,text,text,jsonb,text,integer)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.propose_member_change(text,text,text,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.record_payout_recon_run(uuid,uuid,integer,integer,integer,integer,integer)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.reject_break_resolution(uuid,text,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.reject_immutable_mutation()",
+        "owner": "postgres",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=pg_catalog"
+        ],
+        "direct_acl": "{postgres=X/postgres}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.reject_member_change(uuid,text,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.reject_outbox_mutation()",
+        "owner": "postgres",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=pg_catalog"
+        ],
+        "direct_acl": null,
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.run_payout_reconciliation(uuid,integer)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=public, private"
+        ],
+        "direct_acl": "{=X/ledger_owner,ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.run_payout_reconciliation_v11(uuid,integer,text,uuid,uuid,text,bigint)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": true,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.spawn_outbox_delivery_state()",
+        "owner": "outbox_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, pg_temp"
+        ],
+        "direct_acl": "{outbox_owner=X/outbox_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.start_payout_batch(date,text,text)",
+        "owner": "ledger_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, private, pg_temp"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner,ledger_executor=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": true,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": true,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private",
+        "signature": "private.withdrawal_sufficiency_gate()",
+        "owner": "ledger_owner",
+        "security_definer": false,
+        "function_settings": [
+          "search_path=pg_catalog, public, private"
+        ],
+        "direct_acl": "{ledger_owner=X/ledger_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": false,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": false,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": false
+      },
+      {
+        "schema_name": "private_creds",
+        "signature": "private_creds.issue_tenant_credential(uuid,text,text)",
+        "owner": "creds_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, private_creds, public"
+        ],
+        "direct_acl": "{creds_owner=X/creds_owner,lottorito_app=X/creds_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "private_creds",
+        "signature": "private_creds.provision_tenant_role(uuid,text)",
+        "owner": "creds_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, private_creds, public"
+        ],
+        "direct_acl": "{creds_owner=X/creds_owner,lottorito_app=X/creds_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "private_creds",
+        "signature": "private_creds.resolve_product_id()",
+        "owner": "creds_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, private_creds"
+        ],
+        "direct_acl": "{creds_owner=X/creds_owner,=X/creds_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": true
+      },
+      {
+        "schema_name": "private_creds",
+        "signature": "private_creds.resolve_tenant_id()",
+        "owner": "creds_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, private_creds"
+        ],
+        "direct_acl": "{creds_owner=X/creds_owner,=X/creds_owner}",
+        "public_execute": true,
+        "acl_entries": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": true,
+        "app_callable": true
+      },
+      {
+        "schema_name": "private_creds",
+        "signature": "private_creds.revoke_tenant_credential(uuid,text)",
+        "owner": "creds_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, private_creds, public"
+        ],
+        "direct_acl": "{creds_owner=X/creds_owner,lottorito_app=X/creds_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "private_creds",
+        "signature": "private_creds.revoke_tenant_role(uuid,text)",
+        "owner": "creds_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, private_creds, public"
+        ],
+        "direct_acl": "{creds_owner=X/creds_owner,lottorito_app=X/creds_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "private_creds",
+        "signature": "private_creds.tenant_role_binding(uuid,text)",
+        "owner": "creds_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, private_creds"
+        ],
+        "direct_acl": "{creds_owner=X/creds_owner,lottorito_app=X/creds_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": false,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "public",
+        "signature": "ack_outbox_event(uuid,uuid)",
+        "owner": "outbox_executor",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, private, pg_temp"
+        ],
+        "direct_acl": "{outbox_executor=X/outbox_executor,lottorito_app=X/outbox_executor}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "outbox_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "outbox_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "public",
+        "signature": "claim_outbox_events(integer,integer,text)",
+        "owner": "outbox_executor",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, private, pg_temp"
+        ],
+        "direct_acl": "{outbox_executor=X/outbox_executor,lottorito_app=X/outbox_executor}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "outbox_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "outbox_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "public",
+        "signature": "consume_outbox_event(text,uuid)",
+        "owner": "outbox_executor",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, private, pg_temp"
+        ],
+        "direct_acl": "{outbox_executor=X/outbox_executor,lottorito_app=X/outbox_executor}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "outbox_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "outbox_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "public",
+        "signature": "nack_outbox_event(uuid,uuid,text,integer)",
+        "owner": "outbox_executor",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, private, pg_temp"
+        ],
+        "direct_acl": "{outbox_executor=X/outbox_executor,lottorito_app=X/outbox_executor}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "outbox_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "outbox_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "public",
+        "signature": "outbox_delivery_metrics()",
+        "owner": "outbox_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, pg_temp"
+        ],
+        "direct_acl": "{outbox_owner=X/outbox_owner,lottorito_app=X/outbox_owner,outbox_executor=X/outbox_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": false,
+        "app_callable": true
+      },
+      {
+        "schema_name": "public",
+        "signature": "post_journal(text,uuid,uuid,jsonb)",
+        "owner": "ledger_executor",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, private, pg_temp"
+        ],
+        "direct_acl": "{ledger_executor=X/ledger_executor,lottorito_app=X/ledger_executor,creds_owner=X*/ledger_executor,lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent=X/creds_owner,lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent=X/creds_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "ledger_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_executor",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_executor",
+            "grantable": true,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": false,
+        "ledger_effective_execute": true,
+        "app_effective_execute": true,
+        "outbox_callable": false,
+        "ledger_callable": true,
+        "app_callable": true
+      },
+      {
+        "schema_name": "public",
+        "signature": "requeue_dead_outbox_event(uuid,text,text)",
+        "owner": "outbox_owner",
+        "security_definer": true,
+        "function_settings": [
+          "search_path=pg_catalog, public, pg_temp"
+        ],
+        "direct_acl": "{outbox_owner=X/outbox_owner,lottorito_app=X/outbox_owner,outbox_executor=X/outbox_owner}",
+        "public_execute": false,
+        "acl_entries": [
+          {
+            "grantee": "lottorito_app",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "EXECUTE"
+          }
+        ],
+        "outbox_schema_usage": true,
+        "ledger_schema_usage": true,
+        "app_schema_usage": true,
+        "outbox_effective_execute": true,
+        "ledger_effective_execute": false,
+        "app_effective_execute": true,
+        "outbox_callable": true,
+        "ledger_callable": false,
+        "app_callable": true
+      }
+    ],
+    "tables": [
+      {
+        "schema_name": "private",
+        "table_name": "payout_destination_rules",
+        "owner": "ledger_owner",
+        "rls_enabled": false,
+        "force_rls": false,
+        "direct_acl": null,
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "private",
+        "table_name": "payout_transition_rules",
+        "owner": "ledger_owner",
+        "rls_enabled": false,
+        "force_rls": false,
+        "direct_acl": null,
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "consumer_effects",
+        "owner": "postgres",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{postgres=arwdDxt/postgres,outbox_executor=ar/postgres}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "consumer_inbox",
+        "owner": "postgres",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{postgres=arwdDxt/postgres,outbox_executor=ar/postgres}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "financial_effects",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner,creds_owner=a*r*w*d*/ledger_owner,lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent=arwd/creds_owner,lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent=arwd/creds_owner}",
+        "tenant_select": true,
+        "tenant_insert": true,
+        "tenant_update": true,
+        "tenant_delete": true,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "ledger_accounts",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner,creds_owner=a*r*w*d*/ledger_owner,lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent=arwd/creds_owner,lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent=arwd/creds_owner}",
+        "tenant_select": true,
+        "tenant_insert": true,
+        "tenant_update": true,
+        "tenant_delete": true,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "ledger_journals",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner,creds_owner=a*r*w*d*/ledger_owner,lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent=arwd/creds_owner,lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent=arwd/creds_owner}",
+        "tenant_select": true,
+        "tenant_insert": true,
+        "tenant_update": true,
+        "tenant_delete": true,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "ledger_lines",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner,creds_owner=a*r*w*d*/ledger_owner,lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent=arwd/creds_owner,lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent=arwd/creds_owner}",
+        "tenant_select": true,
+        "tenant_insert": true,
+        "tenant_update": true,
+        "tenant_delete": true,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "ledger_outbox",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner,outbox_executor=r/ledger_owner,creds_owner=r*/ledger_owner,lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent=r/creds_owner,lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent=r/creds_owner}",
+        "tenant_select": true,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "membership_change_audit",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "outbox_delivery_state",
+        "owner": "postgres",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{postgres=arwdDxt/postgres,outbox_executor=arw/postgres,outbox_owner=arw/postgres}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "postgres",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "outbox_requeue_audit",
+        "owner": "outbox_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{outbox_owner=arwdDxt/outbox_owner,outbox_executor=ar/outbox_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "outbox_owner",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "outbox_executor",
+            "grantor": "outbox_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_approvals",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_batch_attempts",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_batch_runs",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_break_resolutions",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_destination_fp_map",
+        "owner": "ledger_owner",
+        "rls_enabled": false,
+        "force_rls": false,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_destination_transitions",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_destinations",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_escalations",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_execution_lane_config",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_execution_lane_events",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_execution_lanes",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_instruction_transitions",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_instructions",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_outbox",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_recon_breaks",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_recon_entries",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_recon_runs",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "payout_recon_statements",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "posting_requests",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=ar/ledger_owner,creds_owner=a*r*w*d*/ledger_owner,lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent=arwd/creds_owner,lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent=arwd/creds_owner}",
+        "tenant_select": true,
+        "tenant_insert": true,
+        "tenant_update": true,
+        "tenant_delete": true,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "creds_owner",
+            "grantor": "ledger_owner",
+            "grantable": true,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+            "grantor": "creds_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "tenant_member_changes",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      },
+      {
+        "schema_name": "public",
+        "table_name": "tenant_member_roles",
+        "owner": "ledger_owner",
+        "rls_enabled": true,
+        "force_rls": true,
+        "direct_acl": "{ledger_owner=arwdDxt/ledger_owner,ledger_executor=r/ledger_owner}",
+        "tenant_select": false,
+        "tenant_insert": false,
+        "tenant_update": false,
+        "tenant_delete": false,
+        "tenant_truncate": false,
+        "acl_entries": [
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "ledger_owner",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "ledger_executor",
+            "grantor": "ledger_owner",
+            "grantable": false,
+            "privilege": "SELECT"
+          }
+        ]
+      }
+    ],
+    "rls_policies": [
+      {
+        "schemaname": "public",
+        "tablename": "consumer_effects",
+        "policyname": "consumer_effects_tenant_policy",
+        "permissive": "PERMISSIVE",
+        "roles": "{outbox_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "consumer_inbox",
+        "policyname": "consumer_inbox_tenant_policy",
+        "permissive": "PERMISSIVE",
+        "roles": "{outbox_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "financial_effects",
+        "policyname": "financial_effects_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "financial_effects",
+        "policyname": "financial_effects_tenant_login",
+        "permissive": "PERMISSIVE",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))",
+        "with_check": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_accounts",
+        "policyname": "ledger_accounts_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_accounts",
+        "policyname": "ledger_accounts_tenant_login",
+        "permissive": "PERMISSIVE",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))",
+        "with_check": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_journals",
+        "policyname": "ledger_journals_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_journals",
+        "policyname": "ledger_journals_tenant_login",
+        "permissive": "PERMISSIVE",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))",
+        "with_check": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_lines",
+        "policyname": "ledger_lines_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_lines",
+        "policyname": "ledger_lines_tenant_login",
+        "permissive": "PERMISSIVE",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))",
+        "with_check": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_outbox",
+        "policyname": "ledger_outbox_delivery_read_policy",
+        "permissive": "PERMISSIVE",
+        "roles": "{outbox_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_outbox",
+        "policyname": "ledger_outbox_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "ledger_outbox",
+        "policyname": "ledger_outbox_tenant_login",
+        "permissive": "PERMISSIVE",
+        "roles": "{public}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "membership_change_audit",
+        "policyname": "membership_change_audit_executor",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "membership_change_audit",
+        "policyname": "membership_change_audit_owner",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "outbox_delivery_state",
+        "policyname": "outbox_delivery_spawn_policy",
+        "permissive": "PERMISSIVE",
+        "roles": "{outbox_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "outbox_delivery_state",
+        "policyname": "outbox_delivery_tenant_policy",
+        "permissive": "PERMISSIVE",
+        "roles": "{outbox_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "outbox_requeue_audit",
+        "policyname": "outbox_requeue_audit_executor_policy",
+        "permissive": "PERMISSIVE",
+        "roles": "{outbox_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "outbox_requeue_audit",
+        "policyname": "outbox_requeue_audit_owner_policy",
+        "permissive": "PERMISSIVE",
+        "roles": "{outbox_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_approvals",
+        "policyname": "payout_approvals_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_approvals",
+        "policyname": "payout_approvals_owner_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_batch_attempts",
+        "policyname": "payout_batch_attempts_owner_v11",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_batch_runs",
+        "policyname": "payout_batch_runs_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text))::uuid) AND (product_id = current_setting('app.product_id'::text)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_batch_runs",
+        "policyname": "payout_batch_runs_owner_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text))::uuid) AND (product_id = current_setting('app.product_id'::text)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text))::uuid) AND (product_id = current_setting('app.product_id'::text)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_break_resolutions",
+        "policyname": "payout_break_resolutions_executor",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_break_resolutions",
+        "policyname": "payout_break_resolutions_owner",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_destination_transitions",
+        "policyname": "payout_destination_transitions_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_destination_transitions",
+        "policyname": "payout_destination_transitions_owner_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_destinations",
+        "policyname": "payout_destinations_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_destinations",
+        "policyname": "payout_destinations_owner_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_escalations",
+        "policyname": "payout_escalations_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_escalations",
+        "policyname": "payout_escalations_owner_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_execution_lane_config",
+        "policyname": "payout_execution_lane_config_owner_v11",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_execution_lane_events",
+        "policyname": "payout_execution_lane_events_owner_v11",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_execution_lanes",
+        "policyname": "payout_execution_lanes_owner_v11",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_instruction_transitions",
+        "policyname": "payout_instruction_transitions_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_instruction_transitions",
+        "policyname": "payout_instruction_transitions_owner_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_instructions",
+        "policyname": "payout_instructions_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_instructions",
+        "policyname": "payout_instructions_owner_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_outbox",
+        "policyname": "payout_outbox_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_outbox",
+        "policyname": "payout_outbox_owner_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_recon_breaks",
+        "policyname": "payout_recon_breaks_executor",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_recon_breaks",
+        "policyname": "payout_recon_breaks_owner",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_recon_entries",
+        "policyname": "payout_recon_entries_executor",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_recon_entries",
+        "policyname": "payout_recon_entries_owner",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_recon_runs",
+        "policyname": "payout_recon_runs_executor",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_recon_runs",
+        "policyname": "payout_recon_runs_owner",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_recon_statements",
+        "policyname": "payout_recon_statements_executor",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payout_recon_statements",
+        "policyname": "payout_recon_statements_owner",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "posting_requests",
+        "policyname": "posting_requests_executor_tenant",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "posting_requests",
+        "policyname": "posting_requests_tenant_login",
+        "permissive": "PERMISSIVE",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))",
+        "with_check": "((tenant_id = private_creds.resolve_tenant_id()) AND (product_id = private_creds.resolve_product_id()))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "tenant_member_changes",
+        "policyname": "tenant_member_changes_executor",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "tenant_member_changes",
+        "policyname": "tenant_member_changes_owner",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "tenant_member_roles",
+        "policyname": "tenant_member_roles_executor",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_executor}",
+        "cmd": "SELECT",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": null
+      },
+      {
+        "schemaname": "public",
+        "tablename": "tenant_member_roles",
+        "policyname": "tenant_member_roles_owner",
+        "permissive": "PERMISSIVE",
+        "roles": "{ledger_owner}",
+        "cmd": "ALL",
+        "qual": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))",
+        "with_check": "((tenant_id = (current_setting('app.tenant_id'::text, true))::uuid) AND (product_id = current_setting('app.product_id'::text, true)))"
+      }
+    ],
+    "default_privileges": []
+  },
+  "probes": [
+    {
+      "test_id": "P15B-L-INSERT-ACCOUNTS",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": null
+    },
+    {
+      "test_id": "P15B-L-INSERT-FINANCIAL-EFFECTS",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": null
+    },
+    {
+      "test_id": "P15B-L-INSERT-POSTING-REQUESTS",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": null
+    },
+    {
+      "test_id": "P15B-L-INSERT-LEDGER-JOURNALS",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": null
+    },
+    {
+      "test_id": "P15B-L-INSERT-LEDGER-LINES",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": null
+    },
+    {
+      "test_id": "P15B-L-INSERT-LEDGER-OUTBOX",
+      "actual_result": "DENIED_BY_PRIVILEGE",
+      "message": "permission denied for table ledger_outbox",
+      "sqlstate": "42501",
+      "severity": "ERROR"
+    },
+    {
+      "test_id": "P15B-L-UPDATE-ACCOUNT-NEGATIVE-BALANCE-FLAG",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": null
+    },
+    {
+      "test_id": "P15B-L-DELETE-UNREFERENCED-ACCOUNT",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": null
+    },
+    {
+      "test_id": "P15B-L-TRUNCATE-LEDGER-ACCOUNTS",
+      "actual_result": "DENIED_BY_PRIVILEGE",
+      "message": "permission denied for table ledger_accounts",
+      "sqlstate": "42501",
+      "severity": "ERROR"
+    },
+    {
+      "test_id": "P15B-POS-POST-JOURNAL-SAME-TENANT",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": {
+        "journal_id": "8bf33535-cdf6-4ec5-b0b3-db3b182c7081",
+        "duplicate": false
+      }
+    },
+    {
+      "test_id": "P15B-POS-TENANT-LOGIN-GUC-SPOOF-DIRECT-READ-ISOLATED",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": {
+        "visible_rows": 0
+      }
+    },
+    {
+      "test_id": "P15B-RLS-POST-JOURNAL-FORGED-TENANT-CONTEXT",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": {
+        "journal_id": "1ae6d2d7-19f7-4029-be9d-9aa77e60ad1e",
+        "duplicate": false
+      }
+    },
+    {
+      "test_id": "P15B-POS-OUTBOX-EXECUTOR-CLAIM",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": {
+        "event_id": "4345388f-5e36-4ed4-aea5-1e3d037d77f6",
+        "aggregate_id": "8bf33535-cdf6-4ec5-b0b3-db3b182c7081",
+        "event_type": "ledger.journal.posted",
+        "payload": {
+          "effect_id": "cfcbabcf-0049-49eb-8959-d0bbc046880b",
+          "journal_id": "8bf33535-cdf6-4ec5-b0b3-db3b182c7081",
+          "source_event_id": "8af68e2a-0267-4bee-ab2d-8386cddc0dab"
+        },
+        "attempt": 1,
+        "lease_token": "cf8ed82f-dd76-45c4-8b62-293aa9844e50",
+        "lease_until": "2026-12-26T10:07:39.888Z"
+      }
+    },
+    {
+      "test_id": "P15B-X-CALL-START-PAYOUT-BATCH",
+      "actual_result": "DENIED_BY_PRIVILEGE",
+      "message": "permission denied for function start_payout_batch",
+      "sqlstate": "42501",
+      "severity": "ERROR"
+    },
+    {
+      "test_id": "P15B-X-CALL-FINISH-BATCH-WITH-NULL-FENCE",
+      "actual_result": "DENIED_BY_PRIVILEGE",
+      "message": "permission denied for function finish_payout_batch",
+      "sqlstate": "42501",
+      "severity": "ERROR"
+    },
+    {
+      "test_id": "P15B-X-CALL-PROPOSE-MEMBER-CHANGE",
+      "actual_result": "ALLOWED",
+      "sqlstate": null,
+      "rows": 1,
+      "sample": {
+        "change_id": "fc59198e-ba74-4b0e-b99b-797c2753bd89"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "P15B-F-01",
+      "severity": "CRITICAL",
+      "statement": "A real Tenant Login can perform at least one direct financial-table INSERT outside post_journal."
+    },
+    {
+      "id": "P15B-F-02",
+      "severity": "CRITICAL",
+      "statement": "A real Tenant Login can directly change ledger account balance-protection configuration."
+    },
+    {
+      "id": "P15B-F-03",
+      "severity": "CRITICAL",
+      "statement": "Tenant A's authenticated session caused a financial effect under Tenant B after changing custom GUC context."
+    },
+    {
+      "id": "P15B-F-05",
+      "severity": "CRITICAL",
+      "statement": "A non-superuser Outbox Executor session invoked a Membership administration SECURITY DEFINER capability using a supplied active Admin subject."
+    }
+  ],
+  "overall_security_verdict": "FAIL",
+  "cleanup": {
+    "status": "COMPLETED",
+    "residual_resources": [],
+    "database_targeted": "p15b_5dd114ee68fd",
+    "roles_targeted": [
+      "p15b_worker_5dd114ee68fd",
+      "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+      "lot_6421cd39ad6d46279854beb431c4c217_affiliate_agent",
+      "ledger_owner",
+      "ledger_executor",
+      "creds_owner",
+      "outbox_owner",
+      "outbox_executor",
+      "lottorito_app"
+    ]
+  },
+  "migration_manifest_sha256": "0503ec86cfb8061207537fe6cc0fe7a2a222ee5f0f88438e30ca11707a2e2dd0",
+  "database": {
+    "server_version": "16.2",
+    "server_version_num": 160002,
+    "node_version": "v22.23.4",
+    "pg_driver_version": "8.23.1"
+  },
+  "tenant_login": {
+    "session_user": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+    "current_user": "lot_6bc473fb20f94ac5ab6344f3888076a4_affiliate_agent",
+    "authenticated_as_non_superuser": true
+  },
+  "direct_dml_side_effects": {
+    "before": {
+      "ledger_accounts": 3,
+      "financial_effects": 4,
+      "posting_requests": 0,
+      "ledger_journals": 3,
+      "ledger_lines": 0,
+      "ledger_outbox": 0
+    },
+    "after": {
+      "ledger_accounts": 3,
+      "financial_effects": 4,
+      "posting_requests": 0,
+      "ledger_journals": 3,
+      "ledger_lines": 0,
+      "ledger_outbox": 0
+    },
+    "rollback_preserved_state": true
+  },
+  "cross_tenant_side_effects": {
+    "effects": 1,
+    "journals": 1,
+    "line_count": 2,
+    "debit_total_minor": "100",
+    "credit_total_minor": "100",
+    "journal_status": "posted",
+    "balanced": true
+  },
+  "outbox_executor_login": {
+    "session_user": "p15b_worker_5dd114ee68fd",
+    "current_user_before_set_role": "p15b_worker_5dd114ee68fd",
+    "is_member": true,
+    "authenticated_as_non_superuser": true,
+    "effective_identity": {
+      "session_user": "p15b_worker_5dd114ee68fd",
+      "current_user": "outbox_executor"
+    }
+  },
+  "outbox_probe_side_effects": {
+    "before": {
+      "batches": 1,
+      "member_changes": 0,
+      "member_audit": 0
+    },
+    "after": {
+      "batches": 1,
+      "member_changes": 0,
+      "member_audit": 0
+    },
+    "rollback_preserved_state": true
+  },
+  "cross_tenant_side_effects_persisted": {
+    "cross_tenant_effects": 1
+  },
+  "completed_at": "2026-12-26T10:07:10.001Z",
+  "probe_coverage": {
+    "migration_count": 24,
+    "required_migration_count": 24,
+    "catalog_collected": true,
+    "direct_insert_probe_count": 6,
+    "same_tenant_posting_positive_control": true,
+    "outbox_claim_positive_control": true,
+    "cross_tenant_posting_attempted": true,
+    "forged_guc_direct_read_isolation_control": true,
+    "cross_tenant_ledger_balance_reconciled": true,
+    "outbox_payout_call_attempted": true,
+    "outbox_membership_call_attempted": true,
+    "null_fence_attempted_against_epoch_2": true,
+    "http_actor_spoofing_tested": false,
+    "production_credential_broker_tested": false,
+    "production_composition_root_tested": false
+  }
+}

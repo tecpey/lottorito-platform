@@ -1,0 +1,44 @@
+{
+  "suite": "P-15B",
+  "mode": "BASELINE_CHARACTERIZATION",
+  "run_id": "6ea1feb833ba",
+  "baseline_commit": "LOCAL_UNPINNED",
+  "head_commit": "LOCAL_UNPINNED",
+  "workflow_commit": "LOCAL_UNPINNED",
+  "event_name": "LOCAL",
+  "branch": "LOCAL",
+  "database_name": "p15b_6ea1feb833ba",
+  "started_at": "2026-12-26T10:06:29.715Z",
+  "auth_method": "NOT_RECORDED",
+  "safety": {
+    "disposable_cluster_opt_in": true,
+    "migration_owned_roles_absent_before_run": true,
+    "only_run_scoped_database_and_roles_targeted_for_cleanup": true,
+    "secrets_written_to_report": false,
+    "cluster_guard_lock": "session-scoped advisory lock held until exact-resource cleanup completes"
+  },
+  "migrations": [],
+  "catalog": null,
+  "probes": [],
+  "findings": [],
+  "overall_security_verdict": "NOT_ESTABLISHED",
+  "cleanup": {
+    "status": "COMPLETED",
+    "residual_resources": [],
+    "database_targeted": "p15b_6ea1feb833ba",
+    "roles_targeted": [
+      "ledger_owner",
+      "ledger_executor",
+      "creds_owner",
+      "outbox_owner",
+      "outbox_executor",
+      "lottorito_app"
+    ]
+  },
+  "fatal_error": {
+    "message": "Invalid URL",
+    "sqlstate": "ERR_INVALID_URL",
+    "severity": null
+  },
+  "completed_at": "2026-12-26T10:06:31.565Z"
+}
