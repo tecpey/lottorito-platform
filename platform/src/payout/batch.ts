@@ -70,7 +70,7 @@ export class PayoutBatchService {
     // existing batch and does no work (narcismiclaus 2026-01)
     const start = await this.runner(async (client) => {
       await setProductScope(client);
-      const r = await client.query<{ start_payout_batch: { batchId: string; status: string; existing: boolean } }>(
+      const r = await client.query<{ start_payout_batch: { batchId: string; status: string; existing: boolean; attempt: number } }>(
         `SELECT private.start_payout_batch($1, 'daily_batch', $2) AS start_payout_batch`,
         [runDate, operator]);
       return r.rows[0]!.start_payout_batch;
@@ -84,7 +84,11 @@ export class PayoutBatchService {
         : "running";
       return { batchId: start.batchId, status, existing: true, stages: [], alerts: [] };
     }
+    if (!Number.isSafeInteger(start.attempt) || start.attempt < 1) {
+      throw new Error("batch start did not return a valid attempt fencing token");
+    }
     const batchId = start.batchId;
+
 
     const stages: BatchStageOutcome[] = [];
     let reconResult: ReconRunResult | null = null;
@@ -107,8 +111,9 @@ export class PayoutBatchService {
     try {
       reconResult = await this.recon.runReconciliation();
       stages.push({ stage: "recon", ok: true, detail: {
-        runId: reconResult.runId, scoped: reconResult.scoped,
-        matched: reconResult.matched, breaks: reconResult.breaks } });
+        runId: reconResult.runId, ruleVersion: reconResult.ruleVersion,
+        scoped: reconResult.scoped, matched: reconResult.matched,
+        pending: reconResult.pending, breaks: reconResult.breaks } });
     } catch (err) {
       requiredFailure = true;
       stages.push({ stage: "recon", ok: false, detail: { error: (err as Error).message } });
@@ -139,6 +144,7 @@ export class PayoutBatchService {
       sweep_skipped: sweepResult?.skipped.length ?? 0,
       recon_scoped: reconResult?.scoped ?? 0,
       recon_matched: reconResult?.matched ?? 0,
+      recon_pending: reconResult?.pending ?? 0,
       recon_breaks: reconResult?.breaks ?? 0,
       alerts_fired: alerts.length,
     };
@@ -154,9 +160,9 @@ export class PayoutBatchService {
            reconResult.matched, reconResult.pending, reconResult.breaks]);
       }
       await client.query(
-        `SELECT private.finish_payout_batch($1, $2, $3::jsonb, $4::jsonb, $5::jsonb)`,
+        `SELECT private.finish_payout_batch($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6::integer)`,
         [batchId, status, JSON.stringify(Object.fromEntries(stages.map(s => [s.stage, s]))),
-         JSON.stringify(counters), JSON.stringify(oldest)]);
+         JSON.stringify(counters), JSON.stringify(oldest), start.attempt]);
     });
 
     return { batchId, status, existing: false, stages, alerts };

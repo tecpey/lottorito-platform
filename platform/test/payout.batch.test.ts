@@ -55,7 +55,9 @@ async function makeDb(): Promise<PGlite> {
                    "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
                    "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
     "V15__resolution_reject_and_note.sql",
-                   "V10__payout_batch_runs.sql", "V13__recon_control_information.sql"]) {
+                   "V10__payout_batch_runs.sql", "V13__recon_control_information.sql",
+                    "V14__batch_lease_takeover.sql", "V20__payout_batch_atomic_fencing.sql",
+                    "V21__preserve_payout_recon_audit_link.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`
@@ -212,11 +214,77 @@ test("5. recon run is linked to the batch (audit)", async () => {
   const batch = new PayoutBatchService(svc, runner(db));
   await recon.ingestStatement({ source: "bank", externalRef: "stmt-b5",
     currencyCode: "USD", control: { declaredRowCount: 0, declaredControlTotalMinor: "0" }, businessDate: "2026-12-23", rows: [] });
-  await batch.runDailyBatch("2026-12-27");
+  const result = await batch.runDailyBatch("2026-12-27");
+  const reconStage = result.stages.find(stage => stage.stage === "recon");
+  assert.ok(reconStage?.ok, "reconciliation stage must complete for the audit-link test");
+  const detail = reconStage.detail as {
+    runId: string; ruleVersion: number; scoped: number;
+    matched: number; pending: number; breaks: number;
+  };
   const row = (await raw(db,
-    `SELECT stages FROM public.payout_batch_runs WHERE run_date = '2026-12-27'`))[0]!;
-  const stages = row.stages as Record<string, Record<string, unknown>>;
-  assert.ok((stages.recon && ("recon_run_id" in stages.recon || "runId" in stages.recon)) || Object.keys(stages).length >= 2);
+    `SELECT stages, counters FROM public.payout_batch_runs WHERE run_date = '2026-12-27'`))[0]!;
+  const stages = row.stages as Record<string, unknown>;
+  const counters = row.counters as Record<string, number>;
+
+  // Exact persisted identity: this fails if finish replaces the earlier
+  // record_payout_recon_run metadata with the caller's stage-only JSON.
+  assert.equal(stages.recon_run_id, detail.runId);
+  assert.equal(stages.recon_rule_version, detail.ruleVersion);
+  assert.equal(stages.recon_scoped, detail.scoped);
+  assert.equal(stages.recon_matched, detail.matched);
+  assert.equal(stages.recon_pending, detail.pending);
+  assert.equal(stages.recon_breaks_new, detail.breaks);
+  assert.equal(counters.recon_scoped, detail.scoped);
+  assert.equal(counters.recon_matched, detail.matched);
+  assert.equal(counters.recon_pending, detail.pending);
+  assert.equal(counters.recon_breaks, detail.breaks);
+  assert.equal(typeof stages.recon_run_id, "string");
+  assert.match(stages.recon_run_id as string,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  await db.close();
+});
+
+test("5b. finalization preserves prior audit keys on collision and retains takeover provenance", async () => {
+  const db = await makeDb();
+  const auditRunId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const conflictingRunId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+  const started = await raw(db,
+    "SELECT private.start_payout_batch($1,'daily_batch','zombie') AS j", ["2026-12-27"]);
+  const first = (started[0] ?? {}).j as { batchId: string; attempt: number };
+  await raw(db,
+    "UPDATE public.payout_batch_runs SET started_at = clock_timestamp() - interval '16 minutes' WHERE batch_id = $1",
+    [first.batchId]);
+  const takeoverRows = await raw(db,
+    "SELECT private.start_payout_batch($1,'daily_batch','rescuer') AS j", ["2026-12-27"]);
+  const takeover = (takeoverRows[0] ?? {}).j as { attempt: number; takenOver: boolean };
+  assert.equal(takeover.takenOver, true);
+
+  await raw(db,
+    "SELECT private.record_payout_recon_run($1,$2,7,10,8,1,1)",
+    [first.batchId, auditRunId]);
+  await raw(db,
+    "SELECT private.finish_payout_batch($1,'succeeded',$2::jsonb,$3::jsonb,$4::jsonb,$5::integer)",
+    [first.batchId, JSON.stringify({
+      recon_run_id: conflictingRunId,
+      recon: { stage: "recon", ok: true },
+      sweep: { stage: "sweep", ok: true },
+    }), JSON.stringify({}), JSON.stringify([]), takeover.attempt]);
+
+  const rows = await raw(db,
+    "SELECT stages FROM public.payout_batch_runs WHERE batch_id = $1", [first.batchId]);
+  const stages = (rows[0] ?? {}).stages as Record<string, any>;
+  assert.equal(stages.recon_run_id, auditRunId,
+    "persisted audit identity must win over a conflicting final-stage payload");
+  assert.equal(stages.recon_rule_version, 7);
+  assert.equal(stages.recon_scoped, 10);
+  assert.equal(stages.recon_matched, 8);
+  assert.equal(stages.recon_pending, 1);
+  assert.equal(stages.recon_breaks_new, 1);
+  assert.equal(stages.takeover?.detail?.taken_over_by, "rescuer",
+    "the current attempt's takeover provenance must survive finalization");
+  assert.equal(stages.recon?.ok, true);
+  assert.equal(stages.sweep?.ok, true);
   await db.close();
 });
 

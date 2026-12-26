@@ -1,0 +1,151 @@
+{
+  "suite": "P-15B",
+  "mode": "BASELINE_CHARACTERIZATION",
+  "run_id": "a072fbd48c0b",
+  "baseline_commit": "LOCAL_UNPINNED",
+  "head_commit": "LOCAL_UNPINNED",
+  "workflow_commit": "LOCAL_UNPINNED",
+  "event_name": "LOCAL",
+  "branch": "LOCAL",
+  "database_name": "p15b_a072fbd48c0b",
+  "started_at": "2026-12-26T06:17:43.317Z",
+  "auth_method": "NOT_RECORDED",
+  "safety": {
+    "disposable_cluster_opt_in": true,
+    "migration_owned_roles_absent_before_run": true,
+    "only_run_scoped_database_and_roles_targeted_for_cleanup": true,
+    "secrets_written_to_report": false,
+    "cluster_guard_lock": "session-scoped advisory lock held until exact-resource cleanup completes"
+  },
+  "migrations": [
+    {
+      "file": "V1__tenant_rls_baseline.sql",
+      "sha256": "251dd71d8853e99db059c6d7a6e52e82a146695fcdab3279fe034865b59acc59",
+      "applied": true
+    },
+    {
+      "file": "V2__ledger_baseline.sql",
+      "sha256": "780e0f4711d54cd6faf78f4752412f069b6d8b09f92dded1a7206c301aa58bfc",
+      "applied": true
+    },
+    {
+      "file": "V3__outbox_delivery_baseline.sql",
+      "sha256": "d1e849966504dc5ab7d7d2b8c9482390fefacc635c78e3653de19bdcb076e93f",
+      "applied": true
+    },
+    {
+      "file": "V4__tenant_credential_broker.sql",
+      "sha256": "d291c263093d1eacaa992fea4bb3a61090a8ab04e8834c685b9b5b49f00ddf35",
+      "applied": true
+    },
+    {
+      "file": "V5__withdrawal_sufficiency_gate.sql",
+      "sha256": "c60605ceda173b9ae44fec6eb1335e1db6800aa57556ca609b5800eca05f574f",
+      "applied": true
+    },
+    {
+      "file": "V6__payout_domain_baseline.sql",
+      "sha256": "876123ccad023c3825df00e89a934ccd820d7c0d6e948a2f33444b62ca032073",
+      "applied": true
+    },
+    {
+      "file": "V7__payout_events_and_sweeper.sql",
+      "sha256": "2263daa5a13b3b8cd40693a6bf58b6f959498ac243601aaaa8dbd753c63779f9",
+      "applied": true
+    },
+    {
+      "file": "V8__payout_reconciliation.sql",
+      "sha256": "9f405b9d477a8409081025faa43f83e394c611822a61a6d4920128db2c744fe3",
+      "applied": true
+    },
+    {
+      "file": "V9__payout_break_resolution.sql",
+      "sha256": "d0a7b7bd437dd86923a99bd44394f2320714b14aaab5dc17d170aadb360e77a5",
+      "applied": true
+    },
+    {
+      "file": "V10__payout_batch_runs.sql",
+      "sha256": "60c30ed3117d86737e2f54b19d60d027b3e964f4bc2256b81871eb5b47978fb3",
+      "applied": true
+    },
+    {
+      "file": "V11__payout_execution_lanes.sql",
+      "sha256": "2b1a0525520ff1763c53079c974c92816281a89553f81e5ddbebb2cb401faec0",
+      "applied": true
+    },
+    {
+      "file": "V12__destination_fingerprint_rehash.sql",
+      "sha256": "8bdf8a05ad3bc8993eac47fe996aa13a3eebe656f28a48107447bbb90d432567",
+      "applied": true
+    },
+    {
+      "file": "V13__recon_control_information.sql",
+      "sha256": "8fa79b42ea49ecf9ea3747fe2c04d2d12106b5a255e11cceeaaf957ee27cd318",
+      "applied": true
+    },
+    {
+      "file": "V14__batch_lease_takeover.sql",
+      "sha256": "ceb369aa6b9b9399048ae967d5439d9031c5bf6a7ff5c98069b5eb12c8404b64",
+      "applied": true
+    },
+    {
+      "file": "V15__resolution_reject_and_note.sql",
+      "sha256": "bf2b9dfb987178dc23d98af3917231f7abc25b9a5d5fc17d4f22fbe466950477",
+      "applied": true
+    },
+    {
+      "file": "V16__outbox_observability_and_requeue.sql",
+      "sha256": "a754f300ba7401b59b5817fca905d46395ef8d865bf317da578ba8684fe4e242",
+      "applied": true
+    },
+    {
+      "file": "V17__payout_break_rbac.sql",
+      "sha256": "37a521de855eb0ba48f5051911179d0abea77d502489a36a5b6a700880cdd156",
+      "applied": true
+    },
+    {
+      "file": "V18__membership_admin.sql",
+      "sha256": "bf185492e338ffec37a64cde79df25e47674562894ea642c2f46f514a3e1f53b",
+      "applied": true
+    },
+    {
+      "file": "V19__tenant_role_revocation.sql",
+      "sha256": "04177d209479b837f347b01ee531b2debb6da65004b789ab21ede341bb650843",
+      "applied": true
+    },
+    {
+      "file": "V20__payout_batch_atomic_fencing.sql",
+      "sha256": "7497929687b428ae0165e74750f8ecb71125e982ad95b1b7c73b62e739f2b2ec",
+      "applied": true
+    },
+    {
+      "file": "V21__preserve_payout_recon_audit_link.sql",
+      "sha256": "a56d3481259a25d0926310bb570718b77a0d7dfb006b0efdb6d0a985f3ec3d9c",
+      "applied": true
+    }
+  ],
+  "catalog": null,
+  "probes": [],
+  "findings": [],
+  "overall_security_verdict": "NOT_ESTABLISHED",
+  "cleanup": {
+    "status": "COMPLETED",
+    "residual_resources": [],
+    "database_targeted": "p15b_a072fbd48c0b",
+    "roles_targeted": [
+      "ledger_owner",
+      "ledger_executor",
+      "creds_owner",
+      "outbox_owner",
+      "outbox_executor",
+      "lottorito_app"
+    ]
+  },
+  "migration_manifest_sha256": "0d7dd972bedb7fcdb26cad9cc27e22305b996b9fcf1ee2a531785958d2f08f77",
+  "fatal_error": {
+    "message": "relation \"payout_execution_lane_config\" already exists",
+    "sqlstate": "42P07",
+    "severity": "ERROR"
+  },
+  "completed_at": "2026-12-26T06:17:45.530Z"
+}
