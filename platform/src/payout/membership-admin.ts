@@ -96,6 +96,19 @@ export class MembershipAdminService {
     });
   }
 
+  /** Only the proposer; only while still pending (Issue #171 contract). */
+  async cancel(changeId: string, actor: string, reason?: string):
+    Promise<{ changeId: string; status: string; cancelledBy: string }> {
+    return this.runner(async (client) => {
+      await this.setScope(client);
+      const r = await client.query<{ cancel_member_change: { change_id: string; status: string; cancelled_by: string } }>(
+        `SELECT private.cancel_member_change($1,$2,$3) AS cancel_member_change`,
+        [changeId, actor, reason ?? null]);
+      const j = r.rows[0]!.cancel_member_change;
+      return { changeId: j.change_id, status: j.status, cancelledBy: j.cancelled_by };
+    });
+  }
+
   /** Admin lists all membership changes of the tenant/product. */
   async list(actor: string): Promise<MembershipView[]> {
     return this.runner(async (client) => {
@@ -145,7 +158,7 @@ export async function membershipRoutes(app: FastifyInstance, opts: MembershipRou
 
   app.setErrorHandler((err: Error & { statusCode?: number }, _request, reply) => {
     const msg = err.message ?? "";
-    if (msg.startsWith("rbac:") || msg.includes("self-change") || msg.includes("lockout guard")) {
+    if (msg.startsWith("rbac:") || msg.includes("self-change") || msg.includes("lockout guard") || msg.includes("maker violation") || msg.includes("not cancellable")) {
       return reply.code(403).send({ error: msg });
     }
     if (/not allowed|maker-checker|not found|already exists|not proposed|not approved|not rejectable|pending|expired|identity is required|reason is required|must be grant|must be positive|immutable|duplicate key/i.test(msg)) {
@@ -223,6 +236,22 @@ export async function membershipRoutes(app: FastifyInstance, opts: MembershipRou
   });
 
   // ---------- list ----------
+  // ---------- cancel (proposer withdraws a pending change; Issue #171) ----------
+  app.post("/membership/changes/:id/cancel", {
+    schema: {
+      params: { type: "object", required: ["id"], additionalProperties: false, properties: { id: UUID } },
+      body: {
+        type: "object", additionalProperties: false,
+        properties: { reason: { type: "string", maxLength: 512 } },
+      },
+    },
+  }, async (request) => {
+    const b = (request.body ?? {}) as { reason?: string };
+    const p = request.params as { id: string };
+    const actor = requireActor(request);
+    return service.cancel(p.id, actor, b.reason);
+  });
+
   app.get("/membership/changes", async (request) => {
     const admin = await requireAdmin(request);
     return service.list(admin);
