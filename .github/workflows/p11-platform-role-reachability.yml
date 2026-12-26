@@ -1,0 +1,74 @@
+name: P-11 Platform Role Reachability
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "platform/db/migrations/**"
+      - "platform/package.json"
+      - "platform/package-lock.json"
+      - "prototypes/p11-platform-role-reachability/**"
+      - ".github/workflows/p11-platform-role-reachability.yml"
+  push:
+    branches:
+      - "research/p11-platform-role-reachability"
+    paths:
+      - "platform/db/migrations/**"
+      - "platform/package.json"
+      - "platform/package-lock.json"
+      - "prototypes/p11-platform-role-reachability/**"
+      - ".github/workflows/p11-platform-role-reachability.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p11-platform-role-reachability-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  postgres-role-reachability:
+    name: Node.js 26.13.0 + PostgreSQL 18.7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: p11-admin-only-not-production
+          POSTGRES_DB: lottorito_p11
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lottorito_p11"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      ADMIN_DATABASE_URL: postgres://postgres:p11-admin-only-not-production@127.0.0.1:5432/lottorito_p11
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+      - name: Install the platform's locked node-postgres dependency
+        working-directory: platform
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Apply exact platform migrations and run role-reachability experiment
+        working-directory: platform
+        run: node ../prototypes/p11-platform-role-reachability/run.mjs
+      - name: Upload immutable PostgreSQL evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: p11-platform-role-reachability-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/p11/
+          if-no-files-found: warn
+          retention-days: 30
