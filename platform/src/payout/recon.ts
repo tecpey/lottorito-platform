@@ -19,6 +19,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import type { PayoutService, QueryClient } from "./service.js";
 import { requireTenant } from "../tenants/context.js";
+import type { BatchLeaseContext } from "./lease.js";
 
 export type ReconRunner = PayoutService["runTx"];
 
@@ -138,6 +139,38 @@ export class PayoutReconService {
       }
       return { statementId, rowCount, controlTotalMinor: controlTotal,
                checksum, deduplicated: false };
+    });
+  }
+
+  /**
+   * Batch-owned reconciliation. The database wrapper asserts the lease,
+   * writes the run, links it to this exact batch attempt, and revalidates /
+   * renews the lease before the transaction commits.
+   */
+  async runReconciliationWithLease(lease: BatchLeaseContext): Promise<ReconRunResult> {
+    const runId = randomUUID();
+    return this.runner(async (client) => {
+      await setProductScope(client);
+      const r = await client.query<{ result: {
+        run_id: string; rule_version: number; scoped: number;
+        matched: number; pending: number; breaks: number;
+      } }>(
+        `SELECT private.run_payout_reconciliation_v11(
+          $1::uuid, $2::integer, $3, $4::uuid, $5::uuid, $6, $7::bigint
+        ) AS result`,
+        [runId, RULE_VERSION, lease.kind, lease.batchId, lease.attemptId,
+          lease.workerId, lease.fencingToken],
+      );
+      const j = r.rows[0]?.result;
+      if (!j) throw new Error("V11 reconciliation returned no result");
+      if (j.matched + j.pending + j.breaks !== j.scoped) {
+        throw new Error(`recon equation violated: matched(${j.matched}) + pending(${j.pending}) + breaks(${j.breaks}) != scoped(${j.scoped})`);
+      }
+      return {
+        runId: j.run_id, ruleVersion: j.rule_version,
+        scoped: j.scoped, matched: j.matched,
+        pending: j.pending, breaks: j.breaks,
+      };
     });
   }
 
