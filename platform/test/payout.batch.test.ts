@@ -55,7 +55,8 @@ async function makeDb(): Promise<PGlite> {
                    "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
                    "V8__payout_reconciliation.sql", "V9__payout_break_resolution.sql",
     "V15__resolution_reject_and_note.sql",
-                   "V10__payout_batch_runs.sql", "V13__recon_control_information.sql"]) {
+                   "V10__payout_batch_runs.sql", "V13__recon_control_information.sql",
+                    "V14__batch_lease_takeover.sql", "V20__payout_batch_atomic_fencing.sql"]) {
     await db.exec(MIG(f));
   }
   await db.exec(`

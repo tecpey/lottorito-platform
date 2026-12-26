@@ -24,7 +24,7 @@ async function makeDb() {
     "V4__tenant_credential_broker.sql", "V5__withdrawal_sufficiency_gate.sql",
     "V6__payout_domain_baseline.sql", "V7__payout_events_and_sweeper.sql",
     "V8__payout_reconciliation.sql", "V13__recon_control_information.sql",
-    "V10__payout_batch_runs.sql", "V14__batch_lease_takeover.sql"]) await db.exec(MIG(m));
+    "V10__payout_batch_runs.sql", "V14__batch_lease_takeover.sql", "V20__payout_batch_atomic_fencing.sql"]) await db.exec(MIG(m));
   return db;
 }
 
@@ -59,9 +59,10 @@ async function rawSuper(db: PGlite, sql: string, params: unknown[] = []):
 test("L1. idempotent re-run after terminal status: existing=true, same batchId", async () => {
   const db = await makeDb();
   const a = await raw(db, "SELECT private.start_payout_batch($1,'daily_batch','op1') AS j", ["2026-12-24"]);
-  const first = (a[0] ?? {})!.j as { batchId: string; existing: boolean };
+  const first = (a[0] ?? {})!.j as { batchId: string; existing: boolean; attempt: number };
   assert.equal(first.existing, false);
-  await raw(db, "SELECT private.finish_payout_batch($1,'succeeded','{}','{}','[]')", [first.batchId]);
+  assert.equal(first.attempt, 1);
+  await raw(db, "SELECT private.finish_payout_batch($1,'succeeded','{}','{}','[]',$2)", [first.batchId, first.attempt]);
   const b = await raw(db, "SELECT private.start_payout_batch($1,'daily_batch','op2') AS j", ["2026-12-24"]);
   const second = (b[0] ?? {})!.j as { batchId: string; existing: boolean; status: string };
   assert.equal(second.existing, true);
@@ -164,12 +165,57 @@ test("L5. SB-1: the runtime reports a live existing run as 'running', not 'faile
 test("L6. terminal rows are NEVER taken over, whatever their age", async () => {
   const db = await makeDb();
   const a = await raw(db, "SELECT private.start_payout_batch($1,'daily_batch','op1') AS j", ["2026-12-30"]);
-  const first = (a[0] ?? {})!.j as { batchId: string };
-  await raw(db, "SELECT private.finish_payout_batch($1,'succeeded','{}','{}','[]')", [first.batchId]);
+  const first = (a[0] ?? {})!.j as { batchId: string; attempt: number };
+  await raw(db, "SELECT private.finish_payout_batch($1,'succeeded','{}','{}','[]',$2)", [first.batchId, first.attempt]);
   const b = await raw(db, "SELECT private.start_payout_batch($1,'daily_batch','op2') AS j", ["2026-12-30"]);
   const second = (b[0] ?? {})!.j as { existing: boolean; status: string; takenOver?: boolean };
   assert.equal(second.existing, true);
   assert.equal(second.takenOver, undefined);
   assert.equal(second.status, "succeeded");
+  await db.close();
+});
+
+
+test("L7. runtime forwards the exact attempt returned by the database to finish", async () => {
+  const db = await makeDb();
+  const { PayoutService } = await import("../src/payout/service.js");
+  const { PayoutBatchService } = await import("../src/payout/batch.js");
+  const CTX: TenantContext = { tenantId: TENANT_A, subject: "runtime@test", productScope: PROD };
+  const finishCalls: Array<{ sql: string; params: unknown[] }> = [];
+
+  const runner = async (fn: (client: any) => Promise<unknown>) =>
+    db.transaction(async (tx: Tx) => {
+      await tx.query("SELECT set_config($1,$2,true), set_config($3,$4,true)",
+        ["app.tenant_id", TENANT_A, "app.product_id", PROD]);
+      await tx.query("SET LOCAL ROLE ledger_executor");
+      const client = {
+        query: async (sql: string, params: unknown[] = []) => {
+          if (sql.includes("finish_payout_batch")) finishCalls.push({ sql, params });
+          return tx.query(sql, params);
+        },
+      };
+      return runWithTenant(CTX, () => fn(client));
+    });
+
+  const service = new PayoutService(runner as any);
+  const batch = new PayoutBatchService(service, runner as any);
+  const result = await batch.runDailyBatch("2026-12-31", "runtime-worker");
+
+  assert.equal(result.status, "succeeded");
+  assert.equal(finishCalls.length, 1);
+  assert.match(finishCalls[0]!.sql, /finish_payout_batch\(\$1, \$2, \$3::jsonb, \$4::jsonb, \$5::jsonb, \$6::integer\)/);
+  assert.equal(finishCalls[0]!.params.length, 6);
+  assert.equal(finishCalls[0]!.params[5], 1);
+  await db.close();
+});
+
+test("L8. the nullable five-argument finish call is no longer resolvable", async () => {
+  const db = await makeDb();
+  const a = await raw(db, "SELECT private.start_payout_batch($1,'daily_batch','op1') AS j", ["2026-12-31"]);
+  const first = (a[0] ?? {})!.j as { batchId: string };
+  await assert.rejects(
+    () => raw(db, "SELECT private.finish_payout_batch($1,'succeeded','{}','{}','[]')", [first.batchId]),
+    /function .*finish_payout_batch.* does not exist/i,
+  );
   await db.close();
 });
