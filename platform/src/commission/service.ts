@@ -470,4 +470,128 @@ export class CommissionService {
     }
     return out;
   }
+
+  /** Recent payout runs for the ops heartbeat: run id, payee count, total,
+   *  currency and the payout-state distribution of the run's instructions
+   *  (each instruction counted once per run). Two sequential reads in one
+   *  transaction — simpler and provably correct over one fragile join. */
+  async runSummary(limit = 20): Promise<Array<{ runId: string; payees: number;
+    totalMinor: string; currencyCode: string; payoutStates: Record<string, number> }>> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ run_id: string; payees: string; total: string;
+        currency_code: string }>(
+        `SELECT run_id, currency_code,
+                count(DISTINCT payee_key)::text AS payees,
+                SUM(amount_minor)::text AS total
+           FROM public.commission_payout_links
+          GROUP BY run_id, currency_code
+          ORDER BY MAX(created_at) DESC LIMIT $1`, [limit]);
+      if (rows.length === 0) return [];
+      const ids = rows.map((r) => r.run_id);
+      const stRows = await c.query<{ run_id: string; state: string; n: string }>(
+        `SELECT DISTINCT ON (l.run_id, l.payout_id) l.run_id, l.payout_id,
+                COALESCE(i.state, 'unknown') AS state
+           FROM public.commission_payout_links l
+           LEFT JOIN public.payout_instructions i ON i.payout_id = l.payout_id
+          WHERE l.run_id = ANY($1)`, [ids]);
+      const perRun = new Map<string, Record<string, number>>();
+      for (const r of stRows.rows) {
+        const m = perRun.get(r.run_id) ?? {};
+        m[r.state] = (m[r.state] ?? 0) + 1;
+        perRun.set(r.run_id, m);
+      }
+      return rows.map((r) => ({ runId: r.run_id, payees: Number(r.payees),
+        totalMinor: r.total, currencyCode: r.currency_code,
+        payoutStates: perRun.get(r.run_id) ?? {} }));
+    });
+  }
+
+  /**
+   * Auto-approve/submit payouts of a run within explicit policy boundaries
+   * (gizmolab treasury controls: "Permit automatic approval only within
+   * explicit policy boundaries"). Policy source = ACTIVE rule definition
+   * .payout_auto_policy { maxAutoApproveMinor, currencyCodes }, governed by
+   * the V35 four-eyes lifecycle like any other rule config. Above the cap
+   * or without a policy the payout stays 'requested' for a HUMAN approver
+   * (volanea hybrid model). Approve and submit are separate transitions:
+   * submit posts the hold journal and takes the payout to 'submitted', which
+   * is NOT settled (gruv.ai: an accepted request is not proof of credit).
+   */
+  async autoExecuteRunPayouts(runId: string,
+      payoutEvent: (payoutId: string, event: "approve" | "submit", actor: string,
+        detail?: Record<string, unknown>) =>
+        Promise<{ payoutId: string; state: string }>,
+  ): Promise<Array<{ payoutId: string; state: string; policyDecision: string }>> {
+    // read this run's links grouped per payout
+    const links = await this.runTx(async (c) => {
+      const { rows } = await c.query<{ payout_id: string; currency_code: string;
+        amount_minor: string }>(
+        `SELECT payout_id, currency_code, amount_minor FROM public.commission_payout_links
+          WHERE run_id = $1`, [runId]);
+      return rows;
+    });
+    // policy from the ACTIVE rule (four-eyes governed, V35)
+    const policyRow = await this.runTx(async (c) => {
+      const { rows } = await c.query<{ definition: { payout_auto_policy?: {
+        maxAutoApproveMinor?: string; currencyCodes?: string[] } } | null }>(
+        `SELECT definition FROM public.attribution_rules
+          WHERE tenant_id = (current_setting('app.tenant_id',true))::uuid
+            AND product_id = current_setting('app.product_id',true)
+            AND active LIMIT 1`);
+      return rows[0]?.definition?.payout_auto_policy ?? null;
+    });
+    // group links per payout: instruction amount = sum of its link rows
+    const perPayout = new Map<string, { ccy: string; total: bigint }>();
+    for (const l of links) {
+      const g = perPayout.get(l.payout_id) ?? { ccy: l.currency_code, total: 0n };
+      g.total += BigInt(l.amount_minor);
+      g.ccy = l.currency_code;
+      perPayout.set(l.payout_id, g);
+    }
+    const out: Array<{ payoutId: string; state: string; policyDecision: string }> = [];
+    for (const [payoutId, g] of perPayout) {
+      const cap = policyRow?.maxAutoApproveMinor ? BigInt(policyRow.maxAutoApproveMinor) : null;
+      const ccyOk = policyRow?.currencyCodes ? policyRow.currencyCodes.includes(g.ccy) : false;
+      const autoOk = cap !== null && cap >= g.total && ccyOk;
+      // approve: auto when within policy, otherwise a HUMAN approver is
+      // required — the caller passes null and we refuse to invent authority
+      if (autoOk) {
+        try {
+          await payoutEvent(payoutId, "approve", "auto-policy-engine",
+            { policy: "auto", cap: policyRow!.maxAutoApproveMinor });
+        } catch (err) {
+          // rerun: already approved is fine; still 'requested' is not
+          const st = (await this.runTx(async (c) => {
+            const { rows } = await c.query<{ state: string }>(
+              "SELECT state FROM public.payout_instructions WHERE payout_id = $1",
+              [payoutId]);
+            return rows[0]?.state ?? "requested";
+          }));
+          if (st === "requested") throw err;
+        }
+        // submit only for policy-approved payouts (auto-execution boundary)
+        try {
+          await payoutEvent(payoutId, "submit", "auto-policy-engine",
+            { policy: "auto", cap: policyRow!.maxAutoApproveMinor });
+        } catch (err) {
+          const st = (await this.runTx(async (c) => {
+            const { rows } = await c.query<{ state: string }>(
+              "SELECT state FROM public.payout_instructions WHERE payout_id = $1",
+              [payoutId]);
+            return rows[0]?.state ?? "requested";
+          }));
+          if (st === "requested" || st === "approved") throw err;
+        }
+      }
+      const state = (await this.runTx(async (c) => {
+        const { rows } = await c.query<{ state: string }>(
+          "SELECT state FROM public.payout_instructions WHERE payout_id = $1",
+          [payoutId]);
+        return rows[0]?.state ?? "unknown";
+      }));
+      out.push({ payoutId, state,
+        policyDecision: autoOk ? "auto" : "human-approval-required" });
+    }
+    return out;
+  }
 }
