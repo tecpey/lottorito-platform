@@ -143,7 +143,7 @@ test("G10-02: full lifecycle draft -> earned -> applied; journal balanced; appli
   const ing = await app!.inject({ method: "POST", url: "/commission/events", headers: H, payload: ingestBody("attr-2") });
   const eventId = ing.json().eventId;
   const earn = await app!.inject({ method: "POST", url: `/commission/events/${eventId}/earned`, headers: H,
-    payload: { actor: "maker-1", reason: "reviewed" } });
+    payload: { makerActor: "maker-1", checkerActor: "checker-maker-1", reason: "reviewed" } });
   assert.equal(earn.statusCode, 200);
   assert.equal(earn.json().status, "earned");
   const apply = await app!.inject({ method: "POST", url: `/commission/events/${eventId}/apply`, headers: H,
@@ -173,7 +173,7 @@ test("G10-03: applied events are append-only — direct UPDATE/DELETE rejected b
   const ing = await app!.inject({ method: "POST", url: "/commission/events", headers: H, payload: ingestBody("attr-3") });
   const eventId = ing.json().eventId;
   await app!.inject({ method: "POST", url: `/commission/events/${eventId}/earned`, headers: H,
-    payload: { actor: "maker-1" } });
+    payload: { makerActor: "maker-1", checkerActor: "checker-maker-1" } });
   await app!.inject({ method: "POST", url: `/commission/events/${eventId}/apply`, headers: H,
     payload: { actor: "approver-1", debitAccountId: CASH_A, creditAccountId: PAY_A,
                journalIdempotencyKey: "jrn-apply-attr-3" } });
@@ -204,7 +204,7 @@ test("G10-04: clawback appends a reversal linked to the original; transitions au
   const ing = await app!.inject({ method: "POST", url: "/commission/events", headers: H, payload: ingestBody("attr-4") });
   const eventId = ing.json().eventId;
   await app!.inject({ method: "POST", url: `/commission/events/${eventId}/earned`, headers: H,
-    payload: { actor: "maker-1" } });
+    payload: { makerActor: "maker-1", checkerActor: "checker-maker-1" } });
   await app!.inject({ method: "POST", url: `/commission/events/${eventId}/apply`, headers: H,
     payload: { actor: "approver-1", debitAccountId: CASH_A, creditAccountId: PAY_A,
                journalIdempotencyKey: "jrn-apply-attr-4" } });
@@ -229,7 +229,7 @@ test("G10-05: tenant isolation — B cannot see or transition A's events; forged
   assert.equal(cross.statusCode, 404);
   // B cannot transition A's event
   const crossEarn = await app!.inject({ method: "POST", url: `/commission/events/${eventIdA}/earned`, headers: HB,
-    payload: { actor: "maker-b" } });
+    payload: { makerActor: "maker-b", checkerActor: "checker-maker-b" } });
   assert.equal(crossEarn.statusCode, 404);
   // forged-GUC probe at the DB level (§5.3): tenant B's REAL SCRAM identity
   // with a forged tenant-A GUC must see ZERO of A's commission rows —

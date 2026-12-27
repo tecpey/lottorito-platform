@@ -29,7 +29,7 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
   const svcFor = (request: FastifyRequest): CommissionService =>
     makeService ? makeService(request) : service!;
 
-  app.setErrorHandler((err: Error & { statusCode?: number }, _request, reply) => {
+  app.setErrorHandler((err: Error & { statusCode?: number }, request, reply) => {
     const msg = err.message ?? "";
     if (/append-only/.test(msg)) return reply.code(409).send({ error: msg });
     if (/not found/.test(msg)) return reply.code(404).send({ error: msg });
@@ -38,9 +38,11 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
     }
     if (/balance|account|currency/.test(msg)) return reply.code(422).send({ error: msg });
     if (/hold reason is required/.test(msg)) return reply.code(422).send({ error: msg });
+    request.log.error({ err: err }, "commission route internal error");
     if (/maker-checker violation|not open|still has other open holds/.test(msg)) {
       return reply.code(409).send({ error: msg });
     }
+    request.log.error({ err: err }, "commission route internal error");
     return reply.code(500).send({ error: "internal" });
   });
 
@@ -63,18 +65,67 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
     return reply.code(res.duplicate ? 200 : 201).send(res);
   });
 
-  /** POST /commission/events/:eventId/earned — maker-checker approval (draft -> earned). */
+  /** POST /commission/events/:eventId/earned — FULL maker-checker (maker proposes, checker approves). */
   app.post("/commission/events/:eventId/earned", { schema: { body: {
-    type: "object", required: ["actor"],
-    properties: { actor: ID, reason: { type: "string", maxLength: 256 } },
+    type: "object", required: ["makerActor", "checkerActor"],
+    properties: { makerActor: ID, checkerActor: ID, reason: { type: "string", maxLength: 256 } },
     additionalProperties: false,
   } } }, async (request, reply) => {
     const svc = svcFor(request);
     const p = request.params as { eventId: string };
-    const b = request.body as { actor: string; reason?: string };
-    await svc.markEarned(p.eventId, b.actor, b.reason ?? "approved");
+    const b = request.body as { makerActor: string; checkerActor: string; reason?: string };
+    try {
+      await svc.markEarned(p.eventId, b.makerActor, b.checkerActor, b.reason ?? "approved");
+    } catch (err) {
+      const msg = (err as Error).message ?? "";
+      if (/maker-checker violation/.test(msg)) return reply.code(409).send({ error: msg });
+      if (/not found/.test(msg)) return reply.code(404).send({ error: msg });
+      if (/requires status|already exists|no longer a draft/.test(msg)) return reply.code(409).send({ error: msg });
+      throw err;
+    }
     const s = await svc.get(p.eventId);
     return reply.code(200).send(s);
+  });
+
+  /** POST /commission/rules — create a new rule version as a DRAFT. */
+  app.post("/commission/rules", { schema: { body: {
+    type: "object", required: ["actor", "definition"],
+    properties: { actor: ID, definition: { type: "object" } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const b = request.body as { actor: string; definition: unknown };
+    const res = await svc.createRule(b.definition, b.actor);
+    return reply.code(201).send(res);
+  });
+
+  /** POST /commission/rules/:version/promote — four-eyes activation. */
+  app.post("/commission/rules/:version/promote", { schema: {
+    params: { type: "object", required: ["version"],
+      properties: { version: { type: "integer", minimum: 1 } }, additionalProperties: false },
+    body: { type: "object", required: ["actor"],
+      properties: { actor: ID }, additionalProperties: false },
+  } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const p = request.params as { version: number };
+    const b = request.body as { actor: string };
+    try {
+      await svc.promoteRule(p.version, b.actor);
+    } catch (err) {
+      const msg = (err as Error).message ?? "";
+      if (/four-eyes violation/.test(msg)) return reply.code(409).send({ error: msg });
+      if (/not found/.test(msg)) return reply.code(404).send({ error: msg });
+      if (/already active/.test(msg)) return reply.code(409).send({ error: msg });
+      throw err;
+    }
+    return reply.code(200).send({ version: p.version, active: true });
+  });
+
+  /** GET /commission/rules — all immutable rule versions, newest first. */
+  app.get("/commission/rules", async (request, reply) => {
+    const svc = svcFor(request);
+    const rules = await svc.listRules();
+    return reply.code(200).send({ rules });
   });
 
   /** POST /commission/events/:eventId/apply — earned -> applied + balanced journal (one tx). */
