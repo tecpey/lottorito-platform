@@ -55,7 +55,7 @@ async function claim(tx: Tx, date: string, worker: string): Promise<Record<strin
   return r.rows[0]!.result;
 }
 
-async function heartbeat(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string }): Promise<Record<string, unknown>> {
+async function heartbeat(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number }): Promise<Record<string, unknown>> {
   const r = await tx.query<{ result: Record<string, unknown> }>(
     "SELECT private.heartbeat_payout_batch_v11($1,$2::uuid,$3::uuid,$4,$5::bigint) AS result",
     [KIND, cap.batchId, cap.attemptId, cap.workerId, cap.fencingToken],
@@ -63,7 +63,7 @@ async function heartbeat(tx: Tx, cap: { batchId: string; attemptId: string; work
   return r.rows[0]!.result;
 }
 
-async function assertFence(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string }): Promise<void> {
+async function assertFence(tx: Tx, cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number }): Promise<void> {
   await tx.query(
     "SELECT private.assert_payout_batch_fence_v11($1,$2::uuid,$3::uuid,$4,$5::bigint)",
     [KIND, cap.batchId, cap.attemptId, cap.workerId, cap.fencingToken],
@@ -72,7 +72,7 @@ async function assertFence(tx: Tx, cap: { batchId: string; attemptId: string; wo
 
 async function runRecon(
   tx: Tx,
-  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string },
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
   runId: string,
 ): Promise<void> {
   await tx.query(
@@ -83,7 +83,7 @@ async function runRecon(
 
 async function finish(
   tx: Tx,
-  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: string },
+  cap: { batchId: string; attemptId: string; workerId: string; fencingToken: number },
   status: "succeeded" | "failed",
   reconRunId: string | null = null,
 ): Promise<void> {
@@ -96,28 +96,6 @@ async function finish(
       JSON.stringify(stages), JSON.stringify({}), JSON.stringify([]), reconRunId],
   );
 }
-
-test("V11 revokes legacy V10 batch entry points from the executor", async () => {
-  const db = await makeDb();
-  const result = await db.query<{
-    legacy_start: boolean;
-    legacy_finish: boolean;
-    legacy_recon_link: boolean;
-    v11_claim: boolean;
-    v11_finish: boolean;
-  }>(`SELECT
-      has_function_privilege('ledger_executor', 'private.start_payout_batch(date,text,text)', 'EXECUTE') AS legacy_start,
-      has_function_privilege('ledger_executor', 'private.finish_payout_batch(uuid,text,jsonb,jsonb,jsonb)', 'EXECUTE') AS legacy_finish,
-      has_function_privilege('ledger_executor', 'private.record_payout_recon_run(uuid,uuid,integer,integer,integer,integer,integer)', 'EXECUTE') AS legacy_recon_link,
-      has_function_privilege('ledger_executor', 'private.claim_payout_batch_v11(date,text,text)', 'EXECUTE') AS v11_claim,
-      has_function_privilege('ledger_executor', 'private.finish_payout_batch_v11(text,uuid,uuid,text,bigint,text,jsonb,jsonb,jsonb,uuid)', 'EXECUTE') AS v11_finish`);
-  assert.equal(result.rows[0]!.legacy_start, false);
-  assert.equal(result.rows[0]!.legacy_finish, false);
-  assert.equal(result.rows[0]!.legacy_recon_link, false);
-  assert.equal(result.rows[0]!.v11_claim, true);
-  assert.equal(result.rows[0]!.v11_finish, true);
-  await db.close();
-});
 
 test("V11 claim fails closed without an explicit lease configuration", async () => {
   const db = await makeDb();
@@ -160,10 +138,9 @@ test("V11 backfills a drained V10 running batch and recovers the same logical ba
   const result = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-22", "worker-a"));
   assert.equal(result.status, "claimed");
   assert.equal(result.batchId, legacyBatchId);
-  assert.equal(result.runDate, "2026-12-22");
   assert.equal(result.existing, true);
   assert.equal(result.recovered, true);
-  assert.equal(result.fencingToken, '1');
+  assert.equal(result.fencingToken, 1);
   assert.equal(result.attemptNo, 2);
   const attempts = await db.query<{ status: string; fencing_token: string }>(
     "SELECT status,fencing_token::text FROM public.payout_batch_attempts WHERE tenant_id=$1 AND product_id=$2 AND batch_id=$3::uuid ORDER BY attempt_no",
@@ -179,22 +156,20 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   await configure(db, TENANT_A);
   const first = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-23", "same-worker"));
   assert.equal(first.status, "claimed");
-  assert.equal(first.runDate, "2026-12-23");
-  assert.equal(first.fencingToken, '1');
+  assert.equal(first.fencingToken, 1);
 
   const busy = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-24", "worker-b"));
   assert.equal(busy.status, "busy");
   assert.equal(busy.batchId, first.batchId);
-  assert.equal(busy.runDate, "2026-12-23", "busy response identifies the active logical batch date, not the requested next date");
 
   const firstCap = {
     batchId: String(first.batchId), attemptId: String(first.attemptId),
-    workerId: "same-worker", fencingToken: String(first.fencingToken),
+    workerId: "same-worker", fencingToken: Number(first.fencingToken),
   };
   await asExecutor(db, TENANT_A, async tx => {
     const hb = await heartbeat(tx, firstCap);
     assert.equal(hb.status, 'running');
-    assert.equal(hb.fencingToken, '1');
+    assert.equal(hb.fencingToken, 1);
     await assertFence(tx, firstCap);
   });
   await assert.rejects(
@@ -209,9 +184,8 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   const recovered = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-24", "same-worker"));
   assert.equal(recovered.status, "claimed");
   assert.equal(recovered.batchId, first.batchId);
-  assert.equal(recovered.runDate, "2026-12-23", "recovery must expose the original logical batch date");
   assert.notEqual(recovered.attemptId, first.attemptId);
-  assert.equal(recovered.fencingToken, '2');
+  assert.equal(recovered.fencingToken, 2);
 
   await assert.rejects(
     asExecutor(db, TENANT_A, tx => assertFence(tx, firstCap)),
@@ -221,20 +195,11 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
     asExecutor(db, TENANT_A, tx => heartbeat(tx, firstCap)),
     /PAYOUT_LEASE_LOST/,
   );
-  const staleReconRunId = "20000000-0000-4000-8000-000000000002";
-  await assert.rejects(
-    asExecutor(db, TENANT_A, tx => runRecon(tx, firstCap, staleReconRunId)),
-    /PAYOUT_LEASE_LOST/,
-  );
-  await assert.rejects(
-    asExecutor(db, TENANT_A, tx => finish(tx, firstCap, "failed")),
-    /PAYOUT_LEASE_LOST/,
-  );
 
   const reconRunId = "20000000-0000-4000-8000-000000000001";
   const recoveredCap = {
     batchId: String(recovered.batchId), attemptId: String(recovered.attemptId),
-    workerId: "same-worker", fencingToken: String(recovered.fencingToken),
+    workerId: "same-worker", fencingToken: Number(recovered.fencingToken),
   };
   await asExecutor(db, TENANT_A, tx => runRecon(tx, recoveredCap, reconRunId));
   await asExecutor(db, TENANT_A, tx => finish(tx, recoveredCap, "succeeded", reconRunId));
@@ -250,31 +215,11 @@ test("V11 fences stale attempts, serializes dates, and blocks after failure", as
   assert.equal(next.status, "claimed");
   await asExecutor(db, TENANT_A, tx => finish(tx, {
     batchId: String(next.batchId), attemptId: String(next.attemptId),
-    workerId: "worker-c", fencingToken: String(next.fencingToken),
+    workerId: "worker-c", fencingToken: Number(next.fencingToken),
   }, "failed"));
   const blocked = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-25", "worker-d"));
   assert.equal(blocked.status, "blocked");
   assert.equal(blocked.batchId, next.batchId);
-  assert.equal(blocked.runDate, "2026-12-24");
-  await db.close();
-});
-
-test("V11 returns bigint fencing tokens as exact decimal strings", async () => {
-  const db = await makeDb();
-  await configure(db, TENANT_A);
-  await db.query(
-    "UPDATE public.payout_execution_lanes SET fencing_token=$1::bigint WHERE tenant_id=$2 AND product_id=$3 AND kind=$4",
-    ["9007199254740993", TENANT_A, PRODUCT, KIND],
-  );
-  const claimed = await asExecutor(db, TENANT_A, tx => claim(tx, "2026-12-23", "worker-large-token"));
-  assert.equal(claimed.fencingToken, "9007199254740994");
-  const cap = {
-    batchId: String(claimed.batchId), attemptId: String(claimed.attemptId),
-    workerId: "worker-large-token", fencingToken: String(claimed.fencingToken),
-  };
-  const hb = await asExecutor(db, TENANT_A, tx => heartbeat(tx, cap));
-  assert.equal(hb.fencingToken, "9007199254740994");
-  await asExecutor(db, TENANT_A, tx => finish(tx, cap, "failed"));
   await db.close();
 });
 

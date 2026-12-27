@@ -1,20 +1,13 @@
 -- V11: payout execution lanes, attempt history and database-enforced fencing.
 --
--- This migration is additive with respect to schema/data. It does not activate
--- the V11 worker. As part of the migration, V10 batch start/finish/recon-link
--- EXECUTE grants are revoked from ledger_executor; therefore stop and drain
--- every V10 batch worker before applying it. The V11 runtime remains opt-in
--- until a separate reviewed composition/scheduler cutover.
+-- This migration is additive. It does not activate the V11 worker or revoke
+-- V10 entry points; the controlled runtime cutover is a separate reviewed
+-- change. Stop and drain all V10 batch workers before applying this migration.
 --
 -- No production lease defaults are supplied. A lane cannot be claimed until
 -- an explicit per-tenant/product/pipeline config row exists.
-BEGIN;
 
--- Freeze V10 reconciliation and batch-row mutations across preflight and
--- backfill. Preserve the existing V10 lock order (Recon before Batch) to
--- avoid a migration/worker lock inversion. This does not replace worker drain.
-LOCK TABLE public.payout_recon_runs IN SHARE ROW EXCLUSIVE MODE;
-LOCK TABLE public.payout_batch_runs IN SHARE ROW EXCLUSIVE MODE;
+BEGIN;
 
 -- A single lane cannot be backfilled by guessing which unresolved batch owns
 -- it. A succeeded batch after an unresolved batch is also an integrity fault.
@@ -76,6 +69,43 @@ ALTER TABLE public.payout_recon_runs
 ALTER TABLE public.payout_batch_runs
   ADD CONSTRAINT payout_batch_runs_lane_identity_v11_uq
   UNIQUE (tenant_id, product_id, kind, batch_id);
+
+CREATE FUNCTION private.payout_execution_lane_config_guard_v11()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $function$
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND (NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+       OR NEW.product_id IS DISTINCT FROM OLD.product_id
+       OR NEW.kind IS DISTINCT FROM OLD.kind) THEN
+    RAISE EXCEPTION 'payout lane configuration identity is immutable';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+      FROM public.payout_execution_lanes lane
+     WHERE lane.tenant_id = CASE WHEN TG_OP = 'DELETE' THEN OLD.tenant_id ELSE NEW.tenant_id END
+       AND lane.product_id = CASE WHEN TG_OP = 'DELETE' THEN OLD.product_id ELSE NEW.product_id END
+       AND lane.kind = CASE WHEN TG_OP = 'DELETE' THEN OLD.kind ELSE NEW.kind END
+       AND lane.lane_state <> 'idle'
+  ) THEN
+    RAISE EXCEPTION 'payout lane configuration cannot change while the lane is unresolved';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+
+  NEW.updated_at := clock_timestamp();
+  RETURN NEW;
+END
+$function$;
+
+CREATE TRIGGER payout_execution_lane_config_guard_v11_tr
+  BEFORE UPDATE OR DELETE ON public.payout_execution_lane_config
+  FOR EACH ROW EXECUTE FUNCTION private.payout_execution_lane_config_guard_v11();
 
 CREATE TABLE public.payout_batch_attempts (
   tenant_id uuid NOT NULL,
@@ -161,74 +191,6 @@ CREATE TABLE public.payout_execution_lanes (
       AND lease_expires_at IS NULL)
   )
 );
-
-CREATE FUNCTION private.payout_execution_lane_config_after_insert_v11()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = pg_catalog
-AS $function$
-BEGIN
-  INSERT INTO public.payout_execution_lanes (tenant_id, product_id, kind)
-  VALUES (NEW.tenant_id, NEW.product_id, NEW.kind)
-  ON CONFLICT (tenant_id, product_id, kind) DO NOTHING;
-  RETURN NEW;
-END
-$function$;
-
-CREATE TRIGGER payout_execution_lane_config_after_insert_v11_tr
-  AFTER INSERT ON public.payout_execution_lane_config
-  FOR EACH ROW EXECUTE FUNCTION private.payout_execution_lane_config_after_insert_v11();
-
-CREATE FUNCTION private.payout_execution_lane_config_guard_v11()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = pg_catalog
-AS $function$
-DECLARE
-  v_lane_state text;
-BEGIN
-  IF TG_OP = 'UPDATE'
-     AND (NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
-       OR NEW.product_id IS DISTINCT FROM OLD.product_id
-       OR NEW.kind IS DISTINCT FROM OLD.kind) THEN
-    RAISE EXCEPTION 'payout lane configuration identity is immutable';
-  END IF;
-
-  IF TG_OP = 'DELETE' THEN
-    SELECT lane_state INTO v_lane_state
-      FROM public.payout_execution_lanes
-     WHERE tenant_id = OLD.tenant_id
-       AND product_id = OLD.product_id
-       AND kind = OLD.kind
-     FOR UPDATE;
-  ELSE
-    SELECT lane_state INTO v_lane_state
-      FROM public.payout_execution_lanes
-     WHERE tenant_id = NEW.tenant_id
-       AND product_id = NEW.product_id
-       AND kind = NEW.kind
-     FOR UPDATE;
-  END IF;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'payout lane row must exist before lease configuration can change';
-  END IF;
-  IF v_lane_state <> 'idle' THEN
-    RAISE EXCEPTION 'payout lane configuration cannot change while the lane is unresolved';
-  END IF;
-
-  IF TG_OP = 'DELETE' THEN
-    RETURN OLD;
-  END IF;
-
-  NEW.updated_at := clock_timestamp();
-  RETURN NEW;
-END
-$function$;
-
-CREATE TRIGGER payout_execution_lane_config_guard_v11_tr
-  BEFORE UPDATE OR DELETE ON public.payout_execution_lane_config
-  FOR EACH ROW EXECUTE FUNCTION private.payout_execution_lane_config_guard_v11();
 
 CREATE TABLE public.payout_execution_lane_events (
   tenant_id uuid NOT NULL,
@@ -459,12 +421,10 @@ REVOKE ALL ON public.payout_execution_lane_config FROM PUBLIC, ledger_executor;
 REVOKE ALL ON public.payout_batch_attempts FROM PUBLIC, ledger_executor;
 REVOKE ALL ON public.payout_execution_lanes FROM PUBLIC, ledger_executor;
 REVOKE ALL ON public.payout_execution_lane_events FROM PUBLIC, ledger_executor;
-REVOKE ALL ON FUNCTION private.payout_execution_lane_config_after_insert_v11() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.payout_execution_lane_config_guard_v11() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.payout_batch_attempts_guard_v11() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.payout_lane_events_immutable_v11() FROM PUBLIC;
 
-ALTER FUNCTION private.payout_execution_lane_config_after_insert_v11() OWNER TO ledger_owner;
 ALTER FUNCTION private.payout_execution_lane_config_guard_v11() OWNER TO ledger_owner;
 ALTER FUNCTION private.payout_batch_attempts_guard_v11() OWNER TO ledger_owner;
 ALTER FUNCTION private.payout_lane_events_immutable_v11() OWNER TO ledger_owner;
@@ -493,7 +453,6 @@ DECLARE
   v_attempt_no integer;
   v_token bigint;
   v_expires timestamptz;
-  v_run_date date;
 BEGIN
   IF v_tenant IS NULL OR v_product IS NULL THEN
     RAISE EXCEPTION 'tenant/product context is required'
@@ -509,6 +468,15 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  SELECT lease_duration_ms, heartbeat_interval_ms
+    INTO v_lease_ms, v_heartbeat_ms
+    FROM public.payout_execution_lane_config
+   WHERE tenant_id = v_tenant AND product_id = v_product AND kind = p_kind;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'PAYOUT_LANE_CONFIG_MISSING'
+      USING ERRCODE = 'P0001';
+  END IF;
+
   INSERT INTO public.payout_execution_lanes
     (tenant_id, product_id, kind)
   VALUES (v_tenant, v_product, p_kind)
@@ -519,46 +487,23 @@ BEGIN
    WHERE tenant_id = v_tenant AND product_id = v_product AND kind = p_kind
    FOR UPDATE;
 
-  SELECT lease_duration_ms, heartbeat_interval_ms
-    INTO v_lease_ms, v_heartbeat_ms
-    FROM public.payout_execution_lane_config
-   WHERE tenant_id = v_tenant AND product_id = v_product AND kind = p_kind;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'PAYOUT_LANE_CONFIG_MISSING'
-      USING ERRCODE = 'P0001';
-  END IF;
-
   IF v_lane.lane_state = 'blocked' THEN
-    SELECT run_date INTO v_run_date
-      FROM public.payout_batch_runs
-     WHERE tenant_id = v_tenant AND product_id = v_product
-       AND batch_id = v_lane.active_batch_id;
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'PAYOUT_LANE_STATE_INCONSISTENT'
-        USING ERRCODE = 'P0001';
-    END IF;
     RETURN jsonb_build_object(
       'status', 'blocked',
       'batchId', v_lane.active_batch_id,
-      'runDate', v_run_date,
+      'attemptId', v_lane.active_attempt_id,
+      'fencingToken', v_lane.fencing_token,
       'existing', true
     );
   END IF;
 
   IF v_lane.lane_state = 'running' THEN
     IF v_lane.lease_expires_at > clock_timestamp() THEN
-      SELECT run_date INTO v_run_date
-        FROM public.payout_batch_runs
-       WHERE tenant_id = v_tenant AND product_id = v_product
-         AND batch_id = v_lane.active_batch_id;
-      IF NOT FOUND THEN
-        RAISE EXCEPTION 'PAYOUT_LANE_STATE_INCONSISTENT'
-          USING ERRCODE = 'P0001';
-      END IF;
       RETURN jsonb_build_object(
         'status', 'busy',
         'batchId', v_lane.active_batch_id,
-        'runDate', v_run_date,
+        'attemptId', v_lane.active_attempt_id,
+        'fencingToken', v_lane.fencing_token,
         'leaseExpiresAt', v_lane.lease_expires_at,
         'existing', true
       );
@@ -644,11 +589,10 @@ BEGIN
     RETURN jsonb_build_object(
       'status', 'claimed',
       'batchId', v_batch.batch_id,
-      'runDate', v_batch.run_date,
       'attemptId', v_attempt_id,
       'attemptNo', v_attempt_no,
       'workerId', p_worker_id,
-      'fencingToken', v_token::text,
+      'fencingToken', v_token,
       'leaseExpiresAt', v_expires,
       'heartbeatIntervalMs', v_heartbeat_ms,
       'existing', true,
@@ -665,7 +609,6 @@ BEGIN
     IF v_batch.status = 'succeeded' THEN
       RETURN jsonb_build_object(
         'status', 'succeeded', 'batchId', v_batch.batch_id,
-        'runDate', v_batch.run_date,
         'existing', true, 'recovered', false
       );
     END IF;
@@ -737,11 +680,10 @@ BEGIN
   RETURN jsonb_build_object(
     'status', 'claimed',
     'batchId', v_batch_id,
-    'runDate', p_run_date,
     'attemptId', v_attempt_id,
     'attemptNo', v_attempt_no,
     'workerId', p_worker_id,
-    'fencingToken', v_token::text,
+    'fencingToken', v_token,
     'leaseExpiresAt', v_expires,
     'heartbeatIntervalMs', v_heartbeat_ms,
     'existing', false,
@@ -850,13 +792,6 @@ BEGIN
       USING ERRCODE = 'P0001';
   END IF;
 
-  -- Revalidate at the end of the potentially long reconciliation transaction
-  -- and renew only if the original lease is still live. The Lane row lock held
-  -- by the first assertion prevents a competing claimant during this work.
-  PERFORM private.heartbeat_payout_batch_v11(
-    p_kind, p_batch_id, p_attempt_id, p_worker_id, p_fencing_token
-  );
-
   RETURN v_result;
 END
 $function$;
@@ -933,7 +868,7 @@ BEGIN
     'status', 'running',
     'batchId', p_batch_id,
     'attemptId', p_attempt_id,
-    'fencingToken', p_fencing_token::text,
+    'fencingToken', p_fencing_token,
     'leaseExpiresAt', v_expires,
     'heartbeatIntervalMs', v_heartbeat_ms
   );
@@ -994,42 +929,6 @@ BEGIN
     p_batch_id, p_status, p_stages, p_counters, p_oldest
   );
 
-  -- Revalidate after the V10 batch summary writer. That writer has already
-  -- moved the batch row to its terminal status, so this finalization-only
-  -- check verifies the still-active Lane + Attempt and the expected terminal
-  -- Batch status before releasing the Lane. If the lease expired, roll back.
-  PERFORM 1
-    FROM public.payout_execution_lanes lane
-    JOIN public.payout_batch_attempts attempt
-      ON attempt.tenant_id = lane.tenant_id
-     AND attempt.product_id = lane.product_id
-     AND attempt.kind = lane.kind
-     AND attempt.batch_id = lane.active_batch_id
-     AND attempt.attempt_id = lane.active_attempt_id
-    JOIN public.payout_batch_runs batch
-      ON batch.tenant_id = lane.tenant_id
-     AND batch.product_id = lane.product_id
-     AND batch.kind = lane.kind
-     AND batch.batch_id = lane.active_batch_id
-   WHERE lane.tenant_id = v_tenant
-     AND lane.product_id = v_product
-     AND lane.kind = p_kind
-     AND lane.lane_state = 'running'
-     AND lane.active_batch_id = p_batch_id
-     AND lane.active_attempt_id = p_attempt_id
-     AND lane.lease_owner = p_worker_id
-     AND lane.fencing_token = p_fencing_token
-     AND lane.lease_expires_at > clock_timestamp()
-     AND attempt.status = 'running'
-     AND attempt.worker_id = p_worker_id
-     AND attempt.fencing_token = p_fencing_token
-     AND batch.status = p_status
-   FOR UPDATE OF lane, attempt, batch;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'PAYOUT_LEASE_LOST'
-      USING ERRCODE = 'P0001';
-  END IF;
-
   UPDATE public.payout_batch_attempts
      SET status = p_status,
          finished_at = clock_timestamp(),
@@ -1075,7 +974,7 @@ BEGIN
     'status', p_status,
     'batchId', p_batch_id,
     'attemptId', p_attempt_id,
-    'fencingToken', p_fencing_token::text
+    'fencingToken', p_fencing_token
   );
 END
 $function$;
@@ -1091,13 +990,6 @@ REVOKE ALL ON FUNCTION private.assert_payout_batch_fence_v11(text, uuid, uuid, t
 REVOKE ALL ON FUNCTION private.run_payout_reconciliation_v11(uuid, integer, text, uuid, uuid, text, bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.heartbeat_payout_batch_v11(text, uuid, uuid, text, bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.finish_payout_batch_v11(text, uuid, uuid, text, bigint, text, jsonb, jsonb, jsonb, uuid) FROM PUBLIC;
-
--- V10 batch entry points are no longer callable by the shared executor after
--- the V11 cutover. V11 SECURITY DEFINER finish still invokes the V10 terminal
--- writer as ledger_owner; old workers must be stopped and drained beforehand.
-REVOKE ALL ON FUNCTION private.start_payout_batch(date, text, text) FROM PUBLIC, ledger_executor;
-REVOKE ALL ON FUNCTION private.finish_payout_batch(uuid, text, jsonb, jsonb, jsonb) FROM PUBLIC, ledger_executor;
-REVOKE ALL ON FUNCTION private.record_payout_recon_run(uuid, uuid, integer, integer, integer, integer, integer) FROM PUBLIC, ledger_executor;
 
 GRANT EXECUTE ON FUNCTION private.claim_payout_batch_v11(date, text, text) TO ledger_executor;
 GRANT EXECUTE ON FUNCTION private.assert_payout_batch_fence_v11(text, uuid, uuid, text, bigint) TO ledger_executor;
