@@ -69,8 +69,13 @@ export class CommissionService {
          input.payeeRef, input.amountMinor, input.currencyCode, key, input.originRef ?? null],
       );
       const row = ins.rows[0];
-      if (row) return { eventId: String(row.event_id), duplicate: false };
-      throw new Error("commission insert returned no row");
+      if (!row) throw new Error("commission insert returned no row");
+      // Velocity auto-hold (D8 auto path, LOT-ENG-COMM-006): rules run in the
+      // SAME transaction as the credit ("commission and hold commit together"
+      // — affiliate fraud practice). Only the new event is held, never the
+      // payee's whole balance. Read-only when no rule is configured.
+      await this.runVelocityRules(c, row.event_id);
+      return { eventId: String(row.event_id), duplicate: false };
     }).catch((err: unknown & { code?: string }) => {
       if (err && err.code === "23505") {
         // unique violation — the DB is the arbiter: read-and-keep
@@ -179,9 +184,19 @@ export class CommissionService {
     });
   }
 
-  /** applied -> clawed_back (append-only reversal linked to the original, D7). */
+  /** applied -> clawed_back (append-only reversal linked to the original, D7).
+   *  A LINKED event (already in a payout run) cannot claw back here —
+   *  corrections go through the payout lifecycle (cancel/return), never by
+   *  editing history ("replaying an accounting export must not resend
+   *  payment" / compensating-entry rule). */
   async clawback(eventId: string, actor: string, reason: string): Promise<void> {
     await this.runTx(async (c) => {
+      const linked = (await c.query<{ n: string }>(
+        "SELECT count(*)::text n FROM public.commission_payout_links WHERE event_id = $1",
+        [eventId])).rows[0];
+      if (Number(linked!.n) > 0) {
+        throw new Error("event is linked to a payout run; use the payout lifecycle (cancel/return) for corrections");
+      }
       await c.query("SELECT private_commission.set_status($1, 'applied', 'clawed_back', $2, $3)",
         [eventId, actor, reason]);
     });
@@ -233,6 +248,57 @@ export class CommissionService {
     });
   }
 
+  /** Resolve a payout destination uuid by the payee's holderRef (exact match,
+   *  RLS-scoped). Null = payee payout setup incomplete (stays in the batch). */
+  async findDestinationIdByHolderRef(holderRef: string): Promise<string | null> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ destination_id: string }>(
+        `SELECT destination_id FROM public.payout_destinations
+          WHERE holder_ref = $1 AND status = 'approved' LIMIT 1`, [holderRef]);
+      return rows[0] ? String(rows[0].destination_id) : null;
+    });
+  }
+
+  /**
+   * Velocity rules (config from attribution_rules definition.fraud_velocity,
+   * the ACTIVE rule version): count the payee's events in the trailing
+   * window and hold the NEW event when the count crosses the threshold.
+   * Semantics per velocity-check practice: distinct events (idempotent
+   * duplicates never count — read-and-keep returns before this runs), a
+   * fixed trailing window, the current event INCLUDED, and evidence-first
+   * hold reason naming rule + window + count.
+   */
+  private async runVelocityRules(c: PoolClient, eventId: string): Promise<void> {
+    const cfgRow = (await c.query<{ definition: { fraud_velocity?: unknown } | null }>(
+      `SELECT definition FROM public.attribution_rules
+        WHERE tenant_id = (current_setting('app.tenant_id',true))::uuid
+          AND product_id = current_setting('app.product_id',true)
+          AND active LIMIT 1`)).rows[0];
+    const rules = cfgRow?.definition?.fraud_velocity as Array<{
+      id?: string; metric?: string; windowHours?: number; threshold?: number }>;
+    if (!Array.isArray(rules)) return;
+    const ev = (await c.query<{ payee_role: string; payee_ref: string; created_at: string }>(
+      "SELECT payee_role, payee_ref, created_at FROM public.commission_events WHERE event_id = $1",
+      [eventId])).rows[0];
+    if (!ev) return;
+    for (const rule of rules) {
+      if (rule.metric !== "events_per_payee" || !rule.windowHours || !rule.threshold) continue;
+      const cnt = (await c.query<{ n: string }>(
+        `SELECT count(*)::text n FROM public.commission_events
+          WHERE payee_role = $1 AND payee_ref = $2
+            AND created_at >= now() - make_interval(hours => $3::int)
+            AND status <> 'clawed_back'`,
+        [ev.payee_role, ev.payee_ref, String(rule.windowHours)])).rows[0];
+      if (Number(cnt!.n) > rule.threshold) {
+        const reason = `velocity:${rule.id ?? rule.metric}:${rule.windowHours}h:` +
+          `${cnt!.n}>${rule.threshold}`;
+        await c.query("SELECT private_commission.place_hold($1, $2, $3)",
+          [eventId, reason, "velocity-engine"]);
+        break; // one hold per event per ingest is enough to gate payout
+      }
+    }
+  }
+
   /**
    * Payout-ready commissions: status = applied AND no OPEN hold on the event
    * AND no OPEN hold on the payee (payee-scoped control — D8). Held exposure
@@ -253,6 +319,9 @@ export class CommissionService {
                              WHERE h2.tenant_id = e.tenant_id AND h2.product_id = e.product_id
                                AND h2.payee_scope = e.payee_role || ':' || e.payee_ref
                                AND h2.status = 'open')
+            AND NOT EXISTS (SELECT 1 FROM public.commission_payout_links l
+                             WHERE l.tenant_id = e.tenant_id AND l.product_id = e.product_id
+                               AND l.event_id = e.event_id)
           ORDER BY e.created_at ASC LIMIT $1`, [limit]);
       return rows.map((r) => ({ eventId: String(r.event_id), amountMinor: r.amount_minor,
         currencyCode: r.currency_code, payeeRole: r.payee_role, payeeRef: r.payee_ref,
@@ -288,5 +357,117 @@ export class CommissionService {
       return rows.map((r) => ({ bucket: r.bucket, currencyCode: r.currency_code,
         count: r.count, totalMinor: r.total }));
     });
+  }
+
+  // ------------------------------------------------------------------
+  // g10 slice 4 — commission -> payout bridge (LOT-ENG-COMM-005)
+  // Deep-research basis: one earnings-to-cash path; every payout line
+  // traceable back to its commission event; the DB (not app logic) is the
+  // arbiter of "one payout per payee per run"; links + instruction insert
+  // share ONE transaction; a re-run is a read-and-keep.
+  // ------------------------------------------------------------------
+
+  /**
+   * Build payout instructions for payout-ready commissions, aggregated per
+   * (payee, currency) inside one run. Deterministic instruction key:
+   * sha256("cp|" tenant|product|payee|currency|run_id). All links and all
+   * instructions commit in ONE transaction per payee — a failure isolates
+   * to that payee (blast-radius rule from batch-settlement practice).
+   * Caller supplies createPayout (PayoutService.createPayout bound to the
+   * same tenant runner) so the payout module owns instruction semantics.
+   */
+  async buildPayoutRun(runId: string, actor: string,
+      createPayout: (args: { payeeKey: string; currencyCode: string;
+        amountMinor: string; idempotencyKey: string; destinationId: string }) =>
+        Promise<{ payoutId: string; state: string; duplicate: boolean }>,
+      resolveDestination: (payeeKey: string) => Promise<string | null>,
+  ): Promise<Array<{ payeeKey: string; currencyCode: string; amountMinor: string;
+    payoutId: string; duplicate: boolean; events: string[] }>> {
+    // READ-AND-KEEP for a rerun: links of this runId already exist -> report
+    // them with duplicate=true (the rerun never creates a second instruction);
+    // new payout-ready events (from payees NOT in this run yet) proceed below
+    const existing = await this.runTx(async (c) => {
+      const { rows } = await c.query<{ payee_key: string; currency_code: string;
+        payout_id: string; amount_minor: string }>(
+        `SELECT payee_key, currency_code, payout_id, amount_minor
+           FROM public.commission_payout_links
+          WHERE run_id = $1 ORDER BY created_at ASC`, [runId]);
+      return rows;
+    });
+    const done = new Map<string, { payeeKey: string; currencyCode: string;
+      payoutId: string; duplicate: boolean; events: string[]; total: bigint }>();
+    for (const l of existing) {
+      const key = `${l.payee_key}|${l.currency_code}`;
+      const d = done.get(key) ?? { payeeKey: l.payee_key, currencyCode: l.currency_code,
+        payoutId: l.payout_id, duplicate: true, events: [], total: 0n };
+      d.events.push("linked");
+      d.total += BigInt(l.amount_minor);
+      done.set(key, d);
+    }
+    const linkedEventIds = new Set(existing.map((l) => l.payee_key + "|" + l.currency_code));
+    const ready = (await this.payoutReady(500))
+      // a payee already covered by this run stays covered (no split payouts)
+      .filter((r) => !linkedEventIds.has(`${r.payeeRole}:${r.payeeRef}|${r.currencyCode}`));
+    // aggregate per (payee, currency) — hold-free applied events only
+    const groups = new Map<string, { payeeKey: string; currencyCode: string;
+      total: bigint; events: string[] }>();
+    for (const r of ready) {
+      const key = `${r.payeeRole}:${r.payeeRef}|${r.currencyCode}`;
+      const g = groups.get(key) ?? { payeeKey: `${r.payeeRole}:${r.payeeRef}`,
+        currencyCode: r.currencyCode, total: 0n, events: [] };
+      g.total += BigInt(r.amountMinor);
+      g.events.push(r.eventId);
+      groups.set(key, g);
+    }
+    const out: Array<{ payeeKey: string; currencyCode: string; amountMinor: string;
+      payoutId: string; duplicate: boolean; events: string[] }> = [];
+    for (const d of done.values()) {
+      out.push({ payeeKey: d.payeeKey, currencyCode: d.currencyCode,
+        amountMinor: d.total.toString(), payoutId: d.payoutId,
+        duplicate: true, events: d.events });
+    }
+    for (const g of groups.values()) {
+      // payee payout-setup gate: without a destination the payee STAYS in the
+      // batch for a later run (Introw semantics) — it is skipped, not failed
+      const destinationId = await resolveDestination(g.payeeKey);
+      if (!destinationId) continue;
+      // per-payee transaction: links + instruction commit atomically, one
+      // payee at a time (degrade per payee, never all-or-nothing)
+      await this.runTx(async (c) => {
+        const key = "cp" + createHash("sha256").update(
+          ["cp", requireTenant().tenantId, requireTenant().productScope,
+           g.payeeKey, g.currencyCode, runId].join("|")).digest("hex").slice(0, 63);
+        const res = await createPayout({ payeeKey: g.payeeKey,
+          currencyCode: g.currencyCode, amountMinor: g.total.toString(),
+          idempotencyKey: key, destinationId });
+        for (const ev of g.events) {
+          await c.query(
+            `INSERT INTO public.commission_payout_links
+               (tenant_id, product_id, event_id, payout_id, run_id, payee_key,
+                currency_code, amount_minor, created_by, created_sess)
+             SELECT (current_setting('app.tenant_id',true))::uuid,
+                    current_setting('app.product_id',true),
+                    e.event_id, $2, $3, $4, e.currency_code, e.amount_minor,
+                    $5, session_user
+               FROM public.commission_events e
+              WHERE e.event_id = $1
+                AND e.status = 'applied'
+                AND NOT EXISTS (SELECT 1 FROM public.commission_holds h
+                                 WHERE h.tenant_id = e.tenant_id AND h.product_id = e.product_id
+                                   AND h.status = 'open'
+                                   AND (h.event_id = e.event_id
+                                        OR h.payee_scope = e.payee_role || ':' || e.payee_ref))
+                AND NOT EXISTS (SELECT 1 FROM public.commission_payout_links l
+                                 WHERE l.tenant_id = e.tenant_id AND l.product_id = e.product_id
+                                   AND l.event_id = e.event_id)
+             ON CONFLICT (tenant_id, product_id, event_id) DO NOTHING`,
+            [ev, res.payoutId, runId, g.payeeKey, actor]);
+        }
+        out.push({ payeeKey: g.payeeKey, currencyCode: g.currencyCode,
+          amountMinor: g.total.toString(), payoutId: res.payoutId,
+          duplicate: res.duplicate, events: g.events });
+      });
+    }
+    return out;
   }
 }

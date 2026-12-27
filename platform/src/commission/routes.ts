@@ -38,6 +38,7 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
     }
     if (/balance|account|currency/.test(msg)) return reply.code(422).send({ error: msg });
     if (/hold reason is required/.test(msg)) return reply.code(422).send({ error: msg });
+    if (/linked to a payout run/.test(msg)) return reply.code(409).send({ error: msg });
     request.log.error({ err: err }, "commission route internal error");
     if (/maker-checker violation|not open|still has other open holds/.test(msg)) {
       return reply.code(409).send({ error: msg });
@@ -119,6 +120,40 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
       throw err;
     }
     return reply.code(200).send({ version: p.version, active: true });
+  });
+
+  /** POST /commission/payout-runs — build payout instructions from payout-ready commissions (bridge). */
+  app.post("/commission/payout-runs", { schema: { body: {
+    type: "object", required: ["runId", "actor"],
+    properties: { runId: { ...ID, maxLength: 64 }, actor: ID },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const b = request.body as { runId: string; actor: string };
+    // the payout module owns instruction semantics; same tenant runner, same tx
+    const { PayoutService } = await import("../payout/service.js");
+    type PayoutRunner = Parameters<typeof PayoutService.prototype.payoutEvent>[0] extends never ? never :
+      ConstructorParameters<typeof PayoutService>[0];
+    const payoutSvc = new PayoutService(request.tenantDb as ConstructorParameters<typeof PayoutService>[0]);
+    try {
+      const res = await svc.buildPayoutRun(b.runId, b.actor,
+        (args) => payoutSvc.createPayout({ destinationId: args.destinationId,
+          amountMinor: args.amountMinor, currencyCode: args.currencyCode,
+          idempotencyKey: args.idempotencyKey }),
+        // payee -> destination resolution: the payee's role:ref maps to a
+        // payout destination whose holderRef carries the same payee ref
+        async (payeeKey) => {
+          const payeeRef = payeeKey.split(":")[1] ?? "";
+          const row = await svc.findDestinationIdByHolderRef(payeeRef);
+          return row;
+        });
+      return reply.code(200).send({ runId: b.runId, payouts: res });
+    } catch (err) {
+      const msg = (err as Error).message ?? "";
+      if (/not configured|destination/.test(msg)) return reply.code(422).send({ error: msg });
+      request.log.error({ err }, "payout run error");
+      return reply.code(500).send({ error: "internal" });
+    }
   });
 
   /** GET /commission/rules — all immutable rule versions, newest first. */
