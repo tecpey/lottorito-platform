@@ -1,6 +1,6 @@
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.4 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.15 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -166,4 +166,9 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 - [G09 M3 Clock-Skew Transition Ablation](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001; source-preserving diagnostic restriction. All screening/benchmark runs remain incomplete or uncontrolled; no performance conclusion.
 - [G09 M3 TLC VIEW Abstraction Sanity Gate](engineering/affiliate-g09-m3-view-sanity.md) — LOT-AFFILIATE-G09-M3-VIEW-SANITY-001; synthetic-only four-case control demonstrates congruent VIEW behavior and a deliberate false-negative when congruence is absent. No actual M3 projection is enabled.
 - [G09 M3 Projection Source Audit](engineering/affiliate-g09-m3-projection-source-audit.md) — LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001; source-pinned lexical inventory of all 14 A0 action families, hidden-state references, selected invariants and mapping identity. Static inventory only; no congruence proof or protocol VIEW.
-- [G09 M3 Projection Guard Reduction](engineering/affiliate-g09-m3-projection-guard-reduction.md) — LOT-AFFILIATE-G09-M3-PROJECTION-GUARD-REDUCTION-001; finite 270-state TLC check of the Mutation=none HeartbeatGuard branch reduction plus action-by-action projection argument. No protocol VIEW or full congruence proof.
+- [G09 M3 Projection Congruence Action-by-Action Dossier](engineering/affiliate-g09-m3-projection-congruence.md) — LOT-AFFILIATE-G09-M3-PROJECTION-CONGRUENCE-001; candidate proof sketch for the 29-variable visible projection across all 14 A0 action families. Not machine-proved; no protocol VIEW authorization.
+
+## Affiliate G09 M3 transition-relation factorization
+
+- [G09 M3 transition-relation factorization proof obligations](engineering/affiliate-g09-m3-transition-factorization.md) — LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001; proposed action-by-action factorization and hidden-extension proof architecture; not mechanically proved and does not authorize protocol VIEW.
+- [G09 M3 HeartbeatGuard specialization and projection proof](engineering/affiliate-g09-m3-heartbeat-guard-proof.md) — LOT-AFFILIATE-G09-M3-HEARTBEAT-GUARD-PROOF-001; all 14 A0 action factorizations, deterministic hidden-witness typing, and the core projected-step characterization under Mutation=none and source TypeOK. Exact-head TLAPS Run 50440234704: 52 assembly obligations (19 SMT-proved, 33 trivial), 74 positive obligations overall, including InitHiddenProjection and InitTypeOK under LeaseDuration=2; strict negative control passed. Full visible TypeOK preservation, A0-to-A2 refinement, current-head full-state TLC and real protocol VIEW authorization remain open.
