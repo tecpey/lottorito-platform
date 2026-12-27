@@ -123,7 +123,7 @@ async function appliedEvent(attr: string, payee = "partner-1", amount = "15000")
     headers: H, payload: ingest(attr, payee, amount) });
   const id = ing.json().eventId as string;
   await app!.inject({ method: "POST", url: `/commission/events/${id}/earned`,
-    headers: H, payload: { actor: "maker-ops", reason: "approved" } });
+    headers: H, payload: { makerActor: "maker-ops", checkerActor: "checker-maker-ops", reason: "approved" } });
   const ap = await app!.inject({ method: "POST", url: `/commission/events/${id}/apply`,
     headers: H, payload: { actor: "approver-ops", debitAccountId: CASH_A,
       creditAccountId: PAY_A, journalIdempotencyKey: `jrn-${attr}` } });

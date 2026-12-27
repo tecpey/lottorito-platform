@@ -86,11 +86,60 @@ export class CommissionService {
     });
   }
 
-  /** draft -> earned (maker-checker approval path; actor is server-bound upstream). */
-  async markEarned(eventId: string, actor: string, reason: string): Promise<void> {
+  /**
+   * draft -> earned — FULL maker-checker (g10 slice 3): the maker proposes,
+   * the checker approves; both actors are server-bound and must differ.
+   * One open proposal per event (DB UNIQUE), the whole flip is one tx.
+   */
+  async markEarned(eventId: string, makerActor: string, checkerActor: string,
+                   reason: string): Promise<void> {
+    if (makerActor === checkerActor) {
+      throw new Error("maker-checker violation: maker and checker must differ");
+    }
+    return this.runTx(async (c) => {
+      const pr = await c.query<{ propose_earned: string }>(
+        "SELECT private_commission.propose_earned($1, $2, $3) AS propose_earned",
+        [eventId, makerActor, reason]);
+      const proposalId = pr.rows[0]?.propose_earned;
+      if (!proposalId) throw new Error("propose_earned returned no proposal");
+      await c.query("SELECT private_commission.approve_earned($1, $2)",
+        [proposalId, checkerActor]);
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // g10 slice 3 — attribution rule governance (admin API, DB-enforced)
+  // ------------------------------------------------------------------
+
+  /** Create a new rule version as a DRAFT (inactive until promoted). */
+  async createRule(definition: unknown, actor: string): Promise<{ version: number }> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ create_rule: number }>(
+        "SELECT private_commission.create_rule($1::jsonb, $2) AS create_rule",
+        [JSON.stringify(definition), actor]);
+      const r = rows[0];
+      if (!r) throw new Error("create_rule returned no version");
+      return { version: Number(r.create_rule) };
+    });
+  }
+
+  /** Promote a draft rule version to active — four-eyes in the DB. */
+  async promoteRule(version: number, actor: string): Promise<void> {
     await this.runTx(async (c) => {
-      await c.query("SELECT private_commission.set_status($1, 'draft', 'earned', $2, $3)",
-        [eventId, actor, reason]);
+      await c.query("SELECT private_commission.promote_rule($1, $2)", [version, actor]);
+    });
+  }
+
+  /** All rule versions (immutable records), newest first. */
+  async listRules(): Promise<Array<{ version: number; definition: unknown;
+    active: boolean; createdBy: string | null; promotedBy: string | null }>> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ version: number; definition: unknown; active: boolean;
+        created_by: string | null; promoted_by: string | null }>(
+        `SELECT version, definition, active, created_by, promoted_by
+           FROM public.attribution_rules ORDER BY version DESC`);
+      return rows.map((r) => ({ version: Number(r.version), definition: r.definition,
+        active: r.active, createdBy: r.created_by, promotedBy: r.promoted_by }));
     });
   }
 
