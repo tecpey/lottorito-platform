@@ -77,14 +77,12 @@ async function seedPayable(db: PGlite, amount: string) {
   });
 }
 
-let sessionCtx: TenantContext = CTX;
-
-/** The payout service runs each op inside a tenant tx on the PGlite db.
- * The ALS context comes from the REAL server hook (LDR-094 fix) — no manual
- * re-binding here, so these tests exercise the production context path. */
+/** The HTTP runner must consume the request's existing trusted ALS context.
+ * It deliberately does not create/re-bind a context: doing so would mask a
+ * broken Fastify lifecycle propagation path. */
 function makeService(db: PGlite): PayoutService {
   return new PayoutService(async <T>(fn: (c: QueryClient) => Promise<T>) => {
-    const ctx = requireTenant(); // must already be bound by the request hook
+    const ctx = requireTenant();
     return db.transaction(async (tx: Tx) => {
       await tx.query("SELECT set_config($1,$2,true)", ["app.tenant_id", ctx.tenantId]);
       await tx.query("SET LOCAL ROLE ledger_executor");
@@ -97,9 +95,10 @@ async function makeApp(db: PGlite, service: PayoutService): Promise<FastifyInsta
   const app = await buildServer({
     verifySession: async (token) => {
       const ctx = token === "maker" ? CTX : token === "checker" ? CTX_CHECKER
-        : token === "platform" ? CTX_PLATFORM : CTX;
-      sessionCtx = ctx;
-      return { orgId: ctx.tenantId, sub: ctx.subject, scope: ctx.productScope };
+        : token === "platform" ? CTX_PLATFORM : null;
+      return ctx
+        ? { orgId: ctx.tenantId, sub: ctx.subject, scope: ctx.productScope }
+        : null;
     },
     authenticatedPlugins: [async (scope) => { await scope.register(payoutRoutes, { service }); }],
   });
