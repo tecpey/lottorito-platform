@@ -1,0 +1,135 @@
+/**
+ * Commission HTTP surface — g10 slice 1 (LOT-ENG-COMM-001 v1).
+ * Contract-identical with payout/ledger/membership routes: tenant ONLY from
+ * the verified session, schema validation on every route, server-bound actor.
+ */
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { CommissionService } from "./service.js";
+import { consumeConversionEvent, type ConversionPayload } from "./consumer.js";
+
+const CCY = { type: "string", pattern: "^[A-Z]{3}$" } as const;
+const MINOR = { type: "string", pattern: "^[0-9]{1,38}$" } as const;
+const ID = { type: "string", minLength: 1, maxLength: 128,
+             pattern: "^[A-Za-z0-9._:-]{1,128}$" } as const;
+const UUID = { type: "string", format: "uuid" } as const;
+
+export interface CommissionRoutesOptions {
+  makeService?: (request: FastifyRequest) => CommissionService;
+  service?: CommissionService; // static shared-pool path (tests)
+  /** Outbox consumer path: ingest a conversion (server-tenant-bound, D3/D6). */
+  makeRunner?: (request: FastifyRequest) =>
+    <T>(fn: (client: import("pg").PoolClient) => Promise<T>) => Promise<T>;
+}
+
+export async function commissionRoutes(app: FastifyInstance, opts: CommissionRoutesOptions): Promise<void> {
+  const { service, makeService } = opts;
+  if (!service && !makeService) {
+    throw new Error("commissionRoutes: provide either service or makeService");
+  }
+  const svcFor = (request: FastifyRequest): CommissionService =>
+    makeService ? makeService(request) : service!;
+
+  app.setErrorHandler((err: Error & { statusCode?: number }, _request, reply) => {
+    const msg = err.message ?? "";
+    if (/append-only/.test(msg)) return reply.code(409).send({ error: msg });
+    if (/not found/.test(msg)) return reply.code(404).send({ error: msg });
+    if (/apply requires status|transition .* is not valid/.test(msg)) {
+      return reply.code(409).send({ error: msg });
+    }
+    if (/balance|account|currency/.test(msg)) return reply.code(422).send({ error: msg });
+    return reply.code(500).send({ error: "internal" });
+  });
+
+  /** POST /commission/events — ingest a conversion (draft; read-and-keep on dup). */
+  app.post("/commission/events", { schema: { body: {
+    type: "object",
+    required: ["attributionId", "ruleVersion", "periodId", "payeeRole",
+               "payeeRef", "amountMinor", "currencyCode"],
+    properties: {
+      attributionId: ID, ruleVersion: { type: "integer", minimum: 1 },
+      periodId: ID, payeeRole: ID, payeeRef: ID,
+      amountMinor: MINOR, currencyCode: CCY, originRef: { type: "string", maxLength: 256 },
+    },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const b = request.body as { attributionId: string; ruleVersion: number; periodId: string;
+      payeeRole: string; payeeRef: string; amountMinor: string; currencyCode: string; originRef?: string };
+    const res = await svc.ingest(b);
+    return reply.code(res.duplicate ? 200 : 201).send(res);
+  });
+
+  /** POST /commission/events/:eventId/earned — maker-checker approval (draft -> earned). */
+  app.post("/commission/events/:eventId/earned", { schema: { body: {
+    type: "object", required: ["actor"],
+    properties: { actor: ID, reason: { type: "string", maxLength: 256 } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const p = request.params as { eventId: string };
+    const b = request.body as { actor: string; reason?: string };
+    await svc.markEarned(p.eventId, b.actor, b.reason ?? "approved");
+    const s = await svc.get(p.eventId);
+    return reply.code(200).send(s);
+  });
+
+  /** POST /commission/events/:eventId/apply — earned -> applied + balanced journal (one tx). */
+  app.post("/commission/events/:eventId/apply", { schema: { body: {
+    type: "object",
+    required: ["actor", "debitAccountId", "creditAccountId", "journalIdempotencyKey"],
+    properties: {
+      actor: ID, debitAccountId: UUID, creditAccountId: UUID, journalIdempotencyKey: ID,
+    },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const p = request.params as { eventId: string };
+    const b = request.body as { actor: string; debitAccountId: string;
+      creditAccountId: string; journalIdempotencyKey: string };
+    const res = await svc.apply(p.eventId, b.actor, b.debitAccountId, b.creditAccountId,
+      b.journalIdempotencyKey);
+    return reply.code(200).send(res);
+  });
+
+  /** POST /commission/events/:eventId/clawback — applied -> clawed_back (append-only reversal). */
+  app.post("/commission/events/:eventId/clawback", { schema: { body: {
+    type: "object", required: ["actor", "reason"],
+    properties: { actor: ID, reason: { type: "string", maxLength: 256 } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const p = request.params as { eventId: string };
+    const b = request.body as { actor: string; reason: string };
+    await svc.clawback(p.eventId, b.actor, b.reason);
+    const s = await svc.get(p.eventId);
+    return reply.code(200).send(s);
+  });
+
+  /** POST /commission/convert — outbox-consumer ingest path (D3/D6). */
+  app.post("/commission/convert", { schema: { body: {
+    type: "object",
+    required: ["attributionId", "ruleVersion", "periodId", "payeeRole",
+               "payeeRef", "amountMinor", "currencyCode"],
+    properties: {
+      attributionId: ID, ruleVersion: { type: "integer", minimum: 1 },
+      periodId: ID, payeeRole: ID, payeeRef: ID,
+      amountMinor: MINOR, currencyCode: CCY, originRef: { type: "string", maxLength: 256 },
+    },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    if (!opts.makeRunner) return reply.code(500).send({ error: "commission runner not wired" });
+    const run = opts.makeRunner(request);
+    const b = request.body as ConversionPayload;
+    const res = await consumeConversionEvent(run, b);
+    return reply.code(res.duplicate ? 200 : 201).send(res);
+  });
+
+  /** GET /commission/events/:eventId — read one (RLS-scoped). */
+  app.get("/commission/events/:eventId", async (request, reply) => {
+    const svc = svcFor(request);
+    const p = request.params as { eventId: string };
+    const s = await svc.get(p.eventId);
+    if (!s) return reply.code(404).send({ error: "commission event not found" });
+    return reply.code(200).send(s);
+  });
+}
