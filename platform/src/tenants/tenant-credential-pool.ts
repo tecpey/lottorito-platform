@@ -93,8 +93,11 @@ export class TenantCredentialPool {
       if (!b || b.t !== this.tenantId) {
         throw new Error('credential binding does not resolve to the context tenant');
       }
-      // defense-in-depth for GUC-keyed policy paths; dies with the tx
-      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', ctx.tenantId]);
+      // defense-in-depth for GUC-keyed policy paths; dies with the tx.
+      // post_journal (V2) and several policies read BOTH tenant and product
+      // GUCs — product comes from the verified session's productScope.
+      await client.query('SELECT set_config($1, $2, true), set_config($3, $4, true)',
+        ['app.tenant_id', ctx.tenantId, 'app.product_id', ctx.productScope]);
       const result = await fn(client);
       await client.query('COMMIT');
       return result;
