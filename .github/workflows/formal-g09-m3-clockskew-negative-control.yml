@@ -1,0 +1,137 @@
+name: G09 M3 ClockSkew Scope Negative Control
+on:
+  push:
+    branches:
+      - 'research/g09-m3-clockskew-elimination'
+    paths:
+      - 'formal/G09M3MutantWorkerClock.cfg'
+      - 'formal/G09M3ClockSkewReducedMutantWorkerClock.cfg'
+      - 'formal/G09M3MutantPreLockTime.cfg'
+      - 'formal/G09M3ClockSkewReducedMutantPreLockTime.cfg'
+      - 'formal/G09M3ClockSkewReducedTLC.tla'
+      - '.github/workflows/formal-g09-m3-clockskew-negative-control.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: g09-m3-clockskew-negative-control-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  mutation-scope-negative-controls:
+    name: Canonical versus reduced clock-dependent mutants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
+    steps:
+      - name: Check out exact research head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout and canonical source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT_SHA"
+          source_blob="$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)"
+          test "$source_blob" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\nA0_SOURCE_GIT_BLOB_SHA=%s\n' \
+            "$EXPECTED_CHECKOUT_SHA" "$actual" "$source_blob" | tee "$RUNNER_TEMP/checkout-identity.txt"
+      - name: Download and verify pinned TLA+ Tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          printf '%s  %s\n' "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" "$jar" | sha256sum --check -
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+      - name: Run canonical and reduced clock-dependent negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          mkdir -p "$RUNNER_TEMP/clockskew-negative"
+          cd formal
+          run_case() {
+            local label="$1" module="$2" config="$3"
+            local log="$RUNNER_TEMP/clockskew-negative/$label.log"
+            local meta="$RUNNER_TEMP/clockskew-negative/meta-$label"
+            local status=0
+            rm -rf "$meta"
+            mkdir -p "$meta"
+            printf '\n===== CASE=%s MODULE=%s CONFIG=%s =====\n' "$label" "$module" "$config" \
+              | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+            set +e
+            timeout --signal=TERM --kill-after=30s 4m \
+              java -XX:+UseParallelGC -Xmx4g -cp "$jar" tlc2.TLC \
+                -workers 2 -seed 1 -fp 0 -metadir "$meta" \
+                -config "$config" "$module" 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            printf 'CASE=%s\nTLC_EXIT_CODE=%s\n' "$label" "$status" \
+              | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+            if [[ "$label" == canonical-* ]]; then
+              if [ "$status" -eq 12 ] && grep -Fq 'Error: Invariant EveryAcceptedMutationWasAuthorized is violated.' "$log"; then
+                printf 'CANONICAL_NEGATIVE_CONTROL=EXPECTED_COUNTEREXAMPLE\n' \
+                  | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+              else
+                printf 'CANONICAL_NEGATIVE_CONTROL=FAILED_TO_REPRODUCE_EXPECTED_VIOLATION\n' \
+                  | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+                return 1
+              fi
+            else
+              if [ "$status" -eq 0 ] && grep -Fq 'Model checking completed. No error has been found.' "$log"; then
+                printf 'REDUCED_MUTANT_OUTCOME=VIOLATION_NOT_DETECTED\n' \
+                  | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+              elif [ "$status" -eq 12 ] && grep -Fq 'Error: Invariant EveryAcceptedMutationWasAuthorized is violated.' "$log"; then
+                printf 'REDUCED_MUTANT_OUTCOME=VIOLATION_STILL_DETECTED\n' \
+                  | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+              elif [ "$status" -eq 124 ]; then
+                printf 'REDUCED_MUTANT_OUTCOME=INCONCLUSIVE_TIMEOUT\n' \
+                  | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+              else
+                printf 'REDUCED_MUTANT_OUTCOME=OTHER_ERROR\n' \
+                  | tee -a "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+              fi
+            fi
+            grep -E 'states generated|distinct states found|Model checking completed|Invariant .* is violated' "$log" \
+              | tail -n 12 >> "$RUNNER_TEMP/clockskew-negative/manifest.txt" || true
+            rm -rf "$meta"
+          }
+          run_case canonical-worker-clock G09M3LifecycleAccountingTLC.tla G09M3MutantWorkerClock.cfg
+          run_case reduced-worker-clock G09M3ClockSkewReducedTLC.tla G09M3ClockSkewReducedMutantWorkerClock.cfg
+          run_case canonical-prelock-time G09M3LifecycleAccountingTLC.tla G09M3MutantPreLockTime.cfg
+          run_case reduced-prelock-time G09M3ClockSkewReducedTLC.tla G09M3ClockSkewReducedMutantPreLockTime.cfg
+          {
+            printf '\n===== SOURCE HASHES =====\n'
+            sha256sum G09M3WorkerLeaseGeneration.tla \
+              G09M3LifecycleModelPredicates.tla \
+              G09M3MutantWorkerClock.cfg \
+              G09M3ClockSkewReducedMutantWorkerClock.cfg \
+              G09M3MutantPreLockTime.cfg \
+              G09M3ClockSkewReducedTLC.tla \
+              G09M3ClockSkewReducedMutantPreLockTime.cfg
+            printf '\n===== RUNTIME =====\n'
+            cat "$RUNNER_TEMP/java-version.txt"
+            printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n'
+            printf 'WORKERS=2\nHEAP=4g\nGC=ParallelGC\nSEED=1\nFP_INDEX=0\nPER_CASE_BUDGET=4m\n'
+            printf 'EXPECTED_CHECKOUT_SHA=%s\nACTUAL_CHECKOUT_SHA=%s\n' \
+              "$EXPECTED_CHECKOUT_SHA" "$(git rev-parse HEAD)"
+          } >> "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+          cat "$RUNNER_TEMP/clockskew-negative/manifest.txt"
+      - name: Preserve negative-control evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-clockskew-negative-control-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/checkout-identity.txt
+            ${{ runner.temp }}/java-version.txt
+            ${{ runner.temp }}/clockskew-negative/*.log
+            ${{ runner.temp }}/clockskew-negative/manifest.txt
+          if-no-files-found: warn
+          retention-days: 90
