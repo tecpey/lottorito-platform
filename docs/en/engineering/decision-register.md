@@ -277,6 +277,7 @@ Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHE
 | LDR-112 | Ledger routes are the first family on request.tenantDb; TenantCredentialPool now sets BOTH V2 GUCs (tenant_id + product_id from the session); benchmark shows x1.07 concurrent p50 overhead for the authenticated path | Accepted | 2026-12-27 |
 | LDR-113 | payoutRoutes gains makeService(request): the payout service is built per request on the authenticated tenant pool; migration V30 adds per-tenant RLS policies on the payout tables (the V6 executor policies are role-specific) and extends provision_tenant_role with the payout grants — the second-largest route family now runs under the tenant's own SCRAM identity | Accepted | 2026-12-27 |
 | LDR-114 | membershipRoutes gains makeService(request); migration V31 adds per-tenant RLS policies on the membership tables and extends provision_tenant_role with the membership EXECUTE grants — ALL tenant-facing route families (ledger, payout, membership) now run on the authenticated tenant path; the shared pool remains only for system contexts | Accepted | 2026-12-27 |
+| LDR-115 | Production readiness documented (LOT-OPS-DEPLOY-001): secret-manager-only credential handling, rotation/revocation runbook, env contract, owner branch-protection checklist, rollout order; the 24 open TLA+ research PRs are explicitly left for the owner per the formal-verification protection rule | Accepted | 2026-12-27 |
 
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
