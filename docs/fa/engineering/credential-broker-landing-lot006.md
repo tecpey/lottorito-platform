@@ -1,30 +1,26 @@
 # LOT-006 برورکر اعتبارنامه — نقش‌های DB per-tenant (گیت سخت‌سازی P-01)
 
-**شناسه سند:** LOT-OPS-006 | **نسخه:** 1.1.0 | **وضعیت:** اسلایس برورکر اعتبارنامه فرود آمد | **تاریخ:** 2026-12-23
+**شناسه سند:** LOT-OPS-006 | **نسخه:** ۱.۳.۶ | **وضعیت:** اثبات Ledger در V19 موفق؛ دورزدن Outbox توسط Backend مشترک بازتولید شد؛ گیت تفکیک Capability و هویت Runtime باز است | **تاریخ:** ۲۰۲۶-۱۲-۲۴
 
 ## فارسی
 
 ### دامنه
-این سجل اسلایس LOT-006 را پوشش می‌دهد: بستن گیت سخت‌سازی تولید P-01 با جایگزینی هویت GUC مشترک روی شش جدول دفترکل با **هویت احرازشده‌ی دیتابیس** — یک نقش DB به‌ازای هر tenant، policyهای کلید‌شده بر `session_user`، صدور از طریق برورکر اعتبارنامه‌ی کم‌حق. این دامنه‌ی تأییدشده‌ی V4 است و به‌معنای استفاده از session_user در همه‌ی جداول دامنه یا Capabilityهای SECURITY DEFINER پلتفرم نیست.
-
+این سجل قابلیت هویت دیتابیسی LOT-006 را پوشش می‌دهد. V4 نگاشت و Provisioning نقش مستقل Tenant را معرفی کرد. V19 سقف هویتی restrictive به مسیر Executor مبتنی بر GUC مورد اعتماد اضافه و DML مستقیم Tenant روی Ledger را حذف می‌کند. در مخزن بررسی‌شده هنوز نقطهٔ ورود Composition/Runtime قابل استقرار وجود ندارد؛ مدل اعتماد Runtime و هویت LOGIN واقعی هنوز انتخاب یا اثبات نشده‌اند.
 ### مبانی تحقیق (دیپ‌سرچ، دسامبر ۲۰۲۶)
 - الگوی رایج `USING (tenant_id = current_setting('app.tenant_id'))` به **برچسبی که session می‌نویسد** اعتماد می‌کند نه **هویتی که دیتابیس احراز کرده** — هر نقشی با دسترسی جدول می‌تواند GUC را جعل کند (practicaldev/herokuapp، 2026-12).
 - اعتبارنامه‌ی جدا فقط وقتی tenants را ایزوله می‌کند که **policy بر اساس آن نوشته شده باشد**؛ policy باید بر `session_user` کلید بخورد (فقط `SET SESSION AUTHORIZATION` — ویژه‌ی superuser — یا لاگین واقعی آن را عوض می‌کند؛ `SET ROLE` نمی‌تواند)، از طریق تابع نگاشت STABLE `SECURITY DEFINER` (توابع VOLATILE روی PostgreSQL 17 حدود ۱۹۰۰ms در هر کوئری در برابر ~۰٫۳ms برای STABLE اندازه‌گیری شده‌اند — now-next.nl، 2026-10).
-- نقش‌های tenant **دسترسی‌ها** را از طریق grant به اشتراک می‌گذارند اما هرگز **هویت** را: هیچ نقش tenant عضو نقش tenant دیگر نیست و هیچ نقش app مشترک عضو همه‌ی آن‌ها نیست. روی لاگین مشترک، `SET ROLE` اندازه‌گیری‌شده tenants را نشت می‌دهد؛ لاگین per-tenant تنها گونه‌ای است که یک جمله‌ی تزریقی نمی‌تواند از tenant خود خارج شود (اندازه‌گیری‌های now-next.nl).
+- نقش‌های Tenant نباید هویت یکدیگر یا عضویت در Executor مورد اعتماد را به ارث ببرند. LOGIN مشترک Backend یک مدل جداگانه و مبتنی بر اعتماد به سرویس است: V19 مسیر GUC آن را به `session_user` احرازشدهٔ عضو `lottorito_app` محدود می‌کند؛ گراف دقیق Role و مسیر `SET ROLE` در محدودهٔ تراکنش همچنان به اثبات End-to-End نیاز دارند.
 - نقش runtime کم‌حق: `NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`، بدون grant TRUNCATE؛ مهاجرت‌ها با نقش owner جدا اجرا می‌شوند؛ CI تست‌های read/insert/update/delete بین‌tenant را با نقش runtime اجرا می‌کند (چک‌لیست multi-tenant اسکای‌کلاک، 2026-12).
 
 ### آنچه فرود آمد
 - **مهاجرت V4** (`platform/db/migrations/V4__tenant_credential_broker.sql`):
-  - `private_creds.tenant_role_map` — اتصال role_name → (tenant, product)، CHECK یکتایی نقش، صفر grant مستقیم DML (محافظت در برابر دستکاری: نقشه فقط از طریق تابع provisioning SECURITY DEFINER تغییر می‌کند)؛
+  - `private_creds.tenant_role_map` — اتصال role_name → (tenant, product)، CHECK یکتایی نقش (محافظت در برابر دستکاری: نقشه فقط از طریق تابع provisioning SECURITY DEFINER تغییر می‌کند)؛
   - `resolve_tenant_id()` / `resolve_product_id()` — resolverهای **STABLE SECURITY DEFINER** کلید‌شده بر `session_user`، fail-closed (session_user ناشناخته → NULL → default-deny)؛
   - `tenant_role_binding()` — reader fail-closed تا فراخوان‌ها هرگز نقشه را مستقیم نخوانند؛
-  - `provision_tenant_role(uuid, text)` — provisioning SECURITY DEFINER متعلق به `creds_owner` (نقش LOGIN با CREATEROLE — در PG16+ مدیریت CREATEROLE فقط به نقش‌هایی که خودش ساخته محدود می‌شود): نام نقش قطعی `lot_<uuid32>_<product>`، grantهای کم‌حق (بدون TRUNCATE)، `ledger_outbox` فقط-خواندنی (ردیف‌های شواهد با `post_journal` متولد می‌شوند، هرگز دستی درج نمی‌شوند)، upsert idempotent نقشه؛
-  - policyهای کلید‌شده بر session_user روی شش جدول لجر (`TO PUBLIC` + resolver، به‌صورت permissive با policyهای GUC executor موجود OR-combine می‌شوند — دو هویت، حملات جعل-GUC و جعل-نقش را متقابلاً خنثی می‌کنند).
-
-### محدودیت دامنه که در Payout نسخه V6 تا V11 آشکار شد
-Policyهای `session_user` در برورکر V4 فقط شش جدول دفترکل بالا را پوشش می‌دهند و خودبه‌خود به مقصد/دستور پرداخت (V6)، Outbox/Escalation پرداخت (V7)، Reconciliation (V8)، تعیین‌تکلیف Break (V9)، Batch Run (V10) یا Execution Lane/Attempt (V11) گسترش نمی‌یابند. بازبینی Source نشان داد جداول Payout از Policyهای مالک `ledger_owner` مبتنی بر GUCهای تراکنشی `app.tenant_id` و `app.product_id` استفاده می‌کنند و توابع SECURITY DEFINER همان Context را مصرف می‌کنند. تست ACL مربوط به Executor در V11 ثابت نمی‌کند کدام LOGINهای واقعی می‌توانند نقش `ledger_executor` را بگیرند و مسیر Credential/Pool مربوط به Worker پرداخت Production نیز هنوز اثبات نشده است. بنابراین نتیجه تست جعل GUC در V4 فقط برای همان شش جدول دفترکل معتبر است و نباید به Payout تعمیم داده شود. Issue شماره ۱۴۴ کل مرز هویت Payout از V6 تا V11 را پیگیری می‌کند. فعال‌سازی Payout در Production تا زمان اثبات عضویت Roleها، Credential/Pool مورداعتماد Worker و تست‌های خصمانه جعل GUC یا تصویب مدل هویت Tenant احرازشده در دیتابیس مسدود می‌ماند.
+  - `provision_tenant_role(uuid, text)` — provisioning SECURITY DEFINER متعلق به `creds_owner` (نقش LOGIN با CREATEROLE — در PG16+ مدیریت CREATEROLE فقط به نقش‌هایی که خودش ساخته محدود می‌شود): نام نقش قطعی `lot_<uuid32>_<product>`، V4 در عمل مجوز مستقیم SELECT/INSERT/UPDATE/DELETE روی `ledger_accounts`، `financial_effects`، `posting_requests`، `ledger_journals` و `ledger_lines` اعطا می‌کرد و `ledger_outbox` فقط SELECT داشت؛ این بیش‌مجوزی در اثبات واقعی شناسایی و در Candidate مربوط به V19 حذف شد؛ upsert idempotent نقشه؛
+  - policyهای کلید‌شده بر session_user در V4 از نوع permissive بودند و با policyهای GUC مربوط به Executor از طریق OR ترکیب می‌شدند. این دو هویت جعل GUC را خنثی نمی‌کردند: LOGIN مربوط به Tenant می‌توانست از مسیر SECURITY DEFINER تابع `post_journal`، policy مربوط به Executor را با GUC جعلی برآورده کند. V19 سقف هویتی restrictive اضافه می‌کند؛ اثبات PostgreSQL 18.7 در ادامه آمده است.
 - **برورکر TS** (`platform/src/tenants/credential-broker.ts`): نام‌گذاری قطعی نقش، provisioning از طریق V4، resolution idempotent و fail-closed از طریق reader SECURITY DEFINER.
-- **یادداشت هارنس تست**: PGlite احراز هویت با رمز ندارد، پس تست‌ها لاگین per-tenant را با `SET LOCAL SESSION AUTHORIZATION` شبیه‌سازی می‌کنند (در PostgreSQL فقط-superuser — دقیقاً همان تغییرناپذیری که لاگین‌های تولیدی به آن تکیه دارند). صدور اعتبارنامه‌ی تولیدی (رمزها از طریق secret manager) **gated مالک** است و به‌عنوان اسلایس باقی‌مانده در LOT-OPS-006 ثبت شده.
+- **یادداشت هارنس تست**: PGlite احراز هویت با رمز ندارد؛ بنابراین تست‌های اولیه LOGINهای Tenant را با `SET LOCAL SESSION AUTHORIZATION` شبیه‌سازی کردند. اثبات بعدی PostgreSQL 18.7 در CI از LOGINهای واقعی TCP برای Tenant A/B و یک LOGIN موقت Backend استفاده کرد؛ اما Pool/Runner واقعی پلتفرم را آزمایش نکرد.
 
 ### عیوب یافت‌شده در ساخت — رفع و ثبت‌شده
 1. `format('GRANT EXECUTE ON FUNCTION %I ...')` کل امضا را به‌عنوان یک identifier واحد نقل‌قولی می‌کرد → grant با «could not find a function» شکست خورد؛ به امضای درون‌خطی `public.post_journal(text, uuid, uuid, jsonb)` اصلاح شد.
@@ -32,37 +28,60 @@ Policyهای `session_user` در برورکر V4 فقط شش جدول دفترک
 3. تست‌ها در ابتدا جدول fixture اشتباه را می‌شمردند (`financial_effects` فقط با `post_journal` متولد می‌شود؛ جدول seed شده `ledger_accounts` است) — انتظارها به fixture (۲ ردیف برای tenant A) اصلاح شد.
 4. حقوق ساخت نقش در provisioning: `creds_owner` به CREATEROLE + دسترسی‌های grantable با `WITH GRANT OPTION` برای مسیر provisioning SECURITY DEFINER نیاز داشت.
 
-### شواهد — ۸/۸ تست برورکر روی معناشناسی واقعی PostgreSQL با PGlite
-۱. provisioning قطعی + idempotent، fail-closed روی product بد؛ ۲. برورکر TS bindingهای موجود را resolve و ناشناخته‌ها را **fail-closed** رد می‌کند؛ ۳. محافظت دستکاری نقشه: لاگین tenant نمی‌تواند map را UPDATE کند؛ ۴. **جعل GUC `app.tenant_id` هیچ بهره‌ای ندارد** — لاگین tenant-A با جعل GUC tenant-B فقط ردیف‌های A را می‌بیند؛ ۵. نقش‌های tenant نمی‌توانند همدیگر را بخوانند (۲ در برابر ۰)؛ ۶. `SET LOCAL ROLE` به نقش tenant دیگر **رد می‌شود**؛ ۷. WITH CHECK درج ردیف با شناسه‌های tenant دیگر را رد می‌کند؛ ۸. مسیر executor مورد اعتماد کنار policyهای tenant-login کار می‌کند و لاگین tenant سپس شواهد ژورنال پست‌شده را می‌بیند.
-مجموعه‌ی کامل: **۳۶/۳۶ تست سبز** (۸ برورکر + ۲۸ قبلی) — `tsc` strict + `node --test`.
+### شواهد تاریخی — ۸/۸ تست برورکر با PGlite (مفید، اما ناکافی برای ترکیب Policyها در SECURITY DEFINER)
+۱. provisioning قطعی + idempotent، fail-closed روی product بد؛ ۲. برورکر TS bindingهای موجود را resolve و ناشناخته‌ها را **fail-closed** رد می‌کند؛ ۳. محافظت دستکاری نقشه: لاگین tenant نمی‌تواند map را UPDATE کند؛ ۴. **کنترل مستقیم SELECT در PGlite:** جعل `app.tenant_id` دادهٔ Tenant B را در SELECT مستقیم افشا نکرد؛ این تست مسیر ثبت SECURITY DEFINER را پوشش نمی‌داد و در ادامه همان مسیر آسیب‌پذیر تشخیص داده شد؛ ۵. نقش‌های tenant نمی‌توانند همدیگر را بخوانند (۲ در برابر ۰)؛ ۶. `SET LOCAL ROLE` به نقش tenant دیگر **رد می‌شود**؛ ۷. WITH CHECK درج ردیف با شناسه‌های tenant دیگر را رد می‌کند؛ ۸. مسیر executor مورد اعتماد کنار policyهای tenant-login کار می‌کند و لاگین tenant سپس شواهد ژورنال پست‌شده را می‌بیند.
+سوئیت تاریخی **۳۶/۳۶** (۸ برورکر + ۲۸ تست قبلی Ledger/Outbox/Tenant) موفق بود، اما مسیر جعل GUC با LOGIN واقعی از داخل SECURITY DEFINER را پوشش نمی‌داد. اثبات بعدی PostgreSQL 18.7 این شکاف را بازتولید کرد و به V19 منجر شد.
+
+### اثبات Candidate مربوط به V19 — PostgreSQL واقعی 18.7 (۲۰۲۶-۱۲-۲۴)
+
+- اجرای CI: https://github.com/tecpey/lottorito-platform/actions/runs/51647423227
+- Commit آزموده‌شده: `5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f`
+- نتیجه: **۱۳/۱۳ موفق**، بدون شکست یا Skip.
+- SHA-256 فایل SQL مربوط به V19: `7bfd230f8c4b411f3e7d0bfdcbeec7852291464896f29282c43045e6166e1938`
+- SHA-256 فایل ZIP آرتیفکت: `301d17167d746b358122d488588c418f71c6e7be977d796733b1b9333550c7e1`
+- LOGINهای Tenant A/B با احراز هویت واقعی TCP اثبات کردند که جعل GUC مربوط به Tenant و Product از مسیر SECURITY DEFINER رد می‌شود؛ UPDATE/DELETE مستقیم حساب و INSERT مستقیم به هر شش رابطهٔ Ledger نیز رد شدند.
+- کنترل‌های مثبت نشان دادند ثبت Tenant، ثبت Backend مورد اعتماد و Claim/Acknowledge در Outbox همچنان کار می‌کنند. نقش‌های موجود و تازه‌Provisionشدهٔ Tenant فقط SELECT و EXECUTE روی `post_journal` دارند؛ `creds_owner` و `lottorito_app` فاقد DML مستقیم Ledger هستند.
+- هر شش جدول Ledger دارای ENABLE+FORCE RLS و سقف هویتی restrictive مربوط به V19 هستند.
+- موجودی دقیق Migrationهای شاخه: V1 تا V10، V12 تا V16 و V19. فایل V11 موجود نیست و V17/V18 در این شاخه/اجرا حضور نداشتند.
+- کنترل مثبت Backend با LOGIN موقت CI که عضو `lottorito_app` بود انجام شد. هویت نشست واقعی `TenantPool` مستقر و استفادهٔ واقعی از `resolveTenantRole` هنوز اثبات نشده است. V19 فقط Candidate روی شاخه است، نه تأیید Production.
+
+### ممیزی هویت Runtime — ۲۰۲۶-۱۲-۲۴
+به [LOT-SEC-RUNTIME-DB-001](../security/runtime-db-identity-audit-2026-12-24.md) مراجعه شود. ممیزی ایستای منبع، نقطهٔ ورود Composition/Runtime قابل استقرار در درخت بررسی‌شدهٔ `platform/src/` پیدا نکرد. `TenantPool` از یک `connectionString` مشترک و GUC مربوط به Tenant استفاده می‌کند؛ برورکر اعتبارنامه را فراخوانی یا Role مستقلی انتخاب نمی‌کند. برای `resolveTenantRole` در منبع بررسی‌شده Call Site اجرایی پیدا نشد. اثبات CI مربوط به V19 نیز Adapter واقعی `TenantPool` یا عملیات مستقیم جدول‌های Ledger/Outbox تحت Roleهای Executor موردنظر را اجرا نکرد. بنابراین LOGIN واقعی Runtime، گراف عضویت و قرارداد تغییر Role هنوز نامشخص‌اند؛ صرفاً یک تنظیم مستقرِ بررسی‌نشده نیستند.
+
+### ماتریس Capability در Runtime — ۲۰۲۶-۱۲-۲۴
+
+به [LOT-SEC-RUNTIME-DB-MATRIX-001](../security/runtime-db-identity-capability-matrix-2026-12-24.md) مراجعه شود. بازبینی تکمیلی منبع نشان داد lottorito_app در وضعیت فعلی نشانگر Context مورد اعتماد V19 را با Capabilityهای post_journal، Outbox و Broker ادغام کرده است؛ V19 جدول‌های وضعیت تحویل Outbox در V3 را هویت‌محور نکرده؛ TenantPool، GUC محصول را تنظیم نمی‌کند؛ Class بررسی‌شدهٔ OutboxRelay فاقد Adapter تراکنش/Context است؛ خواندن مستقیم ledger_accounts در PayoutService فاقد Capability اثبات‌شده برای App مشترک است؛ creds_owner با LOGIN و CREATEROLE ساخته می‌شود؛ و tenant_role_binding در V4، pg_temp را صریحاً در انتهای Search Path قرار نمی‌دهد، اما ارجاع جدول آن Schema-qualified است؛ موجودی گسترده‌تر Search Path توابع SECURITY DEFINER همچنان به ممیزی و استانداردسازی نیاز دارد. مدل Hybrid در ماتریس صرفاً توصیه‌ای موقت است و ADR پذیرفته‌شده محسوب نمی‌شود.
 
 ### انضباط شواهد
-همه‌ی شواهد فقط سنتتیک است (PGlite و node:test). هیچ سیستم تولیدی، شریک واقعی، جریان پول واقعی، استقرار یا دیتابیس بیرونی در دسترس یا استفاده نبوده.
+تمام شواهد سنتتیک هستند. اسلایس اولیه از PGlite استفاده کرد؛ اثبات V19 از دیتابیس موقت PostgreSQL 18.7 در CI با LOGINهای TCP و احراز هویت رمزدار استفاده کرد. ممیزی ایستای Runtime فقط از منبع مخزن استفاده کرد. هیچ سیستم Production، شریک واقعی، جریان پول واقعی، استقرار یا دیتابیس بیرونی استفاده نشده است.
 
 ### باقی‌مانده (gated مالک)
-- صدور اعتبارنامه‌ی تولیدی: رمزهای LOGIN per-tenant از طریق secret manager، تحویل out-of-band (هرگز از مسیر داده‌ی پلتفرم)؛ سیاست چرخش.
-- استخرهای PgBouncer per-tenant (لاگین-per-tenant نیازمند یک استخر به‌ازای هر tenant) — تصمیم شکل استقرار، gated مالک با وندر/ناحیه.
+- انتخاب صریح میان مدل LOGIN مشترک Backend مورد اعتماد و Poolهای LOGIN مستقل Tenant/Product، به تفکیک مؤلفه (API، Worker پرداخت، Worker Outbox، Broker/Management).
+- تعیین و آزمون ویژگی‌های LOGIN اختصاصی و گراف دقیق عضویت Role، شامل گزینه‌های `INHERIT` و `SET`؛ اثبات `NOSUPERUSER`، `NOBYPASSRLS`، نبود `CREATEROLE` و نبود عضویت ناخواسته.
+- پیاده‌سازی و آزمون Adapter تراکنشی واقعی که Context مربوط به Tenant/Product و فقط `SET LOCAL ROLE` لازم برای هر عملیات را برقرار کند؛ اثبات استفادهٔ مجدد از Pool و ایزولاسیون هم‌زمان Tenantها.
+- افزودن کنترل هویت Fail-Closed در Startup/Readiness؛ اگر DB Probe یا قرارداد هویت وجود ندارد، Readiness نباید `ready` گزارش کند.
+- اگر مدل LOGIN مستقل Tenant انتخاب شد، سیاست صدور/چرخش/ابطال Secret و راهبرد ظرفیت Pool تعریف شود. صدور اعتبارنامهٔ Production همچنان gated مالک است.
+- زنجیرهٔ کامل Migrationهای پشتیبانی‌شده با V17/V18 در صورت کاربرد یکپارچه و مجدداً اجرا شود؛ سپس توابع SECURITY DEFINER باقی‌مانده و Composition Runtime پیش از انتشار ممیزی شوند.
 
 ## English
 
 ### Scope
-This record covers the LOT-006 slice: closing the P-01 production-hardening gate by replacing the shared GUC identity for tenant-facing access with **database-authenticated identity** — one DB role per tenant, policies keyed on `session_user`, provisioned through a least-privilege credential broker.
-
+This record covers the LOT-006 database-identity capability. V4 introduced per-tenant role mapping and provisioning. V19 adds a restrictive identity ceiling to the trusted GUC executor path and removes direct tenant ledger DML. The reviewed repository still has no composed/deployable runtime entrypoint; the concrete runtime trust mode and LOGIN identity remain undecided/unproved.
 ### Research basis (deep search, December 2026)
 - The common pattern `USING (tenant_id = current_setting('app.tenant_id'))` trusts a **label the session writes**, not an **identity the database authenticated** — any role with table privilege can forge the GUC (practicaldev/herokuapp, 2026-12).
 - Separate credentials only isolate when **the policy is written in terms of them**; the policy must key on `session_user` (only `SET SESSION AUTHORIZATION` — superuser-only — or a real login changes it; `SET ROLE` cannot), through a STABLE `SECURITY DEFINER` mapping function (VOLATILE helpers measured at ~1,900 ms/query vs ~0.3 ms STABLE on PostgreSQL 17 — now-next.nl, 2026-10).
-- Tenant roles share **privileges** through grants but never **identity**: no tenant role is a member of another, and no shared app role is a member of all of them. Over a shared login, `SET ROLE` was measured to leak tenants; a per-tenant login is the only variant where an injected statement cannot leave its tenant (now-next.nl role-per-tenant measurements).
+- Tenant roles must not inherit one another's identity or trusted executor membership. A shared backend LOGIN is a separate trusted-service model: V19 restricts its GUC path to authenticated `session_user` members of `lottorito_app`; the exact role graph and transaction-scoped `SET ROLE` path still require end-to-end proof.
 - Least-privilege runtime role: `NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`, no TRUNCATE grant; migrations run as a separate owner role; CI runs cross-tenant read/insert/update/delete tests as the runtime role (skycloak multi-tenant checklist, 2026-12).
 
 ### What landed
 - **V4 migration** (`platform/db/migrations/V4__tenant_credential_broker.sql`):
-  - `private_creds.tenant_role_map` — role_name → (tenant, product) binding, unique role CHECK, zero direct DML grants (tamper protection: the map changes only through the SECURITY DEFINER provisioning function);
+  - `private_creds.tenant_role_map` — role_name → (tenant, product) binding, unique role CHECK, a unique role mapping; the map changes only through the SECURITY DEFINER provisioning function;
   - `resolve_tenant_id()` / `resolve_product_id()` — **STABLE SECURITY DEFINER** resolvers keyed on `session_user`, fail-closed (unknown session_user → NULL → default-deny);
   - `tenant_role_binding()` — fail-closed reader so callers never read the map directly;
-  - `provision_tenant_role(uuid, text)` — SECURITY DEFINER provisioning owned by `creds_owner` (a LOGIN role with CREATEROLE — PG16+ confines CREATEROLE administration to roles it created itself): deterministic role name `lot_<uuid32>_<product>`, least-privilege grants (no TRUNCATE), read-only `ledger_outbox` (evidence rows are born via `post_journal`, never hand-inserted), idempotent map upsert;
-  - session_user-keyed policies on the six ledger tables (`TO PUBLIC` + resolver, OR-combining permissively with the existing executor GUC policies — the two identities cross-neutralise forged-GUC and forged-role attacks).
+  - `provision_tenant_role(uuid, text)` — SECURITY DEFINER provisioning owned by `creds_owner` (a LOGIN role with CREATEROLE — PG16+ confines CREATEROLE administration to roles it created itself): deterministic role name `lot_<uuid32>_<product>`, V4 granted direct SELECT/INSERT/UPDATE/DELETE on `ledger_accounts`, `financial_effects`, `posting_requests`, `ledger_journals` and `ledger_lines`, with `ledger_outbox` SELECT-only; this was a confirmed overgrant later removed by V19; idempotent map upsert;
+  - session_user-keyed policies on the six ledger tables were permissive and OR-combined with executor GUC policies. They did not cross-neutralise forged GUCs: a tenant LOGIN invoking SECURITY DEFINER `post_journal` could satisfy the executor policy with a forged GUC. V19 adds a restrictive identity ceiling; see the PostgreSQL 18.7 proof below.
 - **TS broker** (`platform/src/tenants/credential-broker.ts`): deterministic role naming, provisioning through V4, idempotent fail-closed resolution via the SECURITY DEFINER reader.
-- **Test harness note**: PGlite exposes no password authentication, so tests emulate a per-tenant LOGIN with `SET LOCAL SESSION AUTHORIZATION` (superuser-only in PostgreSQL — exactly the immutability production logins rely on). Production credential issuance (passwords via secret manager) is **owner-gated** and recorded as the remaining slice in LOT-OPS-006.
+- **Test harness note**: PGlite exposes no password authentication, so the original broker tests emulated tenant LOGINs with `SET LOCAL SESSION AUTHORIZATION`. The follow-up PostgreSQL 18.7 CI proof used real Tenant A/B TCP LOGINs plus a disposable trusted-backend LOGIN; it did not test a concrete platform pool/runner.
 
 ### Defects found during the build — fixed and recorded
 1. `format('GRANT EXECUTE ON FUNCTION %I ...')` quoted the whole signature as a single identifier → grant failed with "could not find a function"; fixed to inline signature `public.post_journal(text, uuid, uuid, jsonb)`.
@@ -70,20 +89,64 @@ This record covers the LOT-006 slice: closing the P-01 production-hardening gate
 3. Tests initially counted the wrong fixture table (`financial_effects` is born only via `post_journal`; the seeded table is `ledger_accounts`) — expected counts corrected to the fixture (2 rows for tenant A).
 4. Provisioning role-creation rights: `creds_owner` needed CREATEROLE + grantable privileges `WITH GRANT OPTION` for the SECURITY DEFINER provisioning path.
 
-### Evidence — 8/8 broker tests on real PostgreSQL semantics via PGlite
+### Historical evidence — 8/8 broker tests in PGlite (emulated identity; not real TCP LOGIN)
 1. deterministic + idempotent provisioning, fail-closed on malformed product id;
 2. TS broker resolves existing bindings and **fails closed** on unknown ones (via the SECURITY DEFINER reader);
 3. map tamper protection: a tenant login cannot UPDATE the map (no direct grants);
-4. **forged `app.tenant_id` GUC gains nothing** — a tenant-A login forging tenant B's GUC still sees only tenant A's rows;
+4. **direct-SELECT PGlite control:** forging `app.tenant_id` did not expose Tenant B through a direct SELECT; this test did not cover the SECURITY DEFINER posting path, which was later shown vulnerable;
 5. tenant roles cannot read each other (identity isolation, 2 vs 0);
 6. `SET LOCAL ROLE` to another tenant's role is **refused** (no identity-sharing membership);
 7. WITH CHECK rejects stamping a row with another tenant's ids;
 8. trusted executor path (`ledger_executor` + GUC) still works alongside the tenant-login policies, and the tenant login then sees the posted journal evidence.
-Full suite: **36/36 tests passing** (8 broker + 28 prior ledger/outbox/tenant) — `tsc` strict + `node --test`.
+The historical suite passed **36/36** (8 broker + 28 prior ledger/outbox/tenant), but it did not cover the real-login forged-GUC path through SECURITY DEFINER. The subsequent PostgreSQL 18.7 proof reproduced that gap and led to V19.
+
+### V19 candidate proof — real PostgreSQL 18.7 (2026-12-24)
+
+- CI run: https://github.com/tecpey/lottorito-platform/actions/runs/51647423227
+- Tested commit: `5b8ad7c4f6214b69d148cb7c5cdce4ed3fd0535f`
+- Result: **13/13 passed**, 0 failed, 0 skipped.
+- V19 SQL SHA-256: `7bfd230f8c4b411f3e7d0bfdcbeec7852291464896f29282c43045e6166e1938`
+- Artifact ZIP SHA-256: `301d17167d746b358122d488588c418f71c6e7be977d796733b1b9333550c7e1`
+- Real TCP-authenticated Tenant A/B LOGINs proved that forged tenant and product GUCs are denied through SECURITY DEFINER; direct account UPDATE/DELETE and direct INSERT to all six ledger relations are denied.
+- Positive controls proved that tenant posting, trusted-backend posting and Outbox claim/ack remain functional. Existing and newly provisioned tenant roles retain SELECT plus `post_journal` EXECUTE only; `creds_owner` and `lottorito_app` have no direct ledger DML.
+- All six ledger tables retain ENABLE+FORCE RLS and the V19 restrictive identity ceiling.
+- Exact branch migration inventory: V1–V10, V12–V16, V19. V11 is absent; V17/V18 were not in this branch/run.
+- The trusted-backend positive control used a disposable CI LOGIN that is a member of `lottorito_app`. The deployed `TenantPool` session identity and actual use of `resolveTenantRole` remain unproven. V19 is a branch-only candidate, not Production approval.
+
+### Runtime identity audit — 2026-12-24
+See [LOT-SEC-RUNTIME-DB-001](../security/runtime-db-identity-audit-2026-12-24.md). The static audit found no composed/deployable runtime entrypoint in the reviewed `platform/src/` tree. `TenantPool` uses one `connectionString` and tenant GUC; it does not call the credential broker or select a role. `resolveTenantRole` has no runtime call site in the reviewed source. The V19 CI proof did not exercise a concrete `TenantPool` adapter or direct ledger/outbox table operations under the intended executor roles. Therefore the runtime LOGIN, membership graph and role-switching contract remain unknown—not merely an unverified deployed setting.
 
 ### Evidence discipline
-All evidence remains synthetic-only (PGlite and node:test). No production system, real partner, real money flow, deployment or external database was accessed.
+All evidence remains synthetic-only. The original slice used PGlite; the V19 proof used a disposable PostgreSQL 18.7 CI database with password-authenticated TCP logins. The static runtime audit is repository-only. No production system, real partner, real money flow, deployment or external database was accessed.
 
 ### Remaining (owner-gated)
-- Production credential issuance: per-tenant LOGIN passwords minted via secret manager, delivered out-of-band (never through the platform data path); rotation policy.
-- PgBouncer per-tenant pools (login-per-tenant requires a pool per tenant) — deployment-shape decision, owner-gated with vendor/region.
+- Decide explicitly between the shared trusted-backend LOGIN model and per-tenant/product LOGIN pools, by component (API, payout worker, outbox worker, broker/management).
+- Specify and test the dedicated LOGIN attributes and exact membership graph, including `INHERIT` and `SET` options; verify `NOSUPERUSER`, `NOBYPASSRLS`, no `CREATEROLE`, and no unintended role membership.
+- Implement and test a concrete transaction adapter that establishes tenant/product context and only the required `SET LOCAL ROLE` for each operation; prove pool reuse and concurrent tenant isolation.
+- Add fail-closed startup/readiness identity checks; readiness must not report ready when its database probe or identity contract is absent.
+- If per-tenant LOGIN mode is selected, define secret issuance/rotation/revocation and pool-capacity strategy. Production credential issuance remains owner-gated.
+- Re-run the supported complete migration chain with V17/V18 integrated where applicable, then audit remaining SECURITY DEFINER functions and runtime composition before release.
+
+
+### شواهد خصمانهٔ تکمیلی — دورزدن Outbox توسط Backend مشترک (۲۰۲۶-۱۲-۲۴)
+
+آزمون PostgreSQL 18.7 روی Commit 7115f608241ddcaa3bfb6955ad8a04116ecf5072 تغییر وضعیت Outbox بین Tenantها را بازتولید کرد: Tenant B با LOGIN احرازشدهٔ خود یک رویداد واقعی ایجاد کرد؛ سپس LOGIN موقت Backend مشترک در CI که عضو lottorito_app است، GUCهای Tenant B را جعل کرد، رویداد را از طریق تابع SECURITY DEFINER به نام claim_outbox_events در V3 Claim کرد و آن را Acknowledge نمود. نتیجهٔ ۱۷/۱۷ سوئیت، موفقیت Characterization است، نه پذیرش امنیتی. [اجرای CI](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541) · [آرتیفکت](https://github.com/tecpey/lottorito-platform/actions/runs/51653458541/artifacts/17796200477) · SHA-256 آرتیفکت 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517.
+
+این نتیجه تأیید می‌کند سقف شش‌Relation مربوط به Ledger در V19، جدول‌های وضعیت تحویل Outbox در V3 یا مسیر Audit مربوط به Requeue در V16 را در برابر LOGIN مشترک مورد اعتماد ایمن نمی‌کند. lottorito_app هم‌اکنون هم نقش نشانگر Context مورد اعتماد V19 را دارد و هم مجوز EXECUTE توابع Outbox/Broker/Posting را. بنابراین LOGIN مشترک باید در مسیر Outbox یک مرجع دارای اختیار چند-Tenant تلقی شود، نه هویتی Tenant-isolated. اگر Threat Model می‌خواهد SQL Injection تحت LOGIN API همچنان به Tenant خودش محدود بماند، مدل GUC مشترک برای دسترسی Tenant-facing قابل قبول نیست. Worker مربوط به Outbox به قرارداد هویت مستقل، محدود و قابل Audit نیاز دارد.
+
+آزمون خصمانه تا زمان اصلاح عمداً حفظ می‌شود؛ پس از پیاده‌سازی سقف هویتی Outbox و تفکیک Capability، انتظار آزمون باید به رد دسترسی معکوس شود. هیچ اصلاح Production یا Deployment انجام نشده است.
+
+
+### نتیجهٔ خصمانهٔ تکمیلی — اختیار Ledger در Backend مشترک
+
+سوئیت گسترش‌یافتهٔ PostgreSQL 18.7 همچنین ثبت Journal متعلق به Tenant B توسط LOGIN مشترک Backend را پس از جعل GUCهای Tenant B بازتولید کرد. این رفتار با شاخهٔ Backend مورد اعتماد V19 سازگار است: هر نشست احرازشده‌ای که عضو lottorito_app طبقه‌بندی شود، مجاز است Context مربوط به Tenant/Product را از GUC ارائه کند. همان LOGIN، Claim/Ack در Outbox، Metrics مربوط به Dead-letter و Requeue ممیزی‌شده را نیز بازتولید کرد. اجرا 51653458541، Commit آزموده‌شده 7115f608241ddcaa3bfb6955ad8a04116ecf5072، آرتیفکت 17796200477، SHA-256 برابر 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. نتیجهٔ ۱۷/۱۷ Characterization موفق سه مسیر اختیار بین Tenantهاست، نه PASS امنیتی. اگر SQL Injection در API باید به Tenant خودش محدود بماند، مدل GUC مشترک برای دسترسی مالی Tenant-facing مناسب نیست؛ هدف پیشنهادی، LOGINهای احرازشدهٔ مستقل Tenant/Product است. Outbox به قرارداد هویت جداگانه، احرازشده و محدود نیاز دارد.
+
+
+### Characterization قابلیت Broker — Provisioning برای Tenant دلخواه
+
+سوئیت Characterization PostgreSQL 18.7 با ۱۷/۱۷ موفقیت همچنین اثبات کرد LOGIN مشترک Backend می‌تواند تابع provision_tenant_role را برای UUID دلخواه Tenant D اجرا کند. تابع SECURITY DEFINER یک Role قطعی NOLOGIN و یک Binding در tenant_role_map ایجاد کرد. چون Role فاقد LOGIN است، این مورد تصاحب Credential نیست؛ بلکه اختیار Provisioning غیرمجاز Broker در اختیار LOGIN API است و امکان آلودگی Namespace مربوط به Role/Map و مصرف منابع را ایجاد می‌کند. LOGIN مربوط به API نباید مجوزهای EXECUTE مربوط به Broker را به ارث ببرد. هویت مستقل Broker باید مجوزسنجی Tenant مقصد، صدور قابل Audit، کنترل نرخ و اتصال به Secret Manager داشته باشد. اجرا 51653458541؛ Commit برابر 7115f608241ddcaa3bfb6955ad8a04116ecf5072؛ آرتیفکت 17796200477؛ SHA-256 فایل ZIP برابر 5e09e4922057ee21995c85bc44248a35364ce01a7c22b3dcf9bac0a97f00b517. این نتیجه Characterization خصمانه است، نه PASS امنیتی.
+
+
+### اعتبارسنجی Primitive مربوط به Membership در PostgreSQL
+
+سوئیت ایزولهٔ PG18.7 اکنون تأیید می‌کند عضویت یک LOGIN در Role نشانگر که با INHERIT FALSE و SET FALSE اعطا شده، همچنان با pg_has_role(...,'MEMBER') قابل تشخیص است، اما نه مجوزهای Role را به ارث می‌دهد و نه SET ROLE را مجاز می‌کند. این قابلیت می‌تواند طبقه‌بندی اعتماد را از اعطای Capabilityهای سرویس جدا کند. این نتیجه دلیلی برای عضوکردن LOGIN مشترک API در نشانگر نیست؛ چنین کاری اختیار GUC بین‌Tenant را که قبلاً بازتولید شده حفظ می‌کند. نشانگرهای Ledger، Outbox و Broker باید جدا و فقط به هویت سرویس مستقل و احرازشده اختصاص یابند. Run [51655177673](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673); tested commit 635d94ddc1ba5728aea2e07ecc816bd1094c4b41; artifact [17794714646](https://github.com/tecpey/lottorito-platform/actions/runs/51655177673/artifacts/17794714646); ZIP SHA-256 b25e1e0c4896e349802a4333caa708bf9c2d987580b22a370af873d65a729ac2. PostgreSQL server 18.7, Node v26.13.0, npm 11.20.0. The suite reports 18/18 passing with 0 skipped.
