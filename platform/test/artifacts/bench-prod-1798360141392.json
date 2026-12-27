@@ -1,0 +1,27 @@
+{
+  "benchmark": "production-shaped-multi-tenant-authenticated-path",
+  "date": "2026-12-27T08:29:01.363Z",
+  "shape": {
+    "tenants": 8,
+    "products": 1,
+    "pools": 8,
+    "workers": 32,
+    "ops_per_worker": 12,
+    "workload": "account SELECT (isolation-checked) + post_journal per op"
+  },
+  "latency_ms": {
+    "n": 384,
+    "mean": 610.1,
+    "p50": 513.15,
+    "p95": 1495.6,
+    "max": 1791.75
+  },
+  "throughput_ops_per_s": 1.6,
+  "journals_posted": 384,
+  "isolation_violations": 0,
+  "config": {
+    "host": "/workspace/pgdata/scram-cluster",
+    "port": 5499,
+    "database": "benchprod2"
+  }
+}
