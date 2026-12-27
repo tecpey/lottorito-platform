@@ -272,6 +272,7 @@ GPT-6 Luna، GPT-6.1 Terra/Sol و GPT-6.2 Sol/Astra همچنان کاندیده�
 | LDR-108 | صدور credential در V25: تولید درون‌پلتفرمی credential های LOGIN برای هر tenant (SCRAM پین‌شده، audit فقط-fingerprint، EXECUTE فقط برای lottorito_app) تکمیل‌کننده LOT-OPS-006 است | Accepted | 2026-12-26 |
 | LDR-109 | TenantCredentialPool: pg Pool اختصاصی هر tenant که با role دیتابیسی خود tenant احراز هویت می‌شود و دو گارد هویتی دارد (session_user/current_user + binding ی credential) — حلقه‌ی هویت را کامل می‌کند | Accepted | 2026-12-26 |
 | LDR-110 | TenantPoolRegistry: pool ی lazy برای هر (tenant, product) با صدور دقیقاً-یک-بار credential و invalidate ی fail-closed (مسدود مگر با reissue ی صریح) primitive ی سیم‌کشی سرور را کامل می‌کند | Accepted | 2026-12-27 |
+| LDR-111 | tenantDbPlugin (fastify-plugin با الزام ثبت مستقیم) request.tenantDb را به pool ی احرازشده مبتنی بر registry متصل می‌کند — مسیر HTTP تا RLS انتها-به-انتها اثبات شد؛ closeTenantDbs برای shutdown ی آرام | Accepted | 2026-12-27 |
 
 ## پروتکل تغییر تصمیم
 ۱. تغییر را همراه منطق، گزینه‌ها، اثر و شواهد پیشنهاد کنید.
