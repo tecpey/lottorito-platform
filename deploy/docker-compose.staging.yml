@@ -1,0 +1,60 @@
+# Lottorito staging stack — Postgres 16 (SCRAM) + app.
+# Secrets are NOT here: DATABASE_URL / credential bindings are injected by the
+# operator environment (LOT-OPS-DEPLOY-001 §2).
+#
+# Usage: docker compose -f deploy/docker-compose.staging.yml up --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lottorito_admin
+      # staging-only placeholder — OVERRIDE from your secret manager
+      POSTGRES_PASSWORD: ${STAGING_PG_PASSWORD:?set STAGING_PG_PASSWORD from your secret manager}
+      POSTGRES_DB: lottorito
+      # SCRAM-sha-256 for tenant-role auth (V25/V26 requirement)
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      command: ["postgres", "-c", "password_encryption=scram-sha-256"]
+    ports:
+      - "5432:5432"
+    volumes:
+      - staging_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lottorito_admin -d lottorito"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    working_dir: /repo
+    # one-shot migration service — runs before the app, exits 0 on success
+    command: ["node", "deploy/migrate.mjs"]
+    environment:
+      DATABASE_URL: postgresql://lottorito_admin:${STAGING_PG_PASSWORD}@postgres:5432/lottorito
+    volumes:
+      - ..:/repo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    working_dir: /repo/platform
+    command: ["node", "dist/src/server.js"]
+    environment:
+      DATABASE_URL: postgresql://lottorito_admin:${STAGING_PG_PASSWORD}@postgres:5432/lottorito
+      NODE_ENV: production
+      # tenant credential secret-manager binding is injected here by the
+      # operator environment — never committed (LOT-OPS-DEPLOY-001 §2)
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  staging_pgdata:
