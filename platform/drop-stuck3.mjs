@@ -1,0 +1,13 @@
+import { Client } from 'pg';
+const ROLE = 'lot_cccccccccccc4ccc8ccccccccccccccc_affiliate_agent';
+const s = new Client({ host:'localhost', port:5432, user:'postgres', password:'scramadminpw123', database:'staging' });
+await s.connect();
+await s.query("SET search_path = public, private, private_creds, private_commission, platform, app_data");
+await s.query(`DROP OWNED BY "${ROLE}"`);
+console.log('DROP OWNED done (wide search_path)');
+await s.end();
+const c = new Client({ host:'localhost', port:5432, user:'postgres', password:'scramadminpw123', database:'postgres' });
+await c.connect();
+await c.query(`DROP ROLE IF EXISTS "${ROLE}"`);
+console.log('role dropped');
+await c.end();

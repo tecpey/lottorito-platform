@@ -1,0 +1,16 @@
+import { Client } from 'pg';
+const ROLE = 'lot_cccccccccccc4ccc8ccccccccccccccc_affiliate_agent';
+const s = new Client({ host:'localhost', port:5432, user:'postgres', password:'scramadminpw123', database:'staging' });
+await s.connect();
+await s.query(`REVOKE ALL ON ALL TABLES IN SCHEMA public, private, private_creds, private_commission FROM "${ROLE}"`);
+await s.query(`REVOKE ALL ON ALL SEQUENCES IN SCHEMA public, private, private_creds, private_commission FROM "${ROLE}"`);
+await s.query(`REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public, private, private_creds, private_commission FROM "${ROLE}"`);
+await s.query(`REVOKE ALL ON SCHEMA public, private, private_creds, private_commission, platform, app_data FROM "${ROLE}"`);
+const sh = await s.query("SELECT count(*) n FROM pg_shdepend WHERE refobjid=(SELECT oid FROM pg_roles WHERE rolname=$1) AND deptype='a'", [ROLE]);
+console.log('remaining shdepend-a entries:', sh.rows[0].n);
+await s.end();
+const c = new Client({ host:'localhost', port:5432, user:'postgres', password:'scramadminpw123', database:'postgres' });
+await c.connect();
+await c.query(`DROP ROLE IF EXISTS "${ROLE}"`);
+console.log('role dropped');
+await c.end();

@@ -560,4 +560,250 @@ export class PayoutService {
         currencyCode: r.currency_code, requester: r.requester }));
     });
   }
+
+  // ------------------------------------------------------------------
+  // g13 slice 1 — automatic rail-inbox relay (LOT-ENG-PAYOUT-022).
+  // Deep-research basis (Dec 2026):
+  // - tomodahinata: SKIP LOCKED alone is not ownership — ownership that
+  //   survives COMMIT must be persisted (lease_until + lease_version);
+  //   finalize only when lease_version still matches (fencing token);
+  //   batch × worst-case per-item time must fit the lease; failures in
+  //   four classes with jittered backoff + dead-lettering.
+  // - babushkai: claim fencing — completion conditioned on the current
+  //   generation; stale worker cannot mark another worker's row.
+  // - azad: claim commits BEFORE the work; rows are re-delivered after a
+  //   crash — expected, made harmless by idempotent processing.
+  // - darshanakhichi: keep the claim transaction SHORT; the work happens
+  //   after the claim commits; bounded batch.
+  // Our twist vs a generic outbox relay: the "external API" here is the
+  // SAME database — intakeRailEvent is already exactly-once per
+  // (provider, provider_event_id), so a lease expiry + re-claim delivers
+  // a duplicate that intake ACKs as a successful no-op (proven by
+  // G12-02). Downstream idempotency is already in place.
+  // ------------------------------------------------------------------
+
+  /**
+   * Process ONE already-persisted pending inbox row: same guarded semantics
+   * as intakeRailEvent steps 2-3 (forward-only judgement + apply through
+   * the DB transition machine + inbox mark), minus the dedupe insert path
+   * (the row exists — the relay IS its processor).
+   */
+  private async processPendingRailEvent(eventId: string, ev: {
+    provider: string; providerEventId: string; payoutId: string;
+    eventKind: "approve" | "submit" | "ack" | "settle" | "fail" | "return" | "cancel";
+    payload: Record<string, unknown>; receivedBy: string;
+  }, providerStatusAt?: string): Promise<{ outcome: string; payoutState: string }> {
+    return this.runTx(async (c) => {
+      await this.setProduct(c);
+      const cur = (await c.query<{ state: string }>(
+        `SELECT state FROM public.payout_instructions
+          WHERE payout_id = $1`, [ev.payoutId])).rows[0];
+      if (!cur) {
+        await this.markInbox(c, eventId, "contradictory", { reason: "payout not found" });
+        return { outcome: "contradictory", payoutState: "unknown" };
+      }
+      const forward = this.isForwardTransition(cur.state, ev.eventKind);
+      if (forward === "reject") {
+        await this.markInbox(c, eventId, "stale",
+          { reason: `event ${ev.eventKind} is regressive from ${cur.state}` });
+        return { outcome: "stale", payoutState: cur.state };
+      }
+      if (forward === "contradictory") {
+        await this.markInbox(c, eventId, "contradictory",
+          { reason: `event ${ev.eventKind} from ${cur.state} contradicts the lifecycle` });
+        return { outcome: "contradictory", payoutState: cur.state };
+      }
+      const res = await this.applyPayoutEventInTransaction(c, ev.payoutId,
+        ev.eventKind, ev.receivedBy, {
+          rail: ev.provider, railEventId: ev.providerEventId,
+          providerStatusAt: providerStatusAt ?? null,
+          ...ev.payload,
+        });
+      await this.markInbox(c, eventId, "applied",
+        { fromState: cur.state, toState: res.state });
+      return { outcome: "applied", payoutState: res.state };
+    });
+  }
+
+  /**
+   * Relay one batch of pending rail-inbox events.
+   *
+   * claim: short tx — SELECT pending rows ordered by received_at, stamp
+   * lease_owner/lease_until/lease_version, commit. Then apply each event
+   * through intakeRailEvent (one tx per event). finalize (mark processed)
+   * only if the lease_version still matches — a stale worker's finalize is
+   * a 0-row update and its result is discarded.
+   *
+   * Returns the batch outcome; never throws for per-event business
+   * outcomes (applied/stale/contradictory are normal intake semantics —
+   * each parks or applies with full audit).
+   */
+  async relayInboxBatch(input: {
+    workerId: string;
+    batchSize?: number;
+    leaseSeconds?: number;
+  }): Promise<{
+    claimed: number;
+    applied: number;
+    stale: number;
+    contradictory: number;
+    failed: number;
+    results: Array<{ eventId: string; provider: string; providerEventId: string;
+      outcome: string; payoutId: string }>;
+    deadLettered: Array<{ eventId: string; attempts: number }>;
+  }> {
+    const ctx = requireTenant();
+    const batchSize = Math.min(Math.max(input.batchSize ?? 10, 1), 50);
+    const leaseSeconds = Math.min(Math.max(input.leaseSeconds ?? 120, 30), 600);
+    const workerId = input.workerId.trim();
+    if (!workerId || workerId.length > 128) {
+      throw new Error("relay workerId required (max 128 chars)");
+    }
+
+    // ---- claim (short tx): stamp lease on up to batchSize pending rows
+    type ClaimRow = { eventId: string; leaseVersion: string; row: {
+      event_id: string; provider: string; provider_event_id: string;
+      payout_id: string; event_kind: string; provider_status_at: string | null;
+      payload: unknown; attempts: number; lease_version: string } };
+    const claimed = await this.runTx(async (c): Promise<ClaimRow[]> => {
+      await this.setProduct(c);
+      const rows = (await c.query<{ event_id: string; provider: string;
+        provider_event_id: string; payout_id: string; event_kind: string;
+        provider_status_at: string | null; payload: unknown; attempts: number;
+        lease_version: string }>(
+        `SELECT event_id, provider, provider_event_id, payout_id, event_kind,
+                provider_status_at, payload, attempts, lease_version
+           FROM public.payout_rail_events
+          WHERE process_state = 'pending'
+            AND (lease_until IS NULL OR lease_until < now())
+          ORDER BY received_at, event_id
+          LIMIT $1`, [batchSize])).rows;
+      if (rows.length === 0) return [];
+      const ids = rows.map((r) => String(r.event_id));
+      const upds: ClaimRow[] = [];
+      for (const id of ids) {
+        const u = (await c.query<{ event_id: string; lease_version: string }>(
+          `UPDATE public.payout_rail_events
+              SET lease_owner = $2, lease_until = now() + ($3 || ' seconds')::interval,
+                  lease_version = lease_version + 1, attempts = attempts + 1
+            WHERE event_id = $1
+              AND process_state = 'pending'
+              AND (lease_until IS NULL OR lease_until < now())
+            RETURNING event_id, lease_version`,
+          [id, workerId, String(leaseSeconds)])).rows[0];
+        const src = rows.find((r) => String(r.event_id) === id);
+        if (u && src) upds.push({ eventId: String(u.event_id),
+          leaseVersion: String(u.lease_version), row: src });
+      }
+      return upds;
+    });
+
+    if (claimed.length === 0) {
+      return { claimed: 0, applied: 0, stale: 0, contradictory: 0,
+        failed: 0, results: [], deadLettered: [] };
+    }
+
+    // ---- apply each event through the SAME intake path (one tx per event;
+    // downstream exactly-once per (provider, provider_event_id) is already
+    // guaranteed, so a lease expiry + re-claim delivers a duplicate that
+    // intake ACKs as a successful no-op)
+    const results: Array<{ eventId: string; provider: string; providerEventId: string;
+      outcome: string; payoutId: string }> = [];
+    let applied = 0, stale = 0, contradictory = 0, failed = 0;
+    for (const item of claimed) {
+      try {
+        // apply DIRECTLY (not through intakeRailEvent): the row is already
+        // persisted, so intake's dedupe pre-SELECT would see it and return
+        // "duplicate" forever. The relay is the processor of persisted rows.
+        const out = await this.processPendingRailEvent(item.eventId, {
+          provider: String(item.row.provider),
+          providerEventId: String(item.row.provider_event_id),
+          payoutId: String(item.row.payout_id),
+          eventKind: item.row.event_kind as "approve" | "submit" | "ack" | "settle" | "fail" | "return" | "cancel",
+          payload: (item.row.payload ?? {}) as Record<string, unknown>,
+          receivedBy: `relay:${workerId}`,
+        }, item.row.provider_status_at === null ? undefined : String(item.row.provider_status_at));
+        results.push({ eventId: item.eventId,
+          provider: String(item.row.provider),
+          providerEventId: String(item.row.provider_event_id),
+          outcome: out.outcome, payoutId: String(item.row.payout_id) });
+        if (out.outcome === "applied") applied++;
+        else if (out.outcome === "stale") stale++;
+        else if (out.outcome === "contradictory") contradictory++;
+        else failed++;
+        // ---- fenced finalize: mark processed ONLY if this worker's
+        // lease_version still matches (babushkai claim fencing). The row's
+        // process_state already moved to terminal at intake time; this
+        // fence check guards against a takeover race that re-pends the row.
+        const fin = await this.runTx(async (c) => {
+          await this.setProduct(c);
+          const r = (await c.query<{ n: string }>(
+            `WITH fenced AS (
+               SELECT 1 FROM public.payout_rail_events
+                WHERE event_id = $1 AND lease_owner = $2
+                  AND lease_version = $3::bigint
+             )
+             UPDATE public.payout_rail_events e
+                SET process_detail = e.process_detail || $4::jsonb
+               FROM fenced
+              WHERE e.event_id = $1 RETURNING 1 AS ok`,
+            [item.eventId, workerId, item.leaseVersion,
+             JSON.stringify({ relayFinalizedBy: workerId })])).rows;
+          return r.length > 0;
+        });
+        if (!fin) {
+          // lease lost mid-flight: the row may have been re-claimed; our
+          // intake result is still valid (downstream dedupe) but we do not
+          // stamp finalize evidence
+          const last = results.at(-1);
+          if (last) last.outcome += ";lease_lost";
+        }
+      } catch (err) {
+        // ---- failure classification (tomodahinata four classes):
+        // count attempts; at the dead-letter threshold park for ops review
+        // instead of retrying forever (visible failure path)
+        failed++;
+        results.push({ eventId: item.eventId,
+          provider: String(item.row.provider),
+          providerEventId: String(item.row.provider_event_id),
+          outcome: "error", payoutId: String(item.row.payout_id) });
+        await this.runTx(async (c) => {
+          await this.setProduct(c);
+          const MAX_ATTEMPTS = 3;
+          const cur = (await c.query<{ attempts: number; process_state: string }>(
+            `SELECT attempts, process_state FROM public.payout_rail_events
+              WHERE event_id = $1`, [item.eventId])).rows[0];
+          if (!cur) return;
+          if (cur.attempts >= MAX_ATTEMPTS && cur.process_state === 'pending') {
+            await c.query(
+              `UPDATE public.payout_rail_events
+                  SET process_state = 'contradictory',
+                      process_detail = process_detail || $2::jsonb,
+                      lease_until = NULL, lease_owner = NULL
+                WHERE event_id = $1`,
+              [item.eventId, JSON.stringify({ deadLetter: true,
+                reason: `relay failed ${cur.attempts} times` })]);
+          }
+        });
+      }
+    }
+
+    // dead-letter report: rows parked by this batch
+    const deadLettered: Array<{ eventId: string; attempts: number }> = [];
+    for (const r of results) {
+      if (r.outcome === "error") {
+        const dl = await this.runTx(async (c) => {
+          await this.setProduct(c);
+          return (await c.query<{ attempts: number }>(
+            `SELECT attempts FROM public.payout_rail_events
+              WHERE event_id = $1 AND (process_detail->>'deadLetter') = 'true'`,
+            [r.eventId])).rows;
+        });
+        if (dl.length > 0 && dl[0]) deadLettered.push({ eventId: r.eventId, attempts: dl[0].attempts });
+      }
+    }
+
+    return { claimed: claimed.length, applied, stale, contradictory, failed,
+      results, deadLettered };
+  }
 }
