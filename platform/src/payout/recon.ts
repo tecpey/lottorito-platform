@@ -19,7 +19,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import type { PayoutService, QueryClient } from "./service.js";
 import { requireTenant } from "../tenants/context.js";
-import { assertBatchLease, type BatchLeaseContext } from "./lease.js";
+import type { BatchLeaseContext } from "./lease.js";
 
 export type ReconRunner = PayoutService["runTx"];
 

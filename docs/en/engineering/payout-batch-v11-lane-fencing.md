@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — Execution Lane, Attempts and Fencing
 
-**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 0.4.0 | **Status:** Owner policy accepted; DB primitives drafted in a stacked review branch; runtime integration and production cutover not started | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH-V11 | **Version:** 1.3.0 | **Status:** Owner policy accepted; V11 DB primitives and opt-in runtime coordinator are in stacked Draft PRs; scheduler activation and production cutover are not started | **Date:** 2026-12-23
 
 ## 1. Purpose and authority
 
@@ -10,7 +10,7 @@ The owner-approved policy is:
 
 **NoNewBatchWhilePriorLaneIsUnresolved.** If a prior daily batch for the same Tenant/Product/Pipeline remains unresolved, a later daily batch must not start. If its worker lease expired, first record the expired attempt and safely recover that same logical batch with a new attempt and a higher fencing token. If safe recovery is impossible, only an authorized operator may resolve it with a recorded reason and evidence. No missed-day work may be silently skipped, replaced, or assumed successful.
 
-The owner policy is accepted. The additive V11 schema and TypeScript Runtime service now exist together in Draft PR #143 and have passed the stated integrated CI checks; they remain an unmerged review candidate, not a production-enabled implementation. The Runtime is not wired to the scheduler/server, no production worker credential or pool boundary has been demonstrated, and no production cutover has occurred. Lease durations require explicit per-tenant/product/pipeline configuration and have no approved production defaults. Retry/waiver authority and workflow remain open under issue #145.
+The policy is accepted. The V11 schema and an opt-in runtime slice are implemented in Draft PRs #140/#141 and remain subject to exact-head verification/review. Operator retry/waiver, lease configuration provisioning, business-calendar semantics and production cutover remain open; nothing here authorizes production use.
 
 ## 2. Verified V10 baseline and defects
 
@@ -133,18 +133,36 @@ A separate stacked branch, `feat/payout-batch-v11-runtime-db`, now contains an a
 Implemented in this draft:
 - Lane configuration, execution-lane, attempt, and append-only lane-event tables.
 - Forced RLS and no direct table-write grants to `ledger_executor`; narrow `SECURITY DEFINER` functions use a trusted `pg_catalog, pg_temp` search path.
-- Claim, heartbeat, in-transaction fence assertion, terminal finish, and a batch-attempt-bound reconciliation wrapper.
-- Exact attempt linkage for Recon: the reconciliation row carries the batch and attempt identity; composite foreign keys prevent attaching a run from another attempt.
-- V10 backfill preflight rejects multiple unresolved batches per lane and a succeeded batch after an unresolved batch. A legacy running row is represented by a running attempt with an already-expired lease and token 0; the first V11 claim records its expiry and recovers the same logical batch with token 1. Old workers must be stopped and drained before migration.
-- No lease defaults are seeded. A claim fails closed until an explicit tenant/product/pipeline lease configuration exists.
+- Claim, heartbeat, in-transaction fence assertion, terminal finish, and a batch-attempt-bound reconciliation wrapper. Fencing tokens are serialized as decimal strings in JSON so JavaScript consumers cannot lose bigint precision. Claim responses include the actual logical `runDate` for claimed, recovered, busy, blocked, and already-succeeded batches; a recovery response therefore cannot be mistaken for the scheduler's newly requested date. Long reconciliation transactions revalidate and renew the still-live lease at transaction end; if the lease expired during the transaction, reconciliation rolls back. Finalization also revalidates at the end before commit.
+- Exact attempt linkage for Recon: the reconciliation row carries the batch and attempt identity; composite foreign keys prevent attaching a run from another attempt. Important scope boundary: the wrapped V8 reconciliation still scans the Tenant/Product-wide settled/in-transit population; the V11 link is audit attribution to the claiming attempt, not a date-filtered subset of that logical batch.
+- The migration takes transaction-scoped `SHARE ROW EXCLUSIVE` locks on `payout_recon_runs` and then `payout_batch_runs` before V10 preflight/backfill. This preserves the existing Recon→Batch lock order and prevents concurrent V10 row mutations from racing the snapshot. It does not drain workers or fence external work; the required stop/drain remains mandatory. V10 backfill preflight rejects multiple unresolved batches per lane and a succeeded batch after an unresolved batch. A legacy running row is represented by a running attempt with an already-expired lease and token 0; the first V11 claim records its expiry and recovers the same logical batch with token 1. Old workers must be stopped and drained before migration.
+- No lease defaults are seeded. A claim fails closed until an explicit tenant/product/pipeline lease configuration exists. Config updates serialize on the same Lane row and are rejected while it is running or blocked, preventing TTL changes mid-attempt.
+- The V11 migration revokes the legacy V10 start_payout_batch, finish_payout_batch, and record_payout_recon_run entry points from PUBLIC and ledger_executor. The V11 definer finalizer calls the V10 terminal writer as ledger_owner; old workers still must be stopped and drained before migration.
+- **Tenant identity trust boundary:** V11 definer functions resolve tenant/product from the `app.tenant_id` / `app.product_id` transaction context used by the current trusted-backend executor path. This is not database-authenticated tenant identity and does not close the known shared-executor/custom-GUC trust boundary. V4 tenant LOGIN roles are deliberately not members of executor roles and do not receive V11 function grants; the current V11 path assumes only the trusted application backend holds the executor credential. Per-tenant credential issuance and dedicated tenant pools remain a separate owner-gated workstream. Do not expose the shared executor credential or these definer capabilities to tenants.
 
-Explicitly not implemented in this slice:
-- Operator retry/waiver authorization and audit workflow. A failed batch leaves the lane blocked; there is no bypass or silent release.
-- TypeScript integration in `batch.ts`, `service.ts`, `sweeper.ts`, and `recon.ts`; the current V10 entry points are not yet revoked.
-- Real PostgreSQL production concurrency proof, runtime cutover, merge, or deployment.
+Explicitly not implemented in the database/runtime slices:
+- Operator retry/waiver authorization and its auditable evidence workflow. A failed batch leaves the lane blocked; there is no bypass or silent release.
+- A supported API/workflow for provisioning and changing lease configuration, and the production worker identity lifecycle.
+- The business calendar, timezone, and next-due-date contract. The current SQL guard checks only `requested_run_date > last_resolved_run_date`; it does **not** require the next calendar/business date. Therefore a later date can currently be claimed after an intervening date was missed. This does not satisfy the owner policy that missed-day work must never be silently skipped. Do not activate a production scheduler until the owner-approved calendar/next-due-date policy is represented and enforced in the database.
+- Scheduler/server activation, V10 worker drain, controlled migration cutover, merge, or deployment.
 
-PGlite migration/state tests and a PostgreSQL 18.7 two-session integration suite are included. Their result is determined only by the workflow run on the exact branch HEAD; no test result is inferred from source inspection. This draft must remain separate from production until the runtime calls the V11 capability functions in the same transaction as each side effect and the old unfenced path is disabled during a controlled drain/cutover.
+PGlite migration/state tests and a PostgreSQL 18.7 integration suite using independent sessions are included, including a bigint precision boundary test above JavaScript's maximum safe integer. PR #141 additionally exercises the V11 runtime against real PostgreSQL. Exact test counts and outcomes are recorded only from CI on the exact tested HEAD; no PASS is inferred from source inspection. The V11 migration revokes V10 batch entry points, so V10 workers must be stopped and drained before migration. These drafts do not authorize production use.
 
+## 7.2 V11 runtime integration slice — Draft, opt-in, not activated
+
+A separate stacked Draft PR #141 adds the TypeScript execution path on top of the database contract:
+
+- PayoutBatchV11Service is a distinct coordinator, exported for trusted backend composition. It is not instantiated by the current scheduler, server routes, or production worker process.
+- PayoutService.payoutEventWithLease asserts the exact Lane/Batch/Attempt/Worker/token before the payout transition and renews the lease at the end of the same transaction as the journal/outbox work. If the lease expires during the operation, the transaction rolls back.
+- PayoutSweeper.sweepWithLease uses the fenced payout path for cancellation and asserts/renews in the escalation transaction. LeaseLost and other lease-control failures bypass both per-item catch paths; they are not converted into skipped items or escalations.
+- PayoutReconService.runReconciliationWithLease calls the V11 SQL wrapper. The wrapper binds the Recon run to the exact batch attempt and revalidates/renews the still-live lease before commit.
+- The coordinator uses the database-provided heartbeat interval and database-clock lease decisions. The worker ID is constructor-injected and must be a trusted backend process identity, never client input; the production identity-generation/registration convention remains open.
+- Fencing tokens remain internal capabilities and are not returned in the batch result. Busy/blocked results expose no attempt ID or token. The result uses the actual logical runDate returned by the database, including recovery of an older batch when a newer date was requested.
+- A lease-control failure aborts the coordinator immediately. It does not finalize the attempt; the logical batch remains unresolved for safe expiry/recovery.
+
+PGlite runtime tests cover successful completion and same-date idempotency, busy capability non-disclosure, expired same-batch recovery, failed-lane blocking, LeaseLost hard stop, and stale-worker zero-effect checks for payout state, journal, outbox, Recon and escalation. The real PostgreSQL 18.7 suite covers runtime completion/attempt-specific Recon linking and, in the current follow-up test, stale-worker cancellation/sweeper zero-effect behavior against actual PostgreSQL. Exact-head test outcomes are recorded in PR #141 only after the current HEAD's CI completes.
+
+Not included in this runtime slice: scheduler/server activation, production worker identity provisioning, config-management API, operator retry/waiver authorization, business-calendar/time-zone/next-due-date gap enforcement, provider-side fencing or external rail idempotency, migration execution, worker drain, merge, or deployment. The present SQL only enforces strictly increasing resolved dates, not contiguous due dates; a missed-day gap can therefore pass the current claim guard. This is an explicit policy gap and a production-activation blocker until the owner-approved calendar contract is enforced. Because the V11 migration revokes V10 batch entry points, migration must not occur until V10 workers are stopped/drained and the V11 worker composition is ready for a separately approved cutover.
 ## 8. Acceptance test matrix
 
 The decisive suite must run against real PostgreSQL using at least two independent connections (PGlite remains supplemental):

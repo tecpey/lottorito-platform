@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH-V11 — نوار اجرای مستقل، تلاش‌ها و Fencing
 
-**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۰.۴.۰ | **وضعیت:** سیاست مالک پذیرفته شده؛ Primitiveهای دیتابیس در شاخه بازبینی مستقل آماده شده‌اند؛ اتصال Runtime و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
+**شناسه سند:** LOT-PAYOUT-001-BATCH-V11 | **نسخه:** ۱.۳.۰ | **وضعیت:** سیاست مالک پذیرفته شده؛ Primitiveهای دیتابیس V11 و Coordinator اختیاری Runtime در PRهای Draft و متکی به یکدیگر قرار دارند؛ فعال‌سازی Scheduler و Cutover Production آغاز نشده | **تاریخ:** ۲۰۲۶-۱۲-۲۳
 
 ## ۱. هدف و مرجعیت
 
@@ -10,7 +10,7 @@
 
 **NoNewBatchWhilePriorLaneIsUnresolved — تا وقتی نوار اجرای قبلی تعیین‌تکلیف نشده، Batch جدید آغاز نشود.** اگر Batch روزانه قبلی برای همان Tenant/Product/Pipeline همچنان حل‌نشده باشد، Batch روز بعد نباید شروع شود. اگر Lease کارگر آن منقضی شده باشد، ابتدا باید Attempt منقضی ثبت و همان Batch منطقی با Attempt جدید و Fencing Token بزرگ‌تر، به‌شکل امن بازیابی شود. اگر بازیابی امن ممکن نباشد، فقط اپراتور مجاز می‌تواند با ثبت دلیل و شواهد آن را تعیین‌تکلیف کند. هیچ کار مربوط به روز ازدست‌رفته‌ای نباید بی‌صدا حذف، جایگزین یا موفق فرض شود.
 
-سیاست مالک پذیرفته شده است. Schema افزایشی V11 و سرویس Runtime مبتنی بر TypeScript اکنون به‌صورت یکپارچه در PR شماره ۱۴۳ با وضعیت Draft وجود دارند و آزمون‌های CI تعریف‌شده را با موفقیت گذرانده‌اند؛ بااین‌حال Candidate ادغام‌نشده و در انتظار بازبینی است و پیاده‌سازی فعال Production محسوب نمی‌شود. Runtime هنوز به Scheduler/Server متصل نشده، Credential یا مرز Pool مربوط به Worker تولیدی اثبات نشده و Cutover Production انجام نشده است. مدت Lease باید برای هر Tenant/Product/Pipeline صریحاً پیکربندی شود و مقدار پیش‌فرض Production مصوبی ندارد. اختیار و جریان Retry/Waiver طبق Issue شماره ۱۴۵ همچنان باز است.
+این سیاست پذیرفته شده است. Schema نسخه V11 و یک اسلایس اختیاری Runtime در PRهای Draft شماره ۱۴۰ و ۱۴۱ پیاده‌سازی شده‌اند و همچنان نیازمند بررسی و تأیید CI روی HEAD دقیق هستند. Retry/Waiver اپراتور، API پیکربندی Lease، معنای تقویم کسب‌وکار و Cutover Production همچنان باز هستند؛ این سند مجوز استفاده در Production نیست.
 
 ## ۲. خط مبنای V10 و عیب‌های تأییدشده
 
@@ -142,18 +142,35 @@ Lane مرز سریال‌سازی است. تاریخ‌های متفاوت بر�
 موارد پیاده‌سازی‌شده در این پیش‌نویس:
 - جدول‌های پیکربندی Lane، Execution Lane، Attempt و Eventهای Append-only مربوط به Lane.
 - فعال‌سازی اجباری RLS و حذف مجوز نوشتن مستقیم جدول‌ها برای `ledger_executor`؛ توابع محدود `SECURITY DEFINER` از Search Path مورداعتماد `pg_catalog, pg_temp` استفاده می‌کنند.
-- توابع Claim، Heartbeat، Assert کردن Fence درون تراکنش، پایان Terminal و Wrapper آشتی‌دهی متصل به Attempt دقیق.
-- اتصال دقیق Recon به Attempt: ردیف Reconciliation شناسه Batch و Attempt را نگه می‌دارد و Composite Foreign Keyها مانع اتصال Run متعلق به Attempt دیگر می‌شوند.
-- Preflight برای Backfill نسخه V10، وجود چند Batch حل‌نشده در یک Lane یا Batch موفق پس از Batch حل‌نشده را رد می‌کند. ردیف قدیمی Running به‌صورت Attempt جاری با Lease منقضی و Token صفر بازنمایی می‌شود؛ اولین Claim نسخه V11 انقضا را ثبت و همان Batch منطقی را با Token یک بازیابی می‌کند. Workerهای قدیمی باید پیش از Migration متوقف و Drain شوند.
-- هیچ مقدار پیش‌فرضی برای Lease درج نمی‌شود. Claim تا زمان ثبت پیکربندی صریح Lease برای Tenant/Product/Pipeline با Fail-Closed متوقف می‌ماند.
+- توابع Claim، Heartbeat، Assert کردن Fence درون تراکنش، پایان Terminal و Wrapper آشتی‌دهی متصل به Attempt دقیق. Fencing Tokenها در JSON به‌صورت رشته ده‌دهی برگردانده می‌شوند تا دقت bigint در مصرف‌کننده‌های JavaScript از بین نرود. پاسخ Claim در وضعیت‌های claimed، recovered، busy، blocked و succeeded تاریخ واقعی Batch منطقی (`runDate`) را برمی‌گرداند؛ بنابراین پاسخ Recovery با تاریخ جدید درخواستی Scheduler اشتباه گرفته نمی‌شود. تراکنش طولانی Reconciliation در پایان، Lease را دوباره اعتبارسنجی و در صورت زنده‌بودن تمدید می‌کند؛ اگر Lease در طول تراکنش منقضی شده باشد، کل Reconciliation Rollback می‌شود. Finalization نیز پیش از Commit در انتها دوباره اعتبارسنجی می‌شود.
+- اتصال دقیق Recon به Attempt: ردیف Reconciliation شناسه Batch و Attempt را نگه می‌دارد و Composite Foreign Keyها مانع اتصال Run متعلق به Attempt دیگر می‌شوند. مرز مهم دامنه: تابع V8 که فراخوانی می‌شود همچنان کل جمعیت settled/in-transit در سطح Tenant/Product را اسکن می‌کند؛ لینک V11 انتساب حسابرسی به Attempt اجراکننده است، نه فیلتر کردن داده‌ها به تاریخ همان Batch منطقی.
+- Migration پیش از Preflight/Backfill نسخه V10، قفل‌های تراکنشی `SHARE ROW EXCLUSIVE` را ابتدا روی `payout_recon_runs` و سپس روی `payout_batch_runs` می‌گیرد. این ترتیب، ترتیب قفل موجود Recon→Batch در V10 را حفظ می‌کند و مانع رقابت Mutationهای هم‌زمان ردیف‌های V10 با Snapshot می‌شود. این قفل‌ها جایگزین Drain کردن Workerها یا Fence کردن کار خارجی نیستند؛ توقف و Drain جداگانه همچنان الزامی است. Preflight برای Backfill نسخه V10، وجود چند Batch حل‌نشده در یک Lane یا Batch موفق پس از Batch حل‌نشده را رد می‌کند. ردیف قدیمی Running به‌صورت Attempt جاری با Lease منقضی و Token صفر بازنمایی می‌شود؛ اولین Claim نسخه V11 انقضا را ثبت و همان Batch منطقی را با Token یک بازیابی می‌کند. Workerهای قدیمی باید پیش از Migration متوقف و Drain شوند.
+- هیچ مقدار پیش‌فرضی برای Lease درج نمی‌شود. Claim تا زمان ثبت پیکربندی صریح Lease برای Tenant/Product/Pipeline با Fail-Closed متوقف می‌ماند. تغییر پیکربندی روی همان ردیف Lane قفل و سریال می‌شود و هنگام Running یا Blocked بودن Lane رد می‌شود تا TTL در میانه Attempt تغییر نکند.
+- Migration نسخه V11، توابع ورودی قدیمی V10 شامل start_payout_batch، finish_payout_batch و record_payout_recon_run را از PUBLIC و ledger_executor سلب دسترسی می‌کند. Finalizer دارای Definer در V11، Writer نهایی V10 را با هویت ledger_owner فراخوانی می‌کند؛ با این حال Workerهای قدیمی باید پیش از Migration متوقف و Drain شوند.
+- **مرز اعتماد هویت Tenant:** توابع Definer در V11، Tenant/Product را از زمینه تراکنشی `app.tenant_id` و `app.product_id` در مسیر فعلی Trusted Backend Executor می‌خوانند. این هویت احرازشده‌ی دیتابیس نیست و مرز اعتماد شناخته‌شده‌ی Shared Executor/Custom GUC را نمی‌بندد. نقش‌های LOGIN مربوط به Tenant در V4 عمداً عضو نقش‌های Executor نیستند و Grant اجرای توابع V11 را دریافت نمی‌کنند؛ مسیر فعلی V11 فرض می‌کند فقط Backend مورداعتماد برنامه Credential مربوط به Executor را دارد. صدور Credential اختصاصی هر Tenant و Poolهای جداگانه، جریان کاری مستقلی است که همچنان نیازمند تصمیم مالک است. Credential مشترک Executor و این قابلیت‌های Definer نباید در اختیار Tenant قرار گیرند.
 
 مواردی که صریحاً در این اسلایس پیاده‌سازی نشده‌اند:
 - مجوزدهی Operator برای Retry/Waiver و گردش‌کار Audit آن. Batch ناموفق، Lane را Blocked نگه می‌دارد؛ هیچ مسیر دورزدن یا آزادسازی بی‌صدا وجود ندارد.
-- اتصال TypeScript در `batch.ts`، `service.ts`، `sweeper.ts` و `recon.ts`؛ Entry Pointهای نسخه V10 هنوز لغو نشده‌اند.
+- PR دیتابیس به‌تنهایی اتصال TypeScript را شامل نمی‌شود؛ این بخش در اسلایس مستقل و اختیاری Runtime در بخش ۷.۲ آمده است. Entry Pointهای Batch در V10 توسط Migration لغو می‌شوند، اما Scheduler هنوز به V11 تغییر مسیر نداده است.
 - اثبات هم‌زمانی Production با PostgreSQL، Cutover Runtime، Merge یا Deploy.
 
 آزمون‌های Migration/State با PGlite و مجموعه آزمون دو Session واقعی PostgreSQL 18.7 اضافه شده‌اند. نتیجه فقط بر اساس Workflow اجراشده روی HEAD دقیق شاخه تعیین می‌شود؛ از روی بررسی Source، PASS فرض نمی‌شود. این پیش‌نویس تا زمان اتصال Runtime به Capabilityهای V11 در همان تراکنش هر اثر جانبی و غیرفعال‌سازی مسیر قدیمی بدون Fence در Cutover کنترل‌شده، نباید وارد Production شود.
 
+## ۷.۲ اسلایس اتصال Runtime نسخه V11 — پیش‌نویس، اختیاری و غیرفعال
+
+PR مستقل و متکی به دیتابیس شماره ۱۴۱، مسیر اجرای TypeScript را روی قرارداد دیتابیس V11 اضافه می‌کند:
+
+- PayoutBatchV11Service یک Coordinator مستقل است که برای Composition مورداعتماد Backend Export شده است. این سرویس در Scheduler فعلی، Routeهای Server یا Process عملیاتی Worker نمونه‌سازی نشده است.
+- PayoutService.payoutEventWithLease پیش از Transition پرداخت، Lane/Batch/Attempt/Worker/Token دقیق را اعتبارسنجی می‌کند و Lease را در انتهای همان تراکنشِ Transition و عملیات Journal/Outbox تمدید می‌کند. اگر Lease حین عملیات منقضی شود، کل تراکنش Rollback می‌شود.
+- PayoutSweeper.sweepWithLease برای Cancel از مسیر Fenceشده استفاده می‌کند و در تراکنش Escalation نیز Assert و تمدید انجام می‌دهد. LeaseLost و سایر خطاهای کنترل Lease از هر دو Catch مربوط به آیتم عبور داده می‌شوند و به Skipped یا Escalation تبدیل نمی‌شوند.
+- PayoutReconService.runReconciliationWithLease، Wrapper SQL نسخه V11 را فراخوانی می‌کند. Wrapper، Recon Run را به Attempt دقیق متصل می‌کند و پیش از Commit، Lease زنده را دوباره اعتبارسنجی و تمدید می‌کند.
+- Coordinator از Heartbeat Interval برگرفته از دیتابیس استفاده می‌کند و تصمیم انقضا فقط با ساعت دیتابیس گرفته می‌شود. شناسه Worker از طریق Constructor تزریق می‌شود و باید هویت Process مورداعتماد Backend باشد، نه ورودی Client؛ روش تولید/ثبت هویت Worker در Composition عملیاتی هنوز تصمیم‌گیری نشده است.
+- Fencing Token یک Capability داخلی است و در نتیجه Batch به Caller برگردانده نمی‌شود. پاسخ‌های Busy/Blocked نیز Attempt ID یا Token را افشا نمی‌کنند. نتیجه از runDate واقعی برگشتی دیتابیس استفاده می‌کند؛ حتی اگر هنگام درخواست تاریخ جدید، Batch قدیمی‌تری در حال Recovery باشد.
+- خطای کنترل Lease، Coordinator را فوراً متوقف می‌کند. Attempt نهایی‌سازی نمی‌شود و Batch منطقی برای انقضا و بازیابی امن حل‌نشده باقی می‌ماند.
+
+آزمون‌های Runtime با PGlite تکمیل موفق و Idempotency همان تاریخ، عدم افشای Capability در Busy، بازیابی همان Batch پس از انقضای Lease، مسدود ماندن Lane پس از شکست، توقف سخت روی LeaseLost و کنترل صفر بودن اثر Worker قدیمی بر وضعیت Payout، Journal، Outbox، Recon و Escalation را پوشش می‌دهند. مجموعه PostgreSQL واقعی 18.7 نیز تکمیل Runtime و اتصال Recon به Attempt دقیق را بررسی می‌کند؛ آزمون تکمیلی جاری، Cancel و مسیر Sweeper توسط Worker قدیمی را روی PostgreSQL واقعی با شمارش صفر اثر جانبی مالی/Outbox/Escalation بررسی می‌کند. نتیجه فقط پس از CI روی HEAD دقیق ثبت می‌شود.
+
+موارد خارج از این اسلایس Runtime: فعال‌سازی Scheduler/Server، Provisioning هویت Worker عملیاتی، API مدیریت پیکربندی، مجوزدهی Retry/Waiver اپراتور، قرارداد تقویم کسب‌وکار/منطقه زمانی/Next Due Date، Fencing سمت Provider یا Idempotency Rail خارجی، اجرای Migration، Drain کردن Workerها، Merge یا Deploy. **محدودیت مهم سیاستی:** شرط فعلی SQL فقط `requested_run_date > last_resolved_run_date` را کنترل می‌کند و متوالی‌بودن تاریخ‌ها را الزام نمی‌کند؛ بنابراین اگر یک تاریخ بین دو اجرای موفق از دست برود، تاریخ بعدی فعلاً می‌تواند Claim شود. این رفتار با سیاست «عدم حذف بی‌صدای کار روز ازدست‌رفته» کافی نیست. تا زمان تصویب تقویم/Next Due Date و اعمال کنترل متناظر در دیتابیس، Scheduler نباید فعال شود. چون Migration نسخه V11 Entry Pointهای Batch در V10 را لغو می‌کند، تا زمانی که Workerهای V10 متوقف/Drain نشده‌اند و Composition نسخه V11 برای Cutover جداگانه تأیید نشده است، Migration نباید اجرا شود.
 ## ۸. ماتریس پذیرش
 
 مجموعه تعیین‌کننده باید روی PostgreSQL واقعی و حداقل دو اتصال مستقل اجرا شود؛ PGlite فقط مکمل باقی می‌ماند:

@@ -20,7 +20,7 @@
 import { randomUUID } from "node:crypto";
 import { destinationIdentity } from "./fingerprint.js";
 import { requireTenant } from "../tenants/context.js";
-import { assertBatchLease, type BatchLeaseContext } from "./lease.js";
+import { assertBatchLease, heartbeatBatchLease, type BatchLeaseContext } from "./lease.js";
 
 /** Minimal query surface used by the service — satisfied by both pg
  * PoolClient and the PGlite test transaction (structural typing). */
@@ -241,51 +241,7 @@ export class PayoutService {
     Promise<{ payoutId: string; state: string }> {
     return this.runTx(async (client) => {
       await this.setProduct(client);
-      if (lease) await assertBatchLease(client, lease);
-      const row = (await client.query<{ amount_minor: string; currency_code: string; state: string }>(
-        `SELECT amount_minor, currency_code, state FROM public.payout_instructions
-          WHERE payout_id = $1`, [payoutId])).rows[0];
-      if (!row) throw new Error("payout not found");
-      const amount = row.amount_minor;
-      const ccy = row.currency_code;
-      const fromState = row.state;
-      const [payable, clearing, cash] = await Promise.all([
-        this.accountId(client, this.accounts.payable, ccy),
-        this.accountId(client, this.accounts.clearing, ccy),
-        this.accountId(client, this.accounts.cash, ccy),
-      ]);
-      const line = (n: number, account_id: string, direction: "debit" | "credit") =>
-        ({ line_no: n, account_id, currency_code: ccy, direction, amount_minor: amount });
-
-      if (event === "submit") {
-        await this.postJournal(client, `payout:${payoutId}:hold`, [
-          line(1, payable, "debit"), line(2, clearing, "credit"),
-        ]);
-      }
-      const state = (await client.query<{ apply_payout_transition: string }>(
-        "SELECT private.apply_payout_transition($1,$2,$3,$4::jsonb)",
-        [payoutId, event, actor, JSON.stringify(detail)])).rows[0]!.apply_payout_transition;
-      if (event === "settle") {
-        await this.postJournal(client, `payout:${payoutId}:settle`, [
-          line(1, clearing, "debit"), line(2, cash, "credit"),
-        ]);
-      } else if (event === "fail") {
-        await this.postJournal(client, `payout:${payoutId}:reverse`, [
-          line(1, clearing, "debit"), line(2, payable, "credit"),
-        ]);
-      } else if (event === "return") {
-        await this.postJournal(client, `payout:${payoutId}:return`, [
-          line(1, cash, "debit"), line(2, payable, "credit"),
-        ]);
-      } else if (event === "cancel" && fromState === "submitted") {
-        // a stale-submitted cancellation releases the hold: the reversal is
-        // composed ONLY when the hold exists (cancel from requested/approved
-        // posts nothing — the V5 gate would rightly reject a mirror journal)
-        await this.postJournal(client, `payout:${payoutId}:reverse`, [
-          line(1, clearing, "debit"), line(2, payable, "credit"),
-        ]);
-      }
-      return { payoutId, state };
+      return this.applyPayoutEventInTransaction(client, payoutId, event, actor, detail);
     });
   }
 
