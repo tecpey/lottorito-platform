@@ -275,6 +275,7 @@ Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHE
 | LDR-110 | TenantPoolRegistry: lazy per-(tenant, product) pool with exactly-once credential issuance and fail-closed invalidate (blocked unless explicit reissue) completes the server wiring primitive | Accepted | 2026-12-27 |
 | LDR-111 | tenantDbPlugin (fastify-plugin, direct registration required) wires request.tenantDb to the registry-backed authenticated pool — HTTP-to-RLS path proven end-to-end; closeTenantDbs for graceful shutdown | Accepted | 2026-12-27 |
 | LDR-112 | Ledger routes are the first family on request.tenantDb; TenantCredentialPool now sets BOTH V2 GUCs (tenant_id + product_id from the session); benchmark shows x1.07 concurrent p50 overhead for the authenticated path | Accepted | 2026-12-27 |
+| LDR-113 | payoutRoutes gains makeService(request): the payout service is built per request on the authenticated tenant pool; migration V30 adds per-tenant RLS policies on the payout tables (the V6 executor policies are role-specific) and extends provision_tenant_role with the payout grants — the second-largest route family now runs under the tenant's own SCRAM identity | Accepted | 2026-12-27 |
 
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
