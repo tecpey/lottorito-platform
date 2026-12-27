@@ -76,10 +76,25 @@ async function seedRuleAccountsAndDestination(t: string) {
     ON CONFLICT (tenant_id, product_id, fingerprint) DO NOTHING`,
     [t, PROD, destId, fp]);
   await m.query("SELECT set_config('app.tenant_id',$1,false), set_config('app.product_id',$2,false)", [t, PROD]);
-  const st = await m.query("SELECT status FROM public.payout_destinations WHERE destination_id = $1", [destId]);
-  if (st.rows[0]?.status === 'pending_verification') {
-    await m.query("SELECT private.apply_destination_transition($1, 'verify', 'seed-ops', '{}'::jsonb)", [destId]);
-    await m.query("SELECT private.apply_destination_transition($1, 'approve', 'seed-checker', '{}'::jsonb)", [destId]);
+  // second destination for a clean payee (run-recon test) — same lifecycle
+  const destId2 = randomUUID();
+  const fp2 = createHash("sha256").update([
+    "lottorito.payout.dest.v2", t, PROD, "partner-2", "bank", "sepa", "USD",
+    '{"iban":"DE90"}'].join("|")).digest("hex");
+  await m.query(`INSERT INTO public.payout_destinations
+    (destination_id, tenant_id, product_id, holder_ref, kind, network, currency_code,
+     details, fingerprint)
+    VALUES ($3,$1,$2,'partner-2','bank','sepa','USD','{"iban":"DE90"}',$4)
+    ON CONFLICT (tenant_id, product_id, fingerprint) DO NOTHING`,
+    [t, PROD, destId2, fp2]);
+  for (const did of [destId, destId2]) {
+    const st = await m.query("SELECT status FROM public.payout_destinations WHERE destination_id = $1", [did]);
+    if (st.rows[0]?.status === 'pending_verification') {
+      await m.query("SELECT set_config('app.tenant_id',$1,false), set_config('app.product_id',$2,false)", [t, PROD]);
+      await m.query("SELECT private.apply_destination_transition($1, 'verify', 'seed-ops', '{}'::jsonb)", [did]);
+      await m.query("SELECT private.apply_destination_transition($1, 'approve', 'seed-checker', '{}'::jsonb)", [did]);
+      await m.query("SELECT set_config('app.tenant_id','',false), set_config('app.product_id','',false)");
+    }
   }
   await m.query("SELECT set_config('app.tenant_id','',false), set_config('app.product_id','',false)");
   await (m as unknown as { end: () => Promise<void> }).end();
@@ -293,4 +308,36 @@ test("G10D-04: velocity auto-hold fires via proper governance (create_rule v2 + 
   const rel = await app!.inject({ method: "POST", url: `/commission/holds/${hold.rows[0].hold_id}/release`,
     headers: H, payload: { actor: "release-manager-v" } });
   assert.equal(rel.statusCode, 200, rel.body);
+});
+
+test("G10D-07: run recon control totals — membership + totals verified; tampered instruction is a break", { skip: !DATABASE_URL }, async () => {
+  // a clean run must verify
+  const e = await appliedEvent("g10d-7a", "partner-2", "12000");
+  const run = await app!.inject({ method: "POST", url: "/commission/payout-runs",
+    headers: H, payload: { runId: "2026-12-R7", actor: "run-ops" } });
+  assert.equal(run.statusCode, 200, run.body);
+  const rec = await app!.inject({ method: "GET", url: "/commission/payout-runs/2026-12-R7/recon", headers: H });
+  assert.equal(rec.statusCode, 200, rec.body);
+  const body = rec.json() as { membershipOk: boolean; totalsOk: boolean; equationOk: boolean;
+    breaks: Array<{ kind: string }>; senderSide: { totalMinor: string };
+    receiverSide: { totalMinor: string } };
+  assert.equal(body.membershipOk, true);
+  assert.equal(body.totalsOk, true);
+  assert.equal(body.equationOk, true);
+  assert.equal(body.breaks.length, 0);
+  assert.equal(body.senderSide.totalMinor, body.receiverSide.totalMinor, "both sides agree");
+  // simulate drift: an instruction amount edited outside the bridge must be
+  // detected as an amount_mismatch break (membership-before-totals rule)
+  const admin = new Client({ connectionString: DATABASE_URL });
+  await admin.connect();
+  await admin.query("SELECT set_config('app.tenant_id',$1,false)", [T_A]);
+  const pid = await admin.query(`SELECT DISTINCT payout_id FROM commission_payout_links WHERE run_id='2026-12-R7'`);
+  await admin.query(`UPDATE payout_instructions SET amount_minor = amount_minor + 100
+      WHERE payout_id = $1`, [pid.rows[0].payout_id]);
+  await admin.end();
+  const rec2 = await app!.inject({ method: "GET", url: "/commission/payout-runs/2026-12-R7/recon", headers: H });
+  const b2 = rec2.json() as { membershipOk: boolean; totalsOk: boolean;
+    breaks: Array<{ kind: string }> };
+  assert.equal(b2.membershipOk, false, "tampered amount detected");
+  assert.ok(b2.breaks.some((b) => b.kind === "amount_mismatch"));
 });

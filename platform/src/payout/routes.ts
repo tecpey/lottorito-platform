@@ -167,6 +167,49 @@ export async function payoutRoutes(app: FastifyInstance, opts: PayoutRoutesOptio
     return svcFor(request).payoutEvent(p.id, b.event, actor, b.detail);
   });
 
+  /** POST /payout/rail-events — provider rail event intake (persist-before-
+   *  ACK, guarded forward-only application; duplicates ACK 200, no effect). */
+  app.post("/payout/rail-events", { schema: { body: {
+    type: "object",
+    required: ["provider", "providerEventId", "payoutId", "eventKind"],
+    additionalProperties: false,
+    properties: {
+      provider: { type: "string", minLength: 1, maxLength: 64 },
+      providerEventId: { type: "string", minLength: 1, maxLength: 128 },
+      payoutId: UUID,
+      eventKind: { enum: ["approve", "submit", "ack", "settle", "fail", "return", "cancel"] },
+      providerStatusAt: { type: "string", format: "date-time" },
+      payload: { type: "object", maxProperties: 16 },
+      receivedBy: { type: "string", minLength: 1, maxLength: 128 },
+    },
+  } } }, async (request, reply) => {
+    const b = request.body as { provider: string; providerEventId: string;
+      payoutId: string; eventKind: "ack" | "settle" | "fail" | "return" | "cancel";
+      providerStatusAt?: string; payload?: Record<string, unknown>; receivedBy: string };
+    try {
+      const out = await svcFor(request).intakeRailEvent(b);
+      // duplicates/stale are successful no-ops with 200 (provider retry loop
+      // semantics); only contradictions surface as 409 for ops routing
+      return reply.code(out.outcome === "contradictory" ? 409 : 200).send(out);
+    } catch (err) {
+      const msg = (err as Error).message ?? "";
+      if (/not found/.test(msg)) return reply.code(404).send({ error: msg });
+      if (/transition|gate|fencing|state/.test(msg)) return reply.code(409).send({ error: msg });
+      request.log.error({ err }, "rail event intake error");
+      return reply.code(500).send({ error: "internal" });
+    }
+  });
+
+  /** GET /payout/sweep/stale-in-transit — read-only ops report of in-transit
+   *  silence past the window (rzifi sweep semantics). */
+  app.get("/payout/sweep/stale-in-transit", { schema: { querystring: {
+    type: "object", properties: { windowMinutes: { type: "integer", minimum: 5, maximum: 10080 } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const q = request.query as { windowMinutes?: number };
+    return svcFor(request).sweepStaleInTransit(q.windowMinutes ?? 60);
+  });
+
   app.get("/payout/instructions/:id", {
     schema: {
       params: { type: "object", required: ["id"], additionalProperties: false,

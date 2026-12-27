@@ -206,6 +206,23 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
     }
   });
 
+  /** GET /commission/payout-runs/:runId/recon — run-level control totals:
+   *  independent membership + totals comparison between the links (sender
+   *  side) and the instructions (receiver side). Read-only. */
+  app.get("/commission/payout-runs/:runId/recon", { schema: { params: {
+    type: "object", required: ["runId"], properties: { runId: { ...ID, maxLength: 64 } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const { runId } = request.params as { runId: string };
+    try {
+      return reply.code(200).send(await svc.runReconControlTotals(runId));
+    } catch (err) {
+      request.log.error({ err }, "run recon error");
+      return reply.code(500).send({ error: "internal" });
+    }
+  });
+
   /** GET /commission/rules — all immutable rule versions, newest first. */
   app.get("/commission/rules", async (request, reply) => {
     const svc = svcFor(request);
