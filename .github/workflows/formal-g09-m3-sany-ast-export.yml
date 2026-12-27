@@ -1,0 +1,81 @@
+name: G09 M3 SANY Semantic Parse Export
+
+on:
+  pull_request:
+    paths:
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A0ToA2Refinement.tla'
+      - '.github/workflows/formal-g09-m3-sany-ast-export.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-sany-ast-export-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  sany-export:
+    name: Pinned SANY semantic parse and XML export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Java runtime
+        run: |
+          set -euo pipefail
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+
+      - name: Download and verify pinned TLA+ tools
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+          printf 'TLA+ Tools v1.7.4 / TLC 2.19; jar SHA-256 verified.\n'
+
+      - name: Export SANY semantic parse trees
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/g09-m3-sany"
+          mkdir -p "$out"
+          for module in \
+            G09M3WorkerLeaseGeneration \
+            A2WorkerLeaseGeneration \
+            A0ToA2Refinement; do
+            echo "SANY XML export: $module"
+            java -cp "$TLA2TOOLS_JAR" tla2sany.xml.XMLExporter \
+              -I formal "formal/$module.tla" > "$out/$module.xml"
+            test -s "$out/$module.xml"
+            grep -q '<modules' "$out/$module.xml"
+          done
+          {
+            git rev-parse HEAD
+            sha256sum formal/G09M3WorkerLeaseGeneration.tla \
+              formal/A2WorkerLeaseGeneration.tla \
+              formal/A0ToA2Refinement.tla \
+              "$out/G09M3WorkerLeaseGeneration.xml" \
+              "$out/A2WorkerLeaseGeneration.xml" \
+              "$out/A0ToA2Refinement.xml"
+          } > "$out/sha256-manifest.txt"
+          cp "$RUNNER_TEMP/java-version.txt" "$out/"
+          printf 'TLA2TOOLS_SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88\n' > "$out/toolchain-pin.txt"
+          printf 'SANY XML export completed for all three root modules.\n'
+
+      - name: Preserve parser artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-sany-ast-export-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-sany/
+          if-no-files-found: warn
+          retention-days: 90

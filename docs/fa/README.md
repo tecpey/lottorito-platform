@@ -7,7 +7,7 @@
 
 # مستندات فارسی Lottorito
 
-**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۱ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۵ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
 
@@ -195,3 +195,13 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 - بازاجرای تأییدی روی PR head دقیق `66fa19c72418dd5376c179514d57970f5d29fe5f`: M0، M1، M2، Documentation Governance و Affiliate Contract Validation همگی موفق شدند (Runهای `46175558972`، `46175558925`، `46175559007`، `46175559048` و `46175554261`). Baseline مدل M2 برابر ۱۳۶ State متمایز و شش Negative Control مورد انتظار داشت. شواهد محدودند؛ هیچ Candidate/Runtime تصویب نشده است.
 
 - [G09-A23-M3 — مدل Lease و نسل Claim در Worker](engineering/affiliate-g09-a23-m3-worker-lease-model.md) — LOT-AFFILIATE-G09-A23-M3؛ مدل TLA+ مستقل از Candidate برای Claim/Reclaim، انقضای Lease، Fencing پس از Lock، Clock Skew Worker، Guardهای State/Token/Lifecycle و شکست با صفر Mutation. یازده Negative Control تألیف شده‌اند؛ اعتبارسنجی TLC در انتظار است. معنای Reclaim در PROCESSING در ADR-001 همچنان تصمیم باز مالک/بازبین است.
+
+## پژوهش Clock Skew و انتزاع State در G09 M3
+- [آزمایش حذف Action مربوط به Clock Skew در G09 M3](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001؛ محدودسازی تشخیصی بدون تغییر Source اصلی. تمام اجراهای غربالگری/Benchmark ناقص یا کنترل‌نشده‌اند؛ هیچ نتیجه Performance نداریم.
+- [دروازه صحت‌سنجی انتزاع VIEW در TLC برای G09 M3](engineering/affiliate-g09-m3-view-sanity.md) — LOT-AFFILIATE-G09-M3-VIEW-SANITY-001؛ کنترل چهارحالته صرفاً ساختگی که رفتار VIEW دارای Congruence و False Negative عمدی در نبود Congruence را نشان می‌دهد. هیچ Projection واقعی روی M3 فعال نشده است.
+- [ممیزی Source برای Projection در G09 M3](engineering/affiliate-g09-m3-projection-source-audit.md) — LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001؛ Inventory واژگانی متصل به Source دقیق برای هر ۱۴ خانواده Action در A0، ارجاعات State پنهان، Invariantهای منتخب و Identity Mapping. صرفاً Inventory ایستا؛ بدون Proof مربوط به Congruence یا VIEW روی پروتکل.
+- [پرونده Congruence در Projection برای G09 M3، به تفکیک Action](engineering/affiliate-g09-m3-projection-congruence.md) — LOT-AFFILIATE-G09-M3-PROJECTION-CONGRUENCE-001؛ استدلال کاندید برای Projection شامل ۲۹ متغیر و هر ۱۴ خانواده Action در A0. هنوز Proof مکانیکی نشده و مجوز VIEW روی پروتکل نیست.
+
+## فاکتوری‌بندی رابطه انتقال در G09 M3 افیلیت
+
+- [تعهدهای اثبات فاکتوری‌بندی رابطه انتقال در G09 M3](engineering/affiliate-g09-m3-transition-factorization.md) — LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001؛ معماری پیشنهادی فاکتوری‌بندی ۱۴ خانواده Action و اثبات امتداد پنهان؛ هنوز اثبات مکانیکی نشده و مجوز VIEW پروتکل نیست.

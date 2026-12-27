@@ -7,7 +7,7 @@
 
 # Lottorito — English Documentation
 
-**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.1 | **Status:** Maintained index
+**Document ID:** LOT-DOC-INDEX-EN-001 | **Version:** 2.4.6 | **Status:** Maintained index
 
 This directory is the authoritative English documentation space for Lottorito. The Persian documentation under docs/fa/ is equally authoritative.
 
@@ -195,3 +195,13 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 - Exact-head revalidation on PR head `66fa19c72418dd5376c179514d57970f5d29fe5f`: M0, M1, M2, Documentation Governance and Affiliate Contract Validation all passed (Runs `46175558972`, `46175558925`, `46175559007`, `46175559048`, `46175554261`). M2 baseline: 136 distinct states; six expected negative controls. Evidence remains bounded; no candidate/runtime approval.
 
 - [G09-A23-M3 — Worker Lease and Claim Generation Model](engineering/affiliate-g09-a23-m3-worker-lease-model.md) — LOT-AFFILIATE-G09-A23-M3; candidate-neutral TLA+ model for claim/reclaim, lease expiry, post-lock fencing, worker-clock skew, state/token/lifecycle guards and zero-mutation failure. Eleven negative controls are authored; TLC validation is pending. ADR-001's PROCESSING reclaim semantics remain an explicit owner/reviewer decision.
+
+## G09 M3 — clock-skew and state-abstraction research
+- [G09 M3 Clock-Skew Transition Ablation](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001; source-preserving diagnostic restriction. All screening/benchmark runs remain incomplete or uncontrolled; no performance conclusion.
+- [G09 M3 TLC VIEW Abstraction Sanity Gate](engineering/affiliate-g09-m3-view-sanity.md) — LOT-AFFILIATE-G09-M3-VIEW-SANITY-001; synthetic-only four-case control demonstrates congruent VIEW behavior and a deliberate false-negative when congruence is absent. No actual M3 projection is enabled.
+- [G09 M3 Projection Source Audit](engineering/affiliate-g09-m3-projection-source-audit.md) — LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001; source-pinned lexical inventory of all 14 A0 action families, hidden-state references, selected invariants and mapping identity. Static inventory only; no congruence proof or protocol VIEW.
+- [G09 M3 Projection Congruence Action-by-Action Dossier](engineering/affiliate-g09-m3-projection-congruence.md) — LOT-AFFILIATE-G09-M3-PROJECTION-CONGRUENCE-001; candidate proof sketch for the 29-variable visible projection across all 14 A0 action families. Not machine-proved; no protocol VIEW authorization.
+
+## Affiliate G09 M3 transition-relation factorization
+
+- [G09 M3 transition-relation factorization proof obligations](engineering/affiliate-g09-m3-transition-factorization.md) — LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001; proposed action-by-action factorization and hidden-extension proof architecture; not mechanically proved and does not authorize protocol VIEW.

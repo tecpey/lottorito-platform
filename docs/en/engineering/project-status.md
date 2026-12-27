@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 2.0.18 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
+**Document ID:** LOT-OPS-001 | **Version:** 2.0.19 | **Status:** Maintained verified baseline | **Reviewed:** 2026-11-28
 
 - Repository: tecpey/lottorito-platform; default branch main; public visibility by owner decision.
 - Current engineering stack: P-01 PR #45 → P-02 PR #46 → P-03 PR #50 → P-04 PR #51. All remain open Draft/unmerged. P-01 run [45425284220](https://github.com/tecpey/lottorito-platform/actions/runs/45425284220) passed 40 tests; P-02 run [45466918625](https://github.com/tecpey/lottorito-platform/actions/runs/45466918625) passed 25; P-03 run [45469172124](https://github.com/tecpey/lottorito-platform/actions/runs/45469172124) passed 10. P-04 integration run [45471750215](https://github.com/tecpey/lottorito-platform/actions/runs/45471750215) passed 7 tests (0 failed, 0 skipped) on head 15c536e5be2f61b1805191f5977a46b17eaf1971; push-triggered duplicate run [45471737779](https://github.com/tecpey/lottorito-platform/actions/runs/45471737779) also passed. Documentation Governance run [45471750133](https://github.com/tecpey/lottorito-platform/actions/runs/45471750133) passed on the same head. PR #51 is stacked on #50. PRs #48/#49 remain separate P-01 export/pool candidates requiring ancestry and CI reconciliation before integration. Re-fetch live PR metadata before merge planning.
@@ -342,3 +342,9 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 
 
 - M3 no longer includes the unrecorded administrative OperatorQuarantine action. Worker Park remains guarded and recorded; administrative quarantine is deferred to its operator/recovery model. TLC must re-run on the resulting exact head.
+
+## G09 M3 projection-congruence continuation — 2026-12-18
+- A new bilingual research proposal, LOT-AFFILIATE-G09-M3-TRANSITION-FACTORIZATION-001 v0.1.0, defines a transition-relation factorization proof architecture for the exact A0 source blob `6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a`. It separates visible guards, parameter domains, visible updates and hidden-state extensions for all 14 action families.
+- The proposal does not claim a mechanically checked theorem. TLAPS is restricted to supported local state/action lemmas; paired-state checking is corroboration/counterexample search; Apalache is only an optional isolated pinned experiment with bounded-vs-inductive modes reported separately.
+- Full-state TypeOK, A2TypeOK, A0-to-A2 refinement and `worker_clock` / `prelock_time` negative controls remain unchanged. No protocol VIEW configuration or canonical model edit is authorized.
+- Exact-head documentation governance and semantic bilingual review are pending for the new branch/PR. The prior M3 TLC baseline/negative-control run `50353493330` was still in progress at the last live job inspection; no completion result is claimed here.

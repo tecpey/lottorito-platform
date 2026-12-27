@@ -1,0 +1,60 @@
+name: G09 M3 Projection Source Audit
+
+on:
+  pull_request:
+    paths:
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A0ToA2Refinement.tla'
+      - 'formal/A0ToA2A0InvariantsDiagnostic.cfg'
+      - 'formal/A0ToA2A2InvariantsDiagnostic.cfg'
+      - 'formal/A0ToA2RefinementOnlyDiagnostic.cfg'
+      - 'scripts/formal/audit_g09_m3_projection_source.py'
+      - 'scripts/formal/test_audit_g09_m3_projection_source.py'
+      - '.github/workflows/formal-g09-m3-projection-source-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-projection-source-audit-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  source-audit:
+    name: Pinned lexical dependency inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record Python and test audit parser
+        run: |
+          set -euo pipefail
+          python3 --version | tee "$RUNNER_TEMP/python-version.txt"
+          python3 -m unittest scripts/formal/test_audit_g09_m3_projection_source.py
+      - name: Run source-pinned dependency inventory
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/g09-m3-projection-audit"
+          python3 scripts/formal/audit_g09_m3_projection_source.py \
+            --a0 formal/G09M3WorkerLeaseGeneration.tla \
+            --a2 formal/A2WorkerLeaseGeneration.tla \
+            --mapping formal/A0ToA2Refinement.tla \
+            --a0-config formal/A0ToA2A0InvariantsDiagnostic.cfg \
+            --a2-config formal/A0ToA2A2InvariantsDiagnostic.cfg \
+            --refinement-config formal/A0ToA2RefinementOnlyDiagnostic.cfg \
+            --output "$RUNNER_TEMP/g09-m3-projection-audit/report.json"
+          cp "$RUNNER_TEMP/python-version.txt" "$RUNNER_TEMP/g09-m3-projection-audit/"
+          git rev-parse HEAD > "$RUNNER_TEMP/g09-m3-projection-audit/checkout-sha.txt"
+      - name: Preserve audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-projection-source-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-projection-audit/
+          if-no-files-found: warn
+          retention-days: 90

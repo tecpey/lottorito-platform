@@ -1,0 +1,65 @@
+name: G09 M3 Clock Skew Ablation Screening
+
+on:
+  pull_request:
+    paths:
+      - 'formal/G09M3ClockSkewAblation.tla'
+      - 'formal/G09M3ClockSkewAblated*.cfg'
+      - 'scripts/formal/run_g09_m3_clock_skew_ablation.sh'
+      - 'scripts/formal/tlc_progress.py'
+      - '.github/workflows/formal-g09-m3-clock-skew-ablation.yml'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A0ToA2Refinement.tla'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-clock-skew-ablation-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  screening:
+    name: Paired screening (diagnostic only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record runner baseline
+        run: |
+          java -version
+          uname -a
+          lscpu
+          free -b
+      - name: Download and verify pinned TLA+ tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Test TLC progress parser
+        run: python3 -m unittest discover -s scripts/formal -p 'test_tlc_progress.py'
+      - name: Run paired clock-skew screening
+        env:
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-clock-skew-ablation
+          TLC_TIMEOUT_SECONDS: '180'
+          TLC_WORKERS: '4'
+          TLC_HEAP: '1g'
+        run: bash scripts/formal/run_g09_m3_clock_skew_ablation.sh
+      - name: Preserve immutable screening evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-clock-skew-ablation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-clock-skew-ablation/
+          if-no-files-found: warn
+          retention-days: 90
