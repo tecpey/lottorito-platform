@@ -12,12 +12,9 @@ on:
       - "platform/src/tenants/**"
       - "platform/db/migrations/**"
       - ".github/workflows/pb-real-postgres.yml"
-  pull_request:
-    paths:
-      - "platform/test/pb.real-pg.test.ts"
-      - "platform/src/tenants/**"
-      - "platform/db/migrations/**"
-      - ".github/workflows/pb-real-postgres.yml"
+  pull_request:  # required status check — must run on EVERY PR (a
+                 # path-filtered required check permanently blocks PRs
+                 # outside its paths)
   workflow_dispatch:
 
 permissions:
