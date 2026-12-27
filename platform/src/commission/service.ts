@@ -146,4 +146,98 @@ export class CommissionService {
       return r ? { eventId: String(r.event_id), status: r.status } : null;
     });
   }
+
+  // ------------------------------------------------------------------
+  // g10 slice 2 — fraud holds (D8) + payout-ready + variance (LOT-ENG-COMM-001 v1)
+  // ------------------------------------------------------------------
+
+  /** Place a fraud hold on an event (control-plane row; the event is untouched). */
+  async placeHold(eventId: string, actor: string, reason: string): Promise<{ holdId: string }> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ place_hold: string }>(
+        "SELECT private_commission.place_hold($1, $2, $3) AS place_hold",
+        [eventId, reason, actor]);
+      const r = rows[0];
+      if (!r) throw new Error("place_hold returned no row");
+      return { holdId: String(r.place_hold) };
+    });
+  }
+
+  /** Release a hold — maker-checker enforced in the DB (session_user differs). */
+  async releaseHold(holdId: string, actor: string): Promise<void> {
+    await this.runTx(async (c) => {
+      await c.query("SELECT private_commission.release_hold($1, $2)", [holdId, actor]);
+    });
+  }
+
+  /** Open holds, oldest first (the ops queue). */
+  async listHolds(status = "open"): Promise<Array<{ holdId: string; eventId: string;
+    payeeScope: string; reason: string; status: string; createdBy: string }>> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ hold_id: string; event_id: string; payee_scope: string;
+        reason: string; status: string; created_by: string }>(
+        `SELECT hold_id, event_id, payee_scope, reason, status, created_by
+           FROM public.commission_holds WHERE status = $1
+          ORDER BY created_at ASC`, [status]);
+      return rows.map((r) => ({ holdId: String(r.hold_id), eventId: String(r.event_id),
+        payeeScope: r.payee_scope, reason: r.reason, status: r.status, createdBy: r.created_by }));
+    });
+  }
+
+  /**
+   * Payout-ready commissions: status = applied AND no OPEN hold on the event
+   * AND no OPEN hold on the payee (payee-scoped control — D8). Held exposure
+   * is EXCLUDED here but stays visible in listHolds/variance.
+   */
+  async payoutReady(limit = 100): Promise<Array<{ eventId: string; amountMinor: string;
+    currencyCode: string; payeeRole: string; payeeRef: string; periodId: string }>> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ event_id: string; amount_minor: string;
+        currency_code: string; payee_role: string; payee_ref: string; period_id: string }>(
+        `SELECT e.event_id, e.amount_minor, e.currency_code, e.payee_role, e.payee_ref, e.period_id
+           FROM public.commission_events e
+          WHERE e.status = 'applied'
+            AND NOT EXISTS (SELECT 1 FROM public.commission_holds h
+                             WHERE h.tenant_id = e.tenant_id AND h.product_id = e.product_id
+                               AND h.event_id = e.event_id AND h.status = 'open')
+            AND NOT EXISTS (SELECT 1 FROM public.commission_holds h2
+                             WHERE h2.tenant_id = e.tenant_id AND h2.product_id = e.product_id
+                               AND h2.payee_scope = e.payee_role || ':' || e.payee_ref
+                               AND h2.status = 'open')
+          ORDER BY e.created_at ASC LIMIT $1`, [limit]);
+      return rows.map((r) => ({ eventId: String(r.event_id), amountMinor: r.amount_minor,
+        currencyCode: r.currency_code, payeeRole: r.payee_role, payeeRef: r.payee_ref,
+        periodId: r.period_id }));
+    });
+  }
+
+  /**
+   * Variance summary — unmatched/flagged exposure by status and currency:
+   * draft = ingested but not yet approved (backlog), open holds = held
+   * exposure awaiting investigation. Applied-without-hold is payout-ready
+   * (see payoutReady) and intentionally not part of the variance view.
+   */
+  async variance(): Promise<Array<{ bucket: string; currencyCode: string;
+    count: string; totalMinor: string }>> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ bucket: string; currency_code: string;
+        count: string; total: string }>(
+        `SELECT bucket, currency_code, count(*)::text AS count, SUM(amount_minor)::text AS total
+           FROM (
+             SELECT 'draft_unapproved'::text AS bucket, currency_code, amount_minor
+               FROM public.commission_events WHERE status = 'draft'
+             UNION ALL
+             SELECT 'held_open'::text AS bucket, e.currency_code, e.amount_minor
+               FROM public.commission_events e
+              WHERE EXISTS (SELECT 1 FROM public.commission_holds h
+                             WHERE h.tenant_id = e.tenant_id AND h.product_id = e.product_id
+                               AND h.status = 'open'
+                               AND (h.event_id = e.event_id
+                                    OR h.payee_scope = e.payee_role || ':' || e.payee_ref))
+           ) v
+          GROUP BY bucket, currency_code ORDER BY bucket, currency_code`);
+      return rows.map((r) => ({ bucket: r.bucket, currencyCode: r.currency_code,
+        count: r.count, totalMinor: r.total }));
+    });
+  }
 }

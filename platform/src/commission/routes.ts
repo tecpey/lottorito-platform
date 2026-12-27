@@ -37,6 +37,10 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
       return reply.code(409).send({ error: msg });
     }
     if (/balance|account|currency/.test(msg)) return reply.code(422).send({ error: msg });
+    if (/hold reason is required/.test(msg)) return reply.code(422).send({ error: msg });
+    if (/maker-checker violation|not open|still has other open holds/.test(msg)) {
+      return reply.code(409).send({ error: msg });
+    }
     return reply.code(500).send({ error: "internal" });
   });
 
@@ -122,6 +126,63 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
     const b = request.body as ConversionPayload;
     const res = await consumeConversionEvent(run, b);
     return reply.code(res.duplicate ? 200 : 201).send(res);
+  });
+
+  /** POST /commission/events/:eventId/hold — place a fraud hold (D8, control-plane). */
+  app.post("/commission/events/:eventId/hold", { schema: { body: {
+    type: "object", required: ["actor", "reason"],
+    properties: { actor: ID, reason: { type: "string", minLength: 1, maxLength: 512 } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const p = request.params as { eventId: string };
+    const b = request.body as { actor: string; reason: string };
+    const res = await svc.placeHold(p.eventId, b.actor, b.reason);
+    return reply.code(201).send(res);
+  });
+
+  /** POST /commission/holds/:holdId/release — maker-checker release (DB-enforced). */
+  app.post("/commission/holds/:holdId/release", { schema: { body: {
+    type: "object", required: ["actor"],
+    properties: { actor: ID },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const p = request.params as { holdId: string };
+    const b = request.body as { actor: string };
+    await svc.releaseHold(p.holdId, b.actor);
+    return reply.code(200).send({ released: true });
+  });
+
+  /** GET /commission/holds?status=open — the ops investigation queue. */
+  app.get("/commission/holds", { schema: { querystring: {
+    type: "object",
+    properties: { status: { type: "string", enum: ["open", "released"] } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const q = (request.query ?? {}) as { status?: string };
+    const holds = await svc.listHolds(q.status ?? "open");
+    return reply.code(200).send({ holds });
+  });
+
+  /** GET /commission/payout-ready — applied commissions with NO open hold (D8). */
+  app.get("/commission/payout-ready", { schema: { querystring: {
+    type: "object",
+    properties: { limit: { type: "integer", minimum: 1, maximum: 500 } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const q = (request.query ?? {}) as { limit?: number };
+    const items = await svc.payoutReady(q.limit ?? 100);
+    return reply.code(200).send({ items });
+  });
+
+  /** GET /commission/variance — unmatched/flagged exposure by bucket+currency. */
+  app.get("/commission/variance", async (request, reply) => {
+    const svc = svcFor(request);
+    const rows = await svc.variance();
+    return reply.code(200).send({ variance: rows });
   });
 
   /** GET /commission/events/:eventId — read one (RLS-scoped). */
