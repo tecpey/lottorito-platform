@@ -1,0 +1,81 @@
+name: Platform Payout Batch V11 — PostgreSQL 18
+
+on:
+  pull_request:
+    paths:
+      - "platform/**"
+      - ".github/workflows/platform-payout-v11-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-payout-v11-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  postgres-integration:
+    name: Build, PGlite suite and real PostgreSQL multi-session proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lottorito_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lottorito_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/lottorito_test
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - name: Record source and migration provenance
+        working-directory: platform
+        run: |
+          set -euo pipefail
+          printf 'COMMIT_SHA=%s\n' "$(git rev-parse HEAD)" | tee "$RUNNER_TEMP/payout-v11-provenance.txt"
+          sha256sum db/migrations/V1__tenant_rls_baseline.sql \
+            db/migrations/V2__ledger_baseline.sql \
+            db/migrations/V4__tenant_credential_broker.sql \
+            db/migrations/V5__withdrawal_sufficiency_gate.sql \
+            db/migrations/V6__payout_domain_baseline.sql \
+            db/migrations/V7__payout_events_and_sweeper.sql \
+            db/migrations/V8__payout_reconciliation.sql \
+            db/migrations/V9__payout_break_resolution.sql \
+            db/migrations/V10__payout_batch_runs.sql \
+            db/migrations/V11__payout_batch_execution_lanes.sql \
+            | tee -a "$RUNNER_TEMP/payout-v11-provenance.txt"
+      - name: Install locked dependencies
+        working-directory: platform
+        run: npm ci
+      - name: Strict TypeScript build
+        working-directory: platform
+        run: npm run build
+      - name: Run complete platform suite including PGlite and real PostgreSQL
+        working-directory: platform
+        run: npm test
+      - name: Preserve provenance
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: payout-v11-postgres-provenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/payout-v11-provenance.txt
+          if-no-files-found: warn
+          retention-days: 90

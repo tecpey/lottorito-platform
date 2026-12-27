@@ -1,22 +1,23 @@
 /**
- * Daily batch coordinator — LOT-PAYOUT-001-BATCH.
+ * Daily batch coordinator — LOT-PAYOUT-001-BATCH / V11.
  *
- * Research basis (2026 deep search):
- *   - Idempotent batch: running the same job twice produces the same end
- *     state (narcismiclaus 2026-01) — the (run_date, kind) unique key makes
- *     a re-run a no-op that reports the existing batch.
- *   - Record each run with inputs, outcomes and counters (oneuptime
- *     2026-01); ALERT ON DATA, NOT ONLY JOB STATUS (aicassindra 2026-10):
- *     oldest_stuck seconds are recorded per run and evaluated against
- *     thresholds — a successful batch with stale data still alerts.
- *   - Fault isolation per stage: one stage failing must not abort the
- *     others (spring batch skipLimit pattern); the batch still finishes
- *     with status='failed' when a required stage failed.
+ * A logical batch is stable by (tenant, product, run_date, kind). An
+ * execution lane serializes the pipeline across run dates. A valid lease
+ * returns busy; an expired lease recovers the SAME logical batch with a
+ * strictly higher fencing token. An unresolved prior batch blocks later
+ * dates. Every batch-owned side effect asserts the lease in its own
+ * transaction; LeaseLost is a hard stop, not an ordinary stage failure.
+ *
+ * Stage isolation remains intentional for ordinary operational failures:
+ * required stage failures produce a failed batch, while alerts do not.
+ * Failed batches remain lane-blocking until an authorized resolution
+ * policy is implemented; this module deliberately provides no waiver path.
  */
 import type { PayoutService, QueryClient } from "./service.js";
 import { PayoutReconService, type ReconRunResult } from "./recon.js";
 import { PayoutSweeper, type SweepResult, type OldestStuckRow } from "./sweeper.js";
 import { requireTenant } from "../tenants/context.js";
+import { assertBatchLease, heartbeatBatchLease, isBatchLeaseLost, type BatchLeaseContext, type BatchLeaseRuntimeOptions } from "./lease.js";
 
 export type BatchRunner = PayoutService["runTx"];
 
@@ -39,9 +40,11 @@ export interface BatchStageOutcome {
 
 export interface BatchRunResult {
   batchId: string;
-  /** SB-1 (LDR-098): 'running' is reported verbatim for an existing live run */
-  status: "succeeded" | "failed" | "running";
+  status: "running" | "blocked" | "succeeded" | "failed";
   existing: boolean;
+  attemptId: string | null;
+  attemptNo: number | null;
+  fencingToken: string | null;
   stages: BatchStageOutcome[];
   alerts: Array<{ state: string; oldestSeconds: number; thresholdSeconds: number }>;
 }
@@ -52,7 +55,15 @@ export class PayoutBatchService {
 
   constructor(private readonly service: PayoutService,
               private readonly runner: BatchRunner,
+              private readonly leaseOptions: BatchLeaseRuntimeOptions,
               private readonly thresholds: BatchAlertThresholds = DEFAULT_THRESHOLDS) {
+    if (!leaseOptions.workerId.trim() || leaseOptions.workerId.length > 128) {
+      throw new Error("batch workerId must contain 1..128 characters");
+    }
+    if (!Number.isSafeInteger(leaseOptions.leaseTtlMs) || leaseOptions.leaseTtlMs <= 0
+        || leaseOptions.leaseTtlMs > 2_147_483_647) {
+      throw new Error("batch leaseTtlMs must be a positive safe integer");
+    }
     this.recon = new PayoutReconService(runner);
     this.sweeper = new PayoutSweeper(service, runner);
   }
@@ -64,30 +75,50 @@ export class PayoutBatchService {
    * (sweep and recon are both required; the alert evaluation never fails
    * the batch — it alerts).
    */
-  async runDailyBatch(runDate: string, operator = "system:batch"):
-    Promise<BatchRunResult> {
-    // idempotent start: a re-run of the same (date, kind) reports the
-    // existing batch and does no work (narcismiclaus 2026-01)
-    const start = await this.runner(async (client) => {
+  async runDailyBatch(runDate: string): Promise<BatchRunResult> {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(runDate)) {
+      throw new Error("runDate must be an ISO calendar date (YYYY-MM-DD)");
+    }
+    const claim = await this.runner(async (client) => {
       await setProductScope(client);
-      const r = await client.query<{ start_payout_batch: { batchId: string; status: string; existing: boolean; attempt: number } }>(
-        `SELECT private.start_payout_batch($1, 'daily_batch', $2) AS start_payout_batch`,
-        [runDate, operator]);
-      return r.rows[0]!.start_payout_batch;
+      const r = await client.query<{ claim_payout_batch: {
+        state: "claimed" | "busy" | "blocked" | "terminal";
+        batchId: string;
+        status: string;
+        existing: boolean;
+        attemptId?: string;
+        attemptNo?: number;
+        fencingToken?: string;
+      } }>(
+        `SELECT private.claim_payout_batch($1::date, 'daily_batch', $2, $3) AS claim_payout_batch`,
+        [runDate, this.leaseOptions.workerId, this.leaseOptions.leaseTtlMs]);
+      return r.rows[0]!.claim_payout_batch;
     });
-    if (start.existing) {
-      // SB-1 (LDR-098): report the ACTUAL status — a still-running batch is
-      // 'running', not a failure; only terminal statuses map to themselves.
+
+    if (claim.state !== "claimed") {
       const status: BatchRunResult["status"] =
-        start.status === "succeeded" ? "succeeded"
-        : start.status === "failed" ? "failed"
-        : "running";
-      return { batchId: start.batchId, status, existing: true, stages: [], alerts: [] };
+        claim.state === "busy" ? "running" :
+        claim.state === "blocked" ? "blocked" :
+        claim.status === "succeeded" ? "succeeded" : "failed";
+      return {
+        batchId: claim.batchId, status, existing: claim.existing,
+        attemptId: null, attemptNo: null, fencingToken: null,
+        stages: [], alerts: [],
+      };
     }
-    if (!Number.isSafeInteger(start.attempt) || start.attempt < 1) {
-      throw new Error("batch start did not return a valid attempt fencing token");
+
+    if (!claim.attemptId || claim.attemptNo === undefined || !claim.fencingToken) {
+      throw new Error("claim returned an incomplete lease context");
     }
-    const batchId = start.batchId;
+    const batchId = claim.batchId;
+    const lease: BatchLeaseContext = {
+      batchId, attemptId: claim.attemptId,
+      workerId: this.leaseOptions.workerId, fencingToken: claim.fencingToken,
+    };
+    const heartbeat = async (): Promise<void> => this.runner(async (client) => {
+      await setProductScope(client);
+      await heartbeatBatchLease(client, lease, this.leaseOptions.leaseTtlMs);
+    });
 
 
     const stages: BatchStageOutcome[] = [];
@@ -97,33 +128,45 @@ export class PayoutBatchService {
 
     // stage 1: sweep (bounded, per-state policies, never guesses)
     try {
-      sweepResult = await this.sweeper.sweep();
+      await heartbeat();
+      await this.recordStageEvent(lease, "sweep", "started", {});
+      sweepResult = await this.sweeper.sweep(lease, heartbeat);
       stages.push({ stage: "sweep", ok: true, detail: {
         canceled: sweepResult.canceled.length,
         escalated: sweepResult.escalated.length,
         skipped: sweepResult.skipped.length } });
     } catch (err) {
+      if (isBatchLeaseLost(err)) throw err;
       requiredFailure = true;
       stages.push({ stage: "sweep", ok: false, detail: { error: (err as Error).message } });
     }
+    const sweepStage = stages[stages.length - 1]!;
+    await this.recordStageEvent(lease, "sweep", sweepStage.ok ? "succeeded" : "failed", sweepStage.detail);
 
     // stage 2: reconciliation (compares; it does not decide)
     try {
-      reconResult = await this.recon.runReconciliation();
+      await heartbeat();
+      await this.recordStageEvent(lease, "recon", "started", {});
+      reconResult = await this.recon.runReconciliation(lease);
       stages.push({ stage: "recon", ok: true, detail: {
         runId: reconResult.runId, ruleVersion: reconResult.ruleVersion,
         scoped: reconResult.scoped, matched: reconResult.matched,
         pending: reconResult.pending, breaks: reconResult.breaks } });
     } catch (err) {
+      if (isBatchLeaseLost(err)) throw err;
       requiredFailure = true;
       stages.push({ stage: "recon", ok: false, detail: { error: (err as Error).message } });
     }
+    const reconStage = stages[stages.length - 1]!;
+    await this.recordStageEvent(lease, "recon", reconStage.ok ? "succeeded" : "failed", reconStage.detail);
 
     // stage 3: alert on AGE of the oldest stuck item (aicassindra 2026-10:
     // alert on data freshness, not only job status) — never fails the batch
     let alerts: BatchRunResult["alerts"] = [];
     let oldest: OldestStuckRow[] = [];
     try {
+      await heartbeat();
+      await this.recordStageEvent(lease, "alerts", "started", {});
       oldest = await this.sweeper.oldestStuck();
       alerts = oldest
         .filter(row => (row.state === "submitted" ? row.oldestSeconds > this.thresholds.submittedSeconds
@@ -134,8 +177,11 @@ export class PayoutBatchService {
                          ? this.thresholds.submittedSeconds : this.thresholds.inTransitSeconds }));
       stages.push({ stage: "alerts", ok: true, detail: { fired: alerts.length } });
     } catch (err) {
+      if (isBatchLeaseLost(err)) throw err;
       stages.push({ stage: "alerts", ok: false, detail: { error: (err as Error).message } });
     }
+    const alertsStage = stages[stages.length - 1]!;
+    await this.recordStageEvent(lease, "alerts", alertsStage.ok ? "succeeded" : "failed", alertsStage.detail);
 
     const status: "succeeded" | "failed" = requiredFailure ? "failed" : "succeeded";
     const counters = {
@@ -150,22 +196,44 @@ export class PayoutBatchService {
     };
     await this.runner(async (client) => {
       await setProductScope(client);
-      // link the recon run for audit FIRST (the link is an operational
-      // append while the batch is still running); finish commits the
-      // terminal status in the SAME transaction — all-or-nothing
-      if (reconResult) {
-        await client.query(
-          `SELECT private.record_payout_recon_run($1, $2, $3, $4, $5, $6, $7)`,
-          [batchId, reconResult.runId, reconResult.ruleVersion, reconResult.scoped,
-           reconResult.matched, reconResult.pending, reconResult.breaks]);
-      }
       await client.query(
-        `SELECT private.finish_payout_batch($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6::integer)`,
-        [batchId, status, JSON.stringify(Object.fromEntries(stages.map(s => [s.stage, s]))),
-         JSON.stringify(counters), JSON.stringify(oldest), start.attempt]);
+        `SELECT private.finish_payout_batch_v11(
+          $1::uuid, $2::uuid, $3, $4::bigint, $5,
+          $6::jsonb, $7::jsonb, $8::jsonb,
+          $9::uuid, $10::integer, $11::integer, $12::integer, $13::integer, $14::integer
+        )`,
+        [batchId, lease.attemptId, lease.workerId, lease.fencingToken, status,
+         JSON.stringify(Object.fromEntries(stages.map(s => [s.stage, s]))),
+         JSON.stringify(counters), JSON.stringify(oldest),
+         reconResult?.runId ?? null, reconResult?.ruleVersion ?? null,
+         reconResult?.scoped ?? null, reconResult?.matched ?? null,
+         reconResult?.pending ?? null, reconResult?.breaks ?? null]);
     });
 
-    return { batchId, status, existing: false, stages, alerts };
+    return {
+      batchId, status, existing: claim.existing,
+      attemptId: lease.attemptId, attemptNo: claim.attemptNo!,
+      fencingToken: lease.fencingToken, stages, alerts,
+    };
+  }
+
+  private async recordStageEvent(
+    lease: BatchLeaseContext,
+    stage: "sweep" | "recon" | "alerts",
+    phase: "started" | "succeeded" | "failed",
+    detail: Record<string, unknown>,
+  ): Promise<void> {
+    await this.runner(async (client) => {
+      await setProductScope(client);
+      // The assertion and append happen in one transaction. The SQL function
+      // repeats the assertion at its own boundary for defense in depth.
+      await assertBatchLease(client, lease);
+      await client.query(
+        "SELECT private.record_payout_batch_stage($1::uuid,$2::uuid,$3,$4::bigint,$5,$6,$7::jsonb)",
+        [lease.batchId, lease.attemptId, lease.workerId, lease.fencingToken,
+         stage, phase, JSON.stringify(detail)],
+      );
+    });
   }
 
   /** Read-only: the latest batch runs (bounded). */

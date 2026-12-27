@@ -19,12 +19,7 @@
  */
 import type { PayoutService, QueryClient } from "./service.js";
 import { requireTenant } from "../tenants/context.js";
-import {
-  assertBatchLease,
-  heartbeatBatchLease,
-  isBatchLeaseControlError,
-  type BatchLeaseContext,
-} from "./lease.js";
+import { assertBatchLease, isBatchLeaseLost, type BatchLeaseContext } from "./lease.js";
 
 export type SweepRunner = PayoutService["runTx"];
 
@@ -65,23 +60,7 @@ export class PayoutSweeper {
    * - in_transit stale -> escalation ONLY (never a guess);
    * - one open escalation per payout (unique open index) — repeats no-op.
    */
-  async sweep(now: Date = new Date()): Promise<SweepResult> {
-    void now;
-    return this.sweepInternal();
-  }
-
-  /** Fenced batch sweep. Heartbeat failures are control-plane failures, not item skips. */
-  async sweepWithLease(
-    lease: BatchLeaseContext,
-    heartbeat: () => Promise<void>,
-  ): Promise<SweepResult> {
-    return this.sweepInternal(lease, heartbeat);
-  }
-
-  private async sweepInternal(
-    lease?: BatchLeaseContext,
-    heartbeat?: () => Promise<void>,
-  ): Promise<SweepResult> {
+  async sweep(lease?: BatchLeaseContext, heartbeat?: () => Promise<void>): Promise<SweepResult> {
     const result: SweepResult = { canceled: [], escalated: [], skipped: [] };
     for (const policy of this.policies) {
       const candidates = await this.runner(async (client) => {
@@ -102,22 +81,16 @@ export class PayoutSweeper {
         // stop the whole worker, never become a skipped payout.
         if (heartbeat) await heartbeat();
         try {
+          if (heartbeat) await heartbeat();
           if (policy.state === "submitted") {
             try {
-              if (lease) {
-                await this.service.payoutEventWithLease(
-                  lease, cand.payoutId, "cancel", "system:sweeper",
-                  { reason: "submitted_stale", age_seconds: cand.ageSeconds },
-                );
-              } else {
-                await this.service.payoutEvent(cand.payoutId, "cancel", "system:sweeper", {
-                  reason: "submitted_stale",
-                  age_seconds: cand.ageSeconds,
-                });
-              }
+              await this.service.payoutEvent(cand.payoutId, "cancel", "system:sweeper", {
+                reason: "submitted_stale",
+                age_seconds: cand.ageSeconds,
+              }, lease);
               result.canceled.push(cand.payoutId);
             } catch (err) {
-              if (isBatchLeaseControlError(err)) throw err;
+              if (isBatchLeaseLost(err)) throw err;
               // the domain refused (state moved concurrently) — record, do
               // NOT guess further; escalate for review
               result.skipped.push(cand.payoutId);
@@ -134,7 +107,8 @@ export class PayoutSweeper {
             result.escalated.push(cand.payoutId);
           }
         } catch (err) {
-          if (isBatchLeaseControlError(err)) throw err;
+          if (isBatchLeaseLost(err)) throw err;
+          // catch per item: logging-and-moving-on is correct — never guess
           result.skipped.push(cand.payoutId);
           console.error(`sweep item failed: ${cand.payoutId}`, (err as Error).message);
         }

@@ -1,6 +1,6 @@
 # LOT-PAYOUT-001-BATCH — Daily Batch Coordinator with Freshness Alerts
 
-**Document ID:** LOT-PAYOUT-001-BATCH | **Version:** 1.0.0 | **Status:** Daily batch coordinator landed (6-test suite, 125/125 total) | **Date:** 2026-12-23
+**Document ID:** LOT-PAYOUT-001-BATCH | **Version:** 1.0.1 | **Status:** Daily batch coordinator landed (6-test suite, 125/125 total) | **Date:** 2026-12-23
 
 ## فارسی
 
@@ -41,3 +41,8 @@ V10 migration (`payout_batch_runs`), the nightly batch coordinator (sweep → re
 
 ### Remaining (English)
 Scope-level checker authorization; broker relay (V3 contract); batch HTTP routes (optional).
+
+
+## V11 follow-up — 2026-12-23
+
+V10 remains the historical baseline described above. The additive V11 runtime implementation is under Draft PR [#139](https://github.com/tecpey/lottorito-platform/pull/139), based on the V11 design in [LOT-PAYOUT-001-BATCH-V11](payout-batch-v11-lane-fencing.md). Exact-head CI [51351283739](https://github.com/tecpey/lottorito-platform/actions/runs/51351283739) passed: 131/131 platform tests and PostgreSQL 18.7 multi-session fencing proof. PR is unmerged; no production migration or scheduler activation has occurred. Operator retry/waiver resolution and formal TLA+ proof remain open.
