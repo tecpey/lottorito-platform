@@ -1,302 +1,6 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۳.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
-
-
-## اصلاح P0 زمینه‌ی Tenant — ۲۰۲۶-۱۲-۲۳
-
-- نقص زمینه‌ی درخواست Fastify به‌صورت مستقل بازتولید شد: در Hook قبلی، محدوده‌ی AsyncLocalStorage پیش از اجرای Handlerها و سرویس‌های پایین‌دستی پایان می‌یافت.
-- PR پیش‌نویس [#134](https://github.com/tecpey/lottorito-platform/pull/134)، Head پیاده‌سازی و تست `2ec31ae143cf230060f8daed49ed3050d890c030`، Hook از نوع callback در `onRequest` را طوری تغییر می‌دهد که ادامه‌ی Lifecycle فستفای داخل `AsyncLocalStorage.run()` اجرا شود. از `enterWith()` و الگوی ردشده‌ی Promise/response-finish استفاده نشده است.
-- Runner تست HTTP مربوط به Payout دیگر ALS را دستی دوباره bind نمی‌کند و اکنون به Context واقعی درخواست وابسته است. Verifier تست نیز به‌جای نگاشت توکن ناشناخته به نشست معتبر maker، آن را رد می‌کند.
-- تست‌های HTTP با Fastify واقعی برای حفظ Context پس از await، Hookهای preHandler/onSend/onResponse/onError، جعل Header مربوط به Tenant و ۲۴ درخواست درهم‌تنیده‌ی هم‌زمان بین دو Tenant اضافه شده‌اند.
-- CI جدید Runtime پلتفرم اضافه شد. اجرای [51331687994](https://github.com/tecpey/lottorito-platform/actions/runs/51331687994) روی Head دقیق پیاده‌سازی و تست `2ec31ae143cf230060f8daed49ed3050d890c030` موفق شد: Node.js 26.13.0، npm 11.20.0، نصب وابستگی‌های lockشده، Build سخت‌گیرانه‌ی TypeScript و ۱۲۸ از ۱۲۸ تست پلتفرم (صفر شکست و صفر Skip). Commit بعدی فقط Workflow با شناسه‌ی `68858550c65738dcfc840a70b51946fb0ceecf54` بود که ورودی نامعتبر setup-node را حذف کرد و تغییرات صرفاً مستنداتی را از Triggerهای Runtime CI خارج کرد؛ کد و تست‌های برنامه در آن تغییر نکردند. ویرایش نهایی Workflow روی Head دقیق PR برابر با `34d62918b59e45b2244eb2b98f66bba91fed3ef9` در اجرای Runtime CI با شناسه [51332357655](https://github.com/tecpey/lottorito-platform/actions/runs/51332357655) اعتبارسنجی شد: نصب وابستگی‌های قفل‌شده، Build سخت‌گیرانه و ۱۲۸ از ۱۲۸ تست موفق (صفر شکست، صفر لغو و صفر Skip). Runner یک هشدار غیرمسدودکننده درباره منسوخ‌شدن Runtime مبتنی بر Node.js 20 در نسخه‌های Pinشده‌ی checkout/setup-node صادر کرد؛ به‌روزرسانی SHA این Actionها باید در تغییر نگهداشت CI جداگانه انجام شود.
-- PR شماره ۱۳۴ همچنان باز و Draft است و منتظر بازبینی مستقل می‌ماند. این موفقیت CI به‌معنی بسته‌شدن گیت P0، مجوز Merge یا آمادگی Production نیست. هیچ Deploy یا داده‌ی Production استفاده نشده است.
-
-## ادامه‌ی جاری — فرود لجر LOT-005 و اسکلت پلتفرم (2026-12-23)
-
-- تصمیم‌های فناوری به‌صورت قبول‌شده فرود آمد (LOT-TECH-ADR-002 از طریق PR #118، رجیستر LDR-081، v2.10.0): مونولیت ماژولار + workerها؛ PostgreSQL 18.x مرجع حقیقت با RLS دفاع در عمق؛ فقط مرحله‌ی A با outbox تراکنشی؛ پایلوت کانتینر مدیریت‌شده بدون Kubernetes؛ Fastify v5 + TypeScript روی Node.js LTS (ماتریس وزن‌دار 4.55 در برابر NestJS 4.20). LOT-003 با شواهد بسته شد.
-- اسکلت پلتفرم از طریق PR #119 فرود آمد (`platform/`): بیلد strict تایپ‌اسکریپت، حل tenant فقط از session (AsyncLocalStorage)، استخر تراکنشی tenant-scoped با زمینه‌ی RLS با `SET LOCAL` در هر تراکنش، مجموعه‌ی تست منفی بین‌tenant (۱۰ تست).
-- اسلایس اول LOT-005 از طریق PR #120 فرود آمد: استخراج برنامه‌ریزی‌شده‌ی P-02 به `platform/` — بازیابی V1 (در فرود #119 جا افتاده بود، صادقانه ثبت شد)، baseline لجر در V2 (واحد خرد `NUMERIC(38,0)`، توازن ارزی، idempotency دومرحله‌ای، outbox تراکنشی، triggerهای تغییرناپذیری، FORCE RLS، نقش‌های NOLOGIN غیر-BYPASSRLS؛ انحراف هویتی مبتنی بر GUC مستند)، wrapper تایپ‌اسکریپت LedgerService (پول به‌صورت string) و ۱۸/۱۸ تست محلی شامل ۸ تست یکپارچگی لجر روی معناشناسی واقعی PostgreSQL با PGlite. سجل فرود: `docs/fa/engineering/ledger-landing-lot005.md` (LOT-OPS-005).
-- worker تحویل outbox از طریق PR #122 فرود آمد (V3 migration + worker تایپ‌اسکریپت OutboxRelay؛ lease + fencing token + dead-letter + idempotency consumer-inbox استخراج‌شده از P-03D؛ ۲۸/۲۸ تست محلی با PGlite). مرحله‌ی A در ADR-003 اکنون سرتاسری کامل است؛ broker/موتور workflow همچنان صراحتاً انتخاب نشده‌اند. سجل LOT-OPS-005 v1.1.0 در این PR فرود می‌آید چون به‌اشتباه از #121 جا افتاده بود (honest-fix در سجل ثبت شده).
-- برورکر اعتبارنامه از طریق این PR فرود آمد (LOT-OPS-006 v1.0.0): مهاجرت V4 نقش‌های DB per-tenant کلید‌شده بر session_user با resolverهای STABLE SECURITY DEFINER اضافه می‌کند — هویت احرازشده‌ی دیتابیس جایگزین برچسب GUC مشترک برای دسترسی رو-به-tenant می‌شود (گیت سخت‌سازی P-01). ۸/۸ تست برورکر شامل منفی‌های جعل-GUC، SET ROLE بین‌tenant، محافظت دستکاری و WITH CHECK؛ مجموعه‌ی کامل ۳۶/۳۶ سبز با PGlite. صدور اعتبارنامه‌ی تولیدی و استخرهای PgBouncer per-tenant gated مالک‌اند.
-- ابزارسنجی مرحله-۱ DORA از طریق این PR فرود آمد (LOT-OPS-007 v1.0.0): لایه‌ی محاسبات پنج‌معیاری (مدل ۲۰۲۴/۲۰۲۵ — زمان بازیابی در سمت throughput، inclusion رework rate، positioning بازه‌های ۲۰۲۵ به‌جای دسته‌های ثابت) + collector فقط-خواندنی گیت‌هاب؛ اولین گزارش زنده از همین ریپو محاسبه شد (۱۳ استقرار/۳۰روز، میانه lead time ~۲ دقیقه، CFR/rework صفر — هشدار نمونه‌ی کوچک ثبت شده). ۷/۷ تست DORA، مجموعه‌ی کامل ۴۳/۴۳ سبز. مرحله‌ی ۲ (OTel زمان‌اجرا) gated مالک روی تصمیم وندر observability طبق ADR-004 است.
-- مجموعه‌ی منفی مسیر برداشت + گیت کفایت V5 از طریق این PR فرود آمد (LOT-OPS-008 v1.0.0، پیش‌نیاز LOT-PAYOUT-001): ماتریس حمله آشکار کرد که post_journal هیچ گیت کفایت موجودی ندارد (overdraft منفرد و double-spend هم‌روند هر دو ممکن بودند) — در سطح دیتابیس با trigger advisory-lock سطح statement بسته شد (ترتیب قفل قطعی سراسری، نامنفی مشتق، opt-in با allow_negative_balance تا جریان‌های موجود بایت‌به‌بایت یکسان بمانند؛ LOT-PAYOUT-001 الزام می‌کند حساب‌های payout با FALSE ساخته شوند). ۹/۹ تست منفی شامل double-spend هم‌روند با دقیقاً یک برنده؛ مجموعه‌ی کامل ۵۲/۵۲ سبز با PGlite.
-- خط پایه‌ی دامنه‌ی payout از طریق این PR فرود آمد (LOT-PAYOUT-001-IMPL v1.0.0): مدل سه‌شیءای تعهد/دستور/نتیجه روی ابتدایی‌های لجر — V6 شامل allowlist مقصد (default-deny، fingerprint SHA-256، verify->approve)، دستورهای payout + تأییدهای bindشده (مقصد/مبلغ/ارز + انقضا) و قواعد گذار ماشین-به-عنوان-داده با تابع اعمال SECURITY DEFINER (maker-checker، binding مقصد در approve/submit/ack/settle، settle نیازمند trace_ref — ack != paid، استثنای مستند settled->returned، return مقصد را خودکار revoke می‌کند)؛ قید سخت‌سازی ساخت حساب PAYOUT* با گیت باز را غیرممکن می‌کند؛ ۱۳/۱۳ تست منفی دامنه شامل رد hold بالای تعهد توسط گیت کفایت V5 و گذار هم‌روند با دقیقاً یک برنده؛ مجموعه‌ی کامل ۶۵/۶۵ سبز با PGlite.
-- سطح HTTP payout از طریق این PR فرود آمد (LOT-PAYOUT-001-API v1.0.0): سرویس تنها جایی است که گذارهای lifecycle با ژورنال‌های پولی ترکیب می‌شوند — ژورنال‌های hold در submit/settle/fail/return در همان تراکنش گذار V6 اجرا می‌شوند (payout هرگز بدون بودجه submitted نمی‌شود؛ unknown-outcome تعهد را دقیقاً برمی‌گرداند؛ return تراکنش جدید کنار اصلی است)، کلیدهای idempotency ژورنال از تعهد مشتق می‌شوند (payout:{id}:{phase})، product scope fail-closed؛ مسیرها خطاهای دامنه را به 409/422/403 نگاشت می‌کنند و actor سمت سرور به subject session bind می‌شود؛ سرور گزینه‌ی authenticatedPlugins می‌گیرد تا contextهای محدود داخل scope احراز‌شده ثبت شوند؛ ۱۱/۱۱ تست API شامل maker-checker روی HTTP و submit-بدون-بودجه با 422 و rollback اتمیک؛ مجموعه‌ی کامل ۷۶/۷۶ سبز با PGlite.
-- رویدادهای outbox payout + sweeper از طریق این PR فرود آمدند (LOT-PAYOUT-001-SWEEP v1.0.0): رویدادهای قراردادی نسخه‌دار داخل توابع گذار V6 درج می‌شوند (همان تراکنش — گذار ردشده رویداد به‌جا نمی‌گذارد؛ payload حداقلی بدون داده‌ی گیرنده؛ seq مونوتون per aggregate زیر index جزئی unique)، صف مرئی payout_escalations (یک ردیف باز per payout، ثبت از طریق تابع SECURITY DEFINER محدود به GUC-tenant، executor فقط SELECT)، و sweeper تک-شغلی با سیاست‌های سنی per-state (submitted-stale ۱۰دقیقه -> cancel با معکوس اتمیک hold؛ in_transit-stale ۳۰دقیقه -> فقط escalation، هرگز گمان نمی‌کند — rail ممکن است پرداخته باشد؛ هشدار سنی oldestStuck())؛ ۱۰/۱۰ تست sweep؛ مجموعه‌ی کامل ۸۶/۸۶ سبز با PGlite.
-- آشتی‌دهی سه‌سویه فقط-خواندنی payout از طریق این PR فرود آمد (LOT-PAYOUT-001-RECON v1.0.0): ingestion هش-محور idempotent statementها با کنترل‌توتال معتبر پیش از match؛ تابع run از نوع SECURITY DEFINER که روی دامنه‌ی payout فقط SELECT دارد و فقط در جداول recon خودش می‌نویسد (statements/entries/runs/breaks)؛ taxonomy متناهی پنج‌علتی break با یکتایی جزئی open per payout+reason (replay idempotent، resolution ردیف NEW می‌سازد)؛ rule_version روی هر run و break ثبت می‌شود؛ معادله‌ی خودچک (matched + pending + breaks = scoped) ذخیره و اثبات می‌شود؛ in_transit + شواهد بانکی به‌عنوان شواهد status_mismatch برای تصمیم انسان ثبت می‌شود — هرگز خودکار حل نمی‌شود؛ پالیسی‌های owner لحاظ شد (درس FORCE RLS)؛ ۱۲/۱۲ تست recon؛ مجموعه‌ی کامل ۹۸/۹۸ سبز با PGlite.
-- مسیر resolution انسان‌محور با maker-checker از طریق این PR فرود آمد (LOT-PAYOUT-001-RESOLVE v1.0.0): intentهای resolution با محتوای تغییرناپذیر (trigger گارد؛ اصلاح = ردیف NEW — checker چهارچشم همان نسخه‌ای را می‌بیند که اجرا می‌شود)، رد maker-checker در سطح DB، مصرف تک‌بار (approved -> consumed داخل تراکنش قفل‌شده)، انقضای تأیید (TTL مثبت)، و یکتایی جزئی «یک resolution باز per break»؛ تصمیمات پولی (settle/fail/return) از همان apply_payout_transition governed سایر بازیگران عبور می‌کنند — هیچ درِ پشتی نیست؛ رد گذار کل resolution را rollback می‌کند (fail-closed)؛ ژورنال‌ها روی همان تراکنش با کلیدهای idempotency یکسان ترکیب می‌شوند (posting_requests dedupe می‌کند)؛ dismiss فقط break را حل می‌کند؛ شواهد در propose الزامی است؛ ردیف break رکورد کامل تصمیم را نگه می‌دارد (maker/checker/operator)؛ ۱۱/۱۱ تست resolve؛ مجموعه‌ی کامل ۱۰۹/۱۰۹ سبز با PGlite.
-- مسیرهای HTTP resolution از طریق این PR فرود آمد (LOT-PAYOUT-001-RESOLVE-API v1.0.0): پنج مسیر (propose/approve/apply/get/list) با schema کامل، هویت actor متصل به session (maker/checker/operator فقط از session تأییدشده — فیلدهای کلاینت نادیده گرفته می‌شوند)، header location روی propose، و نگاشت خطای دقیق 4xx (نقض گذار وضعیت/maker-checker/یکتایی -> 409؛ قواعد معنایی -> 422؛ scope -> 403؛ schema -> 400 توسط فریم‌ورک)؛ هم‌قرارداد با مسیرهای payout: همان runner تراکنشی، همان الزامات scope؛ ۱۰/۱۰ تست HTTP روی PGlite با اپ واقعی Fastify؛ مجموعه‌ی کامل ۱۱۹/۱۱۹ سبز.
-- هماهنگ‌کننده‌ی batch شبانه با alertهای freshness از طریق این PR فرود آمد (LOT-PAYOUT-001-BATCH v1.0.0): V10 `payout_batch_runs` با کلید یگانه‌ی idempotency (run_date, kind) (اجرای مجدد همان batch موجود را گزارش می‌کند و کاری نمی‌کند)، گارد finish-only (running -> succeeded/failed یک‌بار؛ گذار no-op عملیاتی حین running برای لینک recon؛ فیلدهای هویتی تغییرناپذیر)، و سه تابع SECURITY DEFINER با مالک ledger_owner (الگوی FORCE-RLS از V7)؛ هماهنگ‌کننده سه مرحله‌ی fault-isolated اجرا می‌کند (sweep -> recon -> ارزیابی alert بر اساس سن قدیمی‌ترین آیتم گیرکرده) — شکست یک مرحله بقیه را abort نمی‌کند، batch فقط وقتی مرحله‌ی الزامی شکست خورد 'failed' تمام می‌شود و alertها هرگز batch را fail نمی‌کنند؛ stages/counters/oldest_stuck ثبت و run مربوط به recon در همان تراکنش finish لینک می‌شود؛ ۶/۶ تست batch؛ مجموعه‌ی کامل ۱۲۵/۱۲۵ سبز با PGlite.
-- همه‌ی شواهد همچنان فقط سنتتیک‌اند؛ هیچ دسترسی تولیدی، جریان پول واقعی یا استقرار رخ نداده است. اولویت‌های بعدی: بازبینی مستقل PR شماره ۱۳۴ پیش از بستن نقص P0 زمینه‌ی Tenant؛ اصلاح نقص از‌دست‌رفتن لینک حسابرسی recon در batch و بازیابی اجرای running مانده؛ حذف platform/node_modules ردیابی‌شده در Git؛ هم‌ترازی فراداده‌ی مستندات دوزبانه؛ سپس ارزیابی مستقل جریان رسمی‌سازی G09.
-
-> یادداشت فرود (۱۴۰۴/۱۰/۰۲): شش بخش ادامه‌ی Live Chat زیر در شجره‌نامه‌ی زنجیره‌ی مستندات (PRهای #84–#89، مورخ ۲۰۲۶-۱۲-۰۲) تدوین شده و هم‌زمان با فرود آن زنجیره به‌عنوان وضعیت تاریخی ضمیمه شده‌اند؛ شناسه‌های LDR شماره‌گذاری مجدد شدند (044→078، 045→079، 046→080).
-
-## وضعیت تألیف متن مبدأ Localeهای Live Chat — ۲۰۲۶-۱۲-۰۲
-- سند LOT-CHAT-LOCALE-AUTHORING-001 به فارسی و انگلیسی، Registry ماشین‌خوان ۱۲ Locale و اسکریپت `scripts/check_chat_translation_locale_authoring.py` اضافه شدند.
-- بسته الزام می‌کند صورت‌بندی مبدأ برای en، zh-Hans، es، hi، ru، ar، fr، pt-BR، ja، de، fa و tr مستقلاً و بر اساس قصد معنایی ایجاد شود؛ Seed انگلیسی متن طلایی نیست.
-- کفایت مبدأ پیش از کفایت ترجمه مقصد، دروازه‌ای مستقل است. منشأ، گونه Locale، مرجع صلاحیت نویسنده/بازبین، نسخه‌ها و گذار وضعیت‌ها تعریف شده‌اند.
-- خط مبنا: مشخصات ساختاری ۱۲ از ۱۲ Locale موجود است؛ صفر از ۱۲ صورت‌بندی بومی مبدأ، تأیید بومی، مرجع طلایی یا نتیجه کالیبراسیون ادعا می‌شود. تألیف/بازبینی NOT_STARTED و تأیید NOT_APPROVED است.
-- Validator جدید به Documentation Governance متصل شده است. وضعیت CI باید برای Head دقیق PR جداگانه بررسی شود؛ اتصال Validator به‌تنهایی شاهد اجرای موفق نیست.
-- هیچ Runtime، Provider، انتخاب بازار/گویش، فعال‌سازی جفت‌زبان یا Deploy تصویب نشده است.
-
-
-
-## احراز صلاحیت نویسندگان و بازبین‌های Live Chat — ۲۰۲۶-۱۲-۰۲
-- سند LOT-CHAT-AUTHOR-QUALIFICATION-001 به فارسی و انگلیسی، ماتریس ماشین‌خوان نقش/شایستگی و `scripts/check_chat_translation_author_qualification.py` اضافه شدند.
-- چهار نقش تفکیک شده‌اند: نویسنده مبدأ بومی (LSA)، بازبین کفایت مبدأ (SAR)، ارزیاب کیفیت ترجمه (TQE) و داور (ADJ). استقلال نویسنده/بازبین/داور در سطح هر مورد الزامی است.
-- صلاحیت به Locale/گونه، نقش و دامنه محدود است؛ پرونده شواهد، نمونه‌کار مصنوعی کور، ارزیابی مستقل، پایلوت تحت نظارت، دروازه بحرانی غیرقابل جبران و پایش تعریف شده‌اند.
-- آستانه امتیاز عمومی پیش از شواهد پایلوت و تحلیل عدم قطعیت تعیین نمی‌شود. مادری‌بودن زبان، مدرک، گواهی یا امتیاز LLM به‌تنهایی صلاحیت نمی‌آورد.
-- خط مبنا: صفر ارزیابی نامزد، صفر نیروی واجد صلاحیت مستند و صفر اجرای کالیبراسیون؛ هیچ Localeای برای تولید متن مبدأ یا انتشار تأیید نشده است. این سند گواهی یا مدرک انطباق ISO/EMT/ATA نیست.
-- Validator به Documentation Governance متصل شده است؛ CI برای Head دقیق باید جداگانه بررسی شود. هیچ فردی ارزیابی نشده و دامنه Runtime/Provider/Deploy تغییر نکرده است.
-
-
-
-## بسته ارزیابی احراز صلاحیت Live Chat — ۲۰۲۶-۱۲-۰۲
-- بسته LOT-CHAT-QUALIFICATION-ASSESSMENT-001 به فارسی/انگلیسی، Blueprint ماشین‌خوان نقش/تکلیف و `scripts/check_chat_translation_qualification_assessment.py` اضافه شدند؛ LDR-043 طراحی پیشنهادی ارزیابی را ثبت می‌کند.
-- چهار ابزار عملکردی مستقل برای LSA، SAR، TQE و ADJ با پوشش سازه، اجرای آزمون، Rubric پایلوت رفتارمحور، نمره‌دهی مستقل، دروازه‌های بحرانی غیرقابل جبران، داوری، انصاف و تحلیل اندازه‌گیری تعریف شده‌اند.
-- اعتبار، پایایی و انصاف به‌عنوان ادعاهای نیازمند شواهد در نظر گرفته شده‌اند. نمره قبولی، حداقل حجم نمونه یا آستانه پایایی پیش از داده پایلوت و تحلیل عدم قطعیت تصویب نشده است.
-- مخزن عمومی است؛ سؤال نمره‌دار امن، کلید پاسخ، Mutantهای Seedشده، پاسخ نامزد، یادداشت خصوصی ارزیاب و پرونده شخصی در فایل عمومی قرار نمی‌گیرند. سامانه خصوصی بانک سؤال عملیاتی هنوز انتخاب یا ایجاد نشده است.
-- خط مبنا: فقط Blueprint؛ هیچ فرم آزمونی اجرا نشده، بانک امن ایجاد نشده، کالیبراسیون ارزیاب/پایلوت/مطالعه اندازه‌گیری انجام نشده؛ صفر نامزد ارزیابی‌شده و صفر فرد واجد صلاحیت مستند؛ هیچ Locale تأیید نشده است. Validator صرفاً ساختاری است و CI روی Head دقیق باید جداگانه بررسی شود.
-
-
-
-## موتور ترجمه هوشمند Live Chat — LDR-0078
-
-- سند دوزبانه پیشنهادی LOT-CHAT-AI-ENGINE-001 و برنامه Benchmark اضافه شد.
-- OpenAI Responses API فقط گزینه ارزیابی است؛ هیچ Provider/مدل/Region/قراردادی انتخاب نشده است.
-- Snapshot کاتالوگ عمومی (۲ دسامبر ۲۰۲۶): GPT-6 Luna، GPT-6.1 Terra/Sol و GPT-6.2 Sol/Astra کاندید Benchmark هستند؛ GPT-4.2 فهرست نشده و تأییدنشده است؛ GPT-4.1/mini و GPT-4o/mini Deprecated نمایش داده شده‌اند.
-- آزمون دسترسی مدل API: صفر؛ Benchmark: صفر؛ جهت احراز‌شده: صفر از ۱۳۲؛ Runtime: پیاده‌سازی نشده؛ پردازش داده واقعی مشتری: مجاز نشده است.
-- شش جهت fa/tr/ar/en فقط Tranche اول ارزیابی‌اند. کمک AI در Assessment جایگزین نویسنده، بازبین یا داور انسانی واجدصلاحیت نمی‌شود.
-- Validator ساختاری: `scripts/check_chat_ai_translation_engine.py`؛ موفقیت ساختاری مدرک کیفیت یا Runtime نیست.
-
-
-
-
-## پروتکل Benchmark مدل‌های ترجمه Live Chat — LDR-0079
-
-- سند دوزبانه LOT-CHAT-MODEL-BENCHMARK-001 به‌عنوان پروتکل پیشنهادی و اجرا‌نشده اضافه شد.
-- پنج شناسه کاندید کاتالوگ عمومی هنوز Benchmark نشده‌اند؛ GPT-4.2 تأییدنشده است.
-- Challenge Suite ثابت ۴۸ موردی فقط تشخیصی است؛ Representative Corpus به چارچوب نمونه‌گیری مستقل و توجیه‌شده و Authoring بومی Locale نیاز دارد.
-- شش جهت اولیه فقط دامنه غربالگری‌اند؛ جهت احراز‌شده: صفر از ۱۳۲.
-- آزمون صلاحیت API و اجرای Benchmark: صفر؛ Threshold/حجم نمونه/انتخاب مدل یا Provider تصویب نشده؛ داده Production، Runtime، Shadow یا Canary مجاز نشده است.
-- Validator ساختاری: scripts/check_chat_model_benchmark.py؛ ادعای CI Pass یا مدرک کیفیت نداریم.
-
-
-
-## Harness آفلاین Benchmark — LDR-0080
-
-- سند LOT-CHAT-BENCHMARK-HARNESS-001 به دو زبان همراه MockProviderAdapter محلی اضافه شد.
-- Fixture مصنوعی پنج مورد دارد: موفقیت، Retry گذرا، خطای احراز هویت غیرقابل Retry، رد Protected Token و رد پاسخ خالی.
-- Runner آفلاین، JSON Schema ورودی، نویسنده Manifest/JSONL، Unit Test و Validator ساختاری اضافه شدند.
-- هیچ Adapter شبکه/API خارجی، فراخوانی زنده API، داده مشتری یا ارزیابی معنایی ترجمه وجود ندارد.
-- خط مبنای کیفیت تغییر نکرده است: صفر اجرای Benchmark مدل؛ صفر از ۱۳۲ جهت احراز‌شده؛ هیچ مدل/Provider انتخاب نشده است.
-- پیش از ادعای موفقیت تست، CI روی Head دقیق باید بررسی شود.
-
-## نقطه ادامه جاری — فرود زنجیره P-01→P-10F روی main و اجرای پیراسته‌سازی مخزن (۲۰۲۶-۱۲-۲۳)
-
-- PR یکپارچه #112 (شاخه `integration/p01-p10f-landing` از `spike/p10f-operational-readiness-verification`) با تفویض صریح مالک ثبت‌شده در بدنه PR (2026-12-22) به‌عنوان Commit `da1e143dc541135f6eb901e8d86a75fb5d6e89c6` به `main` مرج شد. این مرج کل زنجیره پروتوتایپ (۱۳ پروتوتایپ اجرایی در `prototypes/` با Node.js + PostgreSQL + Docker Compose و تست یکپارچگی)، مجموعه قراردادهای دوزبانه (مدل دامنه/ERD، کیف پول، ارکستراسیون پرداخت، تسویه، قرارداد قابلیت/wire API افیلیت، ویجت چت، PRD مصرف‌کننده، ارزیابی ارائه‌دهنده، ویژگی‌های کیفیت، بومی‌سازی ۱۲زبانه) و سری آمادگی P-10A–P-10F را — در مجموع ۱,۴۰۷ کامیت کار انبارش‌شده قبلی — به `main` رساند.
-- شواهد رفع تضاد مرج: فقط `docs/{en,fa}/engineering/decision-register.md` تضاد داشت. نسخه رجیستر زنجیره پروتوتایپ (شامل LDR-045 که همین سند به آن ارجاع می‌دهد) مبنا ماند؛ رکوردهای LDR-046…LDR-056 سمت main با شماره‌های LDR-057…LDR-067 ضمیمه شدند (ایمنی راستی‌آزمایی شد: هیچ ارجاع بیرونی به شناسه‌های قدیمی روی `main` خارج از رجیستر وجود ندارد). پاریتی شناسه‌ها به‌صورت برنامه‌ای تأیید شد: ۵۷ شناسه یکسان در هر زبان. نسخه رجیستر به 2.9.0 ارتقا یافت.
-- شواهد CI: نخستین اجرای CI روی PR #112 در gate فای «Documentation Governance» به‌دلیل لینک محلی شکسته fail شد — `adr-002-atomic-ingress-acceptance-reconciliation.md` به `affiliate-g09-a11-adr002-adversarial-review.md` ارجاع می‌داد که Commitهای سخت‌سازی main (22c3660b، b45d2c81) لینک کرده بودند ولی فایل را هرگز اضافه نکرده بودند. سند دوزبانه بازبینی A11 (LOT-AFFILIATE-G09-A11-001 نسخه ۰.۱.۰، یکسانی محتوا بین دو شاخه مبدأ تأیید شد) در همان PR بازگردانده شد؛ پس از اصلاح هر ۱۴ اجرای Check سبز شدند و مرج انجام گرفت.
-- بهداشت مخزن در همان روز اجرا شد (متود گزارش triage LOT-OPS-002): ۵۶ PR جایگزین‌شده زنجیره (#17، #19–#75) با کامنت دوزبانه قابل‌حسابرسی «جایگزین‌شده با #112» بسته و شاخه Head آن‌ها حذف شد (۵۶/۵۶ موفق، صفر خطا)؛ ۳۰ PR Draft پژوهش صوری عمداً به‌عنوان پژوهش فعال باز ماندند؛ Issue ردیابی #113 برنامه مرج ترتیبی و نگرانی بودجه CI (غلبه ~۳۰ workflow صوری بر ۶,۱۷۶ اجرای ثبت‌شده) را ثبت می‌کند. Issueهای LOT-001، LOT-002 و LOT-004 با شواهد پیوندی به‌عنوان «تکمیل‌شده» بسته شدند. فعال‌سازی `delete_branch_on_merge` و Branch Protection نیازمند مجوز مدیریتی مخزن است که به توکن Fine-grained فعلی داده نشده (خطای 403)؛ هر دو اقدام بازِ مالک باقی می‌مانند.
-- وضعیت راستی‌آزمایی‌شده پس از فرود: Head `main` روی `da1e143d` چک‌های خود را می‌گذراند؛ شاخه‌های باقی‌مانده عبارت‌اند از `main`، شاخه یکپارچه، یک شاخه PR برند (#95) و شاخه‌های پژوهش صوری/مستندات نگه‌داشته‌شده برای مسیر پژوهش.
-- زنجیره پروتوتایپ همچنان شواهد صرفاً سنتتیک است: هیچ سیستم Production، پارتنر واقعی، دیتابیس منبع واقعی، حضانت دارایی، جریان پول واقعی یا Deploy انجام نشده است. اجرای P-10B، ADR فناوری LDR-009 و LOT-003 نقاط ادامه بعدی gated مالک هستند.
-
-## نقطه ادامه جاری — Commit اصلاحات P-10 و یافته CI در G09 M3 (۲۰۲۶-۱۱-۳۰)
-
-- Commit اصلاحات `5897d14597c7da56841110f8bd56862f1cab1c3b` بدون force به شاخه `spike/p10f-operational-readiness-verification` ارسال شد. این Commit جداسازی تراکنش Inventory در P-10B را شفاف می‌کند (`REPEATABLE READ READ ONLY` همراه ثبت محدودیت‌های MVCC Snapshot و DDL هم‌زمان برای DBA)، ردیف‌های C5 Freeze/Fence و C6 Promote در P-10C را دقیق می‌کند (مرجعیت مبدأ در Freeze، تنها Delta Applier مجاز، انتقال اتمیک مرجعیت، راستی‌آزمایی جلوگیری از نوشتن Writer قدیمی) و Header سند LOT-OPS-001 را در هر دو زبان بازسازی می‌کند. بررسی‌های محلی `git diff --check` و `python3 scripts/check_docs.py` با ۶۴ جفت Markdown دوزبانه و ۱۵۰ لینک موفق شدند. Documentation Governance روی Head دقیق جدید در [اجرای 46300439712](https://github.com/tecpey/lottorito-platform/actions/runs/46300439712) موفق شد. PR #74 روی همین Head باز، Draft و Mergeنشده باقی می‌ماند.
-- یافته CI در G09 M3: روی Head `97ce1249` شاخه PR #76، ریشه چک قرمز تاریخی به Commit `72560c0a` می‌رسد که تعریف `ApplyProtectedTransition`/`RejectProtectedTransition` را حذف کرد ولی ارجاع `Next` به آن‌ها باقی ماند (خطای TLC با پیام Unknown Operator)؛ Commit بعدی `97ce1249` هر دو تعریف را بازگرداند، پس Head فعلی از نظر معنایی سالم است. اجرای مجدد با workflow_dispatch ([اجرای 46496949944](https://github.com/tecpey/lottorito-platform/actions/runs/46496949944)) به‌دلیل `timeout-minutes` سمت ۲۰ دقیقه‌ای خود Job، هنگام درگیری با همان Case اول TLC (`baseline` با انتظار PASS) لغو شد؛ هیچ خطای Semantic گزارش نشد. همه اجراهای اخیر Workflow M3 یا لغوشده (۳۵) یا شکست‌خورده (۵) هستند و هیچ Success ثبت نشده؛ مدل M3 هنوز در بودجه ۲۰ دقیقه‌ای Job کامل نشده است. حل این موضوع نیازمند تصمیم مالک میان افزایش بودجه Job با شواهد اندازه‌گیری State Space یا کوچک‌سازی دامنه مدل است؛ در وضعیت فعلی مخزن هیچ تغییری در مدل یا Workflow انجام نشد.
-- تمرین آمادگی محلی P-10B (۲۰۲۶-۱۱-۳۰): یک نمونه PostgreSQL 19.0 جاسازی‌شده (npm `embedded-postgres` نسخه ۱۹.۰.۰-beta.20، darwin-arm64، مسیر داده در `/tmp`، پورت ۵۵۴۳۲، persistent=false) با داده‌های ترکیبی `ledger.entries`/`ledger.accounts` راه‌اندازی شد. قالب Query فقط‌متادیتای بخش ۴ داخل تراکنش `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY` اجرا شد: نسخه سرور، حجم دیتابیس، کاتالوگ روابط (`pg_class` همراه تخمین حجم/مالک)، `information_schema.columns` (۹ ستون)، `pg_constraint` (۱۲ قید) و `pg_extension` همگی موفق پاسخ دادند. خروجی صراحتاً با برچسب `synthetic-local-embedded; estimates only; no business rows read` ثبت شده است. این تمرین فقط صحت سینتکس Query و حصارکشی Snapshot را نشان می‌دهد؛ اجرای Inventory واقعی P-10B محسوب نمی‌شود و همچنان نیازمند محیط منبع مشخص و مجوز فقط‌خواندنی محدود است. هیچ Endpoint واقعی تماس گرفته نشد.
-- هیچ Inventory از منبع واقعی، هیچ اتصال دیتابیس بیرونی، هیچ Merge، Deploy یا دسترسی Production انجام نشده است. اجرای P-10B تا معرفی محیط منبع مشخص و مجوز فقط‌خواندنی محدود مسدود است.
-
-## نقطه ادامه قبلی — چارچوب آمادگی عملیاتی و Verification در P-10F (۲۰۲۶-۱۱-۲۶)
-
-- P-10F چارچوب اطمینان دوزبانه و مستقل از منبع را در شاخه spike/p10f-operational-readiness-verification و روی Head مربوط به P-10E با شناسه 33274ea5b8e48d861167d27474b074b4d206738c تعریف می‌کند. این چارچوب Evidence طراحی، پیاده‌سازی، تست خودکار، محیط، عملیات Production و ارزیابی مستقل را تفکیک می‌کند؛ وضعیت بلوغ کنترل، رکورد Evidence، نگاشت چارچوب‌ها، Gateهای انتشار G0 تا G6، پذیرش دامنه‌های پرریسک، Exception، RACI و مشاهده پس از انتشار را مشخص می‌کند.
-- هیچ پیاده‌سازی، کنترل Production، Gate انتشار، ادعای Compliance یا Certification تأیید نشده است. به هیچ سیستم Production، داده مشتری/بازیکن/پرداخت، Credential، Pipeline انتشار یا Evidence عملیاتی زنده دسترسی نشده است. Test، Scan، Deploy، Migration یا عملیات Production اجرا نشده است.
-- مرز شواهد P-10A تا P-10E بدون تغییر باقی است. P-10F روش Verification ادعاهای آینده را تعریف می‌کند؛ Blockerهای پیاده‌سازی قبلی را نمی‌بندد و مجوز انتشار Production نیست.
-
-## نقطه ادامه جاری — معماری قابلیت اطمینان و بازیابی بحران P-10E (۲۰۲۶-۱۱-۲۶)
-
-- P-10E خط مبنای طراحی دوزبانه و مستقل از منبع Reliability/Resilience/DR را در شاخه spike/p10e-reliability-dr-architecture و مستقیماً روی Head مربوط به PR شماره ۷۲ از P-10D با شناسه f183e8838474ffc53fee448044e1fc0dab48f5d6 اضافه می‌کند. سند RTO/RPO تحت مالکیت کسب‌وکار (همه مقادیر TBD)، مرجعیت/قابلیت بازیابی داده، حفاظت Backup، PITR/WAL در PostgreSQL، دوام Redis/Queue، سازگاری بین‌سیستمی، Fencing بازیابی مالی، Tenant Restore، Failover/Failback، SLI/SLO، ظرفیت، تمرین DR و شواهد پذیرش را تعریف می‌کند.
-- فقط طراحی است: هیچ Backup زنده، توپولوژی Production، تنظیم Database/Redis/Queue/Object/KMS، Restore، Failover، تمرین DR یا داده Production بررسی/دسترسی نشده است. هیچ RTO/RPO تصویب نشده، Vendor/Topology انتخاب نشده و Merge، Deploy یا عملیات Production مجاز نیست.
-- P-10B پروتکل Inventory منبعِ اجرا‌نشده؛ P-10C معماری مهاجرت مستقل از منبع؛ P-10D خط مبنای امنیت/حاکمیت مستقل از منبع است. P-10E بازیابی مالی یا Migration را تصویب نمی‌کند.
-
-## نقطه ادامه جاری — معماری امنیت و حاکمیت P-10D (۲۰۲۶-۱۱-۲۶)
-
-- معماری امنیت/حاکمیت دوزبانه و مستقل از منبع P-10D در شاخه spike/p10d-security-governance اضافه شد. این سند Zero Trust، Authorization ترکیبی و Scopeدار RBAC/ABAC/Object، جداسازی Tenant در همه Data Planeها، کنترل‌های RLS/Role/Pool، هویت انسانی و Workload، چرخه عمر Secret/Key، Audit، Privacy، Threat Model، Gateهای Verification و حاکمیت Incident را تعریف می‌کند.
-- P-10B همچنان پروتکل Inventory فقط‌خواندنیِ اجرا‌نشده است؛ هیچ Endpoint یا دیتابیس منبعی بررسی نشده است. P-10C چارچوب مهاجرت مستقل از منبع باقی می‌ماند. هیچ سیستم Production، Credential یا داده شخصی بررسی نشده است.
-- پیاده‌سازی Authentication/Authorization/RLS/KMS، دسترسی Production، DDL/DML، Migration، Penetration Test، بررسی حقوقی، Certification، Merge یا Deploy انجام نشده است.
-- حوزه قضایی، شمول حقوقی، قرارداد Provider، Vendor مربوط به KMS، IAM/RLS مستقر، طبقه‌بندی داده و Ownerهای عملیاتی تأیید نشده‌اند؛ این موارد Blocker پیاده‌سازی‌اند و فرض محسوب نمی‌شوند.
-
-## نقطه ادامه جاری — چارچوب معماری مهاجرت P-10C (۲۰۲۶-۱۱-۲۶)
-
-- خط مبنای P-10A همچنان در PR شماره ۶۹ و پروتکل Inventory فقط‌خواندنی P-10B در PR شماره ۷۰ قرار دارد؛ هر دو باز، Draft و Mergeنشده‌اند. P-10B هنوز صرفاً پروتکل است: هیچ Endpoint یا دیتابیس منبعی بررسی نشده و ادعای اجرای Inventory وجود ندارد.
-- P-10C در این شاخه به‌صورت چارچوب معماری دوزبانه و مستقل از منبع اضافه شده است. این سند الگوهای کاندید مهاجرت، همزیستی با Writer یکتا، Expand/Backfill/Validate/Cutover/Contract، Backfill قابل‌ادامه و Idempotent، تطبیق مالی، Fencing، Rollback وابسته به وضعیت و Forward-fix، کنترل‌های امنیتی و Gateهای تصویب مختص منبع را تعریف می‌کند.
-- هیچ فناوری مبدأ/مقصد، Schema عملیاتی، RPO/RTO، حجم، هدف Downtime، Dual-write، پیاده‌سازی CDC یا سیاست حسابداری انتخاب نشده است. دسترسی Production، DDL/DML، Backfill، Replication، Merge یا Deploy انجام نشده است.
-- P-10C دروازه اجرای P-10B را حذف نمی‌کند. برای اجرای Inventory همچنان محیط مشخص و مجوز صریح و محدود فقط‌خواندنی از مالک لازم است. برنامه مهاجرت مختص منبع تا زمان وجود شواهد P-10B و داوری مالک مسدود است.
-
-
-## نقطه ادامه جاری — خط مبنای راستی‌آزمایی‌شده P-10A (۲۰۲۶-۱۱-۲۶)
-
-- آخرین Commit مشاهده‌شده شاخه پیش‌فرض `main`: [94999b9](https://github.com/tecpey/lottorito-platform/commit/94999b9890581f56995c1e7050f02974522f0871). این شاخه Candidate یکپارچه‌سازی نیست.
-- PR شماره ۶۷ همچنان باز، Draft و Mergeنشده است؛ شاخه Candidate آن `integration/p03d-p04-p08-candidate` روی Commit `c7f9ffa1f499fbd34d260b2aa6d3122d32e1ac7f` قرار دارد.
-- PR شماره ۶۸ همچنان باز، Draft و Mergeنشده و روی PR شماره ۶۷ قرار دارد. Head دقیق فعلی آن `cd3ce2862868ac340e65562e5146449663a1fb16` است؛ GitHub وضعیت Mergeable گزارش کرد، اما هیچ مجوز Merge صادر نشده است. هر ۱۰ Workflow مرتبط روی همین Head دقیق موفق شدند: P-02، P-03C/P-03D، P-04، P-05، P-05C، P-06، P-07B، P-08، P-09 و Documentation Governance. به [ماتریس شواهد P-10A](prototypes/p10a-production-readiness-baseline.md) مراجعه شود.
-- کار P-10 روی شاخه `spike/p10-production-migration-readiness` انجام می‌شود که از Head دقیق PR شماره ۶۸ ساخته شده تا Ancestry زنجیره حفظ شود. گزارش دوزبانه خط مبنای Repository در P-10A اضافه شده است؛ P-10B تا زمان تصویب صریح محیط منبع مشخص، مجوز Read-only و کنترل‌های حداقل‌سازی داده، تمرین روی داده Production نیست.
-- Workstreamهای حاکمیتی موجود حفظ می‌شوند: [LOT-011 برای SRE و آمادگی عملیاتی (#14)](https://github.com/tecpey/lottorito-platform/issues/14) و [LOT-009 برای Threat Model و Data Governance (#12)](https://github.com/tecpey/lottorito-platform/issues/12). Issue تکراری ایجاد نشده است.
-- P-01 همچنان Partial/Inconclusive است؛ شواهد P-02 تا P-09 ساختگی هستند. هیچ Application عملیاتی، Schema فیزیکی Production، اتصال Provider، سامانه عملیاتی Secret/Key، RPO/RTO عملیاتی یا Deployment Production راستی‌آزمایی نشده است. مالکیت تاریخی `shared` حل‌نشده است و نباید خودکار به Affiliate یا Lottery نگاشت شود.
-- هیچ PRی Merge نشده، شاخه پیش‌فرض تغییر نکرده، داده Production خوانده نشده و هیچ Migration یا Deploymentی اجرا نشده است.
-
-## توالی بعدی — P-10
-۱. P-10B: پروتکل Inventory برای یک محیط منبع مشخص را تعریف و تصویب کنید؛ کار را Read-only آغاز کنید، شواهد را حداقل‌سازی کنید و ابهام Tenant/Product/Legacy را بدون کپی داده حساس Row-level به Git یا CI طبقه‌بندی کنید.
-۲. P-10C: فقط پس از Inventory و داوری مالک، طرح Migration مرحله‌ای و سازگاری را طراحی کنید؛ Backfill قطعی و Idempotent، Reconciliation مالی، بودجه Lock/Replication، Cutover و راهبرد Forward-fix/Restore را پوشش دهید.
-۳. P-10D: شکاف‌های Trust Boundary عملیاتی، Workload Identity، RLS/BYPASSRLS، Secret/Key، Retention و Audit را با بازبینی امنیت/حریم خصوصی/حقوقی ببندید.
-۴. P-10E: پروفایل بار را تعریف و SLO/RPO/RTO را پیشنهاد کنید؛ Backup، Restore، Alert و Runbook رخداد را اعتبارسنجی کنید. اهداف عددی به تأیید مالک پاسخ‌گو و شواهد اندازه‌گیری‌شده نیاز دارند.
-۵. P-10F: یک Rehearsal کنترل‌شده در محیط غیرعملیاتی انجام دهید و Risk Register و Evidence Bundle برای تصمیم Go/No-Go مالک تهیه کنید.
-۶. زنجیره PRهای Stacked (شماره ۶۷ ← ۶۸ ← P-10) را بدون تغییر Base یا Merge، تا زمان راستی‌آزمایی وابستگی‌ها، بازبینی و CI روی Head دقیق، منسجم نگه دارید.
-
-
-
-
-
-## نقطه ادامه جاری — پروتکل P-10B آماده؛ دسترسی به منبع مجاز نشده است (۲۰۲۶-۱۱-۲۶)
-
-- خط مبنای Repository در P-10A در [PR شماره ۶۹](https://github.com/tecpey/lottorito-platform/pull/69) نگهداری می‌شود؛ باز، Draft و Mergeنشده و روی PR شماره ۶۸ قرار دارد. Documentation Governance روی Head دقیق آن در [اجرای 45868466680](https://github.com/tecpey/lottorito-platform/actions/runs/45868466680) موفق شد: ۵۹ جفت دوزبانه و ۱۴۰ لینک داخلی.
-- پروتکل Inventory فقط‌خواندنی منابع و داده Legacy در P-10B در [PR شماره ۷۰](https://github.com/tecpey/lottorito-platform/pull/70) نگهداری می‌شود؛ باز، Draft و Mergeنشده و روی شاخه P-10A قرار دارد. این سند مجوز منبع، Queryهای Catalog-only در PostgreSQL، Registerهای Lineage/Ambiguity، Inventory مالی/Event و شرایط توقف را تعریف می‌کند. SQL صرفاً Template است و روی هیچ منبعی اجرا نشده است.
-- Documentation Governance روی Head اولیه PR شماره ۷۰ در [اجرای 45868720755](https://github.com/tecpey/lottorito-platform/actions/runs/45868720755) موفق شد: ۶۰ جفت دوزبانه و ۱۴۲ لینک داخلی. پس از هر Commit جدید، Head زنده PR و CI دوباره دریافت شود.
-- هیچ Endpoint منبع، دیتابیس Production، Partner Sandbox، Credential، داده Row-level یا Export عملیاتی بررسی نشده است. اجرای P-10B تا زمان معرفی محیط منبع توسط مالک و مجوز صریح Inventory محدود و فقط‌خواندنی، همراه با مالک/DBA پاسخ‌گو و روش نگهداری شواهد مصوب، مسدود است.
-- هیچ DDL/DML، Backfill، تعمیر داده، Merge، تغییر شاخه پیش‌فرض یا Deploy انجام نشده است. هویت تاریخی `shared` و سایر موارد مبهم حل‌نشده و در قرنطینه باقی می‌مانند؛ هیچ نگاشت خودکاری مجاز نیست.
-
-## اقدام بعدی — دروازه اجرای P-10B
-یک محیط منبع مشخص و مجوز صریح مالک برای Inventory فقط‌خواندنی دریافت شود. اگر چنین مجوزی وجود ندارد، P-10B در سطح آمادگی پروتکل باقی بماند و فقط پرسش‌های طراحی مستقل از منبع ادامه یابد؛ Schema منبع حدس زده یا شواهد Inventory جعل نشود.
-
-
-## اعتبارسنجی P-08 — ۲۰۲۶-۱۱-۲۵
-
-- P-08 با PR شماره [۵۹](https://github.com/tecpey/lottorito-platform/pull/59) به‌صورت Draft روی شاخه `spike/p08-deployment-health-rollback` باز است و روی P-07C PR شماره ۵۸ قرار دارد. Base آن `7d349789ae8e57225dd67eaa8685685e71577fb8` است؛ PRهای ۵۸ و ۵۹ هنوز Merge نشده‌اند.
-- Commit پیاده‌سازی و تست فعلی: `ac85d7389f5638c80d3ec4db582bb0d4d15eb0ee`. اصلاحات معماری Artifact Store در Commitهای `bb6347b1ad078283beac12d1eee28480cccb749a` و `08f9ec4f2956954302d3a46f8df118280e41ba39` بررسی شدند.
-- Integration روی Commit فوق با اجرای [45603600162](https://github.com/tecpey/lottorito-platform/actions/runs/45603600162) موفق شد: Compile، Double-build قطعی با مقایسه بایت‌به‌بایت و ۴۸ از ۴۸ تست؛ صفر شکست و صفر Skip. Documentation Governance با اجرای [45603600069](https://github.com/tecpey/lottorito-platform/actions/runs/45603600069) نیز موفق شد.
-- پوشش منع Production اکنون هر چهار عملیات تغییردهنده وضعیت را صریحاً می‌آزماید: Promotion، Rollback، بازنشست‌سازی Rollback Target و Schema Migration. هر چهار عملیات باید رد شوند و Release Pointerها، وضعیت Schema، فعال‌بودن Traffic/Worker و Audit بدون تغییر بمانند.
-- هر دو Build مستقل SHA-256 یکسان `f02fe8ad957ab9cf6b19c64d7f57cdac66edc86744b01dd9c5c2384c3c1c076c` تولید کردند. هم‌ارزی معنایی Scope، معیارهای پذیرش از جمله P08-15 و محدودیت‌های اسناد فارسی/انگلیسی بازبینی شد.
-- این نتیجه فقط پذیرش Fixture ساختگی P-08 را تأیید می‌کند. Artifact Store و Deployment State در حافظه‌اند؛ Provenance امضانشده است؛ Migration و Fingerprint مالی واقعی نیستند. هیچ فناوری Production انتخاب نشده و هیچ Merge یا Deploy انجام نشده است. PR #59 به‌دلیل وابستگی به P-07C همچنان Draft/باز باقی می‌ماند.
-
-## اعتبارسنجی اولیه P-07C — ۲۰۲۶-۱۱-۲۵
-
-- P-07C با PR شماره [۵۸](https://github.com/tecpey/lottorito-platform/pull/58) به‌صورت Draft باز است و روی P-07B PR شماره ۵۷ قرار دارد. Merge نشده است.
-- Head دقیق اعتبارسنجی‌شده P-07C: `f488f34c69af115ca1b4ed23e799a25732ccafb7`.
-- Integration مربوط به P-07C با شناسه [45571477383](https://github.com/tecpey/lottorito-platform/actions/runs/45571477383) موفق شد؛ هر ۴۱ تست، اعتبارسنجی JSON Registry و بررسی Syntax پایتون قبول شدند.
-- Documentation Governance با شناسه [45571477357](https://github.com/tecpey/lottorito-platform/actions/runs/45571477357) روی همان Head PR موفق شد.
-- Fixture، فعال/غیرفعال‌سازی مستقل محصول در سطح Tenant بدون تغییر وضعیت محصول خواهر یا سرویس مشترک، حفظ رکوردها و شمارنده Ledger، Namespace مستقل Configuration محصول/Tenant و الزام Secret Reference، مرز منطقی Migration متعلق به محصول، کنترل Expand/Contract نسبت به Release فعال و Rollback، سازگاری فیلدهای Provenance، Promotion با Compare-and-Swap، Rollback مستقل، محدودیت Staging و ردیابی Metadata-only برای White-label را اثبات می‌کند.
-- این‌ها انتقال وضعیت ساختگی در حافظه هستند. Migration دیتابیس واقعی، Deployment، Secret Manager، بررسی امضای Provenance، Rollback Production، RLS یا Audit تغییرناپذیر اثبات نشده است.
-- **اصلاح شاخه پیش‌فرض:** Commit [52c672e](https://github.com/tecpey/lottorito-platform/commit/52c672e6e4b3d6b8faae709218c5d247a935d7d8) به‌دلیل جاافتادن پارامتر شاخه مقصد، به‌اشتباه فایل Source مربوط به P-07C را روی شاخه پیش‌فرض اضافه کرد. Commit بعدی [94999b9](https://github.com/tecpey/lottorito-platform/commit/94999b9890581f56995c1e7050f02974522f0871) آن فایل را حذف کرد. Head فعلی شاخه پیش‌فرض `94999b9890581f56995c1e7050f02974522f0871` است؛ Tree مخزن بررسی شد و فایل Source مربوط به P-07C در آن وجود ندارد. هر دو Commit در تاریخچه Git باقی مانده‌اند. هیچ فایل دیگری در این اصلاح تغییر نکرد و Merge یا Deploy انجام نشد.
-- هیچ معماری Production، توپولوژی فیزیکی دیتابیس یا Vendor انتشار تصویب نشده است.
-
-## اعتبارسنجی اولیه P-07B — ۲۰۲۶-۱۱-۲۵
-
-- P-07B با PR شماره [۵۷](https://github.com/tecpey/lottorito-platform/pull/57) به‌صورت Draft باز است و روی P-07A PR شماره ۵۶ قرار دارد. Merge نشده است.
-- Head دقیق اعتبارسنجی‌شده P-07B: `42083a21b8d9df3b125dee30e141e298adb15158`.
-- Integration مربوط به P-07B با شناسه [45570485750](https://github.com/tecpey/lottorito-platform/actions/runs/45570055150) روی Head دقیق PR موفق شد؛ اعتبارسنجی JSON Registry، بررسی Syntax پایتون و هر ۳۳ تست موفق بودند. اجرای Push با شناسه [45570037120](https://github.com/tecpey/lottorito-platform/actions/runs/45570037120) نیز موفق شد.
-- Documentation Governance با شناسه [45570485718](https://github.com/tecpey/lottorito-platform/actions/runs/45570055148) روی همان Head PR موفق شد.
-- Fixture مالکیت و مجوزهای سطح عملیات برای قابلیت‌های مشترک Identity، Tenant، Finance، Notifications و Audit را اثبات می‌کند؛ همچنین جداسازی منابع متعلق به محصول، بررسی مستقل Service-to-Tenant Scope و Product Entitlement، تصمیم‌های Deny-by-Default/Fail-Closed، تطبیق هویت Producer و Source، قرارداد صریح Consumer، بررسی پروفایل CloudEvents و dataschema، طبقه‌بندی رویداد، رد کلید/Extension حساس و حذف Credential از Audit را آزمایش می‌کند.
-- رویداد بین Affiliate و Lottery صرفاً آزمایشی و ساختگی است. هیچ یکپارچگی Production تصویب نشده است. Tokenهای ثابت، Registryهای JSON، توابع محلی PDP/PEP و فهرست Audit در حافظه کنترل Production نیستند.
-- هویت رمزنگاری‌شده، OAuth/OIDC، پروتکل AuthZEN، Event Broker، تضمین تحویل/Replay، دیتابیس/RLS، جداسازی واقعی Tenant، Audit تغییرناپذیر، Merge یا Deploy اثبات/انجام نشده‌اند.
-
-## اعتبارسنجی اولیه P-07A — ۲۰۲۶-۱۱-۲۵
-
-- P-07A با PR شماره [۵۶](https://github.com/tecpey/lottorito-platform/pull/56) به‌صورت Draft باز است و روی P-06 PR شماره ۵۵ قرار دارد. Merge نشده است. PR شماره ۵۵ و زنجیره قبلی P-04/P-05 نیز Merge نشده‌اند.
-- Head دقیق اعتبارسنجی‌شده P-07A: `3932c1fa44fed1a5f48e1a10805bb7527b0c533b`.
-- Integration مربوط به P-07A با شناسه [45569616972](https://github.com/tecpey/lottorito-platform/actions/runs/45569336694) روی همین Head دقیق PR موفق شد. بررسی Syntax پایتون موفق بود و هر ۱۱ تست قبول شدند.
-- Documentation Governance با شناسه [45569616782](https://github.com/tecpey/lottorito-platform/actions/runs/45569336699) نیز روی همان Head PR موفق شد.
-- Fixture ساختگی، Artifactهای Affiliate & Agent و Lottery را مستقل Build کرد و در فرایندهای تازه اجرا کرد. هر Artifact فقط شامل Entry Point محصول منتخب، Port ساختگی پلتفرم مشترک، Manifest و Runner بود. تست‌های منفی Import مستقیم، Package-qualified، نسبی و Dynamic محصول خواهر را رد کردند؛ Manifest وابستگی محصولی را رد کرد؛ پوشه خروجی قدیمی/غیرخالی رد شد؛ انتساب Audit ساختگی در محدوده محصول باقی ماند.
-- این نتیجه فقط ترکیب، Build و Runtime در Fixture مربوط به P-07A را اثبات می‌کند. مسیرهای واقعی Referral/Commission در Affiliate، جریان‌های Ticket/Draw/Prize در Lottery، مجوزدهی قابلیت‌های مشترک، Tenant RLS، Event Contract، غیرفعال‌سازی محصول، Migration/Deployment مستقل یا آمادگی Production اثبات نشده‌اند. Portهای هویت/Tenant/Audit مشترک، Stub ساختگی هستند.
-- در زمان Snapshot اولیه اعتبارسنجی P-07A، P-07B و P-07C هنوز پیاده‌سازی نشده بودند؛ بخش‌های اعتبارسنجی بعدی P-07B و P-07C در بالای این سند، آن وضعیت تاریخی را جایگزین می‌کنند.
-- هیچ Merge، Deploy، داده Production، Credential واقعی یا وجه واقعی استفاده نشد. هیچ معماری Production یا توپولوژی Microservice/Database تصویب نشده است.
-
-## به‌روزرسانی نهایی اعتبارسنجی P-06 — ۲۰۲۶-۱۱-۲۵
-
-- P-06 PR شماره ۵۵ همچنان باز، Draft و Mergeنشده است و روی P-05C PR شماره ۵۴ قرار دارد. PRهای P-05C شماره ۵۴، P-05B شماره ۵۳، P-05A شماره ۵۲ و P-04 شماره ۵۱ نیز باز، Draft و Mergeنشده هستند.
-- Integration مربوط به P-06 با شناسه [45535315659](https://github.com/tecpey/lottorito-platform/actions/runs/45535315659) و Documentation Governance با شناسه [45535315503](https://github.com/tecpey/lottorito-platform/actions/runs/45535315503) روی Head PR با شناسه 9f30a2966ce77aca8a7df6acf8e803733bd723dd موفق شدند.
-- اجرا یک Journal متوازن واقعی و ساختگی P-02 ثبت و آن را از طریق نه Span از Ingress شریک تا Reconciliation متصل کرد. ۵۰۰ ارجاع یکتای Tenant ساختگی تولید شد، در حالی که فقط چهار Metric Series محدود باقی ماند.
-- نبود Secret/PII Canary، فیلتر Baggage حساس، نرمال‌سازی Event Name حاوی CR/LF، RLS مربوط به Tenant، دسترسی ممیزی‌شده به Mapping Forensic، Least Privilege، Audit فقط‌افزودنی، Cardinality محدود Metric و Assertionهای Owner/Severity/Runbook مربوط به Alert همگی موفق شدند.
-- یک Assertion اولیه Harness خروجی Boolean متنی PostgreSQL یعنی false را با شکل نمایشی psql یعنی f مقایسه می‌کرد؛ مقایسه اصلاح شد و Integration نهایی PR موفق شد.
-- این نتیجه همچنان Fixture سیاست/Schema است، نه اتصال سرتاسری OpenTelemetry SDK/Collector به برنامه یا مجوزدهی Telemetry در Production. Retention، Encryption، Residency، Sampling، تحویل Alert، تصویب حقوقی/حریم خصوصی یا آمادگی Production اثبات نشده‌اند. Telemetry دفترکل نیست.
-- هیچ Merge، Deploy، داده Production، Credential زنده یا وجه واقعی استفاده نشد.
-
-
-
-## آخرین به‌روزرسانی نقطه ادامه — ۲۰۲۶-۱۱-۲۵ (P-06)
-
-- P-06 در PR شماره ۵۵ به‌صورت Draft و روی P-05C PR شماره ۵۴ Stacked شده است. باز و Mergeنشده است. PRهای P-05C شماره ۵۴، P-05B شماره ۵۳، P-05A شماره ۵۲ و P-04 شماره ۵۱ نیز باز، Draft و Mergeنشده هستند.
-- P-06 از Schema موجود دفترکل P-02 استفاده می‌کند و یک Journal ساختگی واقعی و متوازن را با Role اجرایی Tenant A ثبت می‌کند. نه Span مرتبط و سازگار با W3C Trace Context، Ingress شریک، احراز اصالت، Inbox، Attribution، کمیسیون، Outbox، Worker، Ledger و Reconciliation را به هم متصل می‌کنند.
-- این آزمایش ارجاع‌های مبهم HMAC، RLS محدود به Tenant برای Span/Log، دسترسی Forensic ممیزی‌شده به Mapping خام، Privileged Audit فقط‌افزودنی، اسکن Secret/PII Canary، خنثی‌سازی Log Injection از نوع CR/LF، رد Baggage حساس، Metric محدود روی ۵۰۰ Tenant ساختگی و بررسی Owner/Severity/Runbook برای Alert را اضافه می‌کند.
-- CI اولیه P-06 یک اشکال Assertion در Harness را آشکار کرد: خروجی تبدیل Boolean به Text در PostgreSQL برابر "false" است، نه شکل نمایشی psql یعنی "f". Assertion اصلاح شد. Integration و Documentation Governance روی Head نهایی مستندات باید پیش از بستن فاز موفق شوند.
-- Harness، OpenTelemetry SDK/Collector را متصل نمی‌کند و Retention، Encryption، Residency، Sampling، تحویل Alert، انطباق حقوقی/حریم خصوصی یا مجوزدهی Production را اثبات نمی‌کند. Telemetry دفترکل نیست.
-- هیچ داده Production، Credential واقعی، وجه واقعی، Merge یا Deploy استفاده نمی‌شود. هیچ Instrumentation یا فروشنده Production تصویب نشده است.
-
-
-
-## به‌روزرسانی نهایی اعتبارسنجی P-05C — ۲۰۲۶-۱۱-۲۵
-
-- P-05C PR شماره ۵۴ همچنان باز، Draft و Mergeنشده است و روی P-05B PR شماره ۵۳ قرار دارد. PRهای P-05B شماره ۵۳، P-05A شماره ۵۲ و P-04 شماره ۵۱ نیز باز، Draft و Mergeنشده هستند.
-- Integration مربوط به P-05C با شناسه [45533992674](https://github.com/tecpey/lottorito-platform/actions/runs/45533992674)، Integration بازگشتی P-05B با شناسه [45533992779](https://github.com/tecpey/lottorito-platform/actions/runs/45533992779) و Documentation Governance با شناسه [45533992863](https://github.com/tecpey/lottorito-platform/actions/runs/45533992863) روی Head PR با شناسه 194c565c1471474a1d908efb3dfda89035d9d4cc موفق شدند.
-- P-05C دو Timeline واقعاً واگرا را اثبات کرد. pg_rewind در Rejoin پس از Failover، ۳۵ مگابایت و در Failback کنترل‌شده، ۶۷ مگابایت کپی کرد. هر دو Tail ساختگیِ عمداً Replicateنشده پس از Promotion گره دریافت‌کننده غایب بودند؛ Epoch نهایی شماره ۴ و Active Writer برابر Node A روی هر دو گره تأیید شد.
-- P-05C همچنان Fencing در Production، رفتار Quorum، ایمنی در Network Partition، Watchdog، Failover منطقه‌ای یا RPO/RTO را اثبات نمی‌کند. توقف فرایند، شبیه‌سازی Local CI و مرجع Epoch/Lease یک ردیف دیتابیس Replicateشده است، نه DCS مستقل مبتنی بر Consensus. RPO/RTO همچنان TBD هستند.
-- هیچ Merge، Deploy، داده Production، Credential زنده یا وجه واقعی استفاده نشد. PRها تا تأیید صریح مالک برای اقدام بعدی Draft باقی می‌مانند.
-
-
-
-## آخرین به‌روزرسانی نقطه ادامه — ۲۰۲۶-۱۱-۲۵ (اجرای P-05C)
-
-- P-05C همچنان PR شماره ۵۴، باز و Draft است و روی P-05B PR شماره ۵۳ قرار دارد؛ Merge نشده است. PR شماره ۵۳ روی شماره ۵۲ و PR شماره ۵۲ روی شماره ۵۱ Stacked شده‌اند. هیچ‌یک از PRهای این زنجیره بازیابی Merge نشده‌اند.
-- Integration اجرایی P-05C در اجرای شاخه با شناسه [45533778752](https://github.com/tecpey/lottorito-platform/actions/runs/45533778752) روی Head کد اجرایی 4884a3c38d2da8ea9ab9961dc095eb0ddd469f4d موفق شد.
-- آزمایش دو Cluster PostgreSQL 18.7، Physical Streaming Replication، رد Promotion در زمان فعال بودن Primary قدیمی، Process Fencing محلی، Epoch از ۱ به ۲، رد Writer قدیمی، رد Lease منقضی و Compare-and-Swap هم‌زمان Epoch شماره ۳ با دقیقاً یک برنده را اجرا کرد.
-- pg_rewind واقعی اول ۳۵ مگابایت کپی کرد و Primary قبلی را به‌عنوان Standby فقط‌خواندنی برگرداند؛ Tail اول که عمداً Replicate نشده بود غایب بود.
-- Failback کنترل‌شده یک Tail ساختگی دوم و Replicateنشده ایجاد کرد، گره بازگشته را Promote کرد و pg_rewind واقعی دوم با کپی ۶۷ مگابایت انجام شد. Tail دوم غایب، Marker مربوط به Failback حاضر و Epoch شماره ۴/Active Writer برابر Node A روی هر دو گره تأیید شد.
-- Integration روی Head نهایی PR و Documentation Governance برای Commit نهایی مستندات هنوز باید بررسی شوند تا P-05C بسته اعلام شود. این آزمایش اثبات Fencing در Production نیست: توقف فرایند فقط شبیه‌سازی Local CI است و ردیف Epoch، DCS مستقل با Quorum نیست. هر دو Tail عمداً Replicateنشده، ریسک فقدان داده در Replication غیرهم‌زمان را نشان می‌دهند؛ RPO/RTO همچنان TBD هستند.
-- هیچ داده Production، Credential واقعی، وجه واقعی، منبع Cloud، Merge یا Deploy استفاده نشد. هیچ فروشنده HA، توپولوژی یا آمادگی Production تصویب نشده است.
-
-
-
-## آخرین به‌روزرسانی نقطه ادامه — ۲۰۲۶-۱۱-۲۵ (P-05C)
-
-- P-05C با PR شماره ۵۴ به‌صورت Draft باز شده و روی P-05B PR شماره ۵۳ Stacked است. هنوز Merge نشده است. PRهای P-05B شماره ۵۳، P-05A شماره ۵۲ و P-04 شماره ۵۱ نیز باز، Draft و Mergeنشده هستند.
-- آزمایش ساختگی جدید دو Cluster PostgreSQL 18.7 ایجاد می‌کند و Physical Streaming Replication، رد Promotion در زمان فعال بودن Primary قدیمی، Process Fencing محلی، رد نوشتن با Epoch/Lease نامعتبر، رقابت Compare-and-Swap برای Promotion، pg_rewind و Switchover کنترل‌شده به گره اولیه را می‌آزماید.
-- Fixture عمداً یک Event ساختگی را هنگامی که Standby قطع است روی Primary قدیمی Commit می‌کند و سپس بدون آن Event Failover می‌کند. نبود آن Event مورد انتظار است و پنجره فقدان داده در Replication غیرهم‌زمان را نشان می‌دهد؛ این Assertion به معنی RPO صفر نیست.
-- P-05C صریحاً اثبات Fencing در Production نیست: توقف فرایند فقط شبیه‌سازی Local CI است و وضعیت Epoch/Lease داده برنامه‌ای Replicateشده PostgreSQL است، نه DCS مستقل با Quorum. Primary قدیمیِ جداافتاده از شبکه، بدون Fencing خارجی همچنان ممکن است نوشتن محلی بپذیرد.
-- اعتبارسنجی CI روی Head فعلی P-05C در انتظار است. هیچ داده Production، Credential زنده، وجه، منبع Cloud، Merge یا Deploy استفاده نمی‌شود. RPO/RTO همچنان TBD است.
-- معیارهای Pass در P-05C شامل یک گره Writable، رد Writer قدیمی و Lease منقضی، دقیقاً یک Claimant برنده Epoch، Rewind/Join گره Primary قبلی، Failback کنترل‌شده و توپولوژی نهایی تک-Writer است. هر شکست پیش از اعلام تکمیل فاز، بررسی ریشه‌ای و اصلاح خواهد شد.
-
-
-
-## آخرین به‌روزرسانی نقطه ادامه — ۲۰۲۶-۱۱-۲۵ (آزمون‌های منفی P-05A و P-05B)
-- مسیر مثبت PITR اکنون پیش از Assertionهای مالی/RLS نوشتنی، تا بازگشت `pg_is_in_recovery()` به مقدار `false` صبر می‌کند. این اصلاح Race در CI را برطرف کرد: `pg_ctl` زمانی Ready شده بود که PostgreSQL هنوز فقط اتصال Read-only در حالت Recovery می‌پذیرفت؛ آن اجرای قبلی به‌عنوان موفقیت RLS شمرده نشد. آزمون WAL مفقود نیز هر راه‌اندازی Writable پیش از Target درخواستی را رد می‌کند.
-
-- P-05B همچنان PR شماره ۵۳، باز، Draft و Mergeنشده است و روی PR شماره ۵۲ مربوط به P-05A قرار دارد؛ P-05A نیز روی PR شماره ۵۱ مربوط به P-04، باز، Draft و Mergeنشده است. Head اعتبارسنجی‌شده کد اجرایی آزمون‌های بازیابی ترکیبی 146a9bc635e3b03db568c423fb0958b62bc31c7b است. پیش از اتکا به Head فعلی مستندات، Metadata زنده PR را دوباره دریافت کن.
-- Integration نهایی ترکیبی P-05A/P-05B با شناسه [45532825694](https://github.com/tecpey/lottorito-platform/actions/runs/45532825694) و Documentation Governance با شناسه [45532825916](https://github.com/tecpey/lottorito-platform/actions/runs/45532825916) روی Head کد اجرایی 146a9bc635e3b03db568c423fb0958b62bc31c7b موفق شدند.
-- مسیر مثبت P-05A شامل Backup فیزیکی PostgreSQL 18.7، Verification و رد Manifest دست‌کاری‌شده، Restore Point نام‌گذاری‌شده، Assertionهای قبل/بعد Target، RLS مربوط به Tenant و تطبیق مالی Source/Ledger موفق شد.
-- آزمون‌های منفی P-05A موفق شدند: Staging ناقص Restore توسط pg_verifybackup و راه‌اندازی PostgreSQL رد شد؛ Segment دقیق WAL هدف از کپی‌های ایزوله Archive و Base Backup حذف شد و سرور بازیابی در Target درخواستی Ready نشد. Segment مفقود در Recovery Log پیدا شد. این فقط آزمایش ساختگی Staging ناقص/WAL مفقود است، نه قطع فرایند Restore زنده Production.
-- P-05B یک Object ساختگی ۴٬۴۰۹ بایتی را بازیابی کرد و SHA-256 برابر 2db4a9b021abba0ce01480ceda665284f023310ce909c0b0b9bcb084f771eaca را با مرجع PostgreSQL بازیابی‌شده تطبیق داد. نبود کلید، Ciphertext خراب و DEK بسته‌بندی‌شده خراب Fail-closed شدند. Replay مرتب، ادغام Duplicate، توقف در شکاف Sequence، Rollback/Retry اتمیک، دقیقاً دو اثر متوازن، No-op بودن Replay، تطبیق Source-to-Ledger و جداسازی Tenant موفق شدند.
-- موارد اثبات‌نشده: KMS/HSM و Custody/Rotation کلید Production، بازیابی Object Store/Broker/Provider خارجی، نگهداری Immutable/Off-site، بازیابی منطقه‌ای، رفتار هم‌زمانی بالا، RPO/RTO و Failover/Writer Fencing/Failback در P-05C. RPO/RTO همچنان TBD است؛ هیچ داده Production، Secret زنده، وجه واقعی، Merge یا Deploy استفاده نشد.
-- آزمایش پیشنهادی بعدی P-05C است: Writer Epoch Fencing صریح، انقضای Lease، رد Writer قدیمی، Fault Injection برای Split-brain، Promotion کنترل‌شده و Failback. این کار باید ساختگی بماند و بدون تأیید مالک/متخصص دامنه، RPO/RTO یا انتخاب فروشنده Production را تعریف نکند.
-- این به‌روزرسانی در صورت تعارض، اظهارات قدیمی‌تر P-04/P-05 در ادامه را جایگزین می‌کند؛ موارد قدیمی‌تر Snapshot تاریخی باقی می‌مانند. بدون تأیید صریح مالک Merge یا Deploy انجام نشود.
-
-
-
-## به‌روزرسانی نقطه ادامه — ۲۰۲۶-۱۱-۲۵
-
-- PR شماره ۵۱ مربوط به P-04 همچنان باز، Draft و Mergeنشده است؛ Head آن d143c213a4c3cedcf64fcbe2edb17f21ad2b3a85 است. اجرای Integration با شناسه [45523886859](https://github.com/tecpey/lottorito-platform/actions/runs/45523886859) و Documentation Governance با شناسه [45523886920](https://github.com/tecpey/lottorito-platform/actions/runs/45523886920) موفق شدند.
-- PR شماره ۵۲ مربوط به P-05A باز، Draft و Mergeنشده و روی P-04 قرار دارد؛ Head آن f2303a647aefd5bd8d48ba9d2e1830c881f60041 است. اجرای Integration با شناسه [45524388676](https://github.com/tecpey/lottorito-platform/actions/runs/45524388676) و Documentation Governance با شناسه [45524388734](https://github.com/tecpey/lottorito-platform/actions/runs/45524388734) موفق شدند.
-- P-05A از Container دورریختنی PostgreSQL 18.7 استفاده کرد. تست Physical Base Backup، pg_verifybackup، رد Manifest دست‌کاری‌شده، WAL آرشیوشده، PITR نام‌گذاری‌شده با Assertion قبل/بعد از Target، جداسازی خواندن/نوشتن Tenant با RLS و تطبیق ساختگی Journal/Source را بررسی کرد. زمان مشاهده‌شده Backup به‌همراه Verification در CI برابر ۱۲ تا ۱۳ ثانیه (اجرای نهایی روی Head فعلی: ۱۳ ثانیه) و راه‌اندازی Restore برابر ۱ ثانیه بود؛ این‌ها هدف عملیاتی RPO/RTO نیستند.
-- P-05A هنوز آزمون منفی WAL مفقود/Restore قطع‌شده، بازیابی بایت Object/کلید، Replay رویداد، بازیابی منطقه‌ای، Failover، Split-brain Fencing یا Failback را پوشش نمی‌دهد. P-05B/P-05C اجرا نشده‌اند. RPO/RTO همچنان TBD است؛ هیچ داده، Credential یا وجه Production استفاده و هیچ Deploy یا Merge انجام نشده است.
-- موارد قدیمی‌تر وضعیت پروژه در ادامه، Snapshotهای تاریخی هستند؛ این به‌روزرسانی در صورت تعارض، وضعیت P-04/P-05 را جایگزین می‌کند. پیش از هر تصمیم Merge، Metadata زنده PR و Runها دوباره دریافت شود.
-
-## به‌روزرسانی نقطه ادامه — ۲۰۲۶-۱۱-۲۵ (P-05B)
-
-- PR شماره ۵۳ مربوط به P-05B باز، Draft و Mergeنشده است و به‌صورت Stacked روی PR شماره ۵۲ مربوط به P-05A قرار دارد. شاخه پس از Head آزموده‌شده کد اجرایی، Commitهای دوزبانه صرفاً مستنداتی و شواهدی بیشتری دارد؛ برای SHA فعلی، Metadata زنده PR/شاخه دریافت شود. Head اعتبارسنجی‌شده فعلی شاخه `e4820884194ecf1ab3acd539d77145904f14ab73` است؛ اجرای Integration ترکیبی P-05A و P-05B با شناسه [45526975173](https://github.com/tecpey/lottorito-platform/actions/runs/45526975173) و Documentation Governance با شناسه [45526975222](https://github.com/tecpey/lottorito-platform/actions/runs/45526975222) روی همان Head موفق شدند.
-- آخرین اجرای موفق Integration ترکیبی P-05A/P-05B در Pull Request با شناسه [45526975173](https://github.com/tecpey/lottorito-platform/actions/runs/45526975173) و Documentation Governance با شناسه [45526975222](https://github.com/tecpey/lottorito-platform/actions/runs/45526975222) روی Head اعتبارسنجی‌شده شاخه ثبت شده است.
-- Job یکپارچه CI دورریختنی ابتدا Base Backup، بررسی Manifest، PITR نام‌گذاری‌شده، RLS و Assertionهای مالی PostgreSQL 18.7 در P-05A را دوباره اجرا کرد و سپس P-05B را روی دیتابیس بازیابی‌شده اجرا کرد. بازیابی Object، ۴٬۴۰۹ بایت را برگرداند و SHA-256 برابر `2db4a9b021abba0ce01480ceda665284f023310ce909c0b0b9bcb084f771eaca` را با مرجع دیتابیس تطبیق داد. نبود کلید، Ciphertext خراب و DEK بسته‌بندی‌شده خراب رد شدند؛ جداسازی Object بین Tenantها موفق بود.
-- Replay رویداد، Sequence شماره ۲ را پیش از ۱ تحویل داد، شکاف Sequence، تحویل تکراری Source Event و Economic Effect ID تکراری را آزمود، پیش از Commit خطای تراکنش تزریق کرد، Rollback کامل Journal/Inbox/Cursor را بررسی کرد، دو اثر متوازن را Retry و مجموع Source را با Cash در Ledger تطبیق داد، No-op بودن Replay بعدی را اثبات و خواندن/نوشتن Inbox بین Tenantها را رد کرد.
-- آزمون‌های منفی WAL مفقود/Restore قطع‌شده در P-05A همچنان باز هستند. KMS/HSM زنده، Custody/Rotation کلید Production، بازیابی Object Store/Broker/Provider خارجی، بازیابی منطقه‌ای و Failover/Fencing/Failback در P-05C هنوز آزموده نشده‌اند. RPO/RTO همچنان TBD است. هیچ داده Production، Credential زنده، Provider، وجه واقعی، Merge یا Deploy استفاده نشد.
-- این به‌روزرسانی در صورت تعارض، اظهارات قدیمی‌تر وضعیت P-05 در ادامه را جایگزین می‌کند؛ موارد قدیمی‌تر Snapshotهای تاریخی باقی می‌مانند. پیش از هر تصمیم Merge، Metadata زنده PR و Runها دوباره دریافت شود.
+**شناسه:** LOT-OPS-001 | **نسخه:** ۲.۰.۱۸ | **وضعیت:** خط مبنای تأییدشده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۱-۲۸
 
 - مخزن tecpey/lottorito-platform؛ شاخه پیش‌فرض main؛ سطح دسترسی Public طبق تصمیم مالک.
 - در تاریخ ۲۰۲۶-۱۱-۲۴، PRهای ۱۹ تا ۲۵، ۲۷ تا ۳۶، ۳۹، ۴۲، ۴۵ و ۴۶ به‌صورت تغییرات Open/Draft هستند. PR شماره ۴۵ نسخه بازسازی‌شده آزمایش Credential/Pool هر Tenant بر مبنای آخرین Head مربوط به PR شماره ۴۲ است؛ PR شماره ۴۳ بدون Merge بسته شده است. PR شماره ۴۲ برای جداسازی Data Planeهای ثانویه روی PR شماره ۳۹ قرار دارد؛ PR شماره ۳۹ برای Support روی PR شماره ۳۶ قرار دارد. PR شماره ۳۷ پس از انشعاب تاریخچه شاخه Support به‌عنوان مورد جایگزین‌شده بسته شد؛ PR شماره ۳۹ از آخرین Head مربوط به PR شماره ۳۶ دوباره ساخته شده و آزمایش فعال Support است. زنجیره مستندات/محصول موردنظر چنین است: ۱۹ ← ۲۰ ← ۲۱ ← ۲۲ ← ۲۳ ← ۲۴ ← ۲۵ ← ۲۷ ← ۲۸ ← ۲۹ ← ۳۰ ← ۳۱ ← ۳۲ ← ۳۳ ← ۳۴ ← ۳۵ ← ۳۶ ← ۳۹ ← ۴۲ ← ۴۵ ← ۴۶. PR شماره ۲۶ یک شاخه مستقل Open/Draft بر مبنای main است و با فایل‌های حاکمیتی مشترک هم‌پوشانی دارد؛ پیش از ادغام باید با زنجیره اصلی تطبیق داده شود. هیچ‌یک از PRهای این زنجیره Merge نشده‌اند.
@@ -410,10 +114,229 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 
 ## ادامه جاری — راستی‌آزمایی Runtime مربوط به LOT-PAYOUT-001-BATCH-V11 (۲۰۲۶-۱۲-۲۳)
 
-- PR پیش‌نویس [#139](https://github.com/tecpey/lottorito-platform/pull/139) در شاخه `feat/payout-batch-v11-runtime` و به‌صورت Stack روی PR دوزبانه طراحی #138 قرار دارد. آخرین Head آزموده‌شده: `112a3f9b5ad76d0a178b65186ba49c51819cd122`.
-- اجرای CI [51351283739](https://github.com/tecpey/lottorito-platform/actions/runs/51351283739) روی همان SHA موفق شد: Strict TypeScript Build؛ **۱۳۱ از ۱۳۱ تست پلتفرم، صفر شکست**؛ تست چندنشستی واقعی PostgreSQL **18.7** با سطح READ COMMITTED.
-- تست PostgreSQL در یک Session قفل Lane را نگه داشت و انتظار Session رقیب را مشاهده کرد. درخواست تاریخ بعدی blocked و درخواست هم‌زمان همان تاریخ busy شد. پس از انقضای Lease با ساعت دیتابیس، همان Batch منطقی به‌صورت Attempt دوم با Fencing Token شماره ۲ بازیابی شد؛ Token قدیمی رد شد و Finish موفق Lane را آزاد کرد.
-- تست‌های PGlite همچنین Import تاریخچه V10، رد Migration در صورت وجود چند Batch حل‌نشده در یک Lane، رویدادهای Audit مربوط به Attempt/Stage، پیوند نوع‌دار Recon برای هر Attempt و بی‌اثر بودن فراخوانی‌های Payout/Recon توسط Worker قدیمی بر وضعیت Payout و شمار Journal/Outbox را بررسی می‌کنند.
-- V11 دسترسی مستقیم `ledger_executor` به جدول‌های Lane/Attempt/Event و Metadata مربوط به Fencing را می‌بندد؛ توابع SECURITY DEFINER محدود از `search_path = pg_catalog, pg_temp`، نام‌گذاری صریح Schema و Grant انتخابی استفاده می‌کنند. مسیرهای Batch بدون Fence در V10 در Migration لغو می‌شوند؛ Rollout نیازمند توقف و Drain کامل Workerهای قدیمی است.
-- مرزها: PR همچنان Draft و Mergeنشده است. V11 روی Production اعمال نشده است. Scheduler عملیاتی، Rail Provider، پرداخت واقعی، عملیات حضانت یا آمادگی Production ادعا نمی‌شود. Retry/Waiver اپراتوری پیاده‌سازی نشده و Batch شکست‌خورده مسدود می‌ماند. اختیار هویت Worker، تقویم کسب‌وکار/روزهای ازدست‌رفته، TTL/Cutover Production و اثبات TLA+ همچنان باز هستند.
-- دروازه بعدی: ساخت ماشین حالت canonical در TLA+ و اثبات invariantهای Lane/Fencing با TLC و کنترل‌های منفی. تا زمانی که projection congruence برای هر خانواده کنش اثبات نشده، از TLC VIEW استفاده نشود.
+- سند دوزبانه LOT-AFFILIATE-G09-A3-001 در مسیرهای `docs/en/engineering/affiliate-g09-a3-decision-and-runtime-proof.md` و `docs/fa/engineering/affiliate-g09-a3-decision-and-runtime-proof.md` اضافه شد.
+- این بسته ۱۵ مورد تصمیم صریح را در حوزه Principal/IAM، مجوزدهی، Credential، رجیستری Installation و Event/Schema، هویت رویداد، Fingerprinting، هم‌زمانی، سقف منابع، طبقه‌بندی/نگهداری/رمزنگاری داده، Audit و مرز عدم اثر مالی ثبت می‌کند. تمام موارد Proposed یا Open هستند و هیچ تأیید مالک مفروض نیست.
+- مراحل اثبات ساختگی P0 تا P6 شامل ایزولاسیون Harness، مرز هویت/Tenant، Parse سخت‌گیرانه و Registry، Idempotency/Concurrency، Transaction/Crash Recovery، منابع/حریم خصوصی و اثبات صفر اثر مالی تعریف شدند.
+- اثبات Runtime هنوز آغاز نشده است. شروع آن نیازمند تصویب صریح دامنه توسط مالک، تأیید ایزولاسیون توسط امنیت/عملیات و انتخاب کاندید Persistence دورریختنی با قیود تراکنشی واقعی است. ساخت Adapter شریک، Credential واقعی، فراخوانی Sandbox، ثبت مالی، Merge یا Deploy مجاز نیست.
+
+
+## معماری اثبات Runtime و طراحی تست خصمانه G09-A4 — ۲۰۲۶-۱۱-۲۷
+
+- سند دوزبانه LOT-AFFILIATE-G09-A4-001 در مسیرهای `docs/en/engineering/affiliate-g09-a4-runtime-proof-architecture.md` و `docs/fa/engineering/affiliate-g09-a4-runtime-proof-architecture.md` اضافه شد.
+- طراحی شامل Harness دورریختنی صرفاً ساختگی، هفت مرز اعتماد، هشت ناوردای Persistence و ۴۷ شناسه پایدار سناریوی خصمانه در حوزه هویت، مجوز Object/Function/Property، Idempotency/Canonicalization، Parser/Schema/SSRF، حاکمیت منابع، بازیابی Transaction/Worker، حریم خصوصی/Audit و عدم اثر مالی است.
+- شش Oracle مستقل تست، بسته شواهد، هشت Gate تصویب مالک/بازبین، ترتیب اجرا، شدت و شرایط توقف فوری تعریف شدند. OWASP API Security Top 10 (2023)، RFC 8785، CloudEvents و مرجع مشروط PostgreSQL صرفاً منابع طراحی‌اند و تصویب فناوری/Provider محسوب نمی‌شوند.
+- هیچ Harness یا Runtime ساخته یا اجرا نشده است. اجرای A4 تا تصویب صریح دامنه/ایزولاسیون، انتخاب کاندید DB/Queue دورریختنی، پروفایل هویت تستی، Policy داده/شواهد، سقف بار و تأیید مالی/امنیت درباره عدم دسترسی مالی BLOCKED است.
+- ساخت Adapter شریک، Credential واقعی، درخواست Sandbox خارجی، محاسبه کمیسیون، ثبت مالی، Merge یا Deploy مجاز نیست.
+
+## نقطه ادامه G09-A5 (۲۰۲۶-۱۱-۲۷)
+- سند دوزبانه LOT-AFFILIATE-G09-A5-001 اضافه شد. این سند ۴۷ سناریوی پایدار A4 را به مدل مستقل از فناوری برای Persistence/Atomicity، پروتکل Fencing مبتنی بر Generation، Fixture هویت ساختگی، نگاشت تزریق خطا، قرارداد تست اجرایی، Oracleهای مستقل و توالی اجرای Gateشده تبدیل می‌کند.
+- هیچ DB، Queue، ارائه‌دهنده IAM، Runtime، Quota، دوره Retention یا Schema فیزیکی انتخاب نشده است. A5 صرفاً نقشه طراحی است؛ هشت Gate در A4 همچنان لازم‌اند. پیاده‌سازی و اجرای Runtime تا تصویب صریح مسدود است.
+- نقشه، هویت Event منبع، کلید Idempotency درخواست و هویت اثر اقتصادی را جدا می‌کند؛ یکتایی پایدار و ایجاد اتمیک Receipt+Work را لازم می‌داند؛ پیام Queue را صرفاً اعلان بیدارباش می‌شمارد؛ و Fencing Worker قدیمی و عدم دسترسی مالی را الزام می‌کند.
+
+
+## راستی‌آزمایی طراحی G09-A6 — ۲۰۲۶-۱۱-۲۷
+- سند دوزبانه LOT-AFFILIATE-G09-A6-001 اضافه شد. بازبینی تأیید می‌کند هر ۴۷ شناسه پایدار A4 در نگاشت گروهی A5 حضور دارند؛ اما نگاشت گروهی معادل پوشش اجرایی در سطح تک‌تک Caseها نیست.
+- نتیجه: **قبولی مشروط طراحی با یافته‌های باز**. ده یافته F01 تا F10 ثبت شد. یافته‌های F01 تا F07 مانع تصویب طراحی Runtime هستند؛ F08 تا F10 باید پیش از پذیرش گروه تست مربوطه بسته شوند.
+- شفاف‌سازی‌های کلیدی: جفت اتمیک الزامی InboxReceipt + WorkItem است؛ DeliveryOutbox جدا و مشروط است و نباید آن الزام را تضعیف کند؛ برنامه Race تراکنش و Commit نامعلوم؛ اثبات صفر نوشتن Worker قدیمی؛ تصویب پروفایل هویت/Fingerprint؛ Policy بازاعتبارسنجی چرخه عمر؛ اثبات دفاع چندلایه عدم دسترسی مالی؛ پروفایل قابل‌اندازه‌گیری منابع؛ استقلال Oracle برای هر Case؛ و تصویب Policy چرخه داده.
+- روی Head دقیق بررسی‌شده `e6808bda79a65c84d0dfab6e8b07094014184910`، اجرای Affiliate Contract Validation با شناسه `46060385984` (شماره ۷۳) و Documentation Governance با شناسه `46060385973` (شماره ۹۵۶) هر دو با موفقیت تکمیل شدند. این نتایج صرفاً مربوط به Workflowهای مستندات/قراردادند، نه شواهد Runtime.
+- PR #76 همچنان Open/Draft است. هر هشت Gate در A4 لازم‌اند. هیچ پیاده‌سازی یا اجرای Runtime، انتخاب فروشنده، Integration شریک، عملیات مالی، Merge یا Deploy مجاز نیست.
+- گام کنترل‌شده بعدی: بستن F01 تا F10 در اسناد دوزبانه، افزودن Manifest چهل‌وهفت‌ردیفی Case/Oracle و سپس اجرای مجدد CI روی Head دقیق. Runtime همچنان BLOCKED است.
+
+
+## ادامه G09-A7 — ۲۰۲۶-۱۱-۲۷
+- سند دوزبانه LOT-AFFILIATE-G09-A7-001 اضافه شد. Manifest در هر دو زبان شامل ۴۷ شناسه پایدار و یکتای A4 است (۶ IAM، ۷ AUTH، ۸ IDEM، ۶ PARSE، ۵ RES، ۸ DUR، ۴ DATA و ۳ FIN). خواندن خودکار مخزن، وجود ۴۷ ردیف و ۴۷ شناسه یکتا در هر فایل و ترتیب یکسان شناسه‌ها را تأیید کرد.
+- هر ردیف Fixture، Stimulus قطعی، انتظار پروتکل/مجوزدهی، Assertionهای Persistence و عدم اثر مالی، Oracle/Evidence مستقل و وضعیت صریح NOT RUN یا BLOCKED مبتنی بر Policy/ADR دارد.
+- پنج برنامه انتزاعی قطعی اضافه شد: Ingress تکراری هم‌زمان، نتیجه نامعلوم Commit، Fencing Worker قدیمی، ماتریس Crash جفت اتمیک و Race چرخه عمر Tenant. این‌ها قرارداد طراحی‌اند و تست اجراشده نیستند.
+- جفت اتمیک پیشنهادی InboxReceipt + WorkItem است. DeliveryOutbox برای انتشار پایین‌دستی جدا و مشروط است و نمی‌تواند جای WorkItem را بگیرد. این شفاف‌سازی پیشنهادی است، نه Schema فیزیکی یا انتخاب فناوری مصوب.
+- F01 آماده بازبینی مستقل است؛ F02 تا F10 تا زمان تصمیم مالک پاسخ‌گو، ADR و Evidence باز می‌مانند. هیچ Quota عددی، Retention، Vendor یا Runtime انتخاب نشده است.
+- OWASP ASVS برای نگاشت آتی Requirementها روی نسخه پایدار 5.0.0 Pin شده است؛ محتوای Bleeding Edge بی‌صدا پذیرفته نمی‌شود. ادعای انطباق ASVS وجود ندارد.
+- هیچ پیاده‌سازی/اجرای Runtime/Harness/DB/Queue، Integration شریک، عملیات مالی، Merge یا Deploy مجاز نیست. هر هشت Gate در A4 همچنان الزامی‌اند.
+
+
+## ادامه G09-A8 — 2026-11-27
+- سند دوزبانه LOT-AFFILIATE-G09-A8-001 افزوده شد. این سند **خودبازبینی خصمانه طراحی** است، نه تأیید مستقل؛ هیچ Runtime/زیرساختی اجرا یا بررسی عملیاتی نشده است.
+- ۱۲ یافته جدید ثبت شد: اعتبار Lease در لحظه Mutation، Fence اثر جانبی بیرونی، منع کامل Capability مالی، Linearization چرخه عمر، استقلال Oracle، چرخه عمر Generation/Token، Reconciliation نتیجه نامعلوم Commit، منشأ/زمان/تمامیت Evidence، تعارض Retention و حذف، Interleavingهای مفقود، Amplification/Fairness منابع و هم‌ارزی معنایی دو زبان.
+- هشت Subcase پیشنهادی زیر شناسه‌های اصلی A4 اضافه شد؛ ۴۷ شناسه اصلی تغییر نمی‌کنند و هیچ تستی اجرا نشده است.
+- یافته‌های F01 تا F10 در A7 طبق وضعیت قبلی باز هستند. A7-F01 فقط آماده بازبینی واقعاً مستقل است و با A8 بسته نمی‌شود. A8-F01 تا A8-F12 باز هستند.
+- A4-GATE-01 تا A4-GATE-08 تصویب نشده‌اند؛ اجرای Runtime/Harness/Database/Queue/IAM مسدود است. Integration شریک، عملیات مالی، Merge یا Deploy مجاز نیست.
+- گام بعد: تعیین تکلیف توسط بازبین مستقل؛ حل پروتکل زمانی و اثبات منع Capability مالی؛ تکمیل ردیابی Subcaseها در A7 و ADRهای پاسخ‌گو؛ اعتبارسنجی Governance دوزبانه و CI روی Head دقیق.
+
+
+## G09-A9 / ADR-001 — 2026-11-28
+- سند دوزبانه LOT-AFFILIATE-G09-ADR-001 افزوده شد؛ پروتکل پیشنهادی Claim Generation پایدار برای هر WorkItem و انتقال Guardشده را تعریف می‌کند. رقابت Linearization هنگام انقضای Lease، کنترل Owner/Token احراز‌شده، ممنوعیت احیای Lease، محدودیت مرز Transaction، Reconciliation نتیجه نامعلوم Commit و Fencing در Restore/Recovery را پوشش می‌دهد.
+- تمایز معنایی اصلی صریح شد: انقضای Lease فقط کار را واجد شرایط Reclaim می‌کند؛ نخستین انتقال پایدار Guardشده و سریال‌شده برنده است. انتقالی که در زمان اعتبار Lease Linearize شود، پیش از Reclaim بعدی مرتب می‌شود؛ پس از انقضا یا تغییر Generation، Worker قدیمی باید صفر Row محافظت‌شده را تغییر دهد. این قاعده به اثبات Semantics مربوط به Lock/Time/Failover در Persistence Engine آینده وابسته است و هنوز تصویب نشده.
+- هشت Subcase مربوط به A8 به اسناد ردیابی A7 در هر دو زبان اضافه شد و به والدهای A4 متصل شد. تعداد Canonical در A4 همچنان ۴۷ است؛ نتایج والد و Subcase باید جداگانه گزارش شوند. همه Subcaseها NOT RUN/BLOCKED هستند.
+- ADR-001 پیشنهادی است. تصمیم‌های مالک درباره زمان مرجع/Failover، Semantics Serialization در Persistence، اتمام ظرفیت Generation، مرجع Recovery Incarnation، Policy چرخه عمر و محدودیت Transaction/Worker باز هستند. هیچ DB/Queue/Vendor یا مقدار عددی انتخاب نشده.
+- بازبینی مستقل همچنان لازم است. F01 تا F10 در A7 و F01 تا F12 در A8 باز هستند. هر هشت Gate در A4 تصویب نشده‌اند؛ پیاده‌سازی/اجرای Runtime/Harness/Database/Queue/IAM مسدود است. هیچ مجوز شریک، عملیات مالی، Merge یا Deploy صادر نشده است.
+
+
+## G09-A10 / ADR-002 — پذیرش اتمیک و تطبیق نتیجه نامعلوم Commit (2026-11-28)
+- سند دوزبانه LOT-AFFILIATE-G09-ADR-002 افزوده شد. این سند دقیقاً یک جفت پایدار InboxReceipt + WorkItem را در یک تراکنش اتمیک پیشنهاد می‌کند؛ پاسخ موفق فقط پس از Commit تأییدشده؛ UNKNOWN به‌عنوان وضعیت مستقل؛ تطبیق معتبر با هویت پایدار Event؛ Fail-closed هنگام عدم دسترسی به مرجع؛ قرنطینه Conflict و جفت ناقص؛ و مرز جداگانه و مشروط DeliveryOutbox.
+- ماتریس ۱۷ موردی Crash/Concurrency/Failover (C01 تا C17)، الزامات Oracle/Evidence مستقل، گزینه‌های ردشده و تصمیم‌های باز مالک ثبت شد. همه موارد NOT RUN هستند. هیچ DB، Isolation Level، Queue، Vendor، Schema، Quota، مقدار Retention یا توپولوژی انتخاب نشده است.
+- LDR-055 در هر دو دفتر تصمیم ثبت شد. ADR-002 پیشنهادی است؛ تصویب مالک و بازبینی واقعاً مستقل در انتظارند. A7-F01 تا F10 و A8-F01 تا F12 باز هستند؛ هر هشت Gate مربوط به A4 تصویب نشده‌اند. مجوز Runtime، شریک، مالی، Merge یا Deploy صادر نشده است.
+- Head زنده PR #76 پیش از این Update برابر 3112f7e4db83c27c223a054db497665619df5164 بود. Workflowهای همان Head در صف بودند؛ CI باید روی Head نهایی دوباره بررسی شود. شکست قبلی Documentation Governance ناشی از نبود فیلد پایدار Document ID در دو نسخه ADR-001 بود؛ هر دو فایل اصلاح شده‌اند و این اصلاح باید در CI مربوط به Head نهایی تأیید شود.
+
+
+## G09-A11 — بازبینی خصمانه طراحی ADR-002 (2026-11-28)
+- سند دوزبانه LOT-AFFILIATE-G09-A11-001 برای ADR-002 نسخه ۰.۱.۰ / Head بازبینی‌شده 985cfee7ce233e6297b7de2d5d2339d8484b843e افزوده شد.
+- هشت یافته ثبت شد: A11-F01 Durability Commit در Failover (بحرانی)؛ F02 Epoch مرجعیت و Fencing در برابر Split-brain (بحرانی)؛ F03 Race بین Read منفی و Commit درحال‌اجرا (بحرانی)؛ F04 Cardinality و Constraint رابطه جفت (زیاد)؛ F05 وابستگی به Fingerprint Profile/Version (زیاد)؛ F06 Idempotency محدود به Retention (بحرانی)؛ F07 دامنه Quarantine و DoS (زیاد)؛ F08 تفکیک معنای پذیرش از اجرای کار (زیاد).
+- نه Subcase خصمانه پیشنهادی زیر Parentهای A4/A8 ثبت شد؛ ۴۷ شناسه Canonical در A4 تغییر نکردند. تمام Subcaseها NOT RUN هستند.
+- این سند Self-review در همان جریان است و تأیید مستقل نیست. LDR-056 در هر دو Decision Register ثبت شد. ADR-002 پیشنهادی باقی می‌ماند؛ یافته‌های A7/A8 باز هستند؛ هر هشت Gate A4 تصویب‌نشده‌اند. هیچ مجوز Runtime، Database، Queue، Partner، عملیات مالی، Merge یا Deploy صادر نشده است.
+- منابع تحقیق شامل راهنمای رسمی Google Spanner درباره Unknown Commit و مستندات PostgreSQL درباره HA، Replication و Durability در WAL است. هیچ Provider/فناوری انتخاب نشده است.
+
+
+## G09-A12 — یکپارچه‌سازی ADR-002 نسخه ۰.۳.۰ (2026-11-28)
+- موانع طراحی A11 در ADR-002 دوزبانه نسخه ۰.۳.۰ یکپارچه شدند: Authority Epoch تک‌نویسنده و Fencing Primary قدیمی؛ Durability/RPO مربوط به Commit تأییدشده؛ Dedup/Tombstone مربوط به Source Event محدود به Replay Horizon؛ Quarantine مرحله‌ای و منع Claim توسط Worker؛ و Semantics پاسخ صرفاً Acceptance.
+- یافته‌های A11-F01 تا F08 در سند بازبینی دوزبانه تطبیق داده شدند. این Crosswalk همان تدوین‌گر است، نه بستن مستقل یافته‌ها. هر هشت یافته تا تصمیم مالک، بازبینی مستقل و شواهد Candidate باز هستند.
+- A7 دوزبانه با ۹ Subcase مربوط به A11 و چهار Subcase تکمیلی A10 توسعه یافت؛ ۴۷ شناسه Canonical در A4 تغییر نکرده‌اند. تمام Subcaseهای افزوده NOT RUN/BLOCKED هستند.
+- ADR-002 همچنان PROPOSED است. هیچ فناوری، Authority Service، Database، Queue، Runtime، شریک، عملیات مالی، Merge یا Deploy مجاز نشده است. هر هشت Gate مربوط به A4 تصویب‌نشده‌اند.
+- پس از این Commitها CI دقیق Head باید دوباره بررسی شود؛ موفقیت Workflow قبلی به Head جدید منتقل نمی‌شود.
+
+- همگام‌سازی تکمیلی: ADR-002 نسخه ۰.۳.۰ اکنون الزامات Authority Epoch، Durability/RPO، Retention Replay، Quarantine و Semantics پاسخ را در بر دارد؛ مراجع PostgreSQL درباره HA/Failover/WAL صرفاً شواهد مقایسه‌ای‌اند. هر دو نسخه A7 فارسی/انگلیسی دقیقاً ۴۷ شناسه Canonical A4 و ۲۱ Subcase توسعه‌ای یکتا دارند (۸ مورد قبلی + ۹ مورد A11 + ۴ مورد A10)؛ README هر دو زبان به سند A11 پیوند دارد. تمام موارد توسعه‌ای NOT RUN/BLOCKED باقی می‌مانند.
+
+- اصلاح دقت ارجاع والد در A7: مورد A11-DUR-02b اکنون در هر دو زبان به‌طور صریح به A4-DUR-02 و A4-IDEM-02 متصل است؛ مجموعه Canonical چهل‌وهفت‌گانه و تعداد ۲۱ Subcase توسعه‌ای تغییری نکرده است.
+
+
+## G09-A12 — بسته بازبینی مستقل ADR-002 (۲۰۲۶-۱۱-۲۸)
+- سند دوزبانه LOT-AFFILIATE-G09-A12-001 افزوده شد. بسته شامل معیار استقلال/صلاحیت، پروتکل تثبیت ورودی‌ها، Scheduleهای بازسازی خصمانه، ماتریس Evidence برای A11-F01 تا F08، موجودی Extensionهای A7 و الزامات Oracle مستقل است.
+- این بسته خودِ بازبینی مستقل نیست. هنوز بازبینی‌کننده‌ای تعیین یا تأییدیه‌ای امضا نشده است؛ A11-F01 تا F08 باز، تمام Extensionهای A7 در وضعیت NOT RUN/BLOCKED، ADR-002 در وضعیت PROPOSED و هر هشت Gate مربوط به A4 تصویب‌نشده‌اند.
+- شماره‌گذاری تکراری بخش ADR-002 و جمله تکراری فارسی در A7 اصلاح شد. این اصلاحات صرفاً ویرایشی‌اند و هیچ یافته طراحی را نمی‌بندند.
+- CI باید پس از آخرین Commitهای متوالی روی Head دقیق دوباره بررسی شود. هیچ فناوری، Runtime، شریک، عملیات مالی، Merge یا Deploy مجاز نیست.
+
+
+## G09-A13 — بازبینی اطمینان‌بخشی اعتبارسنجی قرارداد (۲۰۲۶-۱۱-۲۸)
+- هر دو Workflow روی Head دقیق منبع `e88c6b6fac04b451926a8137ca68571f19e18fa8` با SUCCESS تکمیل شدند: Documentation Governance #1014 و Affiliate Contract Validation #151. مراحل Job اجرای OpenAPI lint، AsyncAPI CLI validation و Fixtureهای نماینده Ajv را تأیید می‌کنند.
+- سند دوزبانه LOT-AFFILIATE-G09-A13-001 به‌عنوان بازبینی اطمینان‌بخشی همان نویسنده اضافه شد؛ این بازبینی مستقل نیست. یافته‌های A13-F01 تا F06 باز هستند: Assertion دقیق Scheme/Scope هر Operation، انطباق Extensionهای CloudEvents و مرز Allowlist نصب، توصیف Dialect در AsyncAPI، بازتولیدپذیری وابستگی‌های Transitive، هم‌ترازی پاسخ 202/503/UNKNOWN با ADR-002 و کامل‌بودن پوشش Fixtureها.
+- اسناد فعلی قرارداد و امنیت از قبل بازبودن Allowlist و معنای Scope در Runtime را تصریح کرده‌اند؛ این بازبینی ادعای پیاده‌سازی آن‌ها را ندارد. ADR-002 همچنان PROPOSED، A11-F01 تا F08 باز، A7 صرفاً طراحی و هر هشت Gate مربوط به A4 تصویب‌نشده‌اند.
+- بسته پیشنهادی بعدی G09-A14 سخت‌سازی Validator قرارداد و هم‌ترازی وضعیت پاسخ است. هیچ پیاده‌سازی Runtime، انتخاب فناوری، اتصال شریک، عملیات مالی، Merge یا Deploy مجاز نیست.
+
+
+## G09-A14 — سخت‌سازی اعتبارسنجی قرارداد (۲۰۲۶-۱۱-۲۸)
+- سند دوزبانه LOT-AFFILIATE-G09-A14-001 و Manifest ماشینی `contracts/validation/affiliate-contract-validation-manifest.v1.json` اضافه شدند.
+- نامزد Validator اکنون Scheme و `x-required-scopes` دقیق هر Operation را با Manifest تطبیق می‌دهد و هفت Mutation منفی دارد؛ نام/نوع عمومی Extensionهای CloudEvents و Semantics مربوط به Unicode در Stringها را کنترل می‌کند؛ توصیف پیش‌فرض AsyncAPI 3.0 Schema Object را اصلاح و Subset سازگار با Draft 07 در Ajv را Guard می‌کند؛ تمام ۱۱ Schema Root فعلی و ۵۳ Fixture مثبت/منفی را فهرست می‌کند.
+- متن پاسخ‌های Wire مربوط به 202/503 به Persistence اتمیک و شرط Durability تصویب‌شده مالک مشروط شده است؛ UNKNOWN صریحاً نه پذیرش قطعی و نه رد قطعی است. نگاشت دقیق HTTP/Error برای UNKNOWN، Failure Model، RPO و تصمیم‌های Promotion/Recovery باز هستند.
+- Manifestهای نسخه‌دقیق جداگانه برای `.github/contract-tools` و `.github/schema-tools` اضافه شدند؛ جداسازی Dependency Graph مانع Collision نسخه‌های Transitive مربوط به CLI/Ajv می‌شود. CI هر دو Lockfile را موقتاً تولید می‌کند و Job دارای مجوز محدود فقط همین فایل‌ها را Commit می‌کند؛ پس از آن باید مسیر موقت حذف شود. هر دو Lockfile مستقل (`.github/contract-tools/package-lock.json` و `.github/schema-tools/package-lock.json`) Commit شده‌اند؛ Bootstrap/Artifact/Job نوشتن موقت حذف شده و اکنون `npm ci` سخت‌گیرانه اجباری است. A13-F04 فقط تا موفقیت `npm ci` روی Head نهایی دقیق باز می‌ماند.
+- A14 در وضعیت IN PROGRESS است. تطبیق ایستای منبع، ۵۳ شناسه یکتای Fixture در اسکریپت را با ۵۳ شناسه Manifest برابر یافت؛ این نتیجه اجرای Node/Ajv نیست. CI روی Head دقیق فعلی A14 باید پس از آخرین Commitهای متوالی بررسی شود.
+- A13-F02 برای Allowlistهای Runtime مختص Installation جزئاً باز است؛ A13-F05 برای تصمیم مالک و Proof اختصاصی Candidate باز است. ADR-002 همچنان PROPOSED؛ A11-F01 تا F08 باز؛ A7/A8 صرفاً طراحی و NOT RUN؛ هر هشت Gate مربوط به A4 تصویب‌نشده‌اند. بدون مجوز Runtime، انتخاب Persistence، اتصال شریک، عملیات مالی، Merge یا Deploy.
+
+### نقطه کنترل Lockfile در G09-A14
+- هر دو Lockfile مجزا در نوک Branch ثبت شده‌اند: contract-tools شامل ۱٬۴۰۹ رکورد Package و schema-tools شامل ۷ رکورد Package، هر دو با lockfileVersion 3. سازوکار موقت Bootstrap/Artifact/Write-back حذف شده و Workflow اکنون برای هر دو Prefix از `npm ci` سخت‌گیرانه استفاده می‌کند. اعتبارسنجی نهایی روی Head دقیق در انتظار است.
+
+### تأیید نهایی G09-A14 روی Head دقیق — ۲۰۲۶-۱۱-۲۸
+- Head دقیق `3a008718ab9cf40a551441e3a195f73874788f26` تأیید شد: Documentation Governance #1057 با SUCCESS (`46070895494`) و Affiliate Contract Validation #227 با SUCCESS (`46070891292`).
+- هر دو نصب سخت‌گیرانه `npm ci` از Lockfileهای مجزای ثبت‌شده با Node 24.11.1/npm 11.6.2 موفق شدند. Redocly OpenAPI، AsyncAPI CLI 6.2.2 و اعتبارسنجی Payload با Node/Ajv موفق شدند: ۶۶ Assertion، ۱۱ Schema Root و ۵۳ Fixture مثبت/منفی.
+- A13-F01/F03/F04/F06 در محدوده قرارداد/CI تأیید شدند. A13-F02 برای Proof مربوط به Allowlist نصب در Runtime جزئاً باز است؛ A13-F05 تا تصمیم مالک و Proof اختصاصی Durability/UNKNOWN باز می‌ماند. هشدارهای غیرمسدودکننده: نبود Metadata مربوط به `info.license` و پیشنهاد AsyncAPI CLI برای بررسی نسخه 3.1.0؛ هیچ License یا Migration مربوط به Dialect استنباط نمی‌شود.
+- ADR-002 همچنان PROPOSED؛ A11-F01 تا F08 باز؛ A7/A8 صرفاً طراحی و NOT RUN؛ تمام Gateهای A4 تصویب‌نشده؛ بازبینی مستقل باقی است. بدون مجوز Runtime، انتخاب Persistence/Queue، اتصال شریک، عملیات مالی، Merge یا Deploy.
+
+
+## G09-A15 — آمادگی اثبات Persistence برای ADR-002 (۲۰۲۶-۱۱-۲۸)
+- سند دوزبانه LOT-AFFILIATE-G09-A15-001 با هفت تعهد اثبات مستقل از Candidate، ۱۲ تصمیم مالک، ۱۲ Schedule ساختگی، الزامات Manifest شواهد مستقل، Gateهای مرحله‌ای آمادگی و شرایط توقف اضافه شد.
+- خط مبنای بررسی: Head مربوط به PR شماره ۷۶ برابر با `736390f86ab425a8c273dcf254cc5974e9eb55ae`؛ Affiliate Contract Validation شماره ۲۳۵ و Documentation Governance شماره ۱۰۶۲ هر دو روی همان Head دقیق SUCCESS شدند. این نتایج به Commitهای مستنداتی بعدی A15 منتقل نمی‌شوند و رفتار Persistence/Runtime را اثبات نمی‌کنند.
+- بسته A12 همچنان روش بازبینی مستقل است؛ در رکورد PR بررسی‌شده، Review مستقل ثبت‌شده‌ای در GitHub وجود نداشت. A15 بازبینی مستقل نیست. A11-F01 تا F08 باز؛ ADR-002 در وضعیت PROPOSED؛ تمام Gateهای A4 تصویب‌نشده؛ S01 تا S12 در وضعیت NOT RUN هستند.
+- Allowlist مختص Installation در Runtime مربوط به A13-F02 و تصمیم/Proof مالک و Candidate مربوط به A13-F05 باز هستند. هیچ Persistence/Queue/Vendor انتخاب نشده؛ هیچ Runtime/Harness اجرا، شریک متصل، عملیات مالی، Merge یا Deploy مجاز نیست. CI روی Head نهایی پس از Commitهای مستنداتی A15 باید بررسی شود.
+
+
+### تأیید CI روی Head دقیق G09-A15 — ۲۰۲۶-۱۱-۲۸
+- روی Head دقیق `5543d7ab24ec263fd0d71c40c157309a72d925c2`، هر دو Workflow موفق شدند: Documentation Governance شماره ۱۰۶۷ (Run: `46104632406`) و Affiliate Contract Validation شماره ۲۴۲ (Run: `46104632398`).
+- Documentation Governance ساختار دوزبانه و Linkهای محلی را اعتبارسنجی کرد. Affiliate Contract Validation نصب Toolchain قفل‌شده، اعتبارسنجی OpenAPI، اعتبارسنجی AsyncAPI و Fixtureهای Payload را کامل کرد.
+- مقایسه دستی مجموعه شناسه‌ها، تطابق موجودی نسخه‌های فارسی/انگلیسی را برای PO-01 تا PO-07، OD-01 تا OD-12، S01 تا S12 و A11-F01 تا F08 تأیید کرد. این فقط تطابق ساختاری شناسه‌هاست و جای ممیزی معنایی ترجمه را نمی‌گیرد.
+- این نتایج فقط به Head دقیق بالا مربوط‌اند. هر Commit بعدی نیازمند بررسی مجدد CI روی Head دقیق خودش است. هیچ Proof مربوط به Runtime/Persistence اجرا نشده؛ A11-F01 تا F08 باز، ADR-002 در وضعیت PROPOSED، S01 تا S12 در وضعیت NOT RUN و تمام Gateهای A4 تصویب‌نشده‌اند.
+
+
+## G09-A16 — پرونده بازبینی خصمانه معماری (۲۰۲۶-۱۱-۲۸)
+- سند دوزبانه LOT-AFFILIATE-G09-A16-001 بر مبنای Head ثابت‌شده PR شماره ۷۶ برابر با `8e9a880c14000bd158f66ae2001c02669ed4cc6b` اضافه شد.
+- A16 شامل ده چالش میان‌برشی تدوین‌کننده، دوازده خانواده Schedule قطعی، الزامات Freeze Source/کنترل تغییر، اظهارنامه استقلال و صلاحیت بازبین، الزامات Oracle/Evidence مستقل و قالب Disposition امضاشده است.
+- منابع تحقیق شامل راهنماهای AWS Builders' Library/Well-Architected درباره Retry و Idempotency، مستندات PostgreSQL درباره WAL/Synchronous Replication/Failover، تحلیل Fencing Token، روش History Checking در Jepsen، RFC 8785 و RFC 7493 هستند. این منابع برای بازبینی‌اند و فناوری انتخاب نمی‌کنند.
+- A16 تأیید مستقل نیست. A11-F01 تا F08 باز؛ ADR-002 در وضعیت PROPOSED؛ Extensionهای A7/A8 در وضعیت NOT RUN/BLOCKED؛ تمام Gateهای A4 تصویب‌نشده‌اند. هیچ Proof مربوط به Candidate/Runtime/Harness، اتصال شریک، عملیات مالی، Merge یا Deploy مجاز نیست. CI باید روی Head دقیق پس از A16 بررسی شود.
+
+
+## G09-A20 — اخذ شواهد و احراز صلاحیت خصمانه (۲۰۲۶-۱۱-۲۸)
+- سند دوزبانه LOT-AFFILIATE-G09-A20-001 در PR شماره ۷۶ اضافه شد. این سند اخذ Evidence برای C-01 تا C-16، Inventory سراسری Data-flow/Location، ناورداها و Oracleهای مستقل، ۲۸ طراحی آزمون خصمانه، Gateهای ایمنی اجرا و Manifest بازتولیدپذیری را تعریف می‌کند.
+- تمام Caseهای A20 در وضعیت DESIGNED / NOT RUN هستند. هیچ Evidence مالک اخذ یا پذیرفته نشده؛ هیچ Candidate انتخاب/Qualify نشده؛ G1 تا G9 همچنان NOT TESTED؛ ADR-002 همچنان PROPOSED؛ OD-01 تا OD-12 و یافته‌های A11 باز؛ بازبینی مستقل A12 انجام‌نشده/غیرقابل ارزیابی است.
+- R0 مسدود؛ R1 صرفاً تحقیق؛ R2 شروع‌نشده؛ R3 غیرمجاز؛ تمام Gateهای A4 تصویب‌نشده‌اند. هیچ Runtime/Harness، اتصال Partner، عملیات مالی، Merge یا Deploy مجاز نیست. CI روی Head دقیق پس از تمام Commitهای متوالی مستندات باید بررسی شود.
+
+
+## G09-A21 — بازبینی خصمانه تضمین کیفیت A20 (۲۰۲۶-۱۱-۲۸)
+- سند دوزبانه LOT-AFFILIATE-G09-A21-001 به PR شماره ۷۶ اضافه شد؛ LDR-066 در هر دو Decision Register ثبت و هر دو README به‌روزرسانی شدند.
+- A21 خودبازبینی خصمانه داخلی در همان بستر همکاری تدوین‌کننده A20 است؛ صریحاً Assurance مستقل نیست. A12 همچنان NOT PERFORMED / NOT ASSESSABLE است.
+- ۱۳ یافته باز ثبت شد: P0=1 (استقلال Assurance)؛ P1=9 (Identity/Deduplication، پروتکل UNKNOWN Commit، Idempotency/Fencing اثر خارجی، کران Retention/Replay/Restore، Trust Boundary اوراکل، Traceability، قرارداد اجرایی نتیجه، مرز مالی و کنترل‌های Recovery)؛ P2=3 (Liveness/Fairness، تولید سیستماتیک آزمون مبتنی بر Model/Property، هم‌ارزی معنایی دوزبانه).
+- A20 هنوز مشخصات اجرایی Qualification نیست. A20-01 تا A20-28 همچنان DESIGNED / NOT RUN هستند. هیچ یافته‌ای بسته و هیچ اصلاحی در A20 پنهانی اعمال نشده است.
+- توالی پیشنهادی کنترل‌شده: A22 اصلاح مشخصات؛ A23 مدل رسمی و راهبرد آزمون؛ A24 بسته Evidence و Assurance دوزبانه. تصمیم‌های مالک همچنان متعلق به مالک‌اند.
+- C-01 تا C-16 باز؛ G1 تا G9 تست‌نشده؛ ADR-002 PROPOSED؛ OD-01 تا OD-12 باز؛ A11-F01 تا F08 باز؛ A12 انجام‌نشده؛ R0 مسدود؛ R1 صرفاً تحقیق؛ R2 شروع‌نشده؛ R3 غیرمجاز؛ A4 تصویب‌نشده. هیچ Runtime/Harness، انتخاب Provider، اتصال Partner، عملیات مالی، Merge یا Deploy مجاز نیست. CI روی Head دقیق پس از Commitهای متوالی بررسی شود.
+
+
+## G09-A22 — اصلاح مشخصات A20 (۲۰۲۶-۱۱-۲۸)
+- سند دوزبانه LOT-AFFILIATE-G09-A22-001 به PR شماره ۷۶ اضافه شد؛ LDR-067 در هر دو Decision Register ثبت و هر دو README به‌روزرسانی شدند.
+- A22 در سطح ساختار Specification به A21-F02 تا F10 پاسخ می‌دهد: Source Identity/Canonicalization و Deduplication وابسته به تصمیم؛ Atomic Acceptance و UNKNOWN Commit/Reconciliation؛ قرارداد Receiver خارجی به‌ازای هر مقصد و تضمین Delivery واقع‌بینانه؛ چرخه عمر Retention/Tombstone/Replay/Restore؛ Traceability دوطرفه Requirement-to-Proof؛ معنای PASS/FAIL/INCONCLUSIVE/NOT_RUN/BLOCKED؛ ایزولاسیون مالی صرفاً ساختگی؛ و حداقل قرارداد ماشین‌خوان Test Record.
+- هیچ تصمیم مالک یا مقدار Candidate اختراع نشده است. OD-01 تا OD-12 و C-01 تا C-16 باز؛ G1 تا G9 تست‌نشده/قبول‌نشده. تمام یافته‌های A21 تا ارائه Evidence واقعی و بازبینی مجاز باز می‌مانند؛ متن A22 آن‌ها را نمی‌بندد.
+- A20-01 تا A20-28 همچنان DESIGNED / NOT RUN؛ ADR-002 پیشنهادی؛ A11-F01 تا F08 باز؛ A12 انجام‌نشده/غیرقابل ارزیابی؛ R0 مسدود؛ R1 صرفاً تحقیق؛ R2 شروع‌نشده؛ R3 غیرمجاز؛ A4 تصویب‌نشده.
+- هیچ Runtime/Harness، انتخاب Candidate، اتصال Partner، عملیات مالی، دسترسی Production، Merge یا Deploy مجاز نیست. A23 مدل رسمی/راهبرد آزمون و A24 بسته Evidence/Assurance دوزبانه مراحل بعدی هستند.
+
+
+### G09-A23 — مدل رسمی و راهبرد آزمون خصمانه (۲۰۲۶-۱۱-۲۸)
+
+- LOT-AFFILIATE-G09-A23-001 در هر دو زبان اضافه شد؛ دامنه آن مدل انتزاعی State Machine، ۱۵ خاصیت Safety، خواص Liveness مشروط، خانواده مدل‌های M0–M7، Bounds اولیه، روش Model Checking، History Checker، Fault Injection، Schedule Generation و Mutation Testing است.
+- این سند طراحی/تحقیق است؛ ماژول TLA+ برای M0 و یک Config مبنا به‌همراه سه Negative Control تألیف و با TLC v1.7.4 بررسی شده است. Baseline با ۵۲ State متمایز و سه Mutation با Counterexampleهای مورد انتظار خاتمه یافته‌اند؛ بازبینی مستقل و Refinement به Candidate انجام نشده است. M1–M7، Jepsen/History Checker/Simulation اجرا نشده‌اند و A20-01..A20-28 همچنان NOT RUN هستند.
+- A21-F03/F04/F05/F11/F12 فقط پاسخ طراحی/روش‌شناختی دریافت کرده‌اند و تا مدل و شواهد معتبر باز می‌مانند. A21-F01/F06/F08/F13 برای A24 باز هستند.
+- بازبینی تطبیقی A23 v0.1.1 با ADR-001 دو اصلاح مهم اعمال کرد: انقضای Lease در Guard پس از Serialization، حتی پیش از Reclaim، Mutation را رد می‌کند؛ و Fencing محلی درخواست خارجی in-flight را لغو نمی‌کند. M3/M4، S-07/S-10/S-14/S-15 و Transitionها اصلاح شدند.
+- A23 v0.1.2 با تطبیق A22، Restore Quarantine، Gate بازگشایی، High-water Mark هویت، Replay و انقضای مشروط Tombstone را صریح مدل کرد؛ Transitionهای Restore/Reopen/Replay/ExpireTombstone، متغیرهای Lifecycle، S-08 و M5 اصلاح شدند.
+- A23 v0.1.3 با تطبیق مجدد ADR-001، Claim/Reclaim اتمیک، Generation، Owner/Token، LeaseExpiry، LifecycleVersion، RenewLease و Guard کامل انتقال‌های Heartbeat/Completion/Retry/Park را صریح کرد؛ RenewLease Generation را افزایش نمی‌دهد و Lease منقضی را احیا نمی‌کند. A21-F04/F05/F10/F11 همچنان OPEN هستند؛ هیچ اثبات صوری/اجرایی یا Assurance مستقل ادعا نمی‌شود.
+- OD-01..OD-12، C-01..C-16 و G1..G9 همچنان OPEN/NOT APPROVED؛ ADR-002 همچنان PROPOSED؛ R0 BLOCKED، R1 تحقیق، R2 شروع‌نشده و R3 غیرمجاز است.
+- هیچ Candidate، Runtime/Harness اجرایی، اتصال Partner، عملیات مالی، Production، Merge یا Deploy مجاز نشده است.
+
+- G09-A23-M0 با TLC v1.7.4 در Run #11 (`46170075939`) روی Head `2ec0350e476e6ec3b90ce241bfedbe53a50799af` بررسی شد: Baseline برابر ۵۲ State متمایز و بدون نقض؛ Mutantها نقض‌های PairAtomicity، AtMostOneReceipt و AcceptedAckSoundness را کشف کردند. لاگ، Artifact و SHA-256 مدل/Configها در مستند همراه ثبت شده‌اند. این نتیجه محدود به مدل/Bounds است؛ بازبینی مستقل و Candidate/Runtime انجام نشده است.
+
+- اجرای تأییدی M0 روی PR head جاری `c9d2e2b7e3d80bf53a64e928df647bcd1cb20ebc` در Run `46170218651` موفق شد؛ Runner رویداد PR روی merge commit مصنوعی `9a9aa076de9700717e4d41d14766d8414fdd2b5b` اجرا کرد. Baseline: ۵۲ State متمایز، بدون نقض؛ سه Negative Control Counterexampleهای مورد انتظار را تولید کردند. Artifact ID `15273631651` با SHA-256 `0ae142aac63ca8bc9e9cdd1e802b98bdd8abf8e829045e3d99879ba92bd60d4d`. این شواهد فقط M0 محدود است؛ بازبینی مستقل/Refinement و M1–M7 هنوز انجام نشده‌اند.
+
+- M0 و M1 در PR head `b9fd70090a158b09131aa4f848e194fe7cefe273` روی synthetic merge commit `0ceabe3` مجدداً در CI بررسی شدند. M0 Run `46171267528`: Baseline با ۵۲ State متمایز و سه Mutant با نقض‌های مورد انتظار؛ Artifact `15273950539` / SHA-256 `d2f1eb916a2c6f2316acf6932aa03ab5caab5a846eac53091cbb452a3a5315b5`. M1 Run `46171267569`: دو Baseline هرکدام ۱۹ State متمایز و ۲۵ تولیدشده، عمق ۸؛ سه Mutant نقض‌های `NoRetryCommitWhileOriginalInflight`، `ReceiptCardinality` و `ConflictSoundness` را کشف کردند؛ Artifact `15273009002` / SHA-256 `b48aa95a3b6145082eb7f637dac3950d8e9656270a7ecea0c166f9c806dd2737`. این شواهد محدود به مدل‌های صوری هستند؛ Candidate/Runtime، بازبینی مستقل، Jepsen/History Checker و Simulation انجام نشده‌اند. M2–M7 هنوز تألیف نشده‌اند.
+
+- آخرین اجرای یکپارچه M0/M1 روی PR head `10d143bfb8eaff1892a74e3277f4dcac1f024337` و synthetic merge commit `a7a670bd6453a2c86fd7733c4aeae3f8aa7b4777`: M0 Run `46171482274` موفق؛ M1 Run `46171482180` موفق؛ Documentation Governance Run `46171482201` موفق. M0: ۵۲ State متمایز در Baseline و سه Mutant مورد انتظار؛ Artifact `15273523034` / `5cd254c2bd9b7121af93c0b7384d9927f054031d2acbd7c6eef1e41670eb72d9`. M1: دو Baseline هرکدام ۱۹ State متمایز، ۲۵ تولیدشده، عمق ۸؛ سه Mutant مورد انتظار؛ Artifact `15273920318` / `eb38518421706ed88d03c8bf77339d1747036c5aff6811e6d666ef62b7b78ea9`. Affiliate Contract Validation برای همین Head در زمان ثبت هنوز در حال اجرا بود؛ تا PASS نهایی ادعا نمی‌شود. تمام نتایج فقط مدل‌های محدودند؛ بدون Candidate/Runtime/Production/Merge/Deploy.
+
+
+
+
+- Snapshot ثبت‌شده PR #76 که چهار Workflow روی آن PASS شدند: Head `f88769965b5a259444e84a99373e7bd80b95f1ea`؛ synthetic merge `a86a80bf03a8bd309fa6927343d7b1a42a53da71`؛ Base `f032065f47fe85de2aabf8d47565a57af6af3ae9`. M0 Run `46173159826` PASS: ۸۷ تولیدشده/۵۲ متمایز، عمق ۷؛ Artifact `15273919206` / `4c69f418349f57a866ca1f89ed34a7cb88c4d27fde4831a0d4c91884ec0497fc`. M1 Run `46173159827` PASS: دو Baseline هرکدام ۲۵ تولیدشده/۱۹ متمایز، عمق ۸؛ Oracle State-based و سه Mutant مورد انتظار کشف شدند؛ Artifact `15274292069` / `db8c119daa1ce3998e3314f701955c4f2311046437589070360d8f52119483b8`. Documentation Governance `46173159838` و Affiliate Contract Validation `46173159862` هر دو PASS. TLC روی synthetic merge اجرا شد؛ شواهد محدود به مدل‌هاست. Candidate/Runtime/DB integration/Jepsen/Simulation/A20 اجرا نشده‌اند؛ M2–M7 تألیف نشده‌اند. PR باز و Unmerged؛ بدون Merge/Deploy.
+
+## آخرین وضعیت مدل‌های رسمی G09-A23 — ۲۰۲۶-۱۱-۲۸
+- نسخه A23 اکنون در هر دو زبان ۰.۱.۱۹ است. برای M0، M1 و M2 شواهد TLC محدود وجود دارد؛ این فقط راستی‌آزمایی مدل رسمی است، نه اثبات Runtime یا Candidate.
+- پس از بازبینی خصمانه، M2 گسترش یافت تا High-water Mark مربوط به Authority Root و High-water Mark مربوط به Fence در Mutation Sink مستقل باشند. Negative Control ششم، Rollback شدن Metadata خود Fence در Sink هنگام Restore را کشف می‌کند.
+- Head دقیق اعتبارسنجی مدل‌ها: 96fc7a4830af452f214921ac9af68d7ae4265f33؛ Base: f032065f47fe85de2aabf8d47565a57af6af3ae9؛ Synthetic merge اجراشده در Actions: 547cd6f.
+- M2 Run [46175422477](https://github.com/tecpey/lottorito-platform/actions/runs/46175422477): SUCCESS. Baseline تعداد ۱۳۶ State متمایز (۵۱۵ تولیدشده)، عمق ۱۲ را کامل کرد. شش Negative Control، Counterexampleهای مورد انتظار را تولید کردند: Early promotion؛ Partition-only promotion؛ Write از Writer قدیمی؛ Rollback Authority Root؛ Rollback Fence در Sink؛ Forged current-epoch token. Artifact ID برابر 15275536520؛ SHA-256 برابر f289ee443e87d314d2df7d97f4908361b8aba4a9d99a9b0c1cc9d50fc133c410.
+- M0 Run [46175422429](https://github.com/tecpey/lottorito-platform/actions/runs/46175422429)، M1 Run [46175422489](https://github.com/tecpey/lottorito-platform/actions/runs/46175422489) و Documentation Governance Run [46175422442](https://github.com/tecpey/lottorito-platform/actions/runs/46175422442) نیز روی همان Head دقیق موفق شدند. این Runها فقط مدل‌های محدود مربوط و کنترل ساختاری مستندات را اعتبارسنجی می‌کنند.
+- نخستین تلاش اجرای M2 با خطای Parse مربوط به Function Constructor در TLA+ متوقف شد؛ خطا اصلاح و سپس Baseline و Negative Controlها دوباره اجرا شدند. اجرای موفق پنج‌کنترلی اولیه با Run شش‌کنترلی بالا جایگزین شده است. خطای Parse اولیه را نباید به‌عنوان نقض مدل تعبیر کرد.
+- برای M3 اکنون یک مدل TLA+ مستقل از Candidate، یک Config برای Baseline، یازده Config برای Negative Control، Runner ثابت‌شده و Workflow اختصاصی Actions تألیف شده است. Abstraction متناهی آن هویت Process را از Principal احراز‌شده مشترک، زمان Persistence را از Clock Skew محدود Worker، مشاهده پیش از Lock را از Guard پس از Lock و Claim Generation/Token را از هویت Owner جدا می‌کند. اعتبارسنجی TLC روی Head دقیق در انتظار است؛ هیچ PASS برای M3 ادعا نمی‌شود.
+- M3 عمداً PROCESSING منقضی را قابل Reclaim می‌داند. ADR-001 فعلاً فقط READY و CLAIMED منقضی را نام می‌برد؛ این اختلاف پیش از تصویب ADR-001 صریحاً برای تطبیق مالک/بازبین مستقل باز است. M3 همچنین یک درخواست Pending و ده Mutation انتزاعی موفق را Bound می‌کند؛ این‌ها Bound مدل متناهی‌اند، نه Policy Runtime. Scheduleهای صریح Restart Process و Lock/Concurrency واقعی همچنان باید در سطح Candidate و A7/A8 آزمایش شوند.
+- تلاش‌های اولیه TLC برای M3، اشکال‌های مدل/Config را آشکار کردند (دامنه نامعتبر Symmetry، Import مربوط به Clock منفی و Transition رقیبِ مفقود). آن Runها تلاش ناموفق/غیرقطعی‌اند، نه Counterexample مدل. پیش از هر ادعای Verification برای M3، اجرای فعلی باید روی آخرین Head دقیق کامل شود.
+- M4 تا M7 تألیف نشده‌اند. بازبینی مستقل، Candidate refinement، Jepsen/History Checker، Simulation قطعی، اثبات DB/Runtime، اجرای A20 و تصمیم‌های مالک همچنان باز هستند. یافته‌های A21 و تمام Gateهای A4 باز/تصویب‌نشده‌اند. ADR-002 همچنان PROPOSED است. هیچ Runtime، انتخاب Candidate، اتصال Partner، عملیات مالی، Production، Merge یا Deploy مجاز نیست.
+- PR شماره ۷۶ همچنان Open/Unmerged است؛ Commitهای مستنداتی پس از Head اعتبارسنجی، اسناد M2/A23/فهرست‌ها و Project Status دوزبانه را همگام می‌کنند. پیش از هر ادعای بعدی، Head زنده PR و CI روی Head دقیق بررسی شود.
+
+
+### بازاعتبارسنجی روی Head دقیق پس از همگام‌سازی شواهد دوزبانه
+- PR شماره ۷۶ روی Head دقیق 66fa19c72418dd5376c179514d57970f5d29fe5f مجدداً بررسی شد: Documentation Governance Run 46175559048، M0 Run 46175558972، M1 Run 46175558925، M2 Run 46175559007 و Affiliate Contract Validation Run 46175554261 همگی SUCCESS شدند.
+- اجرای M2 روی Synthetic merge برابر با 1c9678f (Base: f032065f47fe85de2aabf8d47565a57af6af3ae9) انجام شد؛ Baseline برابر ۵۱۵ State تولیدشده/۱۳۶ متمایز، عمق ۱۲؛ شش Negative Control نقض‌های مورد انتظار را کشف کردند. Artifact ID برابر 15275815204؛ SHA-256 برابر 5c58aa70dce2bdcf93568ef9644f0cc1478da10f9b02f706d89f7a18ff85cbc3. SHA-256 ماژول برابر ad773d328db633da4789ad064633f933e5ba5870655045a033c1ac82587b4e78 است.
+- M0/M1 و Affiliate Contract Validation روی همان Head دقیق موفق شدند. Documentation Governance صرفاً ساختار دوزبانه و لینک‌های محلی را بررسی کرده و هم‌ارزی معنایی را تأیید نمی‌کند.
+- Commitهای بعدی این شاخه فقط اسناد دوزبانه Evidence/Status/Index را به‌روزرسانی می‌کنند؛ ماژول M2، Configها، Runner و Workflow تغییری نکرده‌اند. با این حال پیش از تحویل گام بعد، Head زنده PR و CI روی Head دقیق باید دوباره بررسی شوند.
+- تمام شواهد محدود به مدل متناهی/مستندات/قرارداد هستند. بازبینی مستقل، Candidate refinement، اثبات Runtime/Database، Jepsen/History Checker، Simulation قطعی، اجرای A20 و تصویب Gateهای A4 همچنان انجام نشده‌اند. PR شماره ۷۶ باز و Unmerged است؛ Merge/Deploy مجاز نیست.
+
+
+## G09-A23 M3 — کار در حال انجام
+- قرارداد مدل دوزبانه M3: [EN](../../en/engineering/affiliate-g09-a23-m3-worker-lease-model.md) / [FA](affiliate-g09-a23-m3-worker-lease-model.md). سورس مدل: formal/G09M3WorkerLeaseGeneration.tla؛ Runner: scripts/formal/run_g09_m3.sh؛ Workflow: .github/workflows/formal-g09-m3.yml.
+- یازده Oracle مربوط به Mutantها، Pre-lock time، Clock Skew Worker، Generation/Token قدیمی، Token اشتباه، Binding Tenant/Installation، Lifecycle/State قدیمی، Heartbeat پس از انقضا، تغییر Generation هنگام Heartbeat و Mutation پس از شکست Guard را هدف می‌گیرند.
+- اعتبارسنجی در انتظار است؛ هنوز هیچ State count، موفقیت Negative Control، Candidate refinement یا اثبات Runtime ادعا نمی‌شود. فرض‌ها و اختلاف حل‌نشده Reclaim در PROCESSING در سند M3 ثبت شده‌اند.
+
+
+### Refinement مربوط به State-space در M3
+- ماژول M3 اکنون یک Context اسکالر برای درخواست Pending به‌همراه Invariant صریح RequestLockCoherence دارد. دو Process مربوط به Worker در State محلی Claim Generation/Token/Clock همچنان متمایز هستند؛ CompetingReclaim برنده‌شدن Generation جدید هنگام انتظار درخواست قدیمی را مدل می‌کند.
+- Baseline و یازده Negative Control همچنان در انتظار اجرای موفق TLC روی Head دقیق هستند. Parse/Config Failureهای قبلی و تلاش‌های طولانی‌مدت، شواهد Verification محسوب نمی‌شوند.
+
+
+### بازبینی خصمانه مدل M3 — اعتبارسنجی در انتظار
+- در بازبینی مشخص شد Action قبلی `AuthorizedStartProcessing` وضعیت WorkItem را خارج از History مربوط به Mutationهای پذیرفته‌شده تغییر می‌داد. این Action با Transition رقیب CLAIMED→PROCESSING جایگزین شد که به Claimant جاری و مجاز نیاز دارد و در همان Oracle تجمعی ثبت می‌شود.
+- Mutationهای محافظت‌شده اکنون در History تجمعی نگهداری می‌شوند و رویداد قبلی را جایگزین نمی‌کنند. Completion، Owner/Token/Lease فعال را پاک می‌کند و Generation را حفظ می‌کند؛ Invariant مربوط به SingleClaimOwner نیز نبود Lease فعال در Stateهای READY و Terminal را بررسی می‌کند.
+- این تغییر اصلاح صحت مدل است، نه تصویب Policy در Runtime. Baseline و Counterexample هر یازده Mutant روی Head دقیق همچنان در انتظار TLC هستند. M3 در وضعیت Draft باقی می‌ماند.
+
+
+- Recordهای History مربوط به Mutationهای پذیرفته‌شده در M3 اکنون Sequence متناهی و یکنواخت افزایشی دارند تا رویدادهای هم‌مقدار نیز متمایز بمانند. این هویت صرفاً متعلق به مدل انتزاعی است و شناسه Production نیست. اجرای TLC روی Head دقیق همچنان در انتظار است.
+
+
+- Action مدیریتی OperatorQuarantine که خارج از History ثبت می‌شد دیگر در M3 وجود ندارد. Park آغازشده توسط Worker همچنان Guard و ثبت می‌شود؛ Quarantine مدیریتی به مدل مرتبط با Operator/Recovery موکول شده است. TLC باید روی Head حاصل دوباره اجرا شود.
