@@ -459,14 +459,33 @@ PR شماره ۵۰ مربوط به تحویل Outbox در P-03، به‌صورت
 - کار بعدی لازم: invariant اتمیک برای حداکثر یک Batch فعال در تمام تاریخ‌ها؛ بازیابی/تطبیق اجرای قدیمی یا تصمیم مجاز اپراتور پیش از شروع تاریخ جدید؛ تاریخچه Immutable برای Attemptها؛ اتصال نوشتن Reconciliation به Attempt؛ و تست‌های خصمانه Cross-date و Stale-writer. Issue #135 باز می‌ماند. هیچ Merge، Migration در Production، فعال‌سازی Scheduler یا Deploy انجام نشده است.
 - حفظ پیوند حسابرسی Batch (PR #۱۵۷ / Issue #۱۳۵، مورد B1، LDR-102) روی Head دقیق کد/تست `e79d903078dc62634a59d9e0d442964b8a2248d4` اعتبارسنجی شد: PostgreSQL Integration شماره `51593559656` و Documentation Governance شماره `51593559645` هر دو موفق شدند. تست تقویت‌شده برخورد کلیدها/Takeover اولویت Metadata حسابرسی، شمارنده‌های reconciliation، منشأ takeover و خروجی Stageهای نهایی را بررسی می‌کند. Build/Compile، هر دو مرحله متمرکز PGlite و مرحله PostgreSQL چندنشستی واقعی تکمیل شدند؛ Artifact نگه‌داری‌شده برای PostgreSQL 18.7 موفقیت ۳/۳ تست واقعی DB با صفر شکست/Skip و SHA-256 برابر `b24e4a73567eee6f029d4987f0b449d5e82a33cbe4167b080a21fc47029ea9d9` را ثبت می‌کند. چون لاگ تفصیلی PGlite در Artifact نگه‌داری نشده، تعداد تست‌های PGlite عمداً اعلام نمی‌شود. PRهای #۱۵۶/#۱۵۷ همچنان Draft و Issue #۱۳۵ باز است؛ هیچ Merge یا اقدام Production انجام نشده است.
 
-## آخرین اعتبارسنجی Head دقیق B1 — ۲۰۲۶-۱۲-۲۴
-- Head دقیق کد/تست PR شماره ۱۵۷ برابر `839e32654dbce63c820f20dce87eb617682f213a` است: PostgreSQL Integration شماره `51636626498` موفق و Documentation Governance شماره `51636626235` موفق. Merge Checkout برابر `bf13aaf27b9c1dc982c8c205cfd54f7158cc4a8f` با والدهای شاخه پایه PR شماره ۱۵۶ برابر `4c51c9da9e5578a7e1a802e45efe9347d5193469` و Candidate PR شماره ۱۵۷ برابر `839e32654dbce63c820f20dce87eb617682f213a`.
-- Node.js 26.13 / PostgreSQL 18.7؛ Build موفق؛ PGlite مربوط به Lease برابر ۸/۸؛ Batch Coordinator برابر ۶/۶؛ تست‌های چندنشستی PostgreSQL واقعی برابر ۴/۴؛ بدون شکست/Skip. تست PG4 به‌تازگی اولویت Metadata حسابرسی در برخورد کلیدهای V18 را روی PostgreSQL واقعی بررسی می‌کند. SHA-256 Artifact: `b48d62719d198727186d1fd84683d774d9437cb44bf7fd18519a7c76debbafbe`.
-- حفظ Metadata حسابرسی B1 اکنون روی PostgreSQL 18.7 اعتبارسنجی شده است. این نتیجه B2 را نمی‌بندد: جلوگیری از Batch فعال در تاریخ‌های متفاوت، تاریخچه Immutable هر Attempt و نوشتن Reconciliation مقید به Attempt همچنان حل‌نشده‌اند. Issue #135 باز می‌ماند؛ هیچ Merge یا اقدام Production انجام نشده است.
-## بازبینی انطباق سیاست B2 — ۲۰۲۶-۱۲-۲۴
-- V14/V17 فقط Takeover همان‌تاریخ و نرده‌گذاری اتمیک Finalization را اثبات می‌کنند. شرط Start فقط `run_date` درخواستی را بررسی می‌کند؛ بنابراین Batch در حال اجرای روز D مانع شروع Batch با تاریخ متفاوت برای همان tenant/product/kind نمی‌شود. Takeover داده‌های Stage قبلی را جایگزین و Counterها را Reset می‌کند، بدون تاریخچه Immutable برای هر Attempt؛ نوشتن پیوند Reconciliation در V10 نیز به توکن Attempt مقید نیست.
-- B2 باز می‌ماند. کار لازم: invariant برای حداکثر یک Batch فعال در تمام تاریخ‌ها؛ بازیابی/تطبیق یا حل صریح اجرای قبلی پیش از شروع تاریخ جدید؛ تاریخچه Immutable برای Attemptها؛ نوشتن Reconciliation مقید به Attempt؛ تست‌های خصمانه Cross-date و Stale-writer. Issue #135 باز است. هیچ Merge یا اقدام Production انجام نشده است.
-## اعتبارسنجی Head دقیق LDR-102 پس از همگام‌سازی شاخه پایه — ۲۰۲۶-۱۲-۲۴
-- Head دقیق Candidate در PR شماره ۱۵۷ برابر `86582cff844e103f3160308a9bd9fa73fd69cca0` است: PostgreSQL Integration شماره `51637478868` موفق و Documentation Governance شماره `51637479919` موفق. Merge Checkout برابر `6fd9f2403159634a86fc661678c509652ba16ef0` با والدهای آخرین Base مربوط به PR شماره ۱۵۶ برابر `379a77962b0a64048aa843be08518c5864f4f0e2` و Candidate برابر `86582cff844e103f3160308a9bd9fa73fd69cca0`.
-- Node.js 26.13 / PostgreSQL 18.7؛ Build موفق؛ PGlite مربوط به Lease برابر ۸/۸؛ Batch Coordinator برابر ۶/۶؛ تست‌های PostgreSQL واقعی برابر ۴/۴؛ بدون شکست/Skip. تست PG4 اولویت Metadata حسابرسی V18 را روی PostgreSQL واقعی بررسی می‌کند. SHA-256 Artifact: `eb7bd926b180d48c28a088ddc282c456ea7d474e3058d05c00494592bf2eb908`.
-- PR شماره ۱۵۷ با Base فعلی PR شماره ۱۵۶ همگام شده و GitHub آن را Mergeable گزارش می‌کند؛ همچنان Draft و ادغام‌نشده است. Issue #135 به‌دلیل کامل‌نبودن انطباق سیاست B2 باز می‌ماند. هیچ Merge، Migration در Production، فعال‌سازی Scheduler یا Deploy انجام نشده است.
+
+## موتور ترجمه هوشمند Live Chat — LDR-044
+
+- سند دوزبانه پیشنهادی LOT-CHAT-AI-ENGINE-001 و برنامه Benchmark اضافه شد.
+- OpenAI Responses API فقط گزینه ارزیابی است؛ هیچ Provider/مدل/Region/قراردادی انتخاب نشده است.
+- Snapshot کاتالوگ عمومی (۲ دسامبر ۲۰۲۶): GPT-6 Luna، GPT-6.1 Terra/Sol و GPT-6.2 Sol/Astra کاندید Benchmark هستند؛ GPT-4.2 فهرست نشده و تأییدنشده است؛ GPT-4.1/mini و GPT-4o/mini Deprecated نمایش داده شده‌اند.
+- آزمون دسترسی مدل API: صفر؛ Benchmark: صفر؛ جهت احراز‌شده: صفر از ۱۳۲؛ Runtime: پیاده‌سازی نشده؛ پردازش داده واقعی مشتری: مجاز نشده است.
+- شش جهت fa/tr/ar/en فقط Tranche اول ارزیابی‌اند. کمک AI در Assessment جایگزین نویسنده، بازبین یا داور انسانی واجدصلاحیت نمی‌شود.
+- Validator ساختاری: `scripts/check_chat_ai_translation_engine.py`؛ موفقیت ساختاری مدرک کیفیت یا Runtime نیست.
+
+
+
+## پروتکل Benchmark مدل‌های ترجمه Live Chat — LDR-045
+
+- سند دوزبانه LOT-CHAT-MODEL-BENCHMARK-001 به‌عنوان پروتکل پیشنهادی و اجرا‌نشده اضافه شد.
+- پنج شناسه کاندید کاتالوگ عمومی هنوز Benchmark نشده‌اند؛ GPT-4.2 تأییدنشده است.
+- Challenge Suite ثابت ۴۸ موردی فقط تشخیصی است؛ Representative Corpus به چارچوب نمونه‌گیری مستقل و توجیه‌شده و Authoring بومی Locale نیاز دارد.
+- شش جهت اولیه فقط دامنه غربالگری‌اند؛ جهت احراز‌شده: صفر از ۱۳۲.
+- آزمون صلاحیت API و اجرای Benchmark: صفر؛ Threshold/حجم نمونه/انتخاب مدل یا Provider تصویب نشده؛ داده Production، Runtime، Shadow یا Canary مجاز نشده است.
+- Validator ساختاری: scripts/check_chat_model_benchmark.py؛ ادعای CI Pass یا مدرک کیفیت نداریم.
+
+
+## Harness آفلاین Benchmark — LDR-046
+
+- سند LOT-CHAT-BENCHMARK-HARNESS-001 به دو زبان همراه MockProviderAdapter محلی اضافه شد.
+- Fixture مصنوعی پنج مورد دارد: موفقیت، Retry گذرا، خطای احراز هویت غیرقابل Retry، رد Protected Token و رد پاسخ خالی.
+- Runner آفلاین، JSON Schema ورودی، نویسنده Manifest/JSONL، Unit Test و Validator ساختاری اضافه شدند.
+- هیچ Adapter شبکه/API خارجی، فراخوانی زنده API، داده مشتری یا ارزیابی معنایی ترجمه وجود ندارد.
+- خط مبنای کیفیت تغییر نکرده است: صفر اجرای Benchmark مدل؛ صفر از ۱۳۲ جهت احراز‌شده؛ هیچ مدل/Provider انتخاب نشده است.
+- پیش از ادعای موفقیت تست، CI روی Head دقیق باید بررسی شود.

@@ -150,11 +150,3 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 
 ### Offline Live Chat benchmark harness
 - [LOT-CHAT-BENCHMARK-HARNESS-001 — offline mock harness](architecture/chat-translation-benchmark-harness.md), [input schema](architecture/chat-translation-benchmark-input.schema.json), five-case synthetic smoke fixture and local runner. No network/API adapter or translation-quality evidence.
-## Reliability and disaster recovery
-
-- [P-10E — Reliability, Resilience and Disaster Recovery Architecture](engineering/prototypes/p10e-reliability-disaster-recovery-architecture.md): source-neutral design baseline for backup, recovery, failover, tenant restore, SLOs and DR evidence; not operational approval.
-
-
-## Operational readiness and verification
-
-- [P-10F — Operational Readiness, Verification and Release Acceptance Framework](engineering/prototypes/p10f-operational-readiness-verification-framework.md): evidence taxonomy, control maturity, release gates, high-risk acceptance and exception governance; not release authorization.

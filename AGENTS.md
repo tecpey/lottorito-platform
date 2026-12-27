@@ -100,11 +100,44 @@ A task is done only when implementation exists, relevant tests pass, documentati
 - Contract rehearsal is non-destructive. Do not drop/rename legacy columns or run migrations against production; destructive steps require explicit owner approval.
 - Preserve P-01 → P-02 → P-03 → P-04 ancestry. Do not merge or alter main without explicit approval.
 
-## P-03D continuation — 2026-11-25
-- Read both `docs/en/engineering/prototypes/p03-provider-ledger-integration.md` and `docs/fa/engineering/prototypes/p03-provider-ledger-integration.md`, plus the P-02, P-03C and LOT-FIN-POST-001 contracts before changing this integration.
-- Current working branch: `spike/p03d-provider-ledger-integration`, based on P-03C PR #60 head `32b34f4c7c67b12874cdf6a14a2788d9a2f4c6dc`. Keep it stacked on P-03C; do not retarget to main.
-- PR #41 is an older provider fixture based on an older P-02 branch and uses shared custom-GUC tenant/product scope. Reuse its signature/duplicate/conflict ideas only after review; do not cherry-pick its database model into the session_user-derived tenant/product identity design.
-- P-03D's atomic processing transaction must include P-02 `post_journal`, inbox processed state and the P-03C after-insert delivery-state trigger. The simulated HTTP 202 is allowed only after durable inbox commit.
-- Tenant and product must be derived from trusted installation configuration and the database LOGIN role mapping. Never trust payload tenant/product/account IDs. Product identity must remain present in ledger and delivery records; current tenant-wide unique constraints are conservative and must not be silently relaxed.
-- Run P-02, P-03C and P-03D integration workflows and bilingual Documentation Governance on the exact final branch head. Report each run, exact test count, failures/skips and synthetic limitations.
-- Do not add real provider credentials, live HTTP/network calls, commission/NGR formulas, payout rules or legal/accounting policy. No merge, main update, destructive migration or deployment without explicit owner approval.
+
+## Live Chat qualification assessment controls
+- Follow LOT-CHAT-QUALIFICATION-ASSESSMENT-001 / LDR-043 alongside LDR-042 for candidate assessment design.
+- Keep separate role instruments for LSA, SAR, TQE and ADJ; preserve independent raw ratings, annotations, disagreements and adjudication events.
+- Treat validity, reliability and fairness as evidence requirements; do not infer them from the presence of a rubric or structural validator.
+- Do not set pass marks, minimum sample sizes or reliability thresholds before pilot evidence and uncertainty analysis.
+- The repository is public: never commit secure scored items, answer keys, seeded mutants, candidate responses, private assessor notes or personal dossiers. Use only an approved private controlled bank; no provider is currently selected.
+- Current baseline remains blueprint only: no candidates assessed, no forms piloted, no calibration or measurement study, no qualified people evidenced and no locale approved.
+
+
+## Live Chat AI translation engine controls
+- Follow LOT-CHAT-AI-ENGINE-001 / LDR-044 alongside LDR-034–LDR-043.
+- Treat every model ID as a dated candidate until exact API access, model snapshot, endpoint compatibility, region, pricing and lifecycle are verified.
+- GPT-4.2 is unverified/not listed in the 2026-12-02 public API catalogue snapshot; do not claim it is available. Do not introduce deprecated GPT-4.x models into new runtime dependencies.
+- Use a provider-neutral adapter; Responses API is an evaluation candidate only. No provider, model, region, contract, budget or runtime is approved.
+- Preserve immutable canonical messages; validate protected tokens and semantic invariants deterministically; never trust model confidence as a release gate.
+- Fail closed before external AI egress if authoritative policy or required cache/reuse storage is unavailable. Never convert database/cache errors into silent cache misses or mass model calls.
+- Keep runtime translation separate from AI-assisted assessment. AI must not be sole gold author, evaluator, final adjudicator or qualification authority.
+- Current baseline: no model API access tests, no benchmark runs, zero of 132 directions qualified, no runtime, no real-customer data authorization.
+
+
+## Live Chat model benchmark controls — LDR-045
+- Follow LOT-CHAT-MODEL-BENCHMARK-001 and preserve the distinction between the fixed diagnostic challenge suite and the separately sampled representative corpus.
+- Keep all 132 directed pairs as independent qualification units; the six fa/tr/ar/en directions are screening scope only.
+- Freeze exact model ID/snapshot, API/SDK, prompt, glossary, policy, preprocessing, validators and corpus before a run; never silently substitute models.
+- Blind model identity, randomize run order, use paired comparisons and retain reproducibility manifests.
+- Critical semantic/token/security/tenant failures are non-compensatory; human adjudication is required. No single automatic metric or LLM judge may approve release.
+- Use two independent qualified human annotators plus a third adjudicator for material disagreements/critical cases; report agreement and uncertainty.
+- Challenge-suite scores are not prevalence estimates. Representative sample size must be risk/power/uncertainty-based; do not invent fixed N or universal thresholds.
+- Current baseline remains zero API eligibility tests, zero benchmark runs, zero qualified directions, no representative corpus approval, no model selection, no production data authorization, no runtime/shadow/canary.
+
+
+## Live Chat offline benchmark harness controls — LDR-046
+- Keep the harness local-only and synthetic-only. Do not add a live provider/network adapter under this decision.
+- Never put real customer/player data, credentials, secure assessment keys, private reviewer notes or seeded human-assessment mutants in public fixtures.
+- Preserve exact model-independent run manifests, input digests, deterministic case order, run-scoped idempotency keys and bounded retry policy.
+- Retry only explicitly classified transient failures; authentication, quota/billing, invalid request, policy/refusal, unknown and output-validation failures are non-retryable.
+- Never retry protected-token or semantic validation failures automatically.
+- Treat token-preservation checks as a narrow integrity control, not semantic translation quality. Keep semantic_evaluation=NOT_EVALUATED until independently implemented and validated.
+- Every artifact must state whether network/customer data was used; this mock implementation must keep both false.
+- Adding a live adapter requires a separate reviewed PR, API/privacy/security review and explicit owner authorization.

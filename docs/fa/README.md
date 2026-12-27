@@ -151,11 +151,3 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 ### Harness آفلاین Benchmark ترجمه Live Chat
 - [LOT-CHAT-BENCHMARK-HARNESS-001 — مشخصات Harness آفلاین Mock](architecture/chat-translation-benchmark-harness.md)، [Schema ورودی](../en/architecture/chat-translation-benchmark-input.schema.json)، Fixture مصنوعی پنج‌موردی و Runner محلی. بدون Adapter شبکه/API و بدون شواهد کیفیت ترجمه.
-## قابلیت اطمینان و بازیابی پس از بحران
-
-- [P-10E — معماری قابلیت اطمینان، تاب‌آوری و بازیابی پس از بحران](engineering/prototypes/p10e-reliability-disaster-recovery-architecture.md): خط مبنای طراحی مستقل از منبع برای Backup، بازیابی، Failover، Tenant Restore، SLO و شواهد DR؛ فاقد مجوز عملیات.
-
-
-## آمادگی عملیاتی و راستی‌آزمایی
-
-- [P-10F — چارچوب آمادگی عملیاتی، راستی‌آزمایی و پذیرش انتشار](engineering/prototypes/p10f-operational-readiness-verification-framework.md): طبقه‌بندی Evidence، بلوغ کنترل، Gateهای انتشار، پذیرش دامنه‌های پرریسک و حاکمیت Exception؛ فاقد مجوز انتشار.

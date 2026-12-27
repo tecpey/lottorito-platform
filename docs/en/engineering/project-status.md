@@ -460,14 +460,33 @@ The current verified engineering stack is P-01 PR #45 → P-02 PR #46 → P-03 P
 - Required next work: atomic cross-date single-active-batch invariant; explicit recovery/reconciliation or authorized resolution of the older run before a newer date; immutable attempt history; attempt-bound reconciliation writes; adversarial cross-date and stale-writer tests. Issue #135 remains open. No merge, production migration, scheduler activation or deployment.
 - Payout batch audit-link preservation (PR #157 / Issue #135 B1, LDR-102) now has exact-head validation at code/test HEAD `e79d903078dc62634a59d9e0d442964b8a2248d4`: PostgreSQL Integration run `51593559656` and Documentation Governance run `51593559645` both passed. The strengthened collision/takeover regression verifies audit-key precedence, reconciliation counters, takeover provenance and final stage outcomes. Build/Compile, both focused PGlite stages and the real PostgreSQL multi-session stage completed; the retained PostgreSQL 18.7 artifact records 3/3 real DB tests passing (0 failures/skips), SHA-256 `b24e4a73567eee6f029d4987f0b449d5e82a33cbe4167b080a21fc47029ea9d9`. PGlite counts are intentionally not stated because detailed PGlite logs were not retained in the artifact. PR #156/#157 remain Draft; Issue #135 remains open; no merge or production action.
 
-## Latest B1 exact-head validation — 2026-12-24
-- PR #157 exact code/test HEAD `839e32654dbce63c820f20dce87eb617682f213a`: PostgreSQL Integration `51636626498` PASS; Documentation Governance `51636626235` PASS. Checkout merge commit `bf13aaf27b9c1dc982c8c205cfd54f7158cc4a8f`, parents PR #156 base `4c51c9da9e5578a7e1a802e45efe9347d5193469` and PR #157 candidate `839e32654dbce63c820f20dce87eb617682f213a`.
-- Node.js 26.13 / PostgreSQL 18.7; build PASS; lease PGlite 8/8; batch coordinator PGlite 6/6; real PostgreSQL multi-session tests 4/4; zero failures/skips. PG4 newly verifies V18's audit-key collision precedence on real PostgreSQL. Artifact SHA-256: `b48d62719d198727186d1fd84683d774d9437cb44bf7fd18519a7c76debbafbe`.
-- B1 metadata preservation is now validated on PostgreSQL 18.7. This does not close B2: cross-date active-batch exclusion, immutable per-attempt history, and attempt-bound reconciliation writes remain unresolved. Issue #135 stays open; no merge or production action.
-## B2 policy-conformance review — 2026-12-24
-- V14/V17 prove same-date lease takeover and atomic finalization fencing only. The start predicate checks the requested `run_date`, so a running batch for day D does not block a different-date batch for the same tenant/product/kind. Takeover replaces prior stage data and resets counters without immutable per-attempt history; V10 reconciliation-link writes are not bound to the attempt token.
-- B2 remains open. Required work: cross-date single-active-batch invariant; recover/reconcile or explicitly resolve the prior run before a newer date starts; immutable attempt history; attempt-bound reconciliation writes; adversarial cross-date and stale-writer tests. Issue #135 remains open. No merge or production action.
-## LDR-102 synced-base exact-head validation — 2026-12-24
-- PR #157 exact candidate HEAD `86582cff844e103f3160308a9bd9fa73fd69cca0`: PostgreSQL Integration `51637478868` PASS; Documentation Governance `51637479919` PASS. Checkout merge commit `6fd9f2403159634a86fc661678c509652ba16ef0`, parents latest PR #156 base `379a77962b0a64048aa843be08518c5864f4f0e2` and candidate `86582cff844e103f3160308a9bd9fa73fd69cca0`.
-- Node.js 26.13 / PostgreSQL 18.7; build PASS; lease PGlite 8/8; batch coordinator PGlite 6/6; real PostgreSQL tests 4/4; zero failures/skips. PG4 verifies V18's audit metadata precedence on real PostgreSQL. Artifact SHA-256: `eb7bd926b180d48c28a088ddc282c456ea7d474e3058d05c00494592bf2eb908`.
-- PR #157 is synchronized with PR #156's current base and reports mergeable; it remains Draft and unmerged. Issue #135 remains open because B2 policy conformance is incomplete. No merge, production migration, scheduler activation or deployment.
+
+## Live Chat AI translation engine — LDR-044
+
+- LOT-CHAT-AI-ENGINE-001 added as a proposed bilingual architecture and benchmark plan.
+- OpenAI Responses API is an evaluation candidate only; no provider/model/region/contract is selected.
+- Public catalogue snapshot (2026-12-02): GPT-6 Luna, GPT-6.1 Terra/Sol and GPT-6.2 Sol/Astra are benchmark candidates; GPT-4.2 is not listed and remains unverified; GPT-4.1/mini and GPT-4o/mini are marked deprecated.
+- Model API access tests: 0; benchmark runs: 0; qualified directions: 0/132; runtime: not implemented; real-customer data processing: not authorized.
+- Six fa/tr/ar/en directions are an initial evaluation tranche only. AI-assisted assessment cannot replace qualified human authors, reviewers or adjudicators.
+- Structural validator: `scripts/check_chat_ai_translation_engine.py`; structural success is not quality or runtime evidence.
+
+
+
+## Live Chat model benchmark protocol — LDR-045
+
+- LOT-CHAT-MODEL-BENCHMARK-001 added bilingually as a proposed, unexecuted protocol.
+- Five public-catalogue candidate IDs remain unbenchmarked; GPT-4.2 remains unverified.
+- Fixed 48-case challenge suite is diagnostic only; representative corpus requires a separately justified sampling frame and locale-native source authoring.
+- Six initial directions are screening scope only; 0/132 directions qualified.
+- No API eligibility tests or benchmark runs; no thresholds/sample size/model/provider selection approved; no production data, runtime, shadow or canary authorized.
+- Structural validator: scripts/check_chat_model_benchmark.py; no CI pass or quality evidence claimed.
+
+
+## Offline benchmark harness — LDR-046
+
+- LOT-CHAT-BENCHMARK-HARNESS-001 added bilingually with a local-only MockProviderAdapter.
+- Synthetic-only fixture: 5 cases covering success, transient retry, non-retryable authentication failure, protected-token rejection and empty-response rejection.
+- Offline runner, input JSON Schema, result manifest/JSONL writer, unit tests and structural validator added.
+- No external API adapter/network code, live API calls, customer data or semantic translation evaluation.
+- Current quality baseline unchanged: 0 benchmark model runs; 0/132 qualified directions; no model/provider selected.
+- Exact-head CI must be checked before claiming tests passed.
