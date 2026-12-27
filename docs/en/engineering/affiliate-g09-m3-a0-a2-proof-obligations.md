@@ -75,19 +75,23 @@ Two additional helper equalities are required for action correspondence:
 The mapping-definedness predicate is supported by the following candidate invariant:
 
 ```tla
-ClaimEventGenerationCoverage ==
-    {e[2] : e \in claimEvents} = 1..claimGeneration
+ClaimEventGenerationRange ==
+    {e[2] : e \in claimEvents} \subseteq 1..claimGeneration
 
 ClaimEventGenerationInjective ==
     \A e1, e2 \in claimEvents :
         e1[2] = e2[2] => e1 = e2
 
+ClaimEventGenerationCoverage ==
+    {e[2] : e \in claimEvents} = 1..claimGeneration
+
 MapInv ==
-    /\ ClaimEventGenerationCoverage
+    /\ ClaimEventGenerationRange
     /\ ClaimEventGenerationInjective
+    /\ ClaimEventCountMatchesGeneration
 ```
 
-Under `MapInv` **together with A0 `TypeOK`** (specifically `claimGeneration \in 0..MaxGeneration`), an empty event set implies `claimGeneration = 0`; if the generation is positive, coverage supplies an event at the current generation and injectivity makes it unique. `MapInv` alone is not sufficient to derive the zero-generation case over arbitrary, ill-typed states. These implications must be proved from the definitions and `TypeOK`, not assumed. In particular, establish existence and uniqueness explicitly before relying on `CHOOSE`. `PO-HELPER-01`, `PO-HELPER-02`, and `PO-SEQ-01` are definition-unfolding/rewriting obligations under the mapping, not additional assumptions or automatically inductive invariants.
+Use the weaker, action-local strengthening `ClaimEventGenerationRange` rather than assuming full coverage directly. Prove `ClaimEventGenerationRange`, `ClaimEventGenerationInjective`, and the existing `ClaimEventCountMatchesGeneration` independently. PO-FINITE-01 supplies finiteness of `claimEvents` from its finite Cartesian-product domain, without relying on the full `TypeOK` theorem or the count bound. The range gives `Gens \subseteq 1..claimGeneration`; injectivity gives `Cardinality(Gens) = Cardinality(claimEvents)`; the existing count invariant gives `Cardinality(claimEvents) = claimGeneration`; and `claimGeneration \in 0..MaxGeneration` gives `Cardinality(1..claimGeneration) = claimGeneration`. Since both sets are finite, subset plus equal cardinality yields `ClaimEventGenerationCoverage`. This derived coverage establishes the current-generation witness; injectivity establishes its uniqueness. The empty case follows as well: if `claimGeneration = 0`, coverage makes the generation image empty, which forces `claimEvents = {}`; conversely an empty event set and the count invariant force generation zero. Prove these consequences from the stated obligations; do not assume them. Establish existence and uniqueness explicitly before relying on `CHOOSE`. `PO-HELPER-01`, `PO-HELPER-02`, and `PO-SEQ-01` are definition-unfolding/rewriting obligations under the mapping, not additional assumptions or automatically inductive invariants.
 
 ## 3. Source audit performed for this register
 
@@ -135,10 +139,12 @@ For the other eleven actions, prove that the mapped summary is unchanged. `Apply
 | ID | Obligation | Candidate statement / evidence | Status |
 |---|---|---|---|
 | PO-INIT-01 | Initial-state mapping | `A0.Init => A2Abstract!Init` under the mapping; empty A0 event set maps to A2 count 0, empty token/sequence sets and `NoClaimEvent` | Not proved |
-| PO-MAP-01 | Generation coverage | `{e[2] : e \in claimEvents} = 1..claimGeneration` | Proposed strengthening; not in source |
+| PO-MAP-01 | Generation range | `{e[2] : e \in claimEvents} \subseteq 1..claimGeneration` | Proposed strengthening; not in source |
 | PO-MAP-02 | Generation injectivity | `\A e1,e2 \in claimEvents : e1[2] = e2[2] => e1 = e2` | Proposed strengthening; not in source |
-| PO-MAP-03 | Mapping well-definedness | Derive empty-history/current-generation consistency from `MapInv` plus A0 `TypeOK`, and derive existence/uniqueness of the current-generation Event; discharge `A0ToA2MappingWellDefined` | TLC config checks it; inductive proof not established |
-| PO-MAP-04 | Empty-event identity | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | TLC invariant configured; deductive proof not established |
+| PO-MAP-03 | Event-count/generation equality | Prove the existing `Cardinality(claimEvents) = claimGeneration` inductively; the range fact supplies freshness when a claim event is inserted | Existing TLC invariant; deductive proof not established |
+| PO-MAP-04 | Generation coverage derivation | Derive `{e[2] : e \in claimEvents} = 1..claimGeneration` from PO-FINITE-01, PO-MAP-01, PO-MAP-02, PO-MAP-03, and the generation type bound | Derived theorem; not yet proved |
+| PO-MAP-05 | Mapping well-definedness | Use coverage and injectivity to establish the current-generation witness and its uniqueness; derive empty-history/current-generation consistency and discharge `A0ToA2MappingWellDefined` | TLC config checks it; inductive proof not established |
+| PO-MAP-06 | Empty-event identity | `A2NoClaimEvent = A2Abstract!NoClaimEvent` | TLC invariant configured; deductive proof not established |
 | PO-HELPER-01 | Fresh-token equivalence | Prove A0 `UsedClaimTokens = A2.consumedClaimTokens` and therefore equality of `FreshTokenValues` under the mapping | Not proved |
 | PO-HELPER-02 | Lifecycle-sequence equivalence | Prove A0/A2 `LifecycleEventSequences` equality under the sequence-set mapping and shared `acceptedHistory` | Not proved |
 | PO-COUNT-00 | Mutation-count range | Prove `mutationCount \in 0..10` inductively from A0 `Init` and all `Next` actions under `Mutation = "none"` | Type component of A0 `TypeOK`; not separately proved |
@@ -155,30 +161,32 @@ For the other eleven actions, prove that the mapped summary is unchanged. `Apply
 
 ### Why PO-MAP-01 and PO-MAP-02 are explicit
 
-The current wrapper uses `CHOOSE e \in claimEvents : e[2] = claimGeneration`. A total and unique choice must be justified in every reachable state. The current A0 invariants include `Cardinality(claimEvents) = claimGeneration` and per-event generation-step well-formedness, but the proof register must not silently assume these alone establish that every generation occurs exactly once.
+The current wrapper uses `CHOOSE e \in claimEvents : e[2] = claimGeneration`. A total and unique choice must be justified in every reachable state. The proof route is deliberately split into action-local inductive facts and a derived finite-set theorem:
 
-The proposed pair of strengthening invariants gives a direct route:
+1. Generation range: each recorded generation is positive and no greater than the current `claimGeneration`.
+2. Generation injectivity: two distinct Claim Events cannot share a generation.
+3. Existing count equality: `Cardinality(claimEvents) = claimGeneration`.
+4. Finite event domain: PO-FINITE-01 establishes that `claimEvents` is finite from the finite record domain, independently of the full `TypeOK` proof.
 
-1. Generation coverage: every generation from 1 through the current generation has an event.
-2. Generation injectivity: no two distinct events share a new-generation value.
+For the finite image `Gens == {e[2] : e \in claimEvents}`, injectivity gives `Cardinality(Gens) = Cardinality(claimEvents)`. Range gives `Gens \subseteq 1..claimGeneration`; the count invariant and natural-number bound give equal cardinalities for `Gens` and `1..claimGeneration`. Therefore the subset is equality, deriving coverage. This establishes a current-generation witness whenever the generation is positive, and injectivity establishes uniqueness. The zero-generation/empty-history case follows from the same coverage and count equalities. The derived theorem is not an extra inductive assumption.
 
-Together they establish the existence and uniqueness required by the mapping. They are candidate lemmas, not yet accepted invariants; first check their inductiveness against all 14 actions and the declared configuration.
-
-**Important mutation boundary discovered in source:** `ApplyProtectedTransition` conditionally increments `claimGeneration` for a heartbeat when `Mutation = "heartbeat_generation"`, but does not append to `claimEvents`. That deliberate mutation therefore breaks generation coverage and `A0ToA2MappingWellDefined`. The refinement baseline pins `Mutation = "none"`; the proof must remain explicitly scoped to that baseline. This is not a defect in the declared baseline; it is a reason not to generalize the mapping proof to every mutation mode. The existing `formal/G09M3MutantHeartbeatGeneration.cfg` and `run_g09_m3.sh` exercise this mutation against `HeartbeatDoesNotAdvanceGeneration`. This PR adds `formal/A0ToA2HeartbeatGenerationNegative.cfg` and a runner preflight that requires a counterexample to `A0ToA2MappingWellDefined` through `ApplyProtectedTransition` before the expensive baseline refinement run. The result is not validated until CI executes it.
-
+The deliberate `heartbeat_generation` mutant increments `claimGeneration` without appending to `claimEvents`; it violates the count equality and must remain outside the baseline theorem context `Mutation = "none"`. The new range/injectivity facts must be proved action-by-action for all 14 baseline actions, not inferred from TLC's finite run.
 ## 5. Proof decomposition and tool allocation
 
 ### Stage A — state-level lemmas
 
-1. Prove PO-MAP-01 and PO-MAP-02 inductive from A0 `Init` and each A0 action, under the explicit theorem context `Mutation = "none"`.
-2. Establish `MapInv == ClaimEventGenerationCoverage /\ ClaimEventGenerationInjective` as an inductive invariant; do not assume either conjunct or `A0ToA2MappingWellDefined`.
-3. Prove PO-COUNT-00 (`MutationCountRange`) as a standalone inductive component, without citing the full A0 `TypeOK` theorem.
-4. Prove PO-COUNT-01 (`AcceptedEventCountBound`) inductively from A0 `Init` and every A0 action; account explicitly for the three claim-producing actions, `ApplyProtectedTransition`, and `RejectProtectedTransition` under the declared baseline.
-5. Prove PO-TYPE-01 (the full A0 `TypeOK`) from `Init` and every action, using PO-COUNT-00 and PO-COUNT-01 for event-sequence tuple bounds; then derive A2 `TypeOK` under the mapping.
-6. Derive PO-MAP-03 and PO-MAP-04 from `MapInv` plus proved A0 `TypeOK`, including the generation-zero/empty-history case.
-7. Prove PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
-8. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
-9. Prove PO-INIT-01.
+1. Prove PO-FINITE-01 from the finite record domains, independently of full A0 `TypeOK` and cardinality bounds.
+2. Prove PO-MAP-01 (generation range) inductively from A0 `Init` and all 14 A0 actions under `Mutation = "none"`.
+3. Prove PO-MAP-02 (generation injectivity); for each insertion action, use PO-MAP-01 to show the new generation is strictly greater than every existing event generation.
+4. Prove PO-MAP-03 (`Cardinality(claimEvents) = claimGeneration`) inductively. The insertion case must use the freshness established by PO-MAP-01; do not assume set union increases cardinality without proving the new record is absent.
+5. Establish `MapInv == ClaimEventGenerationRange /\ ClaimEventGenerationInjective /\ ClaimEventCountMatchesGeneration`; do not assume any conjunct or `A0ToA2MappingWellDefined`.
+6. Prove PO-COUNT-00 (`MutationCountRange`) as a standalone inductive component, without citing the full A0 `TypeOK` theorem.
+7. Prove PO-COUNT-01 (`AcceptedEventCountBound`) inductively from A0 `Init` and every A0 action; account explicitly for the three claim-producing actions, `ApplyProtectedTransition`, and `RejectProtectedTransition` under the declared baseline.
+8. Prove the relevant generation type bound and PO-TYPE-01 (full A0 `TypeOK`) from `Init` and every action, using PO-COUNT-00 and PO-COUNT-01 for event-sequence tuple bounds; then derive A2 `TypeOK` under the mapping.
+9. Derive PO-MAP-04 (generation coverage) from PO-FINITE-01, PO-MAP-01..03, and the generation type bound by finite-cardinality reasoning; derive PO-MAP-05 (mapping definedness) from coverage and injectivity, including generation zero/empty history.
+10. Prove PO-MAP-06 (empty-event identity), PO-HELPER-01 and PO-HELPER-02 by unfolding the mapping and source definitions.
+11. Prove PO-SEQ-01 by unfolding `NextEventSequence` and using the mapped event-count equality.
+12. Prove PO-INIT-01.
 
 ### Stage B — action simulation
 
@@ -297,3 +305,26 @@ Run 20 (`47560551501`) completed with a classified timeout, not a pass. The base
 4. Any state-space reduction (VIEW, state/action constraints, action pruning, worker reduction) must carry an explicit preservation argument for the property under test. Never add a constraint merely to force a green run.
 
 The runner instrumentation and documentation correction are committed for validation; they are not yet validated by a subsequent workflow run. M3 remains open; no unbounded proof, A3 authorization, merge, or deployment is established.
+
+
+## 12. Run 22 and checker-parity audit (2026-12-11)
+
+### Run 22 — TLC 2.19 baseline
+
+Workflow [48775287436](https://github.com/tecpey/lottorito-platform/actions/runs/48775287436), job `149949645836`, ran on PR head `9e467780258d019478fe03f30dd07e8a4707a1b3` (GitHub merge checkout `a3fd4be91074829826ed0c9dd2748307cd6a1ee3`). Tool identity: TLC 2.19, revision `5a47802`, TLA+ Tools 1.7.4 JAR SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+
+- Negative control: **EXPECTED_MAPPING_VIOLATION**, TLC exit 12; the result records `A0ToA2MappingWellDefined` and `ApplyProtectedTransition`. Log SHA-256: `f9d6b999605c991babe0093610a3c57b7104ebd9c93c89b5372c49efd46c14b9`.
+- Baseline: **TIME_BUDGET_EXHAUSTED_INCOMPLETE_NOT_A_PASS**, TLC exit 124 after 1,800 seconds. Log SHA-256: `da2915bd83640752f127c56f573ed44276756b20ffdde9bfb18c21788d8b14b5`.
+- Final progress: 77,672,403 generated states, 12,163,032 distinct states, 4,929,852 queued at depth 19. The queue was still growing; no completed state-graph exploration or refinement PASS was obtained.
+- Artifact [16520610474](https://github.com/tecpey/lottorito-platform/actions/runs/48775287436/artifacts/16520610474), ZIP size 58,985 bytes, SHA-256 `337018181ce4b1904e9f749484aa3c2cf7001fd01cfa82a237432b3542496c73`. The extracted evidence includes the exact configs, A0/A2/wrapper sources, manifest, negative-control trace, and TLC log.
+- Documentation Governance run [48775287409](https://github.com/tecpey/lottorito-platform/actions/runs/48775287409) succeeded.
+
+Interpretation: this is another baseline timeout, not a counterexample and not a PASS. The negative-control evidence is valid for its declared mutant and finite model. Run 22's lower throughput and queue growth do not justify simply extending the time budget. The next performance study must isolate invariant checking from the temporal refinement property and use TLC coverage to identify expensive operators/actions; any partitioned run remains diagnostic and must not be misrepresented as the full refinement check.
+
+### TLX compatibility spike — supply-chain gate
+
+The first paired-parity attempt, [48779497520](https://github.com/tecpey/lottorito-platform/actions/runs/48779497520), failed before model execution. TLX v0.2.1 installed and verified successfully, but the TLC v1.8.0 release URL returned bytes that did not match the pinned TLX oracle SHA-256 `b490f45c1de08e4ff9753259a00338981b9cf464f01ca9e9cd5f19f33cf0bb92`. The official TLX v0.2.1 dependency pin explicitly warns that the v1.8.0 release asset was re-uploaded with another revision; the observed GitHub release asset digest is `f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a`. The workflow correctly failed closed; no model result or artifact exists for this attempt.
+
+A corrected isolated run, [48782248658](https://github.com/tecpey/lottorito-platform/actions/runs/48782248658), now retrieves the pinned JAR from the immutable TLX v0.2.1 source commit `1a3635dc4134187f7f41c325c29901d5074e0eb1` at `tests/deps/tla2tools.jar`, then verifies the pinned SHA-256 and manifest revision. At the time this register was updated, TLX installation and TLC oracle verification had succeeded and the paired single-worker model run was in progress. No parity result is claimed yet.
+
+The exact pinned TLC oracle is the one TLX v0.2.1 declares, not the mutable release asset currently served by the TLA+ v1.8.0 URL. A completed single-worker pair must compare verdict/property names, generated/distinct counts, depth, and semantic counterexample validity under the upstream compatibility contract. This is still finite checker parity, not an unbounded refinement proof or M3 closure.
