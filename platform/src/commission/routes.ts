@@ -156,6 +156,56 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
     }
   });
 
+  /** POST /commission/payout-runs/:runId/execute — auto-approve/submit within
+   *  the ACTIVE rule's payout_auto_policy; above-cap payouts stay 'requested'
+   *  for a human approver (volanea hybrid model). */
+  app.post("/commission/payout-runs/:runId/execute", { schema: { params: {
+    type: "object", required: ["runId"], properties: { runId: { ...ID, maxLength: 64 } },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const { runId } = request.params as { runId: string };
+    const { PayoutService } = await import("../payout/service.js");
+    const payoutSvc = new PayoutService(request.tenantDb as ConstructorParameters<typeof PayoutService>[0]);
+    try {
+      const res = await svc.autoExecuteRunPayouts(runId,
+        (payoutId, event, actor, detail) =>
+          payoutSvc.payoutEvent(payoutId, event, actor, detail ?? {}));
+      return reply.code(200).send({ runId, results: res });
+    } catch (err) {
+      const msg = (err as Error).message ?? "";
+      if (/not found|transition|gate|funding/.test(msg)) return reply.code(409).send({ error: msg });
+      request.log.error({ err }, "payout run execute error");
+      return reply.code(500).send({ error: "internal" });
+    }
+  });
+
+  /** GET /commission/ops-summary — one read-only ops heartbeat (DAR command
+   *  center: glanceable headline metrics; horizon-labs control surface):
+   *  variance buckets, open holds, payout-ready backlog, this tenant's runs
+   *  with their payout states. */
+  app.get("/commission/ops-summary", async (request, reply) => {
+    const svc = svcFor(request);
+    try {
+      // sequential reads on the tenant runner — concurrent calls can hit
+      // "tuple concurrently updated" while a DDL-dependent catalog op runs
+      const variance = await svc.variance();
+      const holds = await svc.listHolds("open");
+      const ready = await svc.payoutReady(500);
+      const runs = await svc.runSummary(20);
+      return reply.code(200).send({ variance, openHolds: holds,
+        payoutReadyCount: ready.length,
+        payoutReadyTotalByCurrency: ready.reduce<Record<string, string>>((acc, r) => {
+          acc[r.currencyCode] = (BigInt(acc[r.currencyCode] ?? "0")
+            + BigInt(r.amountMinor)).toString();
+          return acc;
+        }, {}), runs });
+    } catch (err) {
+      request.log.error({ err }, "ops summary error");
+      return reply.code(500).send({ error: "internal" });
+    }
+  });
+
   /** GET /commission/rules — all immutable rule versions, newest first. */
   app.get("/commission/rules", async (request, reply) => {
     const svc = svcFor(request);
