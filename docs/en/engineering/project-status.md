@@ -332,3 +332,21 @@ This record summarizes repository inspection, not an external audit. Re-fetch PR
 
 
 - M3 no longer includes the unrecorded administrative OperatorQuarantine action. Worker Park remains guarded and recorded; administrative quarantine is deferred to its operator/recovery model. TLC must re-run on the resulting exact head.
+
+
+## G09 M3 verification/performance strategy — proposed
+- PR #96 artifact `17114773473` (Run `50048205361`) contains three 480-second timeouts. Last-progress snapshots are A0 91.32M generated / 14.16M distinct / depth 19; A2 87.84M / 13.65M / depth 19; refinement-only 36.51M / 5.71M / depth 18. Coverage was enabled and workloads differ; these are diagnostic observations, not benchmark conclusions.
+- LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001 proposes a separate observable-projection proof and repeated uninstrumented benchmark. Under `Mutation=none`, `workerClock` and `requestPreLockValid` are source-level candidates for hiding, not proven irrelevant to all observable behavior.
+- PR #97 screening and original M3 negative-control artifacts were pending at record time. No M3 closure or canonical optimization is authorized.
+
+
+### PR #97 clock-skew screening — classified
+- Run `50224299893`, artifact `17195540345`: all three ablated TLC cases failed semantic analysis at the malformed temporal subset formula before state exploration; all three canonical cases timed out at 180 seconds. This is not a speedup comparison and not a model counterexample.
+- The ablation syntax was corrected on the PR #97 branch. No successful rerun on the corrected head is yet verified. The separate M3 baseline/negative-control run `50224298896` was cancelled, so it supplies no negative-control result.
+- Research correction: TLC cannot model-check specifications written using temporal existential `\EE`; TLC `VIEW` is suitable only for carefully justified safety-state quotient checks, not temporal refinement checks. Full-state refinement remains mandatory.
+
+
+### PR #99 — G09 M3 projection VIEW safety diagnostic
+- A separate research branch adds paired A0/A2 full-state and TLC `VIEW` configurations. The view omits only `workerClock` and `requestPreLockValid`; TypeOK is excluded because it mentions these hidden variables. The initial comparison disables symmetry and keeps the A0-to-A2 mapping-definedness invariant.
+- This is safety-only. It does not check temporal `Refinement`; the original full-state refinement configuration remains authoritative. View congruence and hidden TypeOK induction are explicit proof obligations, not yet discharged.
+- PR #99 is Draft. No model acceptance, M3 closure or performance claim is made before the immutable artifact is inspected.
