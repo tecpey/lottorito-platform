@@ -1,6 +1,6 @@
 # مستندات فارسی Lottorito
 
-**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۱ | **وضعیت:** فهرست مرجع و در حال نگهداری
+**شناسه سند:** LOT-DOC-INDEX-FA-001 | **نسخه:** ۲.۴.۴ | **وضعیت:** فهرست مرجع و در حال نگهداری
 
 این پوشه مرجع رسمی مستندات فارسی Lottorito است. مستندات انگلیسی در docs/en/ نیز به همان اندازه معتبرند.
 
@@ -161,11 +161,8 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 
 - [G09-A23-M3 — مدل Lease و نسل Claim در Worker](engineering/affiliate-g09-a23-m3-worker-lease-model.md) — LOT-AFFILIATE-G09-A23-M3؛ مدل TLA+ مستقل از Candidate برای Claim/Reclaim، انقضای Lease، Fencing پس از Lock، Clock Skew Worker، Guardهای State/Token/Lifecycle و شکست با صفر Mutation. یازده Negative Control تألیف شده‌اند؛ اعتبارسنجی TLC در انتظار است. معنای Reclaim در PROCESSING در ADR-001 همچنان تصمیم باز مالک/بازبین است.
 
-## پژوهش حذف Clock Skew در G09 M3
-- [آزمایش حذف Action مربوط به Clock Skew در G09 M3](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001؛ محدودسازی تشخیصی بدون تغییر Source اصلی و غربالگری جفت‌شده A0/A2/Refinement. صرفاً پژوهش؛ بدون تصویب M3 یا مجوز Runtime.
-
-## پژوهش Verification و عملکرد G09 M3
-- [راهبرد پژوهش Verification و عملکرد G09 M3](engineering/affiliate-g09-m3-verification-strategy.md) — LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001.
-
-## آزمایش ایمنی Projection VIEW در G09 M3
-- [آزمایش ایمنی Projection VIEW در G09 M3](engineering/affiliate-g09-m3-projection-view.md) — LOT-AFFILIATE-G09-M3-PROJECTION-VIEW-001؛ غربالگری جفت‌شده Full-state/VIEW برای Safety. Refinement زمانی با VIEW بررسی نمی‌شود؛ صرفاً تشخیصی.
+## پژوهش Clock Skew و انتزاع State در G09 M3
+- [آزمایش حذف Action مربوط به Clock Skew در G09 M3](engineering/affiliate-g09-m3-clock-skew-ablation.md) — LOT-AFFILIATE-G09-M3-CLOCK-SKEW-ABLATION-001؛ محدودسازی تشخیصی بدون تغییر Source اصلی. تمام اجراهای غربالگری/Benchmark ناقص یا کنترل‌نشده‌اند؛ هیچ نتیجه Performance نداریم.
+- [دروازه صحت‌سنجی انتزاع VIEW در TLC برای G09 M3](engineering/affiliate-g09-m3-view-sanity.md) — LOT-AFFILIATE-G09-M3-VIEW-SANITY-001؛ کنترل چهارحالته صرفاً ساختگی که رفتار VIEW دارای Congruence و False Negative عمدی در نبود Congruence را نشان می‌دهد. هیچ Projection واقعی روی M3 فعال نشده است.
+- [ممیزی Source برای Projection در G09 M3](engineering/affiliate-g09-m3-projection-source-audit.md) — LOT-AFFILIATE-G09-M3-PROJECTION-SOURCE-AUDIT-001؛ Inventory واژگانی متصل به Source دقیق برای هر ۱۴ خانواده Action در A0، ارجاعات State پنهان، Invariantهای منتخب و Identity Mapping. صرفاً Inventory ایستا؛ بدون Proof مربوط به Congruence یا VIEW روی پروتکل.
+- [کاهش Guard در Projection مربوط به G09 M3](engineering/affiliate-g09-m3-projection-guard-reduction.md) — LOT-AFFILIATE-G09-M3-PROJECTION-GUARD-REDUCTION-001؛ بررسی محدود ۲۷۰ حالته TLC برای کاهش شاخه HeartbeatGuard در Mutation=none، به‌همراه استدلال Projection برای هر Action. بدون VIEW روی پروتکل یا Proof کامل Congruence.
