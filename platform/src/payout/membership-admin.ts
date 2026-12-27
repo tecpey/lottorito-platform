@@ -21,7 +21,7 @@
  *     never be revoked — re-checked at EFFECT time (V18), not only at
  *     propose time.
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { requireTenant } from "../tenants/context.js";
 import { requireMembership, membershipDenied, type MembershipProbe } from "./membership.js";
 import type { QueryClient } from "./service.js";
@@ -139,12 +139,24 @@ export class MembershipAdminService {
 const UUID = { type: "string", format: "uuid" } as const;
 
 export interface MembershipRoutesOptions {
-  service: MembershipAdminService;
+  /** Static service (shared-pool path — pre-V31 wiring, unit tests). */
+  service?: MembershipAdminService;
+  /** Per-request service factory: builds the service on THIS request's
+   * authenticated tenant pool (request.tenantDb, V28/V31 path). Exactly one
+   * of `service` / `makeService` must be provided. */
+  makeService?: (request: FastifyRequest) => MembershipAdminService;
   membership: MembershipProbe;
 }
 
 export async function membershipRoutes(app: FastifyInstance, opts: MembershipRoutesOptions): Promise<void> {
-  const { service, membership } = opts;
+  const { service, makeService, membership } = opts;
+  if (!service && !makeService) {
+    throw new Error("membershipRoutes: provide either service or makeService");
+  }
+  // resolved per request: under makeService every op runs on the caller's
+  // authenticated tenant pool (SCRAM identity + dual GUCs), never shared
+  const svcFor = (request: FastifyRequest): MembershipAdminService =>
+    makeService ? makeService(request) : service!;
 
   const requireActor = (request: { tenant?: { subject?: string } }): string => {
     const subject = request.tenant?.subject;
@@ -191,7 +203,7 @@ export async function membershipRoutes(app: FastifyInstance, opts: MembershipRou
   }, async (request, reply) => {
     const b = request.body as { targetSubject: string; action: "grant" | "revoke"; role: Role };
     const admin = await requireAdmin(request);
-    const out = await service.propose(b.targetSubject, b.action, b.role, admin);
+    const out = await svcFor(request).propose(b.targetSubject, b.action, b.role, admin);
     reply.header("location", `/membership/changes/${out.changeId}`);
     return reply.code(201).send(out);
   });
@@ -207,7 +219,7 @@ export async function membershipRoutes(app: FastifyInstance, opts: MembershipRou
     const b = (request.body ?? {}) as { ttlMinutes?: number };
     const p = request.params as { id: string };
     const admin = await requireAdmin(request);
-    return service.approve(p.id, admin, b.ttlMinutes ?? 60);
+    return svcFor(request).approve(p.id, admin, b.ttlMinutes ?? 60);
   });
 
   // ---------- apply ----------
@@ -218,7 +230,7 @@ export async function membershipRoutes(app: FastifyInstance, opts: MembershipRou
   }, async (request) => {
     const p = request.params as { id: string };
     const admin = await requireAdmin(request);
-    return service.apply(p.id, admin);
+    return svcFor(request).apply(p.id, admin);
   });
 
   // ---------- reject ----------
@@ -232,7 +244,7 @@ export async function membershipRoutes(app: FastifyInstance, opts: MembershipRou
     const b = request.body as { reason: string };
     const p = request.params as { id: string };
     const admin = await requireAdmin(request);
-    return service.reject(p.id, admin, b.reason);
+    return svcFor(request).reject(p.id, admin, b.reason);
   });
 
   // ---------- list ----------
@@ -249,11 +261,11 @@ export async function membershipRoutes(app: FastifyInstance, opts: MembershipRou
     const b = (request.body ?? {}) as { reason?: string };
     const p = request.params as { id: string };
     const actor = requireActor(request);
-    return service.cancel(p.id, actor, b.reason);
+    return svcFor(request).cancel(p.id, actor, b.reason);
   });
 
   app.get("/membership/changes", async (request) => {
     const admin = await requireAdmin(request);
-    return service.list(admin);
+    return svcFor(request).list(admin);
   });
 }

@@ -275,6 +275,7 @@ GPT-6 Luna، GPT-6.1 Terra/Sol و GPT-6.2 Sol/Astra همچنان کاندیده�
 | LDR-111 | tenantDbPlugin (fastify-plugin با الزام ثبت مستقیم) request.tenantDb را به pool ی احرازشده مبتنی بر registry متصل می‌کند — مسیر HTTP تا RLS انتها-به-انتها اثبات شد؛ closeTenantDbs برای shutdown ی آرام | Accepted | 2026-12-27 |
 | LDR-112 | روت‌های ledger اولین خانواده روی request.tenantDb هستند؛ TenantCredentialPool اکنون هر دو GUC ی V2 را ست می‌کند (tenant_id + product_id از نشست)؛ بنچمارک سربار p50 ی هم‌زمانی مسیر احرازشده را ×۱.۰۷ نشان می‌دهد | Accepted | 2026-12-27 |
 | LDR-113 | payoutRoutes گزینه‌ی makeService(request) می‌گیرد: سرویس payout به‌ازای هر درخواست روی pool ی احرازشده ساخته می‌شود؛ migration ی V30 پالیسی‌های RLS ی per-tenant روی جداول payout می‌افزاید (پالیسی‌های executor ی V6 نقش-خاص بودند) و provision_tenant_role را با GRANT های payout توسعه می‌دهد — دومین خانواده‌ی بزرگ روت‌ها اکنون زیر هویت SCRAM خودِ tenant اجرا می‌شود | Accepted | 2026-12-27 |
+| LDR-114 | membershipRoutes گزینه‌ی makeService(request) می‌گیرد؛ migration ی V31 پالیسی‌های RLS ی per-tenant روی جداول membership می‌افزاید و provision_tenant_role را با GRANT های EXECUTE ی membership توسعه می‌دهد — همه‌ی خانواده‌های روتِ tenant-facing (ledger، payout، membership) اکنون روی مسیر احرازشده اجرا می‌شوند؛ pool ی مشترک فقط برای کانتکست‌های سیستمی باقی است | Accepted | 2026-12-27 |
 
 ## پروتکل تغییر تصمیم
 ۱. تغییر را همراه منطق، گزینه‌ها، اثر و شواهد پیشنهاد کنید.
