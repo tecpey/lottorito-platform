@@ -1,0 +1,184 @@
+name: G09 M3 Apalache IndNext Assignment Probe
+# Diagnostic-only control: compare the original IndNext initializer with an
+# equivalent assignment-friendly wrapper. Canonical and reduced models remain untouched.
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-apalache-crosscheck'
+    paths:
+      - 'formal/apalache/G09M3ApalacheCanonicalIndNextProbe.tla'
+      - 'formal/apalache/G09M3ApalacheReducedIndNextProbe.tla'
+      - 'formal/apalache/G09M3ApalacheCanonicalPreflight.tla'
+      - 'formal/apalache/G09M3ApalacheReducedPreflight.tla'
+      - 'formal/apalache/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/apalache/G09M3ClockSkewReducedTLC.tla'
+      - '.github/workflows/formal-g09-m3-apalache-indnext-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g09-m3-apalache-indnext-probe-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Verify equivalent IndNext initialization
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      EXPECTED_CHECKOUT_SHA: ${{ github.sha }}
+      APALACHE_VERSION: 0.63.0
+      APALACHE_SHA256: a756e96af249bf33cd7629667a49472cb26ac8227c48583da139b414834d59df
+    steps:
+      - name: Check out exact research commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up pinned Java 21 runtime
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '21.0.13'
+          architecture: x64
+
+      - name: Verify source identity and mirrors
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CHECKOUT_SHA"
+          test "$(git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla)" = "6aef3090e7a428c4e3bffa82a8ce9ebea1639a3a"
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("formal")
+          for name in ("G09M3WorkerLeaseGeneration.tla",
+                       "G09M3LifecycleModelPredicates.tla",
+                       "G09M3LifecycleAccountingTLC.tla",
+                       "G09M3ClockSkewReducedTLC.tla"):
+              canonical = (root / name).read_bytes()
+              mirror = (root / "apalache" / name).read_bytes()
+              if name == "G09M3WorkerLeaseGeneration.tla":
+                  lines = mirror.decode().splitlines()
+                  normalized = ("\n".join(line for line in lines
+                      if not line.lstrip().startswith(r"\* @type:")) + "\n").encode()
+                  assert normalized == canonical, "Worker model mirror mismatch"
+              else:
+                  assert mirror == canonical, f"{name} mirror mismatch"
+          print("SOURCE_AND_MIRROR_PARITY=PASS")
+          PY
+
+      - name: Download and verify pinned Apalache
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/apalache.tgz"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://github.com/apalache-mc/apalache/releases/download/v${APALACHE_VERSION}/apalache-${APALACHE_VERSION}.tgz" -o "$archive"
+          printf '%s  %s\n' "$APALACHE_SHA256" "$archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/apalache"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/apalache"
+          find "$RUNNER_TEMP/apalache" -type f -name apalache-mc -print -quit > "$RUNNER_TEMP/apalache-bin"
+          test -s "$RUNNER_TEMP/apalache-bin"
+          chmod +x "$(cat "$RUNNER_TEMP/apalache-bin")"
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+
+      - name: Parse probe wrappers
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$(cat "$RUNNER_TEMP/apalache-bin")"
+          cd formal/apalache
+          "$bin" parse G09M3ApalacheCanonicalIndNextProbe.tla 2>&1 | tee "$RUNNER_TEMP/parse-canonical.log"
+          "$bin" parse G09M3ApalacheReducedIndNextProbe.tla 2>&1 | tee "$RUNNER_TEMP/parse-reduced.log"
+
+      - name: Compare original and assignment-friendly IndNext initialization
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$(cat "$RUNNER_TEMP/apalache-bin")"
+          root="$RUNNER_TEMP/apalache-indnext-probe"
+          mkdir -p "$root"
+          cd formal/apalache
+          overall=0
+
+          run_check() {
+            local label="$1" module="$2" init="$3" next="$4"
+            local log="$root/$label.log" timing="$root/$label.time.txt" out="$root/out-$label"
+            local status=0
+            set +e
+            /usr/bin/time -v -o "$timing" timeout --signal=TERM --kill-after=30s 10m \
+              "$bin" check --smt-solver=z3 --cinit=ApalacheConstInit \
+              --init="$init" --next="$next" --inv=ApalacheInvariant --length=1 \
+              --write-intermediate=true --out-dir="$out" "$module" 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            printf '%s\n' "$status" > "$root/$label.exit"
+            echo "CASE=$label EXIT_CODE=$status" | tee -a "$root/manifest.txt"
+          }
+
+          run_check canonical_baseline G09M3ApalacheCanonicalIndNextProbe.tla ApalacheInvariant Next
+          if grep -Fq "acceptedHistory' is used before it is assigned" "$root/canonical_baseline.log"; then
+            echo "CANONICAL_BASELINE=EXPECTED_ASSIGNMENT_ERROR_REPRODUCED" | tee -a "$root/manifest.txt"
+          else
+            echo "CANONICAL_BASELINE=CONTROL_DID_NOT_REPRODUCE" | tee -a "$root/manifest.txt"
+            overall=1
+          fi
+
+          run_check canonical_probe G09M3ApalacheCanonicalIndNextProbe.tla ApalacheInvariantInitProbe Next
+          run_check reduced_baseline G09M3ApalacheReducedIndNextProbe.tla ApalacheInvariant ReducedNext
+          if grep -Fq "acceptedHistory' is used before it is assigned" "$root/reduced_baseline.log"; then
+            echo "REDUCED_BASELINE=EXPECTED_ASSIGNMENT_ERROR_REPRODUCED" | tee -a "$root/manifest.txt"
+          else
+            echo "REDUCED_BASELINE=CONTROL_DID_NOT_REPRODUCE" | tee -a "$root/manifest.txt"
+            overall=1
+          fi
+
+          run_check reduced_probe G09M3ApalacheReducedIndNextProbe.tla ApalacheInvariantInitProbe ReducedNext
+
+          for label in canonical_probe reduced_probe; do
+            log="$root/$label.log"
+            status="$(cat "$root/$label.exit")"
+            if grep -Fq "Assignment error:" "$log"; then
+              echo "$label=ASSIGNMENT_EXTRACTION_STILL_BLOCKED" | tee -a "$root/manifest.txt"
+              overall=1
+            elif grep -Fq "The outcome is: NoError" "$log"; then
+              echo "$label=BOUNDED_IND_NEXT_NOERROR" | tee -a "$root/manifest.txt"
+            elif grep -Eiq "The outcome is: (Error|.*violation)|Counterexample|Invariant .* violated" "$log"; then
+              echo "$label=LOGICAL_COUNTEREXAMPLE_OR_INVARIANT_FAILURE" | tee -a "$root/manifest.txt"
+              overall=1
+            elif [ "$status" -eq 124 ]; then
+              echo "$label=INCONCLUSIVE_TIMEOUT" | tee -a "$root/manifest.txt"
+              overall=1
+            else
+              echo "$label=UNCLASSIFIED_TOOL_FAILURE" | tee -a "$root/manifest.txt"
+              overall=1
+            fi
+          done
+
+          {
+            echo "EXPECTED_CHECKOUT_SHA=$EXPECTED_CHECKOUT_SHA"
+            git rev-parse HEAD
+            git rev-parse HEAD:formal/G09M3WorkerLeaseGeneration.tla
+            sha256sum G09M3ApalacheCanonicalIndNextProbe.tla G09M3ApalacheReducedIndNextProbe.tla G09M3WorkerLeaseGeneration.tla G09M3LifecycleAccountingTLC.tla G09M3ClockSkewReducedTLC.tla
+            echo "APALACHE_VERSION=$APALACHE_VERSION"
+            echo "APALACHE_SHA256=$APALACHE_SHA256"
+            echo "SMT_SOLVER=z3"
+          } >> "$root/manifest.txt"
+          cat "$root/manifest.txt"
+          exit "$overall"
+
+      - name: Preserve logs, timings, and intermediate artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-apalache-indnext-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/java-version.txt
+            ${{ runner.temp }}/parse-*.log
+            ${{ runner.temp }}/apalache-indnext-probe/
+          if-no-files-found: warn
+          retention-days: 90
