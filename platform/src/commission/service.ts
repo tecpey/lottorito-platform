@@ -710,4 +710,60 @@ export class CommissionService {
       };
     });
   }
+
+  // ------------------------------------------------------------------
+  // g13 slice 1b — rail-inbox health for the ops dashboard
+  // (LOT-ENG-PAYOUT-022). Deep-research basis: tomodahinata "monitor queue
+  // depth and the age of the oldest message"; babushkai "expiring leases
+  // mean relays are losing work — monitor lease expiry age".
+  // ------------------------------------------------------------------
+
+  /**
+   * Rail-inbox health snapshot (read-only): pending backlog with the age
+   * of the oldest pending row (a growing backlog = relay losing work),
+   * applied/stale/contradictory counts, and dead-letter count
+   * (process_detail.deadLetter = true). Plain SQL — no tenant GUC games:
+   * the ops dashboard route runs under the caller's own session identity.
+   */
+  async railInboxHealth(): Promise<{
+    pending: number;
+    oldestPendingAgeMinutes: number | null;
+    applied: number;
+    stale: number;
+    contradictory: number;
+    deadLettered: number;
+    leasedNow: number;
+  }> {
+    return this.runTx(async (c) => {
+      const { rows } = await c.query<{ bucket: string; n: string;
+        oldest: string | null }>(
+        `SELECT process_state AS bucket,
+                count(*)::text AS n,
+                CASE WHEN process_state = 'pending'
+                     THEN MIN((EXTRACT(EPOCH FROM (now() - received_at))/60))::text
+                END AS oldest
+           FROM public.payout_rail_events
+          WHERE process_state IN ('pending','applied','stale','contradictory')
+          GROUP BY process_state`);
+      const get = (b: string) => Number(rows.find((r) => r.bucket === b)?.n ?? 0);
+      const pend = rows.find((r) => r.bucket === 'pending');
+      const dl = (await c.query<{ n: string }>(
+        `SELECT count(*)::text n FROM public.payout_rail_events
+          WHERE process_state = 'contradictory'
+            AND (process_detail->>'deadLetter') = 'true'`)).rows[0];
+      const leased = (await c.query<{ n: string }>(
+        `SELECT count(*)::text n FROM public.payout_rail_events
+          WHERE process_state = 'pending'
+            AND lease_until IS NOT NULL AND lease_until > now()`)).rows[0];
+      return {
+        pending: get('pending'),
+        oldestPendingAgeMinutes: pend?.oldest ? Math.round(Number(pend.oldest)) : null,
+        applied: get('applied'),
+        stale: get('stale'),
+        contradictory: get('contradictory'),
+        deadLettered: Number(dl?.n ?? 0),
+        leasedNow: Number(leased?.n ?? 0),
+      };
+    });
+  }
 }

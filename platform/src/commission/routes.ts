@@ -193,7 +193,8 @@ export async function commissionRoutes(app: FastifyInstance, opts: CommissionRou
       const holds = await svc.listHolds("open");
       const ready = await svc.payoutReady(500);
       const runs = await svc.runSummary(20);
-      return reply.code(200).send({ variance, openHolds: holds,
+      const inboxHealth = await svc.railInboxHealth();
+      return reply.code(200).send({ variance, openHolds: holds, inboxHealth,
         payoutReadyCount: ready.length,
         payoutReadyTotalByCurrency: ready.reduce<Record<string, string>>((acc, r) => {
           acc[r.currencyCode] = (BigInt(acc[r.currencyCode] ?? "0")

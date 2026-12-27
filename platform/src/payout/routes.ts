@@ -200,6 +200,30 @@ export async function payoutRoutes(app: FastifyInstance, opts: PayoutRoutesOptio
     }
   });
 
+  /** POST /payout/rail-relay — claim + apply one batch of pending rail
+   *  inbox events (lease + fencing; idempotent downstream). Ops-triggered;
+   *  also safe to run on a schedule. */
+  app.post("/payout/rail-relay", { schema: { body: {
+    type: "object",
+    required: ["workerId"],
+    properties: {
+      workerId: { type: "string", minLength: 1, maxLength: 128 },
+      batchSize: { type: "integer", minimum: 1, maximum: 50 },
+      leaseSeconds: { type: "integer", minimum: 30, maximum: 600 },
+    },
+    additionalProperties: false,
+  } } }, async (request, reply) => {
+    const svc = svcFor(request);
+    const body = request.body as { workerId: string; batchSize?: number; leaseSeconds?: number };
+    try {
+      const out = await svc.relayInboxBatch(body);
+      return reply.code(200).send(out);
+    } catch (err) {
+      request.log.error({ err }, "rail relay error");
+      return reply.code(500).send({ error: "internal" });
+    }
+  });
+
   /** GET /payout/sweep/stale-in-transit — read-only ops report of in-transit
    *  silence past the window (rzifi sweep semantics). */
   app.get("/payout/sweep/stale-in-transit", { schema: { querystring: {
