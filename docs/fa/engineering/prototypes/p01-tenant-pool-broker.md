@@ -1,6 +1,6 @@
 # رجیستری Credential و Connection Pool برای هر Tenant در P-01
 
-**شناسه سند:** LOT-PROT-P01-POOL-001 | **نسخه:** ۰.۴.۰ | **وضعیت:** Prototype ساختگی؛ ۴۰ تست CI موفق؛ کنترل‌های Production تأییدنشده
+**شناسه سند:** LOT-PROT-P01-POOL-001 | **نسخه:** ۰.۲.۰ | **وضعیت:** Prototype ساختگی؛ تأیید CI در انتظار
 
 ## هدف
 
@@ -46,4 +46,4 @@
 
 ## وضعیت شواهد
 
-اجرای P-01 در PR شماره ۴۵ با شناسه [45424792886](https://github.com/tecpey/lottorito-platform/actions/runs/45424792886) روی Head کد `153fc8974c9c620acd8d509afdea0341669e5c` با ۴۰ تست موفق، صفر شکست و صفر Skip همراه بود. اجرای Documentation Governance با شناسه [45424793114](https://github.com/tecpey/lottorito-platform/actions/runs/45424793114) نیز موفق شد. این نتیجه فقط Prototype ساختگی را اعتبارسنجی می‌کند؛ اجرای محلی، مدیریت Secret عملیاتی، چرخش Credential، Quota سراسری Fleet، PgBouncer، سیاست TLS، Failover و مقیاس هنوز تأییدنشده‌اند. هیچ توپولوژی PostgreSQL، Secret Manager، Pooler یا Deploy عملیاتی تصویب نشده است.
+پیاده‌سازی و تست‌های ساختگی در یک Draft PR پشته‌شده قرار دارند. CI و اجرای محلی تا زمان ثبت شواهد مشاهده‌شده تأییدنشده‌اند. این آزمایش هیچ توپولوژی PostgreSQL، Secret Manager، Pooler یا Deploy عملیاتی را تصویب نمی‌کند.

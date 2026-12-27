@@ -1,6 +1,6 @@
 # برنامه Prototype معماری و تولید شواهد Lottorito
 
-**شناسه سند:** LOT-PROT-001 | **نسخه:** ۱.۷.۰ | **وضعیت:** برنامه آزمایش پیشنهادی؛ اجرا و انتخاب فناوری تصویب نشده است
+**شناسه سند:** LOT-PROT-001 | **نسخه:** ۱.۶.۰ | **وضعیت:** برنامه آزمایش پیشنهادی؛ اجرا و انتخاب فناوری تصویب نشده است
 
 ## ۱. هدف و اعتبار
 
@@ -62,6 +62,7 @@
 **یادداشت وضعیت آزمایش P-01 (۲۰۲۶-۱۱-۲۴):** PR شماره ۳۶ تعداد ۲۰ تست یکپارچه‌سازی ساختگی را با موفقیت گذرانده است. PR تکمیلی شماره ۳۹، Grant پشتیبانی محدود، زمان‌دار و فقط‌خواندنی و Audit فقط‌افزودنی را اضافه می‌کند؛ آخرین اجرای CI با شناسه 45418177150 روی Head با شناسه d2e9fc81a17036e5d6e63c07ee1e64fa055a24eb تعداد ۲۶ تست را با موفقیت گذرانده است. این فقط شواهد جزئی است: حداقل‌سازی Metadata پشتیبانی، هویت/MFA عملیاتی، آزمون فشار Race و Failure در سطح Endpoint، Credential Broker، Cache/Storage/Search/Reporting، بار و Recovery همچنان باز هستند. هیچ فناوری یا معماری Production تصویب نشده است.
 
 **وضعیت آزمایش Data Plane ثانویه در P-01 (۲۰۲۶-۱۱-۲۴):** یک Prototype تکمیلی، Cache Key مشتق از Tenant، Object Key دارای Prefix Tenant، فیلتر Search تزریق‌شده از سمت سرور و جدول Reporting با RLS مستقل اضافه می‌کند. Cache/Object/Search فقط از Adapterهای In-memory استفاده می‌کنند؛ رفتار Provider واقعی Redis/S3/OpenSearch/Warehouse صریحاً تأییدنشده است. مجموعه تست Data Plane در اجرای CI با شناسه 45419828256 روی Head کد 02850c6374dd295ec0df6ba42addf266a2d8a977 تعداد ۳۰ تست موفق داشته است. رفتار Provider واقعی همچنان تأییدنشده است.
+**وضعیت آزمایش Credential/Pool در P-01 (۲۰۲۶-۱۱-۲۴):** PR شماره ۴۳، Resolve کردن Credential سمت سرور، Coalesce کردن Acquisition هم‌زمان، سقف تعداد Poolهای Tenant و Connectionهای هر Pool، Eviction فقط Pool بیکار با LRU، Sweep مربوط به Idle TTL، تخلیه Leaseهای رزروشده/فعال، Shutdown تکرارپذیر، بررسی هویت دیتابیس پیش از انتشار Pool و پاک‌سازی خطا را اضافه می‌کند. اجرای CI با شناسه [45422923250](https://github.com/tecpey/lottorito-platform/actions/runs/45422923250) روی Head کد `1d79a7cb0aeb6d7e850555593260436ad6670a8d` با ۴۰ تست موفق، صفر شکست و صفر Skip به پایان رسید؛ اجرای Documentation Governance با شناسه [45422923372](https://github.com/tecpey/lottorito-platform/actions/runs/45422923372) نیز موفق شد. اتصال Vault/Secret Manager، Rotation Credential، Quota توزیع‌شده Fleet، PgBouncer، TLS، Failover و Benchmark مقیاس هنوز تأییدنشده‌اند.
 
 **آزمایش Export Download در P-01 (۲۰۲۶-۱۱-۲۴):** یک Prototype تکمیلی، Grant دانلود یک‌بارمصرف، زمان‌دار و متصل به Subject و Tenant اضافه می‌کند. Tokenها ۲۵۶ بیت تصادفی‌اند؛ فقط Hash از نوع SHA-256 ذخیره می‌شود؛ قفل ردیف PostgreSQL، Redeem و بررسی وضعیت Export را Serialize می‌کند. اجرای CI با شناسه 45426108704 تعداد ۳۶ تست را روی Head کد b88c83ad5f5160681ec0e132c1efe07d8b913da0 با موفقیت گذرانده است؛ شامل بازبینی مجدد Membership فعال هنگام صدور و Redeem کردن Grant. HTTP Streaming، URL امضاشده Provider، رفتار CDN، اسکن محتوا و معنای Retry در تحویل، خارج از محدوده و تأییدنشده هستند.
 

@@ -896,176 +896,294 @@ test("reporting rows are isolated by RLS for shared and identity-bound database 
 });
 
 
-test("export download grants store only a token hash and are bound to tenant and subject", async () => {
-  const grant = await issueExportDownloadGrant({
-    pool,
-    tenantId: TENANT_A,
-    exportId: EXPORT_ID_SHARED,
-    subjectId: "synthetic-user-a"
-  });
-  assert.ok(grant);
-  assert.match(grant.token, /^[A-Za-z0-9_-]{43}$/);
-  assert.ok(grant.expiresAt instanceof Date);
-
-  const stored = await adminPool.query(
-    "SELECT encode(token_hash, 'hex') AS token_hash FROM public.export_download_grants WHERE grant_id = $1",
-    [grant.grantId]
-  );
-  const expectedHash = createHash("sha256")
-    .update(Buffer.from(grant.token, "base64url"))
-    .digest("hex");
-  assert.equal(stored.rows[0].token_hash, expectedHash);
-  assert.notEqual(stored.rows[0].token_hash, grant.token);
-
-  const wrongSubject = await consumeExportDownloadGrant({
-    pool, tenantId: TENANT_A, subjectId: "synthetic-user-b", token: grant.token
-  });
-  assert.equal(wrongSubject, null);
-
-  const wrongTenant = await consumeExportDownloadGrant({
-    pool, tenantId: TENANT_B, subjectId: "synthetic-user-a", token: grant.token
-  });
-  assert.equal(wrongTenant, null);
-
-  const delivered = await consumeExportDownloadGrant({
-    pool, tenantId: TENANT_A, subjectId: "synthetic-user-a", token: grant.token
-  });
-  assert.deepEqual(delivered, {
-    exportId: EXPORT_ID_SHARED,
-    objectKey: "tenants/" + TENANT_A + "/exports/shared.csv",
-    contentSha256: "a".repeat(64)
+test("tenant pool registry resolves credentials to database-bound tenant identities", async () => {
+  const registry = new TenantPoolRegistry({
+    maxTenantPools: 2,
+    maxConnectionsPerPool: 2,
+    resolveCredential: async (tenantId) => {
+      if (tenantId === TENANT_A) return { connectionString: process.env.TENANT_A_DATABASE_URL, version: "synthetic-a-v1" };
+      if (tenantId === TENANT_B) return { connectionString: process.env.TENANT_B_DATABASE_URL, version: "synthetic-b-v1" };
+      throw new Error("unknown tenant credential");
+    },
+    createPool: (options) => new Pool(options)
   });
 
-  const replay = await consumeExportDownloadGrant({
-    pool, tenantId: TENANT_A, subjectId: "synthetic-user-a", token: grant.token
-  });
-  assert.equal(replay, null);
-});
-
-test("export grant issuance denies unowned, cross-tenant, revoked and invalid-TTL requests", async () => {
-  assert.equal(await issueExportDownloadGrant({
-    pool, tenantId: TENANT_A, exportId: EXPORT_ID_SHARED, subjectId: "synthetic-user-b"
-  }), null);
-  assert.equal(await issueExportDownloadGrant({
-    pool, tenantId: TENANT_B, exportId: EXPORT_ID_SHARED, subjectId: "synthetic-user-a"
-  }), null);
-  assert.equal(await issueExportDownloadGrant({
-    pool, tenantId: TENANT_A, exportId: EXPORT_ID_REVOKE, subjectId: "synthetic-user-a"
-  }), null);
-  await assert.rejects(issueExportDownloadGrant({
-    pool, tenantId: TENANT_A, exportId: EXPORT_ID_SHARED, subjectId: "synthetic-user-a", ttlSeconds: 30
-  }), RangeError);
-});
-
-test("expired grants and exports revoked after issuance cannot be consumed", async () => {
-  const expired = await issueExportDownloadGrant({
-    pool, tenantId: TENANT_A, exportId: EXPORT_ID_EXPIRED, subjectId: "synthetic-user-a"
-  });
-  await adminPool.query(
-    "UPDATE public.export_download_grants SET expires_at = clock_timestamp() - interval '1 second' WHERE grant_id = $1",
-    [expired.grantId]
-  );
-  assert.equal(await consumeExportDownloadGrant({
-    pool, tenantId: TENANT_A, subjectId: "synthetic-user-a", token: expired.token
-  }), null);
-
-  const revokeGrant = await issueExportDownloadGrant({
-    pool, tenantId: TENANT_A, exportId: EXPORT_ID_SHARED, subjectId: "synthetic-user-a"
-  });
-  await adminPool.query(
-    "UPDATE public.tenant_exports SET status = 'revoked' WHERE tenant_id = $1 AND export_id = $2",
-    [TENANT_A, EXPORT_ID_SHARED]
-  );
-  assert.equal(await consumeExportDownloadGrant({
-    pool, tenantId: TENANT_A, subjectId: "synthetic-user-a", token: revokeGrant.token
-  }), null);
-});
-
-test("concurrent export grant redemption succeeds exactly once", async () => {
-  const concurrentPool = new Pool({ connectionString: databaseUrl, max: 2 });
   try {
-    const grant = await issueExportDownloadGrant({
-      pool, tenantId: TENANT_B, exportId: EXPORT_ID_SHARED, subjectId: "synthetic-user-b"
-    });
-    const results = await Promise.all([
-      consumeExportDownloadGrant({
-        pool, tenantId: TENANT_B, subjectId: "synthetic-user-b", token: grant.token
-      }),
-      consumeExportDownloadGrant({
-        pool: concurrentPool, tenantId: TENANT_B, subjectId: "synthetic-user-b", token: grant.token
-      })
-    ]);
-    assert.equal(results.filter(Boolean).length, 1);
-    assert.equal(results.filter((value) => value === null).length, 1);
-  } finally {
-    await concurrentPool.end();
-  }
-});
-
-test("malformed download tokens and invalid tenant context fail closed", async () => {
-  assert.equal(await consumeExportDownloadGrant({
-    pool, tenantId: TENANT_A, subjectId: "synthetic-user-a", token: "not-a-token"
-  }), null);
-  await assert.rejects(consumeExportDownloadGrant({
-    pool, tenantId: "not-a-tenant", subjectId: "synthetic-user-a", token: "not-a-token"
-  }), TypeError);
-});
-
-
-test("revoked tenant membership blocks new export grants and redemption of existing grants", async () => {
-  const grant = await issueExportDownloadGrant({
-    pool, tenantId: TENANT_A, exportId: EXPORT_ID_MEMBERSHIP, subjectId: "synthetic-user-a"
-  });
-  assert.ok(grant);
-
-  await adminPool.query(
-    "UPDATE public.tenant_memberships SET active = false WHERE tenant_id = $1 AND subject_id = $2",
-    [TENANT_A, "synthetic-user-a"]
-  );
-  try {
-    assert.equal(await issueExportDownloadGrant({
-      pool, tenantId: TENANT_A, exportId: EXPORT_ID_MEMBERSHIP, subjectId: "synthetic-user-a"
-    }), null);
-    assert.equal(await consumeExportDownloadGrant({
-      pool, tenantId: TENANT_A, subjectId: "synthetic-user-a", token: grant.token
-    }), null);
-  } finally {
-    await adminPool.query(
-      "UPDATE public.tenant_memberships SET active = true WHERE tenant_id = $1 AND subject_id = $2",
-      [TENANT_A, "synthetic-user-a"]
+    const a = await registry.withTenantPool(TENANT_A, (tenantPool) =>
+      tenantPool.query("SELECT session_user::text AS role_name, private.current_tenant_id()::text AS tenant_id")
     );
+    const b = await registry.withTenantPool(TENANT_B, (tenantPool) =>
+      tenantPool.query("SELECT session_user::text AS role_name, private.current_tenant_id()::text AS tenant_id")
+    );
+    assert.deepEqual(a.rows[0], { role_name: "tenant_a_runtime", tenant_id: TENANT_A });
+    assert.deepEqual(b.rows[0], { role_name: "tenant_b_runtime", tenant_id: TENANT_B });
+    assert.equal(registry.size, 2);
+  } finally {
+    await registry.close();
   }
 });
 
-
-test("HTTP export flow binds grant to authenticated tenant and subject, verifies bytes and blocks replay", async () => {
-  const issued = await request("/exports/" + EXPORT_ID_MEMBERSHIP + "/download-grants", {
-    token: "p01-synthetic-token-a",
-    method: "POST"
+test("tenant pool registry coalesces concurrent creation and applies a bounded connection count", async () => {
+  let credentialCalls = 0;
+  let poolCalls = 0;
+  let createdOptions;
+  const fakePool = {
+    async query() { return { rowCount: 1, rows: [{ tenant_id: TENANT_A }] }; },
+    async end() { this.ended = true; },
+    ended: false
+  };
+  const registry = new TenantPoolRegistry({
+    maxTenantPools: 2,
+    maxConnectionsPerPool: 3,
+    resolveCredential: async () => {
+      credentialCalls += 1;
+      await delay(5);
+      return { connectionString: "synthetic-secret-not-for-logging", version: "v1" };
+    },
+    createPool: async (options) => {
+      poolCalls += 1;
+      createdOptions = options;
+      return fakePool;
+    }
   });
-  assert.equal(issued.status, 201);
-  assert.match(issued.body.data.token, /^[A-Za-z0-9_-]{43}$/);
-  assert.ok(issued.body.data.expires_at);
+  try {
+    const [first, second] = await Promise.all([
+      registry.withTenantPool(TENANT_A, async (poolForA) => { await delay(5); return poolForA; }),
+      registry.withTenantPool(TENANT_A.toUpperCase(), async (poolForA) => { await delay(5); return poolForA; })
+    ]);
+    assert.equal(first, second);
+    assert.equal(credentialCalls, 1);
+    assert.equal(poolCalls, 1);
+    assert.equal(createdOptions.max, 3);
+    assert.equal(registry.size, 1);
+  } finally {
+    await registry.close();
+  }
+});
 
-  const wrongTenant = await downloadRequest("/exports/download", {
-    token: "p01-synthetic-token-b",
-    headers: { "x-export-download-token": issued.body.data.token }
+test("tenant pool registry evicts only least-recently-used idle pools and enforces capacity", async () => {
+  let now = 0;
+  const pools = new Map();
+  const registry = new TenantPoolRegistry({
+    maxTenantPools: 1,
+    maxConnectionsPerPool: 1,
+    idleTtlMs: 100,
+    now: () => now,
+    resolveCredential: async (tenantId) => ({ connectionString: "synthetic-" + tenantId, version: "v1" }),
+    createPool: async ({ connectionString }) => {
+      const tenantId = connectionString.slice("synthetic-".length);
+      const pool = {
+        connectionString,
+        ended: false,
+        async query() { return { rowCount: 1, rows: [{ tenant_id: tenantId }] }; },
+        async end() { this.ended = true; }
+      };
+      pools.set(connectionString, pool);
+      return pool;
+    }
   });
-  assert.equal(wrongTenant.status, 404);
 
-  const downloaded = await downloadRequest("/exports/download", {
-    token: "p01-synthetic-token-a",
-    headers: { "x-export-download-token": issued.body.data.token }
+  let releaseA;
+  let readyA;
+  const acquiredA = new Promise((resolve) => { readyA = resolve; });
+  const gateA = new Promise((resolve) => { releaseA = resolve; });
+  const activeA = registry.withTenantPool(TENANT_A, async (poolForA) => {
+    readyA(poolForA);
+    await gateA;
+    return "tenant-a-finished";
   });
-  assert.equal(downloaded.status, 200);
-  assert.deepEqual(downloaded.bytes, HTTP_EXPORT_PAYLOAD);
-  assert.equal(downloaded.headers.get("cache-control"), "private, no-store");
-  assert.match(downloaded.headers.get("content-disposition"), /attachment/);
-  assert.equal(downloaded.headers.get("x-object-key"), null);
+  const poolA = await acquiredA;
+  await assert.rejects(
+    registry.withTenantPool(TENANT_B, async () => "must not acquire"),
+    TenantPoolCapacityError
+  );
+  assert.equal(poolA.ended, false);
+  releaseA();
+  assert.equal(await activeA, "tenant-a-finished");
 
-  const replay = await downloadRequest("/exports/download", {
-    token: "p01-synthetic-token-a",
-    headers: { "x-export-download-token": issued.body.data.token }
+  now = 10;
+  await registry.withTenantPool(TENANT_B, async (poolForB) => {
+    assert.equal(poolForB.connectionString, "synthetic-" + TENANT_B);
   });
-  assert.equal(replay.status, 404);
+  assert.equal(poolA.ended, true);
+  assert.equal(registry.size, 1);
+  await registry.close();
+});
+
+test("tenant pool revocation blocks new leases and drains an active lease before closing", async () => {
+  let poolInstance;
+  const registry = new TenantPoolRegistry({
+    maxTenantPools: 1,
+    resolveCredential: async () => ({ connectionString: "synthetic-secret", version: "v1" }),
+    createPool: async () => {
+      poolInstance = {
+        ended: false,
+        async query() { return { rowCount: 1, rows: [{ tenant_id: TENANT_A }] }; },
+        async end() { this.ended = true; }
+      };
+      return poolInstance;
+    }
+  });
+
+  let release;
+  let ready;
+  const acquired = new Promise((resolve) => { ready = resolve; });
+  const gate = new Promise((resolve) => { release = resolve; });
+  const active = registry.withTenantPool(TENANT_A, async () => {
+    ready();
+    await gate;
+    return "finished";
+  });
+  await acquired;
+  assert.equal(await registry.revokeTenant(TENANT_A), true);
+  await assert.rejects(registry.withTenantPool(TENANT_A, async () => "must not run"), /unavailable/);
+  assert.equal(poolInstance.ended, false);
+  release();
+  assert.equal(await active, "finished");
+  assert.equal(poolInstance.ended, true);
+  assert.equal(registry.size, 0);
+});
+
+test("tenant pool registry sanitizes credential failures and evicts pools after idle TTL", async () => {
+  const failed = new TenantPoolRegistry({
+    resolveCredential: async () => { throw new Error("password=synthetic-secret"); },
+    createPool: async () => { throw new Error("must not create"); }
+  });
+  await assert.rejects(
+    failed.withTenantPool(TENANT_A, async () => null),
+    (error) => error.message === "tenant database credential resolution failed" && !error.message.includes("synthetic-secret")
+  );
+  await failed.close();
+
+  let now = 0;
+  let poolInstance;
+  const registry = new TenantPoolRegistry({
+    idleTtlMs: 50,
+    now: () => now,
+    resolveCredential: async () => ({ connectionString: "synthetic-idle", version: "v1" }),
+    createPool: async () => {
+      poolInstance = {
+        ended: false,
+        async query() { return { rowCount: 1, rows: [{ tenant_id: TENANT_A }] }; },
+        async end() { this.ended = true; }
+      };
+      return poolInstance;
+    }
+  });
+  await registry.withTenantPool(TENANT_A, async () => "ok");
+  now = 49;
+  assert.equal(await registry.evictIdle(), 0);
+  now = 50;
+  assert.equal(await registry.evictIdle(), 1);
+  assert.equal(poolInstance.ended, true);
+  assert.equal(registry.size, 0);
+  await registry.close();
+});
+
+
+test("tenant pool registry shutdown waits for active leases before closing pools", async () => {
+  let poolInstance;
+  const registry = new TenantPoolRegistry({
+    maxTenantPools: 1,
+    resolveCredential: async () => ({ connectionString: "synthetic-shutdown", version: "v1" }),
+    createPool: async () => {
+      poolInstance = {
+        ended: false,
+        async query() { return { rowCount: 1, rows: [{ tenant_id: TENANT_A }] }; },
+        async end() { this.ended = true; }
+      };
+      return poolInstance;
+    }
+  });
+  let release;
+  let ready;
+  const acquired = new Promise((resolve) => { ready = resolve; });
+  const gate = new Promise((resolve) => { release = resolve; });
+  const active = registry.withTenantPool(TENANT_A, async () => {
+    ready();
+    await gate;
+    return "completed";
+  });
+  await acquired;
+  let shutdownFinished = false;
+  const shutdown = registry.close().then(() => { shutdownFinished = true; });
+  await delay(5);
+  assert.equal(shutdownFinished, false);
+  assert.equal(poolInstance.ended, false);
+  await assert.rejects(registry.withTenantPool(TENANT_A, async () => "must not run"), /unavailable/);
+  release();
+  assert.equal(await active, "completed");
+  await shutdown;
+  assert.equal(shutdownFinished, true);
+  assert.equal(poolInstance.ended, true);
+  assert.equal(registry.size, 0);
+});
+
+test("tenant pool registry rejects invalid tenant IDs and invalid pool factories", async () => {
+  const registry = new TenantPoolRegistry({
+    resolveCredential: async () => ({ connectionString: "synthetic-invalid", version: "v1" }),
+    createPool: async () => ({ end: async () => {} })
+  });
+  await assert.rejects(
+    registry.withTenantPool("not-a-tenant", async () => null),
+    TypeError
+  );
+  await assert.rejects(
+    registry.withTenantPool(TENANT_A, async () => null),
+    /pool creation failed/
+  );
+  assert.equal(registry.size, 0);
+  await registry.close();
+});
+
+
+test("tenant pool registry rejects invalid tenant input before credential lookup", async () => {
+  let credentialCalls = 0;
+  const registry = new TenantPoolRegistry({
+    resolveCredential: async () => { credentialCalls += 1; return { connectionString: "synthetic" }; },
+    createPool: async () => ({ async end() {} })
+  });
+  await assert.rejects(registry.withTenantPool("tenant-from-request", async () => null), TypeError);
+  assert.equal(credentialCalls, 0);
+  await registry.close();
+});
+
+test("revocation during pending credential resolution prevents pool publication", async () => {
+  let resolveCredential;
+  let poolCreated = false;
+  const credentialGate = new Promise((resolve) => { resolveCredential = resolve; });
+  const registry = new TenantPoolRegistry({
+    resolveCredential: async () => credentialGate,
+    createPool: async () => {
+      poolCreated = true;
+      return { async end() {} };
+    }
+  });
+  const pending = registry.withTenantPool(TENANT_A, async () => "must not run");
+  await delay(5);
+  assert.equal(await registry.revokeTenant(TENANT_A), false);
+  resolveCredential({ connectionString: "synthetic-revoked" });
+  await assert.rejects(pending, /unavailable/);
+  assert.equal(poolCreated, false);
+  assert.equal(registry.size, 0);
+  await registry.close();
+});
+
+
+test("tenant pool registry rejects a credential mapped to another tenant", async () => {
+  let closed = false;
+  const registry = new TenantPoolRegistry({
+    resolveCredential: async () => ({ connectionString: "synthetic-wrong-tenant", version: "v1" }),
+    createPool: async () => ({
+      async query() { return { rowCount: 1, rows: [{ tenant_id: TENANT_B }] }; },
+      async end() { closed = true; }
+    })
+  });
+  await assert.rejects(
+    registry.withTenantPool(TENANT_A, async () => "must not run"),
+    (error) => error.message === "tenant database pool identity verification failed"
+  );
+  assert.equal(closed, true);
+  assert.equal(registry.size, 0);
+  await registry.close();
 });
