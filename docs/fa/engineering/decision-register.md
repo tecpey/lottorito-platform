@@ -279,6 +279,7 @@ GPT-6 Luna، GPT-6.1 Terra/Sol و GPT-6.2 Sol/Astra همچنان کاندیده�
 | LDR-115 | آمادگی تولید مستند شد (LOT-OPS-DEPLOY-001): مدیریت credential فقط با secret manager، runbook چرخش/ابطال، قرارداد env، چک‌لیست branch protection ی مالک، ترتیب استقرار؛ ۲۴ PR پژوهشی TLA+ طبق قاعده‌ی حفاظت از formal verification صریحاً به مالک واگذار شد | Accepted | 2026-12-27 |
 | LDR-116 | مخزن به مدل سه‌شاخه‌ای کاهش یافت (main + archive/tla-research + archive/owner-work-2026): ۱۹ شاخه‌ی بازبینی مالک با اثبات ۱۹/۱۹ reachability آرشیو و ref های ریموت‌شان حذف شد؛ استک staging عرضه شد (deploy/migrate.mjs + docker-compose + Dockerfile) و روی کلاستر SCRAM واقعی با ۲۶/۲۶ migration + اجرای مجدد idempotent + smoke ی bootstrap ی tenant اعتبارسنجی شد | Accepted | 2026-12-27 |
 | LDR-117 | V32: پالیسی‌های RLS ی per-tenant ی V30/V31 روی جداول payout/membership از گزاره‌ی GUC ی خام نشست به گزاره‌ی مبتنی بر هویت نشست منتقل شدند (private_creds.resolve_tenant_id/resolve_product_id، شکل V4) پس از آنکه پروب ی GUC جعلی staging نشت خواندن بین‌tenant را اثبات کرد | Accepted | 2026-12-27 |
+| LDR-118 | قرارداد طراحی موتور کمیسیون g10 نسخه ۱ پذیرفته شد (LOT-ENG-COMM-001): رویدادهای کمیسیون تغییرناپذیر با کلیدهای idempotency ی محدود به دوره، اسنپ‌شات attribution هنگام محاسبه، قواعد نسخه‌دار، ثبت متوازن ledger-first، برگشت‌های append-only، پرچم تقلب hold-به‌جای-حذف — بر مبنای دیپ‌سرچ هم‌راستا با اولیه‌های ledger/outbox/RLS/maker-checker پلتفرم | Accepted | 2026-12-27 |
 
 ## پروتکل تغییر تصمیم
 ۱. تغییر را همراه منطق، گزینه‌ها، اثر و شواهد پیشنهاد کنید.
