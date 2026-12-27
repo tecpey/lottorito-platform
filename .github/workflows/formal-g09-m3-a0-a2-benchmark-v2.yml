@@ -1,0 +1,165 @@
+name: G09 M3 A0 A2 Benchmark V2
+
+on:
+  push:
+    branches:
+      - 'research/g09-m3-refinement-cost-isolation'
+    paths:
+      - 'formal/A0ToA2A0InvariantsDiagnostic.cfg'
+      - 'formal/A0ToA2A2InvariantsDiagnostic.cfg'
+      - 'formal/A0ToA2RefinementOnlyDiagnostic.cfg'
+      - 'scripts/formal/run_g09_m3_a0_a2_benchmark_v2.sh'
+      - 'scripts/formal/tlc_progress.py'
+      - 'scripts/formal/test_tlc_progress.py'
+      - '.github/workflows/formal-g09-m3-a0-a2-benchmark-v2.yml'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A0ToA2Refinement.tla'
+  pull_request:
+    paths:
+      - 'formal/A0ToA2A0InvariantsDiagnostic.cfg'
+      - 'formal/A0ToA2A2InvariantsDiagnostic.cfg'
+      - 'formal/A0ToA2RefinementOnlyDiagnostic.cfg'
+      - 'scripts/formal/run_g09_m3_a0_a2_benchmark_v2.sh'
+      - 'scripts/formal/tlc_progress.py'
+      - 'scripts/formal/test_tlc_progress.py'
+      - '.github/workflows/formal-g09-m3-a0-a2-benchmark-v2.yml'
+      - 'formal/G09M3WorkerLeaseGeneration.tla'
+      - 'formal/A2WorkerLeaseGeneration.tla'
+      - 'formal/A0ToA2Refinement.tla'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Independent jobs intentionally run on separate hosted runners. Do not cancel
+# an earlier experiment when a newer commit is pushed; retain its artifact.
+concurrency:
+  group: g09-m3-a0-a2-benchmark-v2-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  validate-harness:
+    name: Validate benchmark harness
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test TLC progress parser
+        run: python3 -m unittest discover -s scripts/formal -p 'test_tlc_progress.py'
+
+  unprofiled-benchmark:
+    needs: validate-harness
+    name: "Unprofiled ${{ matrix.case }} / repeat ${{ matrix.repeat }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { case: a0, repeat: 1 }
+          - { case: a0, repeat: 2 }
+          - { case: a0, repeat: 3 }
+          - { case: a0, repeat: 4 }
+          - { case: a0, repeat: 5 }
+          - { case: a2, repeat: 1 }
+          - { case: a2, repeat: 2 }
+          - { case: a2, repeat: 3 }
+          - { case: a2, repeat: 4 }
+          - { case: a2, repeat: 5 }
+          - { case: refinement, repeat: 1 }
+          - { case: refinement, repeat: 2 }
+          - { case: refinement, repeat: 3 }
+          - { case: refinement, repeat: 4 }
+          - { case: refinement, repeat: 5 }
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record Java and runner environment
+        run: |
+          java -version
+          uname -a
+          lscpu
+          free -b
+      - name: Download and verify pinned TLC
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Run unprofiled benchmark repetition
+        env:
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-benchmark-v2-${{ matrix.case }}-${{ matrix.repeat }}
+          TLC_TIMEOUT_SECONDS: '180'
+          TLC_WORKERS: '4'
+          TLC_HEAP: '1g'
+          TLC_COVERAGE_MINUTES: '2'
+        run: bash scripts/formal/run_g09_m3_a0_a2_benchmark_v2.sh "${{ matrix.case }}" "${{ matrix.repeat }}" benchmark
+      - name: Preserve immutable run evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-benchmark-v2-${{ matrix.case }}-r${{ matrix.repeat }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-benchmark-v2-${{ matrix.case }}-${{ matrix.repeat }}/
+          if-no-files-found: warn
+          retention-days: 90
+
+  profiled-diagnostics:
+    needs: validate-harness
+    name: "Profile only ${{ matrix.case }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { case: a0 }
+          - { case: a2 }
+          - { case: refinement }
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record Java and runner environment
+        run: |
+          java -version
+          uname -a
+          lscpu
+          free -b
+      - name: Download and verify pinned TLC
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check -
+          echo "TLA2TOOLS_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Run profiling separately from performance measurement
+        env:
+          TLC_OUT_DIR: ${{ runner.temp }}/g09-m3-profile-v2-${{ matrix.case }}
+          TLC_TIMEOUT_SECONDS: '180'
+          TLC_WORKERS: '4'
+          TLC_HEAP: '1g'
+          TLC_COVERAGE_MINUTES: '2'
+        run: bash scripts/formal/run_g09_m3_a0_a2_benchmark_v2.sh "${{ matrix.case }}" 1 profile
+      - name: Preserve profiling evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g09-m3-profile-v2-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/g09-m3-profile-v2-${{ matrix.case }}/
+          if-no-files-found: warn
+          retention-days: 90
