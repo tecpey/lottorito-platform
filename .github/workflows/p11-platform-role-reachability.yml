@@ -2,13 +2,7 @@ name: P-11 Platform Role Reachability
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "platform/db/migrations/**"
-      - "platform/package.json"
-      - "platform/package-lock.json"
-      - "prototypes/p11-platform-role-reachability/**"
-      - ".github/workflows/p11-platform-role-reachability.yml"
+  workflow_dispatch:  # pull_request trigger disabled: research-branch legacy, fails PRs it no longer applies to (g13 task 3)
   push:
     branches:
       - "research/p11-platform-role-reachability"

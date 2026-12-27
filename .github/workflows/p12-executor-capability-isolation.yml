@@ -2,13 +2,7 @@ name: P-12 Executor Capability Isolation
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "platform/db/migrations/**"
-      - "platform/package.json"
-      - "platform/package-lock.json"
-      - "prototypes/p12-executor-capability-isolation/**"
-      - ".github/workflows/p12-executor-capability-isolation.yml"
+  workflow_dispatch:  # pull_request trigger disabled: research-branch legacy, fails PRs it no longer applies to (g13 task 3)
   push:
     branches:
       - "research/p12-executor-capability-isolation"

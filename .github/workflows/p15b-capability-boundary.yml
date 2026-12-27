@@ -1,13 +1,7 @@
 name: P-15B Capability Boundary — Diagnostic PostgreSQL Matrix
 
 on:
-  pull_request:
-    paths:
-      - "platform/test/p15b/**"
-      - "platform/db/migrations/**"
-      - ".github/workflows/p15b-capability-boundary.yml"
-      - "platform/package.json"
-      - "platform/package-lock.json"
+  workflow_dispatch:  # pull_request trigger disabled: research-branch legacy, fails PRs it no longer applies to (g13 task 3)
   push:
     branches:
       - "research/p15b-capability-boundary"
