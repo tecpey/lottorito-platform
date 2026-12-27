@@ -1,5 +1,5 @@
 name: P-15B Capability Boundary — Diagnostic PostgreSQL Matrix
-on: workflow_dispatch  # research-branch legacy — dispatch only (g13 task 3: these fail every push/PR they no longer apply to)
+on: workflow_dispatch  # verified retired (push+PR) — see LDR-127/128 (g13 task 3: these fail every push/PR they no longer apply to)
 permissions:
   contents: read
 jobs:
