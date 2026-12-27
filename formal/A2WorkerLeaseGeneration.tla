@@ -385,9 +385,12 @@ AdvancePersistenceTime ==
        lockAcquireTime, lockOwner, blockerAvailable, mutationCount, lastGuardFailed,
        lastFailureMutationCount, acceptedHistory, claimEventCount, consumedClaimTokens, claimEventSequences, lastClaimEvent>>
 
+(* Assigning the current clock value is omitted: Spec's [Next]_vars
+   already permits stuttering, so this removes only a redundant self-loop. *)
 SetWorkerClockSkew(w, skew) ==
     /\ w \in Workers
     /\ skew \in (-1)..1
+    /\ skew # workerClock[w]
     /\ workerClock' = [workerClock EXCEPT ![w] = skew]
     /\ UNCHANGED <<workState, claimGeneration, generationHighWater, claimOwner,
        claimToken, leaseExpiry, lifecycleVersion, persistenceTime, workerGeneration,
