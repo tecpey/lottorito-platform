@@ -273,6 +273,7 @@ Adopt LOT-CHAT-BENCHMARK-HARNESS-001. The package accepts only explicitly SYNTHE
 | LDR-108 | V25 tenant credential issuance: in-platform minting of per-tenant LOGIN credentials (SCRAM pinned, fingerprint-only audit, lottorito_app-only EXECUTE) completes LOT-OPS-006 | Accepted | 2026-12-26 |
 | LDR-109 | TenantCredentialPool: per-tenant pg Pool authenticated AS the tenant DB role with two identity gates (session_user/current_user + credential binding) completes the identity loop | Accepted | 2026-12-26 |
 | LDR-110 | TenantPoolRegistry: lazy per-(tenant, product) pool with exactly-once credential issuance and fail-closed invalidate (blocked unless explicit reissue) completes the server wiring primitive | Accepted | 2026-12-27 |
+| LDR-111 | tenantDbPlugin (fastify-plugin, direct registration required) wires request.tenantDb to the registry-backed authenticated pool — HTTP-to-RLS path proven end-to-end; closeTenantDbs for graceful shutdown | Accepted | 2026-12-27 |
 
 ## Decision-change protocol
 1. Propose a change with rationale, alternatives, impact and evidence.
