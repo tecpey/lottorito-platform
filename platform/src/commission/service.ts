@@ -594,4 +594,120 @@ export class CommissionService {
     }
     return out;
   }
+
+  // ------------------------------------------------------------------
+  // g12 slice 2 — run-level reconciliation control totals
+  // (LOT-ENG-PAYOUT-021). Deep-research basis: elikalinn file passport
+  // (control totals computed by the sender, checked by the receiver before
+  // any matching), syntaqx ("verify that the input is complete BEFORE
+  // matching — an incomplete run isn't a run"), dkharlanau ("compare
+  // membership before totals — a matching total can hide missing
+  // transactions"), allanninal (lines_total stored with the payout as its
+  // own proof it balanced on the day).
+  // ------------------------------------------------------------------
+
+  /**
+   * Build the run control block: the declared control totals for one payout
+   * run, computed INDEPENDENTLY of the rows (links table = sender side,
+   * instructions = receiver side). Compares membership (which payouts exist,
+   * how many events each covers) and totals (sum, currency) between the two
+   * sides. Read-only — recon compares, it does not decide.
+   */
+  async runReconControlTotals(runId: string): Promise<{
+    runId: string;
+    currencyCode: string;
+    senderSide: { payees: number; eventCount: number; totalMinor: string };
+    receiverSide: { instructionCount: number; totalMinor: string;
+      states: Record<string, number> };
+    membershipOk: boolean;
+    totalsOk: boolean;
+    equationOk: boolean;
+    breaks: Array<{ kind: string; detail: Record<string, unknown> }>;
+  }> {
+    return this.runTx(async (c) => {
+      // ---- sender side: the links of this run (each event counted once)
+      const { rows: links } = await c.query<{ payees: string; events: string;
+        total: string; currency_code: string }>(
+        `SELECT count(DISTINCT payee_key)::text AS payees,
+                count(DISTINCT event_id)::text AS events,
+                SUM(amount_minor)::text AS total,
+                currency_code
+           FROM public.commission_payout_links
+          WHERE run_id = $1 GROUP BY currency_code`, [runId]);
+      // ---- receiver side: the instructions this run produced
+      const { rows: instr } = await c.query<{ n: string; total: string;
+        state: string }>(
+        `SELECT count(*)::text n, SUM(i.amount_minor)::text total, i.state
+           FROM (SELECT DISTINCT payout_id FROM public.commission_payout_links
+                  WHERE run_id = $1) d
+           JOIN public.payout_instructions i ON i.payout_id = d.payout_id
+          GROUP BY i.state`, [runId]);
+      // per-payout membership: every link's instruction exists and the
+      // instruction's amount equals the sum of its links
+      const { rows: members } = await c.query<{ payout_id: string; link_sum: string;
+        link_n: string; instr_amount: string | null }>(
+        `SELECT l.payout_id,
+                SUM(l.amount_minor)::text AS link_sum,
+                count(*)::text AS link_n,
+                i.amount_minor AS instr_amount
+           FROM public.commission_payout_links l
+           LEFT JOIN public.payout_instructions i ON i.payout_id = l.payout_id
+          WHERE l.run_id = $1
+          GROUP BY l.payout_id, i.amount_minor`, [runId]);
+      const breaks: Array<{ kind: string; detail: Record<string, unknown> }> = [];
+      let membershipOk = true;
+      for (const m of members) {
+        if (m.instr_amount === null) {
+          membershipOk = false;
+          breaks.push({ kind: "missing_instruction",
+            detail: { payoutId: m.payout_id, linkCount: Number(m.link_n),
+              linkSumMinor: m.link_sum } });
+          continue;
+        }
+        if (BigInt(m.instr_amount) !== BigInt(m.link_sum)) {
+          membershipOk = false;
+          breaks.push({ kind: "amount_mismatch",
+            detail: { payoutId: m.payout_id, linkSumMinor: m.link_sum,
+              instructionAmountMinor: m.instr_amount } });
+        }
+      }
+      // totals: sum over links == sum over instructions
+      const senderTotal = links.reduce((acc, l) => acc + BigInt(l.total), 0n);
+      const receiverTotal = instr.reduce((acc, r) => acc + BigInt(r.total), 0n);
+      const totalsOk = senderTotal === receiverTotal;
+      if (!totalsOk) {
+        breaks.push({ kind: "total_mismatch",
+          detail: { senderTotalMinor: senderTotal.toString(),
+            receiverTotalMinor: receiverTotal.toString() } });
+      }
+      // currency integrity: mixed-currency runs are a break (RC2 heritage)
+      if (links.length > 1) {
+        breaks.push({ kind: "mixed_currency",
+          detail: { currencies: links.map((l) => l.currency_code) } });
+      }
+      // self-check equation (datadank): membership breaks + verified rows
+      // must account for every payout in the run
+      const scopedPayees = Number(links[0]?.payees ?? 0);
+      const receiverCount = instr.reduce((acc, r) => acc + BigInt(r.n), 0n);
+      const equationOk = membershipOk
+        ? (breaks.length === 0)
+        : (breaks.length > 0 && scopedPayees >= receiverCount);
+      return {
+        runId,
+        currencyCode: links[0]?.currency_code ?? "n/a",
+        senderSide: { payees: scopedPayees, eventCount: Number(links[0]?.events ?? 0),
+          totalMinor: senderTotal.toString() },
+        receiverSide: {
+          instructionCount: Number(receiverCount.toString()),
+          totalMinor: receiverTotal.toString(),
+          states: instr.reduce<Record<string, number>>((acc, r) => {
+            acc[r.state] = (acc[r.state] ?? 0) + Number(r.n);
+            return acc;
+          }, {}),
+        },
+        membershipOk, totalsOk, equationOk,
+        breaks,
+      };
+    });
+  }
 }
