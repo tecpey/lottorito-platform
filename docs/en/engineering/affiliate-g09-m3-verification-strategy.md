@@ -1,7 +1,7 @@
 # G09 M3 Verification and Performance Research Strategy
 
 **Document ID:** LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001  
-**Version:** 0.1.2  
+**Version:** 0.1.3  
 **Status:** Proposed research strategy; not an acceptance decision
 
 ## 1. Decision
@@ -22,7 +22,7 @@ Keep canonical A0/A2 and all negative controls unchanged. Separate three evidenc
 
 These are last-progress snapshots, not completed state totals. Coverage was enabled every two minutes. TLC documents profiling overhead and defines enumeration cost as an abstract operation count, not sampled CPU time. The cases also have different workloads: 17 A0 invariants, 10 A2 invariants, and the temporal `Refinement` property. There is no no-property control. The lower refinement-only progress is a signal for further measurement, not a standalone cost attribution or benchmark result. The manifest also omitted exact Java/runtime and host resource metadata.
 
-**PR #97:** Draft head `89a2dd4e8154456201f9acc8550d463a804936de`. At the time of this record, screening Run `50224299893` and original M3 baseline/negative-control Run `50224298896` were still in progress. No outcome is claimed. Its `Next /\ UNCHANGED workerClock` wrapper is a strict behavior restriction, not an observational-equivalence proof.
+**PR #97:** Draft head `09059ee6cef582509b2bdb727c20d3dbcf1844fc` (branch `research/g09-m3-clock-skew-ablation`). Two immutable screening attempts are classified: Run `50224299893` / artifact `17195540345` failed before ablated exploration on malformed temporal syntax; Run `50236349433` / artifact `17199244569` failed before ablated exploration because TLC rejected the general action-containing temporal property. All six canonical cases across the two runs timed out at 180 seconds. Neither run provides a paired comparison, counterexample, speedup or proof. The latest corrected run `50345646268` is in progress, alongside unchanged M3 baseline/negative-controls Run `50345646285`, cost-diagnostics Run `50345646198`, and repeated benchmark Run `50345646225`. The ablation wrapper remains a strict behavior restriction, not observational equivalence.
 
 ## 3. Source-level finding
 
@@ -30,9 +30,34 @@ In A0 and A2, `Init` sets `workerClock` to zero; `SetWorkerClockSkew` is in `Nex
 
 ## 4. Recommended semantic spike: projection, not deletion
 
-Test hiding only `workerClock` and `requestPreLockValid` from the observable behavior under `Mutation=none`, using TLA+ temporal existential quantification (`\EE`) or an explicitly justified stuttering-refinement construction. Do not edit canonical `Next`, force constants, or collapse states through a TLC `VIEW` without a congruence proof.
+Do not encode hiding with temporal existential quantification (`\EE`) in a TLC-checked property. Lamport's *Specifying Systems*, Chapter 14, explicitly states that TLC cannot check temporal existential quantification directly; the standard TLC route is to use a refinement mapping and check the mapped specification. Do not edit canonical `Next`, force hidden variables into constants, or call a TLC `VIEW` equivalent to temporal hiding.
 
-Required obligations: initial correspondence on visible variables; clock-skew steps stutter on the visible tuple; every full-model visible step is simulated by the restricted model; reverse simulation; neither hidden variable influences visible guards/updates in this mode; projection is disabled in `prelock_time` and `worker_clock` modes. The target is mutual refinement of projected behavior sets, allowing stuttering. First test parser/tool support in a tiny isolated model on the pinned toolchain. Use TLC for finite counterexample search, TLAPS for inductive safety obligations, and separate review for temporal hiding; never overstate tool coverage.
+A separate, narrowly scoped experiment may use TLC `VIEW` as a quotient for **state-invariant safety checks only**. A `VIEW` merges states with equal view, so it is sound for a chosen invariant set only after proving projection congruence: for any reachable states with the same visible projection, each action has matching enabledness and produces the same set of successor projections. The initial proof obligation is per action, not merely a comparison of state counts. Start with no symmetry and no temporal `PROPERTY` in the quotient model. Keep `TypeOK` in a separate full-state run because it constrains both hidden variables; exclude only invariants that actually mention hidden variables from the projected run. The A0-to-A2 mapping currently maps `workerClock` and `requestPreLockValid` by identity, so the full-state `Refinement` check must remain unprojected.
+
+Source audit identifies only three relevant action families: `StartRequest` reads `workerClock` but writes its derived `requestPreLockValid` value only into hidden state; `SetWorkerClockSkew` changes only `workerClock`; `HeartbeatGuard` reads either hidden value only in `prelock_time` or `worker_clock` mutation modes. Under `Mutation=none`, its guard reduces to the normal persistence-time lease check. The other actions do not read either hidden value. This is a promising congruence argument, but it must be made explicit in a 14-action transition matrix and checked against exact source blob SHAs. Keep the projection disabled in both negative-control mutation modes.
+
+### 4.1. Source-pinned 14-action projection matrix
+
+| Canonical action | Hidden-variable interaction under `Mutation=none` | Required projected-step argument |
+|---|---|---|
+| `StartRequest` | Reads `workerClock` only to compute hidden `requestPreLockValid'`; visible request updates and enabledness do not depend on that value. | Same visible guard and visible successor; hidden write is abstracted. |
+| `AcquireSerializationPoint` | No hidden-variable read or write. | Same visible transition. |
+| `ReleaseSerializationPoint` | No hidden-variable read or write. | Same visible transition. |
+| `InitialClaim` | No hidden-variable read or write. | Same visible transition. |
+| `Reclaim` | No hidden-variable read or write. | Same visible transition. |
+| `RejectClaim` | No hidden-variable read or write. | Same visible transition. |
+| `CompetingReclaim` | No hidden-variable read or write. | Same visible transition. |
+| `ApplyProtectedTransition` | Reaches `HeartbeatGuard`; with `Mutation=none`, the hidden-value branches are inactive. | Same visible guard and successor. |
+| `RejectProtectedTransition` | Reaches `HeartbeatGuard`; with `Mutation=none`, the hidden-value branches are inactive. | Same visible guard and successor. |
+| `AcquireSerializationBlocker` | No hidden-variable read or write. | Same visible transition. |
+| `ReleaseSerializationBlocker` | No hidden-variable read or write. | Same visible transition. |
+| `AdvancePersistenceTime` | No hidden-variable read or write. | Same visible transition. |
+| `SetWorkerClockSkew` | Changes only hidden `workerClock`. | Stuttering step in the visible projection. |
+| `AdvanceLifecycleVersion` | No hidden-variable read or write. | Same visible transition. |
+
+Check this matrix against the exact A0/A2 Git blob SHAs before using it as a proof artifact. For every row, prove both enabledness preservation and equality of successor projections; “the visible invariant passed under VIEW” is not a substitute for this congruence obligation. The matrix is scoped to `Mutation=none` only.
+
+Use TLC for finite counterexample search and state-invariant checking; use TLAPS for the non-temporal inductive and step-simulation obligations it supports; keep full-state temporal refinement separate. Do not claim that a VIEW benchmark alone proves semantic equivalence.
 
 ## 5. Benchmark protocol
 
@@ -85,3 +110,13 @@ PR #94/#96/#97 remain Draft. Do not merge/deploy as M3 acceptance, change canoni
 - Run `50224299893`, artifact `17195540345`: all three ablated TLC cases failed semantic analysis at the malformed temporal subset formula before state exploration; all three canonical cases timed out at 180 seconds. This is not a speedup comparison and not a model counterexample.
 - The ablation syntax was corrected on the PR #97 branch. No successful rerun on the corrected head is yet verified. The separate M3 baseline/negative-control run `50224298896` was cancelled, so it supplies no negative-control result.
 - Research correction: TLC cannot model-check specifications written using temporal existential `\EE`; TLC `VIEW` is suitable only for carefully justified safety-state quotient checks, not temporal refinement checks. Full-state refinement remains mandatory.
+
+## 7. PR #96 Benchmark V2 — heterogeneous-runner limitation
+
+Run `50345646225` uses 15 independent matrix jobs on separate hosted runners (five repeats each for A0, A2 and refinement), plus three profiling jobs. The first three A0 artifacts (`17249316841`, `17249270994`, `17249596214`) all timed out at 180 seconds. Their last-progress generated/distinct counts were 60.29M/9.53M, 54.99M/8.65M and 36.70M/5.75M. The manifests identify three different CPU models: AMD EPYC 9V45, Intel Xeon 6975P-C and AMD EPYC 7763. These are incomplete observations, not completed state totals. Because each repeat is assigned to an independent runner and hardware differs, this matrix is not a within-host paired benchmark; raw cross-run throughput differences are confounded by host variation. The three profiling jobs are separate and also incomplete at 180 seconds. Retain these results as diagnostic screening only.
+
+Two more artifacts are now available: A0 repeat 4 (`17248367663`) ran on the same Xeon 6975P-C class as repeat 2 and reached 53.40M generated / 8.39M distinct states; A0 repeat 5 (`17248048453`) ran on the same EPYC 7763 class as repeat 3 and reached 37.90M / 5.94M. Both timed out. Within these two repeated CPU classes, the generated/distinct snapshot coefficient of variation is approximately 2.1–2.3%, while the different CPU classes show materially different throughput. A2 repeat 1 (`17248023519`) is also incomplete: EPYC 9V45, 47.79M generated / 7.49M distinct. This strengthens the case for stratifying by CPU model; it still does not yield completion medians or paired A0/A2/refinement comparisons.
+
+### Benchmark acceptance correction
+
+For a benchmark-of-record, discard a warm-up and run at least five completed A/B pairs sequentially within the same runner job and physical runner instance (or a demonstrably identical fixed machine). Balance or randomize order and report every sample, median, IQR and paired ratios. A matrix of independent jobs on different hosted runners is useful for broad screening, but is not a paired benchmark; stratify by actual CPU model and do not compare unpaired throughput as if hardware were controlled. This follows the reproducibility principle in SPEC CPU run rules: repeat measurements, select a median from three runs (or the slower of two), and disclose performance-relevant conditions. We do not claim SPEC compliance.

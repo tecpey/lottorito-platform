@@ -1,7 +1,7 @@
 # راهبرد پژوهش Verification و سنجش عملکرد G09 M3
 
 **شناسه سند:** LOT-AFFILIATE-G09-M3-VERIFICATION-STRATEGY-001  
-**نسخه:** ۰.۱.۲  
+**نسخه:** ۰.۱.۳  
 **وضعیت:** راهبرد پژوهشی پیشنهادی؛ فاقد اثر تصویب معیار پذیرش
 
 ## ۱. تصمیم
@@ -22,7 +22,7 @@
 
 این اعداد Snapshot آخرین پیشرفت‌اند، نه تعداد نهایی Stateها. Coverage هر دو دقیقه فعال بوده است. مستندات TLC سربار Profiling را توضیح می‌دهند و Enumeration Cost را شمارش انتزاعی عملیات می‌دانند، نه زمان CPU نمونه‌برداری‌شده. Workloadها نیز یکسان نیستند: ۱۷ Invariant در A0، ده Invariant نگاشت‌شده در A2 و Property زمانی `Refinement`. کنترل بدون Property وجود ندارد. پیشرفت کمتر Refinement-only فقط علامتی برای اندازه‌گیری هدفمند است، نه نسبت‌دادن قطعی هزینه یا نتیجه Benchmark. Manifest نیز نسخه دقیق Java/Runtime و Metadata منابع ماشین را ثبت نکرده است.
 
-**PR #97:** شاخه Draft با Head برابر `89a2dd4e8154456201f9acc8550d463a804936de`. هنگام ثبت این سند، Run غربالگری `50224299893` و اجرای Baseline/Negative Control اصلی M3 با شناسه `50224298896` هنوز در حال اجرا بودند. نتیجه‌ای ادعا نمی‌شود. Wrapper با `Next /\ UNCHANGED workerClock` یک محدودسازی رفتاری است، نه اثبات هم‌ارزی مشاهده‌پذیر.
+**PR #97:** شاخه Draft با Head برابر `09059ee6cef582509b2bdb727c20d3dbcf1844fc` و نام `research/g09-m3-clock-skew-ablation`. دو تلاش غربالگری Immutable طبقه‌بندی شده‌اند: Run `50224299893` / Artifact `17195540345` به‌دلیل Syntax زمانی نادرست، پیش از Exploration مدل Ablated متوقف شد؛ Run `50236349433` / Artifact `17199244569` نیز به‌دلیل ردشدن Temporal Property عمومی حاوی Action توسط TLC، پیش از Exploration مدل Ablated متوقف شد. هر شش Case مربوط به Canonical در دو اجرا به Timeout برابر ۱۸۰ ثانیه رسیدند. هیچ‌یک مقایسه جفت‌شده، Counterexample، Speedup یا Proof ارائه نمی‌کند. اجرای اصلاح‌شده `50345646268`، اجرای Baseline/Negative Control بدون تغییر `50345646285`، اجرای Cost Diagnostics با شناسه `50345646198` و Benchmark تکراری `50345646225` هم‌زمان در حال اجرا هستند. Wrapper مربوط به Ablation همچنان محدودسازی رفتاری است، نه اثبات هم‌ارزی مشاهده‌پذیر.
 
 ## ۳. یافته Source-level
 
@@ -30,11 +30,34 @@
 
 ## ۴. آزمایش معنایی پیشنهادی: Projection، نه حذف
 
-یک Spike کوچک بسازید که فقط `workerClock` و `requestPreLockValid` را از رفتار Observable در حالت `Mutation=none` پنهان کند؛ با Temporal Existential Quantification در TLA+ یعنی `\EE` یا Stuttering Refinement که توجیه رسمی دارد. `Next` اصلی را ویرایش نکنید، متغیرها را به Constant تبدیل نکنید و بدون اثبات Congruence آن‌ها را از TLC `VIEW` حذف نکنید.
+پنهان‌سازی را با Temporal Existential Quantification یعنی `\EE` در Property بررسی‌شونده توسط TLC کد نکنید. کتاب *Specifying Systems* اثر Lamport، فصل ۱۴، صریحاً می‌گوید TLC نمی‌تواند Temporal Existential Quantification را مستقیماً بررسی کند؛ مسیر استاندارد TLC استفاده از Refinement Mapping و بررسی Specification نگاشت‌شده است. `Next` اصلی را ویرایش نکنید، متغیرهای پنهان را به Constant تبدیل نکنید و TLC `VIEW` را معادل Temporal Hiding معرفی نکنید.
 
-تعهدات لازم: تناظر Stateهای اولیه روی متغیرهای Visible؛ Stuttering بودن گام‌های Clock Skew نسبت به Tuple قابل‌مشاهده؛ شبیه‌سازی دوطرفه تمام گام‌های Observable؛ اثبات اینکه در `Mutation=none` متغیرهای پنهان بر Guard/Update متغیرهای Observable اثر ندارند؛ غیرفعال‌بودن Projection در حالت‌های `prelock_time` و `worker_clock`. هدف، Mutual Refinement رفتارهای Project شده با اجازه Stuttering است. زیرمجموعه سخت‌گیرانه PR #97 کافی نیست.
+یک آزمایش مستقل و محدود می‌تواند از TLC `VIEW` به‌عنوان Quotient صرفاً برای **بررسی Safety مبتنی بر State Invariant** استفاده کند. `VIEW` Stateهایی را که View یکسان دارند ادغام می‌کند؛ بنابراین فقط پس از اثبات Projection Congruence برای مجموعه Invariantهای موردنظر معتبر است: هر دو State قابل‌دسترسی با Projection یکسان باید برای هر Action، Enabledness متناظر داشته باشند و مجموعه یکسانی از Successor Projectionها تولید کنند. تعهد اولیه باید برای هر Action بررسی شود، نه صرفاً با مقایسه تعداد Stateها. در مدل Quotient اولیه، Symmetry و Temporal `PROPERTY` را غیرفعال نگه دارید. `TypeOK` را در اجرای جداگانه Full-state بررسی کنید، چون هر دو متغیر پنهان را محدود می‌کند؛ فقط Invariantهایی را از اجرای Projected حذف کنید که واقعاً به متغیر پنهان وابسته‌اند. Mapping فعلی A0-to-A2، هر دو متغیر `workerClock` و `requestPreLockValid` را با Identity نگاشت می‌کند؛ بنابراین بررسی Full-state مربوط به `Refinement` باید بدون Projection باقی بماند.
 
-پیش از اعمال Temporal Hiding به مدل کامل، پشتیبانی Parser/Tool را در یک مدل بسیار کوچک روی Toolchain پین‌شده آزمایش کنید. TLC برای جست‌وجوی Counterexample متناهی، TLAPS برای تعهدات Inductive مربوط به Safety و بازبینی مستقل برای استدلال Temporal Hiding استفاده شود. هیچ ابزاری را فراتر از قابلیت واقعی‌اش به‌عنوان اثبات‌کننده معرفی نکنید.
+ممیزی Source فقط سه خانواده Action مرتبط را نشان می‌دهد: `StartRequest` مقدار `workerClock` را می‌خواند، اما مقدار مشتق‌شده `requestPreLockValid` را فقط در State پنهان می‌نویسد؛ `SetWorkerClockSkew` فقط `workerClock` را تغییر می‌دهد؛ `HeartbeatGuard` هرکدام از این دو مقدار را فقط در Mutation Modeهای `prelock_time` یا `worker_clock` می‌خواند. در `Mutation=none`، Guard به بررسی عادی Lease بر مبنای Persistence Time تقلیل می‌یابد. Actionهای دیگر هیچ‌یک از این دو مقدار پنهان را نمی‌خوانند. این استدلال Congruence امیدوارکننده است، اما باید در یک Transition Matrix صریح ۱۴-Action ثبت و روی Git Blob SHA دقیق Source کنترل شود. Projection در هر دو Negative Control Mutation Mode غیرفعال بماند.
+
+### ۴.۱. ماتریس ۱۴-Action مبتنی بر Source Pinning
+
+| Action در مدل Canonical | تعامل با متغیر پنهان در `Mutation=none` | تعهد لازم برای گام Projected |
+|---|---|---|
+| `StartRequest` | فقط برای محاسبه `requestPreLockValid'` پنهان، `workerClock` را می‌خواند؛ Guard و Updateهای قابل‌مشاهده به این مقدار وابسته نیستند. | Guard قابل‌مشاهده و Successor قابل‌مشاهده یکسان؛ Write پنهان Abstract می‌شود. |
+| `AcquireSerializationPoint` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `ReleaseSerializationPoint` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `InitialClaim` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `Reclaim` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `RejectClaim` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `CompetingReclaim` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `ApplyProtectedTransition` | به `HeartbeatGuard` می‌رسد؛ در `Mutation=none` شاخه‌های وابسته به مقادیر پنهان غیرفعال‌اند. | Guard و Successor قابل‌مشاهده یکسان. |
+| `RejectProtectedTransition` | به `HeartbeatGuard` می‌رسد؛ در `Mutation=none` شاخه‌های وابسته به مقادیر پنهان غیرفعال‌اند. | Guard و Successor قابل‌مشاهده یکسان. |
+| `AcquireSerializationBlocker` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `ReleaseSerializationBlocker` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `AdvancePersistenceTime` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+| `SetWorkerClockSkew` | فقط `workerClock` پنهان را تغییر می‌دهد. | در Projection قابل‌مشاهده، Stuttering است. |
+| `AdvanceLifecycleVersion` | هیچ Read یا Write روی متغیر پنهان ندارد. | Transition قابل‌مشاهده یکسان. |
+
+پیش از استفاده از این ماتریس به‌عنوان Artifact اثباتی، آن را با Git Blob SHA دقیق Sourceهای A0/A2 تطبیق دهید. برای هر ردیف، هم حفظ Enabledness و هم برابری Projection مربوط به Successor را اثبات کنید؛ «Invariant قابل‌مشاهده در VIEW پاس شد» جایگزین تعهد Congruence نیست. دامنه این ماتریس فقط `Mutation=none` است.
+
+از TLC برای جست‌وجوی Counterexample متناهی و بررسی State Invariant استفاده کنید؛ از TLAPS برای تعهدات Inductive و Step Simulation غیرزمانی که پشتیبانی می‌کند بهره بگیرید؛ Temporal Refinement کامل را جدا و Full-state نگه دارید. Benchmark مبتنی بر VIEW به‌تنهایی اثبات هم‌ارزی معنایی نیست.
 
 ## ۵. پروتکل Benchmark
 
@@ -87,3 +110,13 @@ PRهای #94/#96/#97 همچنان Draft هستند. آن‌ها را به‌عن
 - Run شماره `50224299893`، Artifact شماره `17195540345`: هر سه Case مربوط به Ablated به‌دلیل فرمول زمانی نادرست، پیش از State Exploration در Semantic Analysis متوقف شدند؛ هر سه Case مربوط به Canonical نیز در ۱۸۰ ثانیه Timeout شدند. این نه مقایسه Speedup است و نه Counterexample مدل.
 - Syntax مربوط به Ablation در شاخه PR #97 اصلاح شده است. هنوز اجرای موفقی روی Head اصلاح‌شده تأیید نشده است. اجرای جداگانه Baseline/Negative Control اصلی M3 با شناسه `50224298896` لغو شد و هیچ نتیجه‌ای برای Negative Controlها ارائه نمی‌کند.
 - اصلاح پژوهشی: TLC قادر به Model-check کردن Specificationهای دارای Temporal Existential `\EE` نیست؛ TLC `VIEW` فقط برای بررسی Safety روی Quotient حالت‌ها، با توجیه دقیق، مناسب است و نباید برای Refinement زمانی استفاده شود. Refinement کامل باید روی State کامل باقی بماند.
+
+## ۷. محدودیت Runnerهای ناهمگون در Benchmark V2 از PR #96
+
+Run شماره `50345646225` از ۱۵ Job مستقل Matrix روی Hosted Runnerهای جداگانه استفاده می‌کند (پنج تکرار برای هرکدام از A0، A2 و Refinement)، به‌علاوه سه Job برای Profiling. سه Artifact اولیه A0 (`17249316841`، `17249270994`، `17249596214`) هر سه در ۱۸۰ ثانیه Timeout شدند. آخرین Snapshot تعداد Stateهای تولیدشده/متمایز به‌ترتیب 60.29M/9.53M، 54.99M/8.65M و 36.70M/5.75M بود. Manifestها سه مدل CPU متفاوت را نشان می‌دهند: AMD EPYC 9V45، Intel Xeon 6975P-C و AMD EPYC 7763. این‌ها مشاهدات ناقص‌اند، نه تعداد نهایی Stateها. چون هر تکرار به Runner مستقل تخصیص یافته و سخت‌افزار متفاوت است، این Matrix Benchmark جفت‌شده روی یک Host نیست؛ تفاوت Throughput بین اجراها با تفاوت Host مخدوش می‌شود. سه اجرای Profiling نیز مستقل‌اند و در بودجه ۱۸۰ ثانیه ناقص مانده‌اند. این نتایج فقط به‌عنوان Screening تشخیصی حفظ شوند.
+
+دو Artifact دیگر نیز در دسترس قرار گرفته‌اند: تکرار چهارم A0 (`17248367663`) روی همان کلاس Xeon 6975P-C تکرار دوم اجرا شد و به 53.40M State تولیدشده / 8.39M متمایز رسید؛ تکرار پنجم A0 (`17248048453`) روی همان کلاس EPYC 7763 تکرار سوم اجرا شد و به 37.90M / 5.94M رسید. هر دو Timeout شدند. درون این دو کلاس CPU تکرارشده، ضریب تغییرات Snapshot تولیدشده/متمایز تقریباً ۲٫۱ تا ۲٫۳ درصد است؛ درحالی‌که کلاس‌های CPU متفاوت، Throughput به‌طور محسوسی متفاوتی دارند. تکرار اول A2 (`17248023519`) نیز ناقص است: EPYC 9V45 با 47.79M State تولیدشده / 7.49M متمایز. این شواهد ضرورت تفکیک بر اساس مدل CPU را تقویت می‌کند، اما هنوز Median تکمیل یا مقایسه جفت‌شده A0/A2/Refinement به دست نمی‌دهد.
+
+### اصلاح معیار پذیرش Benchmark
+
+برای Benchmark قابل‌استناد، Warm-up حذف‌شده و حداقل پنج جفت کامل A/B باید به‌صورت متوالی درون یک Job و روی همان Runner فیزیکی (یا ماشین ثابت و اثباتاً یکسان) اجرا شوند. ترتیب را متوازن یا تصادفی کنید و تمام نمونه‌ها، Median، IQR و نسبت‌های جفت‌شده را گزارش دهید. Matrix متشکل از Jobهای مستقل روی Hosted Runnerهای متفاوت برای Screening عمومی مفید است، اما Benchmark جفت‌شده محسوب نمی‌شود؛ نتایج را بر اساس مدل واقعی CPU تفکیک کنید و Throughput بدون جفت را طوری مقایسه نکنید که انگار سخت‌افزار کنترل شده است. این رویکرد از اصل بازتولیدپذیری در قواعد SPEC CPU اقتباس می‌شود: تکرار اندازه‌گیری، انتخاب Median از سه اجرا (یا مقدار کندتر از دو اجرا) و افشای شرایط مؤثر بر عملکرد. ادعای انطباق با SPEC نداریم.
