@@ -1,6 +1,6 @@
 ---------------- MODULE RailInboxMonotonicIntake ----------------
 (***************************************************************************)
-(* g13 slice 2 — LOT-ENG-PAYOUT-020 hypothesis model: monotonic rail-event *)
+(* LOT-ENG-PAYOUT-020-MODEL — CANONICAL: monotonic rail-event intake *)
 (* intake + relay claim/apply/finalize with lease fencing.                 *)
 (*                                                                         *)
 (* Research anchors (Dec 2026):                                            *)
@@ -12,8 +12,9 @@
 (* - tomodahinata: persisted lease + fencing token; finalize only while    *)
 (*   the lease_version still matches                                      *)
 (*                                                                         *)
-(* STATUS: hypothesis model (research slice) — NOT a canonical contract.   *)
-(* Promotion to canonical requires owner approval per §9 of the handoff.   *)
+(* STATUS: CANONICAL — promoted with owner approval (LDR-131, 2026-12-28).  *)
+(* Initial TLC verification (PR #198): 31,596 distinct states, all three    *)
+(* safety invariants green + both negative-control mutants kill.            *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 

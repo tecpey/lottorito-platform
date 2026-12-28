@@ -1,10 +1,10 @@
-# Rail-Inbox Intake — Hypothesis TLA+ Model (g13 task 2)
+# Rail-Inbox Intake — Canonical TLA+ Model
 
-**Document ID:** LOT-ENG-PAYOUT-020-MODEL | **Version:** 0.1.0 (hypothesis) | **Status:** TLC-verified hypothesis model — NOT canonical (§9)
+**Document ID:** LOT-ENG-PAYOUT-020-MODEL | **Version:** 1.0.0 | **Status:** CANONICAL — promoted with owner approval (LDR-131, 2026-12-28)
 
 ## 1. Purpose
 
-The g12 intake and the g13 relay are now live code. This slice captures their concurrency semantics as a small state machine and machine-checks the three safety properties the implementation depends on. It is a **hypothesis model**: it pins the intended semantics, exposes what the runtime depends on, and gives the owner a formal artifact to review before any canonical promotion (§9 of the handoff protocol — canonical models change only with owner approval).
+The g12 intake and the g13 relay are now live code. This slice captures their concurrency semantics as a small state machine and machine-checks the three safety properties the implementation depends on. The model is now **CANONICAL** (owner approval recorded in LDR-131): it pins the intake/relay concurrency semantics and its three safety invariants are binding for future runtime changes (§9 — canonical models change only with owner approval).
 
 ## 2. What the model captures
 
@@ -33,3 +33,9 @@ Actions: `IntakePersist` (one row per provider event — the UNIQUE arbiter), `C
 ## 6. Toolchain evidence
 
 TLC 2026.12.27 (tla2tools.jar v1.8.0) on Temurin JRE 17.0.21.1; commands: `java -cp tla2tools.jar tlc2.TLC -config RailInboxMonotonicIntake.cfg RailInboxMonotonicIntake.tla`; results PASS/PASS/FAIL-AS-EXPECTED for base/mutant-2/mutant-1 (NOT RUN for liveness — fairness not yet modeled; recorded honestly per the evidence standard).
+
+
+## 7. Promotion record (v1.0.0)
+
+- Initial verification (PR #198, hypothesis v0.1.0): 31,596 distinct states, TypeOK + MonotonicPayout (SIBS C.7) + AtMostOneSubmitJournal + PersistAtMostOnce all green; negative controls kill (no-forward-guard mutant violates AtMostOneSubmitJournal; no-arbiter mutant violates PersistAtMostOnce).
+- Promotion re-verification (LDR-131, 2026-12-28, TLC 1.8.0): main model — 119,821 states generated / 31,596 distinct, no error; mutant 1 — AtMostOneSubmitJournal VIOLATED (kill confirmed); mutant 2 — PersistAtMostOnce VIOLATED (kill confirmed). No model edits between v0.1.0 and v1.0.0; only the STATUS header changed.
