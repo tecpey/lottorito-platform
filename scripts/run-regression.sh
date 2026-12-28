@@ -19,6 +19,8 @@ SERVE_URL="${PG_CT%%/$(basename "$PG_CT")}"  # server-level URL
 
 DB_SUITES=(
   webhook-endpoint-store.pg
+  webhook-endpoint-routes.e2e.pg
+  payout.destination.makerchecker.e2e.pg
   registry-publisher.pg
   identity-resolver-cache.pg
   production.wiring.e2e.pg
