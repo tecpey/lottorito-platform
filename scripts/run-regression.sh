@@ -33,7 +33,7 @@ DB_SUITES=(
   identity.baseline.v39.pg
   identity.enforcement.e2e.pg
 )
-NO_DB_SUITES=(outbox.relay webhook-publisher)
+NO_DB_SUITES=(outbox.relay webhook-publisher key-provider)
 
 fail=0
 printf "%-38s %8s %8s %8s  %s\n" "SUITE" "TESTS" "PASS" "FAIL" "RESULT"
