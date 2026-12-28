@@ -22,6 +22,11 @@ export interface BuildOptions {
    * never at the top level, which would bypass session-only resolution.
    */
   authenticatedPlugins?: FastifyPluginAsync[];
+  /** LOT-OPS-012 (LDR-144): unauthenticated /metrics plugin — registered
+   *  in the UNAUTHENTICATED health scope (no tenant data, no secrets). */
+  metricsRoutes?: FastifyPluginAsync;
+  /** HTTP RED instrumentation on the whole app (route-PATTERN labels). */
+  httpMetricsHooks?: { onRequest: (request: { method?: string; routeOptions?: { url?: string } }) => Promise<void>; onResponse: (request: unknown, reply: { statusCode?: number }) => Promise<void> };
   /**
    * Optional global-identity resolver (LOT-PROD-USERS-001 enforcement).
    * When supplied, EVERY authenticated request is resolved against the
@@ -54,6 +59,15 @@ export async function buildServer(opts: BuildOptions): Promise<FastifyInstance> 
 
   // ---------- health/readiness (unauthenticated, P-08 pattern) ----------
   app.get('/healthz', async () => ({ status: 'ok', version: '0.1.0' }));
+  // ---------- metrics (unauthenticated, health scope — LDR-144) ----------
+  if (opts.metricsRoutes) {
+    await app.register(opts.metricsRoutes);
+  }
+  if (opts.httpMetricsHooks) {
+    app.addHook('onRequest', opts.httpMetricsHooks.onRequest as never);
+    app.addHook('onResponse', opts.httpMetricsHooks.onResponse as never);
+  }
+
   app.get('/readyz', async () => {
     if (opts.probePool) {
       try {

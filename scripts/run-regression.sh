@@ -18,6 +18,7 @@ PG_BIN="${PG_BIN:-psql}"
 SERVE_URL="${PG_CT%%/$(basename "$PG_CT")}"  # server-level URL
 
 DB_SUITES=(
+  metrics.e2e.pg
   webhook-endpoint-store.pg
   webhook-endpoint-routes.e2e.pg
   payout.destination.makerchecker.e2e.pg
