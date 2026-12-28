@@ -35,7 +35,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { PoolClient } from "pg";
 import { runWithTenant, type TenantContext } from "../tenants/context.js";
 import { OutboxRelay, type RelayOptions, type OutboxClaim, type RelayResult } from "./relay.js";
-import { listTenantIds } from "../payout/rail-scheduler.js";
+import { listTenantIds, PAYOUT_SCOPES } from "../payout/rail-scheduler.js";
 
 export interface OutboxRelaySchedulerOptions {
   /** Management connection factory (lottorito_app scope) — tenant registry reads. */
@@ -64,6 +64,8 @@ export interface OutboxRelaySchedulerOptions {
 
 export interface TenantOutboxOutcome {
   tenantId: string;
+  /** Delivery rows are keyed (tenant, product) — fan-out covers both payout scopes. */
+  productScope: string;
   batches: number;
   published: number;
   publishedUnacknowledged: number;
@@ -126,32 +128,37 @@ export class OutboxRelayScheduler {
     let published = 0, failed = 0;
     const outcomes: TenantOutboxOutcome[] = [];
     for (const tenantId of tenantIds) {
-      const ctx: TenantContext = { tenantId, subject: this.o.workerId ?? "outbox-relay-scheduler", productScope: "lottorito" };
-      const outcome: TenantOutboxOutcome = {
-        tenantId, batches: 0, published: 0, publishedUnacknowledged: 0, stale: 0, pending: 0, dead: 0,
-      };
-      outcomes.push(outcome);
-      try {
-        const relay = this.o.makeRelay(ctx);
-        const publisher = this.o.makePublisher(ctx);
-        const opts = relayOptions(this.o);
-        for (let b = 0; b < (this.o.maxBatchesPerTenant ?? 3); b++) {
-          const results: RelayResult[] = await runWithTenant(ctx, () => relay.deliverBatch(publisher, opts));
-          if (results.length === 0) break; // no more pending events for this tenant
-          outcome.batches = b + 1;
-          outcome.published += countOutcomes(results, "published");
-          outcome.publishedUnacknowledged += countOutcomes(results, "published_unacknowledged");
-          outcome.stale += countOutcomes(results, "stale");
-          outcome.pending += countOutcomes(results, "pending");
-          outcome.dead += countOutcomes(results, "dead");
-          published += outcome.published;
+      // outbox_delivery_state is keyed (tenant_id, product_id) and the
+      // registry-backed relay needs the per-product tenant role — fan-out
+      // covers BOTH payout scopes (mirrors rail-scheduler, LDR-130).
+      for (const productScope of PAYOUT_SCOPES) {
+        const ctx: TenantContext = { tenantId, subject: this.o.workerId ?? "outbox-relay-scheduler", productScope };
+        const outcome: TenantOutboxOutcome = {
+          tenantId, productScope, batches: 0, published: 0, publishedUnacknowledged: 0, stale: 0, pending: 0, dead: 0,
+        };
+        outcomes.push(outcome);
+        try {
+          const relay = this.o.makeRelay(ctx);
+          const publisher = this.o.makePublisher(ctx);
+          const opts = relayOptions(this.o);
+          for (let b = 0; b < (this.o.maxBatchesPerTenant ?? 3); b++) {
+            const results: RelayResult[] = await runWithTenant(ctx, () => relay.deliverBatch(publisher, opts));
+            if (results.length === 0) break; // no more pending events for this tenant/scope
+            outcome.batches = b + 1;
+            outcome.published += countOutcomes(results, "published");
+            outcome.publishedUnacknowledged += countOutcomes(results, "published_unacknowledged");
+            outcome.stale += countOutcomes(results, "stale");
+            outcome.pending += countOutcomes(results, "pending");
+            outcome.dead += countOutcomes(results, "dead");
+            published += outcome.published;
+          }
+          this.o.onTenantCycle?.(outcome);
+        } catch (err) {
+          failed++;
+          outcome.error = err instanceof Error ? err.message.slice(0, 300) : String(err).slice(0, 300);
+          this.o.onError?.(tenantId, err);
+          this.o.onTenantCycle?.(outcome);
         }
-        this.o.onTenantCycle?.(outcome);
-      } catch (err) {
-        failed++;
-        outcome.error = err instanceof Error ? err.message.slice(0, 300) : String(err).slice(0, 300);
-        this.o.onError?.(tenantId, err);
-        this.o.onTenantCycle?.(outcome);
       }
     }
     return { tenants: tenantIds.length, published, failed, outcomes };

@@ -67,6 +67,26 @@ export class TenantPoolRegistry {
     return entry.pool.withTenantTransaction(fn);
   }
 
+  /**
+   * Acquire a pooled client for the CONTEXT tenant's own credential path
+   * (no transaction — the caller drives statement-level work, e.g. the
+   * outbox relay's claim/ack/nack). Lazily provisions/issues/connects on
+   * first use; reuses the pool afterwards.
+   */
+  async acquireTenantClient(): Promise<PoolClient> {
+    const ctx = requireTenant();
+    const k = this.key(ctx.tenantId, ctx.productScope);
+    if (this.blocked.has(k)) {
+      throw new Error(`tenant ${ctx.tenantId}/${ctx.productScope} is blocked: credential revoked and reissue forbidden`);
+    }
+    let entry = this.entries.get(k);
+    if (!entry) {
+      entry = await this.open(ctx.tenantId, ctx.productScope);
+      this.entries.set(k, entry);
+    }
+    return entry.pool.acquire();
+  }
+
   /** Close the pool and forget the credential. Default: tenant is BLOCKED afterwards. */
   async invalidate(tenantId: string, productId: string, opts?: { reissue?: boolean }): Promise<void> {
     const k = this.key(tenantId, productId);

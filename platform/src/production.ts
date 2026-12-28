@@ -1,0 +1,173 @@
+/**
+ * production.ts — single reference wiring for a production-shaped server
+ * (g19 slice, LOT-OPS-009, LDR-136).
+ *
+ * ONE file that wires ALL lifecycle components in the PROVEN order
+ * (LDR-133: between buildServer() and the FIRST request — Fastify freezes
+ * hooks at first request; wiring after inject()/listen() throws
+ * FST_ERR_INSTANCE_ALREADY_LISTENING):
+ *
+ *   1. resolveIdentity        — fail-closed global-identity enforcement
+ *                               (LOT-PROD-USERS-002, LDR-134); resolver =
+ *                               V39 private.resolve_user_subject over the
+ *                               MANAGEMENT connection (granted to
+ *                               lottorito_app only).
+ *   2. wireRailRelayScheduler — rail inbox fan-out (LDR-130/133).
+ *   3. wireOutboxRelayScheduler — outbox fan-out (LOT-ENG-OB-001, LDR-135).
+ *
+ * Both schedulers run over TenantPoolRegistry-backed factories — the SAME
+ * credential path HTTP uses (shared pools, no re-minted credentials, revoke
+ * stays fail-closed). The outbox relay acquires a pooled client via
+ * registry.acquireTenantClient(): the V40 session_user-verified
+ * claim/ack/nack and the resolve-based _tenant_login policies verify the
+ * SESSION identity, so no GUC stamping is needed; one claim holds one
+ * pooled connection for its whole batch (btravstack contract).
+ *
+ * Ops contract:
+ *   - kill switches: RAIL_RELAY_DISABLED=1, OUTBOX_RELAY_DISABLED=1
+ *   - intervals: RAIL_RELAY_INTERVAL_SECONDS, OUTBOX_RELAY_INTERVAL_SECONDS
+ *   - graceful shutdown: shutdown() -> onClose hooks abort both loops;
+ *     registry pools drained via closeAll()
+ *   - multi-replica: run ONE scheduler-active process per cell (LDR-133);
+ *     API replicas set both *_DISABLED=1 and scale horizontally.
+ *   - the outbox PUBLISHER is deployment-specific (webhook bus, queue, ...)
+ *     and MUST be supplied via opts.outboxPublisher when the outbox
+ *     scheduler is enabled — fail-closed absent.
+ */
+import type { FastifyInstance } from "fastify";
+import type { PoolClient } from "pg";
+import { Client } from "pg";
+import { buildServer, type BuildOptions } from "./server.js";
+import { makeTenantDbPlugin, closeTenantDbs } from "./tenants/tenant-db-plugin.js";
+import { TenantPoolRegistry } from "./tenants/pool-registry.js";
+import { OutboxRelay, type OutboxClaim } from "./outbox/relay.js";
+import { payoutRoutes, PayoutService } from "./payout/index.js";
+import { wireRailRelayScheduler, type RailRelayWiringHandle } from "./payout/rail-wiring.js";
+import { wireOutboxRelayScheduler, type WireOutboxRelaySchedulerResult } from "./outbox/outbox-wiring.js";
+import { parse } from "pg-connection-string";
+
+export interface ProductionWiringOptions {
+  /** Management DB URL (lottorito_app scope). */
+  databaseUrl: string;
+  /** Session verifier — production: JWT/session verification. */
+  verifySession: BuildOptions["verifySession"];
+  /**
+   * Outbox publisher — the side-effectful delivery. REQUIRED when the
+   * outbox scheduler is enabled (fail-closed: buildProductionServer
+   * throws if enabled and missing). Production: webhook bus / queue
+   * producer with its own retry and observability.
+   */
+  outboxPublisher?: (event: OutboxClaim) => Promise<void>;
+  /** Disable the rail scheduler (default: RAIL_RELAY_DISABLED env). */
+  railDisabled?: boolean;
+  /** Disable the outbox scheduler (default: OUTBOX_RELAY_DISABLED env). */
+  outboxDisabled?: boolean;
+  /** Log sink (default console). */
+  log?: (msg: string) => void;
+}
+
+export interface ProductionWiringResult {
+  app: FastifyInstance;
+  rail: RailRelayWiringHandle;
+  outbox: WireOutboxRelaySchedulerResult;
+  /** Shared tenant pool registry (observability: registry.size). */
+  registry: TenantPoolRegistry;
+  /** Graceful shutdown: drains pools + closes app (onClose aborts schedulers). */
+  shutdown: () => Promise<void>;
+}
+
+/**
+ * Build a production-shaped server with ALL wiring applied. The identity
+ * resolver runs over its own short-lived MANAGEMENT connection per request
+ * (resolve_user_subject is granted to lottorito_app only; fail-closed on
+ * empty/disabled/outage — LDR-134).
+ */
+export async function buildProductionServer(opts: ProductionWiringOptions): Promise<ProductionWiringResult> {
+  const log = opts.log ?? ((m: string) => console.log(`[production] ${m}`));
+  const parsed = parse(opts.databaseUrl);
+  const mgmtConnect = async (): Promise<PoolClient> => {
+    const c = new Client({ connectionString: opts.databaseUrl });
+    await c.connect();
+    return c as unknown as PoolClient;
+  };
+
+  // 1) HTTP app: fail-closed identity enforcement + authenticated scope
+  const app = await buildServer({
+    verifySession: opts.verifySession,
+    resolveIdentity: async (subject) => {
+      const m = await mgmtConnect();
+      try {
+        const r = await m.query<{ user_id: string; email: string; status: string }>(
+          "SELECT * FROM private.resolve_user_subject($1)", [subject]);
+        const row = r.rows[0];
+        return row
+          ? { userId: String(row.user_id), email: String(row.email), status: String(row.status) }
+          : null;
+      } finally {
+        await (m as unknown as { end: () => Promise<void> }).end();
+      }
+    },
+    authenticatedPlugins: [
+      makeTenantDbPlugin({
+        managementConnect: mgmtConnect,
+        host: parsed.host!,
+        port: Number(parsed.port || 5432),
+        database: parsed.database!,
+      }),
+      async (scope) => {
+        await scope.register(payoutRoutes, {
+          makeService: (request) => new PayoutService((fn) => request.tenantDb!(fn)),
+        });
+      },
+    ],
+  });
+
+  // 2) registry-backed factories — the SAME credential path as HTTP
+  const registry = new TenantPoolRegistry({
+    managementConnect: mgmtConnect,
+    host: parsed.host!,
+    port: Number(parsed.port || 5432),
+    database: parsed.database!,
+  });
+  const schedMakeService = (ctx: { tenantId: string; productScope: string }) =>
+    new PayoutService((fn) => registry.withTenantTransaction(fn));
+
+  // 3) schedulers — MUST be wired before the first request (LDR-133)
+  const rail = wireRailRelayScheduler(app, {
+    managementConnect: mgmtConnect,
+    makeService: schedMakeService,
+    ...(opts.railDisabled !== undefined ? { disabled: opts.railDisabled } : {}),
+  });
+
+  const outbox = wireOutboxRelayScheduler(app, {
+    managementConnect: mgmtConnect,
+    // Registry-backed relay: acquireTenantClient() hands a pooled client
+    // authenticated AS the tenant role (per (tenant, productScope) — the
+    // scheduler fans out over both payout scopes). The V40 hardened
+    // claim/ack/nack verify the session identity themselves.
+    // connect() runs INSIDE runWithTenant (deliverBatch internals), so
+    // acquireTenantClient()'s requireTenant() resolves the right tenant.
+    makeRelay: () => new OutboxRelay(
+      () => registry.acquireTenantClient(),
+      (c) => c.release(),
+    ),
+    makePublisher: opts.outboxPublisher
+      ? () => opts.outboxPublisher!
+      : () => {
+          throw new Error("outbox publisher is required when the outbox scheduler is enabled (fail-closed)");
+        },
+    ...(opts.outboxDisabled !== undefined ? { disabled: opts.outboxDisabled } : {}),
+  });
+
+  return {
+    app,
+    rail,
+    outbox,
+    registry,
+    shutdown: async () => {
+      await registry.closeAll();
+      await closeTenantDbs(app);
+      await app.close();
+    },
+  };
+}

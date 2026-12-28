@@ -69,7 +69,7 @@ export interface TenantRelayOutcome {
   error?: string;
 }
 
-const PAYOUT_SCOPES: Array<TenantContext["productScope"]> = ["affiliate_agent", "lottery"];
+export const PAYOUT_SCOPES: Array<TenantContext["productScope"]> = ["affiliate_agent", "lottery"];
 
 /** Read tenant ids from the platform registry (management scope). */
 export async function listTenantIds(mgmt: PoolClient): Promise<string[]> {

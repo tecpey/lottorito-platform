@@ -109,6 +109,30 @@ export class TenantCredentialPool {
     }
   }
 
+  /**
+   * Acquire a pooled client authenticated AS the tenant role, WITHOUT a
+   * transaction. Used by the outbox relay scheduler: the V40
+   * session_user-verified claim/ack/nack functions and the resolve-based
+   * _tenant_login policies verify the SESSION identity, so no GUC stamping
+   * is needed (and a spoofed GUC cannot cross tenants anyway). One claim
+   * holds one pooled connection for its whole batch (btravstack contract).
+   */
+  async acquire(): Promise<PoolClient> {
+    const client = await this.pool.connect();
+    try {
+      const who = await client.query<{ su: string; cu: string }>(
+        'SELECT session_user AS su, current_user AS cu');
+      const w = who.rows[0];
+      if (!w || w.su !== this.roleName || w.cu !== this.roleName) {
+        throw new Error(`connection identity mismatch: session_user=${w?.su ?? "none"}`);
+      }
+      return client;
+    } catch (err) {
+      client.release();
+      throw err;
+    }
+  }
+
   /** Drop every pooled connection — REQUIRED after credential revocation. */
   async close(): Promise<void> {
     await this.pool.end();
