@@ -199,9 +199,12 @@ test("G18-02: per-tenant failure isolation — one tenant's broken relay does no
     workerId: "g18-w2",
   });
   const r = await sched.cycle();
-  assert.equal(r.failed, 1, "exactly one tenant failed");
+  // fan-out covers BOTH payout scopes per tenant (delivery_state is keyed
+  // (tenant, product)): the broken relay fails once per scope, all
+  // attributed to tenant A; tenant B delivers under both of its scopes.
+  assert.equal(r.failed, 2, "broken tenant fails once per payout scope");
+  assert.deepEqual(errors, [T_A, T_A], "every failure attributed to tenant A only");
   assert.deepEqual(seen, [eB], "tenant B still delivered despite tenant A outage");
-  assert.deepEqual(errors, [T_A], "error attributed to the failing tenant only");
 });
 
 test("G18-03: drained tenant runs one clean no-op batch; publisher never invoked", { skip: !DATABASE_URL }, async () => {
