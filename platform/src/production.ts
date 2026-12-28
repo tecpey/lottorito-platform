@@ -49,7 +49,7 @@ import { wireOutboxRelayScheduler, type WireOutboxRelaySchedulerResult } from ".
 import { parse } from "pg-connection-string";
 import { WebhookEndpointStore, type SqlClient } from "./outbox/webhook-endpoint-store.js";
 import { makeWebhookEndpointRoutes } from "./outbox/webhook-endpoint-routes.js";
-import { MetricsRegistry, HttpMetrics } from "./observability/metrics.js";
+import { MetricsRegistry, HttpMetrics, startDbMetricsLoop } from "./observability/metrics.js";
 import { makeMetricsRoutes } from "./observability/metrics-routes.js";
 
 export interface ProductionWiringOptions {
@@ -168,6 +168,10 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
   const metricsRegistry = new MetricsRegistry();
   const httpMetrics = new HttpMetrics(metricsRegistry);
   const httpMetricsHooks = httpMetrics.hooks();
+  // LDR-148: DB-backed metrics collected OFF the scrape path by a
+  // background loop (the DB sources open a fresh connection per call —
+  // on the scrape path that multiplies connections and p99 under load).
+  let stopDbMetricsLoop: (() => void) | null = null;
   const buildInfo = metricsRegistry.gauge("lottorito_build_info", "Build/version of the running process", ["version"]);
   buildInfo.values.set("", 1);
   (buildInfo as unknown as { _last: (string | number)[] })._last = [process.env.npm_package_version ?? "0.1.0"];
@@ -254,6 +258,27 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
   // outboxRelayRef is assigned in the makeRelay factory (relay per tick)
   railRelayRef = rail;
 
+  if (opts.metrics) {
+    stopDbMetricsLoop = startDbMetricsLoop(metricsRegistry, {
+      outboxMetrics: async () => (outboxRelayRef ? outboxRelayRef.metrics() : {}),
+      railMetrics: async () => {
+        const c = await mgmtConnect();
+        try {
+          const r = await c.query<{ submitted_stale: string; in_transit_stale: string }>(
+            `SELECT
+               (SELECT count(*) FROM public.payout_instructions
+                 WHERE state = 'submitted' AND updated_at < now() - interval '30 minutes') AS submitted_stale,
+               (SELECT count(*) FROM public.payout_instructions
+                 WHERE state = 'in_transit' AND updated_at < now() - interval '60 minutes') AS in_transit_stale`);
+          return {
+            submittedStale: Number(r.rows[0]?.submitted_stale ?? 0),
+            inTransitStale: Number(r.rows[0]?.in_transit_stale ?? 0),
+          };
+        } finally { await c.end(); }
+      },
+    });
+  }
+
   return {
     app,
     rail,
@@ -261,6 +286,7 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
     identityResolver: identity,
     registry,
     shutdown: async () => {
+      if (stopDbMetricsLoop) stopDbMetricsLoop();
     await identity.close();
       await registry.closeAll();
       await closeTenantDbs(app);

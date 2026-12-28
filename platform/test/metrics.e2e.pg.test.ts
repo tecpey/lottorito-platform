@@ -84,6 +84,10 @@ test("G26-02: HTTP RED counters/histogram recorded on REAL requests", { skip: !D
 });
 
 test("G26-03: runtime gauges collected (outbox/rail/identity/pools/schedulers)", { skip: !DATABASE_URL }, async () => {
+  // LDR-148: DB-backed gauges come from the background loop (its first
+  // tick fires immediately at loop start); in-memory gauges stay on the
+  // scrape path. Allow one loop tick to land.
+  await new Promise((r) => setTimeout(r, 150));
   const r = await wired!.app.inject({ method: "GET", url: "/metrics" });
   assert.match(r.body, /lottorito_outbox_pending \d/);
   assert.match(r.body, /lottorito_outbox_oldest_pending_seconds \d/);

@@ -1,0 +1,23 @@
+{
+  "healthz": {
+    "p95Ms": 50,
+    "p99Ms": 120,
+    "maxErrorPct": 0,
+    "minRps": 300,
+    "margin": 3
+  },
+  "metrics": {
+    "p95Ms": 200,
+    "p99Ms": 400,
+    "maxErrorPct": 0,
+    "minRps": 100,
+    "margin": 3
+  },
+  "whoami": {
+    "p95Ms": 80,
+    "p99Ms": 200,
+    "maxErrorPct": 0,
+    "minRps": 150,
+    "margin": 3
+  }
+}
