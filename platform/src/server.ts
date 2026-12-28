@@ -22,11 +22,30 @@ export interface BuildOptions {
    * never at the top level, which would bypass session-only resolution.
    */
   authenticatedPlugins?: FastifyPluginAsync[];
+  /**
+   * Optional global-identity resolver (LOT-PROD-USERS-001 enforcement).
+   * When supplied, EVERY authenticated request is resolved against the
+   * platform identity plane BEFORE the tenant context is built:
+   *   - resolver returns a row  -> request proceeds (subject anchored to
+   *     an active platform user);
+   *   - resolver returns NOTHING -> 401 fail-closed (unknown, disabled or
+   *     unlinked subject — "an unclear lookup result must never become
+   *     permission");
+   *   - resolver THROWS (store outage) -> 401 fail-closed as well — a
+   *     security control that silently turns itself off under load is not
+   *     a control (OWASP/psenger guidance, Dec 2026 sweep).
+   * Enforcement is at the single authenticated-scope entry point, so no
+   * route can skip it.
+   */
+  resolveIdentity?: (subject: string) => Promise<{ userId: string; email: string;
+    status: string } | null>;
 }
 
 declare module 'fastify' {
   interface FastifyRequest {
     tenant?: TenantContext;
+    /** Resolved platform identity (present when resolveIdentity is wired). */
+    identity?: { userId: string; email: string; status: string };
   }
 }
 
@@ -65,6 +84,22 @@ export async function buildServer(opts: BuildOptions): Promise<FastifyInstance> 
       const session = await opts.verifySession(auth.slice(7).trim());
       if (!session) {
         return reply.code(401).send({ error: 'invalid session' });
+      }
+      // Global-identity enforcement (LDR-134): fail-closed against the
+      // platform identity plane — unknown/disabled/unlinked subject or a
+      // resolver outage both deny. Same opaque 401 for every denial path
+      // (no oracle for probing).
+      if (opts.resolveIdentity) {
+        let identity: { userId: string; email: string; status: string } | null = null;
+        try {
+          identity = await opts.resolveIdentity(session.sub);
+        } catch {
+          return reply.code(401).send({ error: 'invalid session' });
+        }
+        if (!identity || identity.status !== 'active') {
+          return reply.code(401).send({ error: 'invalid session' });
+        }
+        request.identity = identity;
       }
       try {
         request.tenant = tenantFromSession(session);
