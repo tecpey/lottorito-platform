@@ -16,6 +16,7 @@
  *  - resolution error → throw → relay nack → retry/dead-letter.
  */
 import { WebhookPublisher } from "./webhook-publisher.js";
+import { DeliveryGuard, guardDelivery, type EndpointKey } from "./delivery-guard.js";
 import { WebhookEndpointStore, type WebhookEndpointMeta } from "./webhook-endpoint-store.js";
 import type { OutboxClaim, OutboxPublisher } from "./webhook-publisher.js";
 
@@ -23,6 +24,9 @@ export interface RegistryPublisherOptions {
   store: WebhookEndpointStore;
   /** Publisher construction per delivery (secrets resolved at delivery time). */
   publisherFactory: (secrets: string[], endpointUrl: string) => Pick<WebhookPublisher, "publish">;
+  /** LOT-ENG-OB-005 (LDR-146): per-endpoint circuit breaker + pacing.
+   *  Optional — when absent, delivery behaves exactly as before. */
+  guard?: DeliveryGuard;
   /** Deliver only endpoints subscribed to these event types ('*' = all). */
 }
 
@@ -36,6 +40,7 @@ export class RegistryWebhookPublisher implements OutboxPublisher {
   constructor(
     private readonly store: WebhookEndpointStore,
     private readonly publisherFactory: RegistryPublisherOptions["publisherFactory"],
+    private readonly guard?: DeliveryGuard,
   ) {}
 
   async publish(event: OutboxClaim): Promise<void> {
@@ -61,8 +66,19 @@ export class RegistryWebhookPublisher implements OutboxPublisher {
             skipped.push({ endpointId: ep.endpoint_id, url: ep.url, outcome: "skipped" });
             continue; // suspended/revoked/overlap-expired — fail-closed skip
           }
-          await self.publisherFactory(secrets, ep.url).publish(event);
-          delivered++;
+          const key: EndpointKey = { tenantId, productId, endpointId: ep.endpoint_id };
+          if (self.guard) {
+            // per-endpoint breaker: open → SKIP the wire attempt (the
+            // caller's retry schedule owns the backlog; the breaker only
+            // protects the wire from a dead receiver)
+            const outcome = await guardDelivery(self.guard, key, () =>
+              self.publisherFactory(secrets, ep.url).publish(event));
+            if (outcome === "delivered") delivered++;
+            // breaker-open / failed both leave the event to the relay retry
+          } else {
+            await self.publisherFactory(secrets, ep.url).publish(event);
+            delivered++;
+          }
         }
         void skipped;
       },
