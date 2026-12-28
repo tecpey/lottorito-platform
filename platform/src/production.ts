@@ -49,6 +49,8 @@ import { wireOutboxRelayScheduler, type WireOutboxRelaySchedulerResult } from ".
 import { parse } from "pg-connection-string";
 import { WebhookEndpointStore, type SqlClient } from "./outbox/webhook-endpoint-store.js";
 import { makeWebhookEndpointRoutes } from "./outbox/webhook-endpoint-routes.js";
+import { MetricsRegistry, HttpMetrics } from "./observability/metrics.js";
+import { makeMetricsRoutes } from "./observability/metrics-routes.js";
 
 export interface ProductionWiringOptions {
   /** Management DB URL (lottorito_app scope). */
@@ -79,6 +81,8 @@ export interface ProductionWiringOptions {
   webhookSealKey?: () => Buffer;
   /** SSRF bypass for loopback contract tests ONLY (mirrors the store). */
   webhookAllowPrivateNetworks?: boolean;
+  /** Enable the unauthenticated Prometheus /metrics endpoint (LDR-144). */
+  metrics?: boolean;
   /** Log sink (default console). */
   log?: (msg: string) => void;
 }
@@ -159,14 +163,54 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
     });
   }
 
+  // Observability (LDR-144): registry + hooks built before the server so
+  // both the metrics plugin and the RED hooks bind at construction time.
+  const metricsRegistry = new MetricsRegistry();
+  const httpMetrics = new HttpMetrics(metricsRegistry);
+  const httpMetricsHooks = httpMetrics.hooks();
+  const buildInfo = metricsRegistry.gauge("lottorito_build_info", "Build/version of the running process", ["version"]);
+  buildInfo.values.set("", 1);
+  (buildInfo as unknown as { _last: (string | number)[] })._last = [process.env.npm_package_version ?? "0.1.0"];
+  let outboxRelayRef: OutboxRelay | null = null;
+  let railRelayRef: { started: boolean } | null = null;
+
   // 1) HTTP app: fail-closed identity enforcement + authenticated scope
   const app = await buildServer({
+    ...(opts.metrics ? { httpMetricsHooks } : {}),
     verifySession: opts.verifySession,
     resolveIdentity: async (subject) => {
       const r = await identity.resolver(subject);
       return r ? { userId: r.userId, email: r.email, status: r.status } : null;
     },
     authenticatedPlugins,
+    ...(opts.metrics ? {
+      metricsRoutes: makeMetricsRoutes({
+        registry: metricsRegistry,
+        sources: {
+          outboxMetrics: async () => (outboxRelayRef ? outboxRelayRef.metrics() : {}),
+          railMetrics: async () => {
+            // rail stale counts (age-based signals — the page doctrine of
+            // LDR-103: depth is context, age is the page signal)
+            const c = await mgmtConnect();
+            try {
+              const r = await c.query<{ submitted_stale: string; in_transit_stale: string }>(
+                `SELECT
+                   (SELECT count(*) FROM public.payout_instructions
+                     WHERE state = 'submitted' AND updated_at < now() - interval '30 minutes') AS submitted_stale,
+                   (SELECT count(*) FROM public.payout_instructions
+                     WHERE state = 'in_transit' AND updated_at < now() - interval '60 minutes') AS in_transit_stale`);
+              return {
+                submittedStale: Number(r.rows[0]?.submitted_stale ?? 0),
+                inTransitStale: Number(r.rows[0]?.in_transit_stale ?? 0),
+              };
+            } finally { await c.end(); }
+          },
+          identityStats: () => identity.cache.stats,
+          tenantPoolsOpen: () => registry.size,
+          schedulerUp: () => ({ outbox: outbox.scheduler !== null, rail: rail.started }),
+        },
+      }),
+    } : {}),
   });
 
   // 2) registry-backed factories — the SAME credential path as HTTP
@@ -188,10 +232,14 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
     // claim/ack/nack verify the session identity themselves.
     // connect() runs INSIDE runWithTenant (deliverBatch internals), so
     // acquireTenantClient()'s requireTenant() resolves the right tenant.
-    makeRelay: () => new OutboxRelay(
-      () => registry.acquireTenantClient(),
-      (c) => c.release(),
-    ),
+    makeRelay: () => {
+      const r = new OutboxRelay(
+        () => registry.acquireTenantClient(),
+        (c) => c.release(),
+      );
+      outboxRelayRef = r;
+      return r;
+    },
     makePublisher: opts.outboxPublisher
       ? () => {
           const p = asOutboxPublisher(opts.outboxPublisher!);
@@ -202,6 +250,9 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
         },
     ...(opts.outboxDisabled !== undefined ? { disabled: opts.outboxDisabled } : {}),
   });
+
+  // outboxRelayRef is assigned in the makeRelay factory (relay per tick)
+  railRelayRef = rail;
 
   return {
     app,
