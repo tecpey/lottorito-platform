@@ -41,6 +41,7 @@ import { buildServer, type BuildOptions } from "./server.js";
 import { makeTenantDbPlugin, closeTenantDbs } from "./tenants/tenant-db-plugin.js";
 import { TenantPoolRegistry } from "./tenants/pool-registry.js";
 import { OutboxRelay, type OutboxClaim } from "./outbox/relay.js";
+import { asOutboxPublisher, type OutboxPublisher } from "./outbox/webhook-publisher.js";
 import { payoutRoutes, PayoutService } from "./payout/index.js";
 import { wireRailRelayScheduler, type RailRelayWiringHandle } from "./payout/rail-wiring.js";
 import { wireOutboxRelayScheduler, type WireOutboxRelaySchedulerResult } from "./outbox/outbox-wiring.js";
@@ -57,7 +58,7 @@ export interface ProductionWiringOptions {
    * throws if enabled and missing). Production: webhook bus / queue
    * producer with its own retry and observability.
    */
-  outboxPublisher?: (event: OutboxClaim) => Promise<void>;
+  outboxPublisher?: OutboxPublisher | ((event: OutboxClaim) => Promise<void>);
   /** Disable the rail scheduler (default: RAIL_RELAY_DISABLED env). */
   railDisabled?: boolean;
   /** Disable the outbox scheduler (default: OUTBOX_RELAY_DISABLED env). */
@@ -152,7 +153,10 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
       (c) => c.release(),
     ),
     makePublisher: opts.outboxPublisher
-      ? () => opts.outboxPublisher!
+      ? () => {
+          const p = asOutboxPublisher(opts.outboxPublisher!);
+          return (ev: OutboxClaim) => p.publish(ev);
+        }
       : () => {
           throw new Error("outbox publisher is required when the outbox scheduler is enabled (fail-closed)");
         },
