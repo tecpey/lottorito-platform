@@ -9,3 +9,4 @@ export * from "./batch.js";
 export * from "./lease.js";
 export * from "./batch-v11.js";
 export * from "./rail-scheduler.js";
+export * from "./rail-wiring.js";
