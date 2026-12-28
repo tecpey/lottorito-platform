@@ -34,7 +34,7 @@
  *     and MUST be supplied via opts.outboxPublisher when the outbox
  *     scheduler is enabled — fail-closed absent.
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import type { PoolClient } from "pg";
 import { Client } from "pg";
 import { buildServer, type BuildOptions } from "./server.js";
@@ -47,6 +47,8 @@ import { payoutRoutes, PayoutService } from "./payout/index.js";
 import { wireRailRelayScheduler, type RailRelayWiringHandle } from "./payout/rail-wiring.js";
 import { wireOutboxRelayScheduler, type WireOutboxRelaySchedulerResult } from "./outbox/outbox-wiring.js";
 import { parse } from "pg-connection-string";
+import { WebhookEndpointStore, type SqlClient } from "./outbox/webhook-endpoint-store.js";
+import { makeWebhookEndpointRoutes } from "./outbox/webhook-endpoint-routes.js";
 
 export interface ProductionWiringOptions {
   /** Management DB URL (lottorito_app scope). */
@@ -70,6 +72,13 @@ export interface ProductionWiringOptions {
   identityCacheTtlMs?: number;
   /** Pooled management connections for identity resolution. Default 4. */
   identityMaxConnections?: number;
+  /** Enable the per-tenant webhook endpoint management API (V41/LDR-142). */
+  webhookEndpoints?: boolean;
+  /** 32-byte AES-256-GCM platform key sealing endpoint secrets. REQUIRED
+   *  when webhookEndpoints is enabled (fail-closed: throw otherwise). */
+  webhookSealKey?: () => Buffer;
+  /** SSRF bypass for loopback contract tests ONLY (mirrors the store). */
+  webhookAllowPrivateNetworks?: boolean;
   /** Log sink (default console). */
   log?: (msg: string) => void;
 }
@@ -110,6 +119,46 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
     ...(opts.identityMaxConnections !== undefined ? { maxConnections: opts.identityMaxConnections } : {}),
   });
 
+  // Shared tenant pool registry — created FIRST so authenticated plugins
+  // (tenantDb + webhook endpoint routes, LDR-142) can bind the SAME
+  // credential path the relay uses.
+  const registry = new TenantPoolRegistry({
+    managementConnect: mgmtConnect,
+    host: parsed.host!,
+    port: Number(parsed.port || 5432),
+    database: parsed.database!,
+  });
+
+  const authenticatedPlugins: FastifyPluginAsync[] = [
+    makeTenantDbPlugin({
+      managementConnect: mgmtConnect,
+      host: parsed.host!,
+      port: Number(parsed.port || 5432),
+      database: parsed.database!,
+    }),
+    async (scope) => {
+      await scope.register(payoutRoutes, {
+        makeService: (request) => new PayoutService((fn) => request.tenantDb!(fn)),
+      });
+    },
+  ];
+  if (opts.webhookEndpoints) {
+    if (!opts.webhookSealKey) {
+      throw new Error("webhookEndpoints enabled without webhookSealKey (fail-closed)");
+    }
+    const store = new WebhookEndpointStore({
+      // The store runs on the TENANT's own credential path (pool registry):
+      // every store statement executes AS the tenant role with RLS live.
+      connect: async () => registry.acquireTenantClient() as unknown as SqlClient,
+      release: (c) => (c as unknown as { release: () => void }).release(),
+      sealKey: opts.webhookSealKey,
+      ...(opts.webhookAllowPrivateNetworks ? { allowPrivateNetworks: true } : {}),
+    });
+    authenticatedPlugins.push(async (scope) => {
+      await scope.register(makeWebhookEndpointRoutes(), { store });
+    });
+  }
+
   // 1) HTTP app: fail-closed identity enforcement + authenticated scope
   const app = await buildServer({
     verifySession: opts.verifySession,
@@ -117,28 +166,10 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
       const r = await identity.resolver(subject);
       return r ? { userId: r.userId, email: r.email, status: r.status } : null;
     },
-    authenticatedPlugins: [
-      makeTenantDbPlugin({
-        managementConnect: mgmtConnect,
-        host: parsed.host!,
-        port: Number(parsed.port || 5432),
-        database: parsed.database!,
-      }),
-      async (scope) => {
-        await scope.register(payoutRoutes, {
-          makeService: (request) => new PayoutService((fn) => request.tenantDb!(fn)),
-        });
-      },
-    ],
+    authenticatedPlugins,
   });
 
   // 2) registry-backed factories — the SAME credential path as HTTP
-  const registry = new TenantPoolRegistry({
-    managementConnect: mgmtConnect,
-    host: parsed.host!,
-    port: Number(parsed.port || 5432),
-    database: parsed.database!,
-  });
   const schedMakeService = (ctx: { tenantId: string; productScope: string }) =>
     new PayoutService((fn) => registry.withTenantTransaction(fn));
 
