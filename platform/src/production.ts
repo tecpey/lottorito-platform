@@ -40,6 +40,7 @@ import { Client } from "pg";
 import { buildServer, type BuildOptions } from "./server.js";
 import { makeTenantDbPlugin, closeTenantDbs } from "./tenants/tenant-db-plugin.js";
 import { TenantPoolRegistry } from "./tenants/pool-registry.js";
+import { createIdentityResolver, type IdentityResolverHandle } from "./outbox/identity-resolver-cache.js";
 import { OutboxRelay, type OutboxClaim } from "./outbox/relay.js";
 import { asOutboxPublisher, type OutboxPublisher } from "./outbox/webhook-publisher.js";
 import { payoutRoutes, PayoutService } from "./payout/index.js";
@@ -63,6 +64,12 @@ export interface ProductionWiringOptions {
   railDisabled?: boolean;
   /** Disable the outbox scheduler (default: OUTBOX_RELAY_DISABLED env). */
   outboxDisabled?: boolean;
+  /** Identity resolver cache TTL ms = the OWNER'S revocation budget.
+   *  Default 5000 (clamp 1..300000). Positive rows only; denials are
+   *  never cached (LDR-134 fail-closed untouched). */
+  identityCacheTtlMs?: number;
+  /** Pooled management connections for identity resolution. Default 4. */
+  identityMaxConnections?: number;
   /** Log sink (default console). */
   log?: (msg: string) => void;
 }
@@ -73,6 +80,9 @@ export interface ProductionWiringResult {
   outbox: WireOutboxRelaySchedulerResult;
   /** Shared tenant pool registry (observability: registry.size). */
   registry: TenantPoolRegistry;
+  /** Identity resolver handle: cache.invalidateAll() = emergency revocation
+   *  kill switch; cache.stats = hits/misses/staleDrops observability. */
+  identityResolver: IdentityResolverHandle;
   /** Graceful shutdown: drains pools + closes app (onClose aborts schedulers). */
   shutdown: () => Promise<void>;
 }
@@ -92,21 +102,20 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
     return c as unknown as PoolClient;
   };
 
+  // Identity resolution over a DEDICATED bounded management pool with a
+  // TTL cache (LDR-138): TTL = the owner's revocation budget; positive
+  // rows only; denials never cached; invalidateAll() = kill switch.
+  const identity = createIdentityResolver(opts.databaseUrl, {
+    ...(opts.identityCacheTtlMs !== undefined ? { ttlMs: opts.identityCacheTtlMs } : {}),
+    ...(opts.identityMaxConnections !== undefined ? { maxConnections: opts.identityMaxConnections } : {}),
+  });
+
   // 1) HTTP app: fail-closed identity enforcement + authenticated scope
   const app = await buildServer({
     verifySession: opts.verifySession,
     resolveIdentity: async (subject) => {
-      const m = await mgmtConnect();
-      try {
-        const r = await m.query<{ user_id: string; email: string; status: string }>(
-          "SELECT * FROM private.resolve_user_subject($1)", [subject]);
-        const row = r.rows[0];
-        return row
-          ? { userId: String(row.user_id), email: String(row.email), status: String(row.status) }
-          : null;
-      } finally {
-        await (m as unknown as { end: () => Promise<void> }).end();
-      }
+      const r = await identity.resolver(subject);
+      return r ? { userId: r.userId, email: r.email, status: r.status } : null;
     },
     authenticatedPlugins: [
       makeTenantDbPlugin({
@@ -167,8 +176,10 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
     app,
     rail,
     outbox,
+    identityResolver: identity,
     registry,
     shutdown: async () => {
+    await identity.close();
       await registry.closeAll();
       await closeTenantDbs(app);
       await app.close();
