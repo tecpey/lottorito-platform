@@ -210,32 +210,17 @@ export async function collectRuntimeMetrics(
   reg: MetricsRegistry,
   src: RuntimeMetricSources,
 ): Promise<void> {
+  // Fast in-memory sources ONLY on the scrape path (LDR-148 load-test
+  // finding: DB-backed sources open a fresh management connection per
+  // call — on the scrape path that multiplies connections and p99 under
+  // load). DB-backed sources are collected by collectDbMetrics() from
+  // the background interval loop (see startDbMetricsLoop()).
   const set = (name: string, help: string, value: number, labels: string[] = [], vals: (string | number)[] = []) => {
     let g = reg.metrics.get(name) as MetricsGauge | undefined;
     if (!g) g = reg.gauge(name, help, labels);
     g.values.set(labelKey(g.labels, vals), value);
     (g as unknown as { _last?: (string | number)[] })._last = vals;
   };
-
-  try {
-    const om = await src.outboxMetrics?.();
-    if (om) {
-      set("lottorito_outbox_pending", "Outbox events pending (V16) — context, never a page", om.pending ?? 0);
-      set("lottorito_outbox_leased", "Outbox events currently leased", om.leased ?? 0);
-      set("lottorito_outbox_published", "Outbox events published", om.published ?? 0);
-      set("lottorito_outbox_dead", "Outbox dead-letter population", om.dead ?? 0);
-      set("lottorito_outbox_oldest_pending_seconds", "Age of the OLDEST pending outbox event (the page signal — alert on age)", om.oldestPendingSeconds ?? 0);
-      set("lottorito_outbox_oldest_dead_seconds", "Age of the OLDEST dead-letter event", om.oldestDeadSeconds ?? 0);
-    }
-  } catch { /* collector must never fail the scrape */ }
-
-  try {
-    const rm = await src.railMetrics?.();
-    if (rm) {
-      set("lottorito_rail_submitted_stale", "Rail payouts stuck in submitted past the stale window", rm.submittedStale ?? 0);
-      set("lottorito_rail_in_transit_stale", "Rail payouts in_transit past the unknown-outcome window (escalation signal)", rm.inTransitStale ?? 0);
-    }
-  } catch { /* collector must never fail the scrape */ }
 
   try {
     const st = src.identityStats?.();
@@ -258,4 +243,60 @@ export async function collectRuntimeMetrics(
     g.values.set(labelKey(["loop", "state"], ["outbox", up.outbox ? "up" : "down"]), up.outbox ? 1 : 0);
     g.values.set(labelKey(["loop", "state"], ["rail", up.rail ? "up" : "down"]), up.rail ? 1 : 0);
   } catch { /* collector must never fail the scrape */ }
+}
+
+/**
+ * DB-backed sources (outbox + rail age signals) collected OFF the scrape
+ * path by a background interval loop (LDR-148 load-test finding: these
+ * sources open a fresh management connection per call — on the scrape
+ * path that multiplies connections and p99 under load). Same never-fail
+ * semantics: a source error is swallowed and the previous values stay
+ * visible until the next successful collection.
+ */
+export async function collectDbMetrics(
+  reg: MetricsRegistry,
+  src: RuntimeMetricSources,
+): Promise<void> {
+  const set = (name: string, help: string, value: number, labels: string[] = [], vals: (string | number)[] = []) => {
+    let g = reg.metrics.get(name) as MetricsGauge | undefined;
+    if (!g) g = reg.gauge(name, help, labels);
+    g.values.set(labelKey(g.labels, vals), value);
+    (g as unknown as { _last?: (string | number)[] })._last = vals;
+  };
+
+  try {
+    const om = await src.outboxMetrics?.();
+    if (om) {
+      set("lottorito_outbox_pending", "Outbox events pending (V16) — context, never a page", om.pending ?? 0);
+      set("lottorito_outbox_leased", "Outbox events currently leased", om.leased ?? 0);
+      set("lottorito_outbox_published", "Outbox events published", om.published ?? 0);
+      set("lottorito_outbox_dead", "Outbox dead-letter population", om.dead ?? 0);
+      set("lottorito_outbox_oldest_pending_seconds", "Age of the OLDEST pending outbox event (the page signal — alert on age)", om.oldestPendingSeconds ?? 0);
+      set("lottorito_outbox_oldest_dead_seconds", "Age of the OLDEST dead-letter event", om.oldestDeadSeconds ?? 0);
+    }
+  } catch { /* source error must never break collection */ }
+
+  try {
+    const rm = await src.railMetrics?.();
+    if (rm) {
+      set("lottorito_rail_submitted_stale", "Rail payouts stuck in submitted past the stale window", rm.submittedStale ?? 0);
+      set("lottorito_rail_in_transit_stale", "Rail payouts in_transit past the unknown-outcome window (escalation signal)", rm.inTransitStale ?? 0);
+    }
+  } catch { /* source error must never break collection */ }
+}
+
+/**
+ * Background interval loop for the DB-backed metrics (default 5s — far
+ * below every page threshold). Returns a stop function.
+ */
+export function startDbMetricsLoop(
+  reg: MetricsRegistry,
+  src: RuntimeMetricSources,
+  intervalMs = 5000,
+): () => void {
+  const tick = () => { void collectDbMetrics(reg, src).catch(() => {}); };
+  tick();
+  const t = setInterval(tick, intervalMs);
+  t.unref();
+  return () => clearInterval(t);
 }
