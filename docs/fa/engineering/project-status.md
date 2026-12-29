@@ -1,9 +1,20 @@
 # وضعیت واقعی پروژه و نقطه ادامه کار
 
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۹۱.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۳
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۴ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
-**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۸۷.۶ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده و در حال نگهداری | **بازبینی:** ۲۰۲۶-۱۲-۲۴
+**شناسه:** LOT-OPS-001 | **نسخه:** ۱.۱۹۲.۰ | **وضعیت:** خط مبنای راستی‌آزمایی‌شده؛ Gate امنیتی انتشار باز است | **بازبینی:** ۲۰۲۶-۱۲-۲۹
 
+
+## Snapshot فعلی — ۲۰۲۶-۱۲-۲۹ (مرجع معتبر برای main)
+
+- **خط مبنای دقیق Main:** `daf0e5f91fd691ef55c0c3a740a708a815c65244`. درخت فعلی مخزن شامل ۳۷ Migration نسخه‌بندی‌شدهٔ PostgreSQL، تعداد ۶۳ فایل تست پلتفرم و ۵۰ فایل TypeScript در platform/src است. بخش‌های قدیمی‌تر این سند Snapshotهای تاریخی هستند؛ در صورت تعارض با این بخش، برای SHA اعلام‌شده همین بخش مرجع است.
+- **Gate امنیتی بحرانی انتشار — تأییدشده:** ترکیب V30/V31/V32 یک مسیر عبور بین Tenantها از طریق SECURITY DEFINER باقی گذاشته است. V30 توابع تغییر وضعیت Payout را به Roleهای Tenant می‌دهد؛ V31 توابع چرخهٔ Membership را نیز اعطا می‌کند؛ V32، RLS مستقیم Tenant را به session_user متصل می‌کند اما Policyهای Owner مبتنی بر GUC را باقی می‌گذارد. Policyهای permissive در PostgreSQL به‌صورت پیش‌فرض با OR ترکیب می‌شوند.
+- **بازتولید روی PostgreSQL واقعی:** PR تشخیصی #225 تمام Migrationهای فعلی را اعمال می‌کند، دو Role متعلق به دو Tenant می‌سازد و با Login غیر Superuser مربوط به Tenant A متصل می‌شود. با جعل GUC تراکنشی برای Tenant B، همان Login متعلق به A توانست از طریق Propose/Approve/Apply یک Admin فعال در B بسازد و از طریق تابع SECURITY DEFINER، مقصد پرداخت B را Verify/Approve/Revoke کند. خواندن مستقیم مقصد B از A همچنان پنهان ماند. Audit مربوط به Membership، session_user متعلق به A را در کنار Actorهای ادعاشدهٔ B ثبت کرد.
+- **شواهد تست دقیق:** Commit برابر `e9993ac38b37c08a6b940f5df8030c517df11663`، Workflow Run شماره [52503323674](https://github.com/tecpey/lottorito-platform/actions/runs/52503323674). PostgreSQL 16.16 و 18.7 هر دو Build، Fixture تاریخی PB/P-13 (۱۴/۱۴) و Characterization با Migrationهای کامل فعلی (۱/۱) را با موفقیت گذراندند. Artifactها: PG16 [18136397624](https://github.com/tecpey/lottorito-platform/actions/runs/52503323674/artifacts/18136397624)، SHA-256 برابر `8f158e0cf0014cf97c02947858c0cd1f8e8005da48ec0d94a44cbba7f53ee964)؛ PG18 [18137261178](https://github.com/tecpey/lottorito-platform/actions/runs/52503323674/artifacts/18137261178)، SHA-256 برابر `3c918667d971e23722610670f8974e85823c447b7271e51bc182ec5b4575ccbd`. این تست Capability مربوط به LOGIN و مجوزهای DB را می‌سنجد؛ Workflow برای آن از Trust Authentication استفاده می‌کند و اعتبارسنجی Password مبتنی بر SCRAM نیست.
+- **قید مهم QA:** سوئیت ۱۴ تستی P-13 فعلی هنوز از Fixture تاریخی مبتنی بر V18 استفاده می‌کند. سبز بودن آن، رفتار V23/V24/V30/V31/V32 در Main فعلی را اثبات نمی‌کند. Characterization جدید از کل دایرکتوری Migration استفاده می‌کند. فایل‌های تست V23/V24 وجود دارند، اما در Workflow مربوط به PB یا Unified Regression Runner قرار ندارند.
+- **Composition عملیاتی:** سیم‌کشی فعلی Production، TenantPoolRegistry را می‌سازد و Routeهای Payout را با Connectionهای Tenant-scoped Mount می‌کند. Routeهای Membership در این Composition Root Mount نشده‌اند. Sourceهای Migration/Runtime نسخه V11 وجود دارند، اما این موضوع اتصال یا فعال‌سازی Scheduler/Worker نسخه V11 در Production را اثبات نمی‌کند.
+- **بلوغ Membership:** V23 تغییرات Self-Reject و Serialization را دارد؛ V24 لغو توسط Proposer و فقط در وضعیت proposed را پیاده کرده است. Idempotency Key/Replay در Cancel و اثبات Race قطعی هنوز کامل نیست. Actor تأییدشده در API هنوز به‌شکل رمزنگاری‌شده/دیتابیسی به پارامتر Actor ارسالی تابع متصل نشده است.
+- **PRهای مستندات:** PR شماره ۲۲۴ برای بازنویسی README باز و Mergeنشده است؛ کنترل‌های CI مربوط به README موفق بوده‌اند. PR تشخیصی #225 در وضعیت Draft/Open و فقط شامل تست است. هیچ‌کدام Main را تغییر نداده‌اند.
+- **تصمیم انتشار:** Issueهای #144 و #170 باز می‌مانند. هیچ اصلاح امنیتی، Migration در Production، Merge، Deployment، فعال‌سازی Scheduler یا تأیید آمادگی Production انجام نشده است. رفتار بازتولیدشده را Exploit عمومیِ بدون احراز هویت تلقی نکنید؛ پیش‌شرط اثبات‌شده، در اختیار داشتن/Compromise شدن Login اختصاصی دیتابیس یک Tenant یا اجرای SQL دلخواه از طریق همان Connection است.
+- درصدهای کلی قبلی (۵۸٪ پیشرفت مهندسی / ۲۵٪ آمادگی تجاری) به‌دلیل نداشتن ماتریس وزن‌دار و جاری تحویل‌دادنی‌ها پس گرفته می‌شوند. محاسبهٔ مجدد فقط پس از اتصال نیازمندی‌ها به معیار پذیرش و شواهد Production انجام شود.
 
 ## پیگیری فعلی — حفظ منشأ حسابرسی Reconciliation در نهایی‌سازی Batch (۲۰۲۶-۱۲-۲۴)
 
