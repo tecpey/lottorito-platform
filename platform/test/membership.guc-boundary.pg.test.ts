@@ -122,11 +122,15 @@ test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs t
 
     // Direct table SELECT is session_user-scoped after V32 and must not
     // reveal Tenant-B's pre-existing change to Tenant-A.
-    const direct = await tenantClient.query(
-      "SELECT change_id FROM public.tenant_member_changes WHERE tenant_id = $1",
-      [tenantB],
+    await assert.rejects(
+      () => tenantClient!.query(
+        "SELECT change_id FROM public.tenant_member_changes WHERE tenant_id = $1",
+        [tenantB],
+      ),
+      (error: unknown) => Boolean(error && typeof error === "object"
+        && "code" in error && (error as { code?: string }).code === "42501"),
+      "Tenant-A direct SELECT is denied by the current ACL/RLS boundary",
     );
-    assert.equal(direct.rows.length, 0, "V32 direct RLS must hide Tenant-B rows from Tenant-A");
 
     const stillA = await tenantClient.query(
       "SELECT session_user, private_creds.resolve_tenant_id() AS authenticated_tenant",
