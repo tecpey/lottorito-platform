@@ -51,13 +51,26 @@ The full-migration test in PR #225 reproduced both paths on PostgreSQL 16.16 and
 
 This is a confirmed failure of the database tenant-isolation boundary for a compromised/obtained Tenant LOGIN. It is a release-blocking security finding. No runtime or migration remediation is included in PR #225.
 
-### 2.5 Current production composition and capability boundary
+### 2.5 Production composition, management identity and worker boundary
 
-The current production composition root constructs TenantPoolRegistry and mounts payout routes using tenant-scoped database connections. This establishes that per-tenant database credentials are part of the production-shaped payout path.
+The current production composition root:
+- constructs TenantPoolRegistry;
+- mounts payout routes on tenant-scoped database connections;
+- wires the rail relay and outbox relay schedulers through the same tenant-pool registry;
+- does not mount Membership routes or instantiate MembershipAdminService.
 
-The same composition root does not mount Membership routes or instantiate MembershipAdminService. Membership database functions and routes exist in source/tests, but the HTTP Membership capability is not wired into this production composition root.
+The V11 daily batch coordinator is a different component. PayoutBatchV11Service explicitly states that it is not wired to the scheduler or server routes in this slice. V11 batch SECURITY DEFINER functions are granted to ledger_executor, which is NOLOGIN in V2. The current production root does not wire that V11 batch service; the concrete worker LOGIN/role-assumption path remains unproven. Do not confuse the wired rail/outbox relays with the V11 daily payout batch worker.
 
-The cross-tenant characterization requires possession of a Tenant-specific DB LOGIN. It does not show a public route allowing a tenant end user to connect directly to PostgreSQL. It does show that a compromised credential or arbitrary SQL execution through a tenant connection can cross the tenant boundary through the granted SECURITY DEFINER functions. Keep the threat model explicit about this precondition.
+The management connection is also unresolved:
+- V1/V2 define lottorito_app as NOLOGIN; V2 defines ledger_executor as NOLOGIN; V3 defines outbox_executor as NOLOGIN.
+- V4 defines creds_owner as LOGIN NOINHERIT CREATEROLE. It owns the credential map/functions and has grant-option privileges needed to provision tenant roles.
+- Tenant roles are provisioned NOLOGIN and become LOGIN only through V25 issuance.
+- A scan of all 37 current migration files found no explicit role-membership GRANT that lets a real LOGIN assume lottorito_app or ledger_executor.
+- production.ts creates a management Client directly from databaseUrl and does not assert session_user/current_user or SET ROLE. The comments expect an lottorito_app-scoped management connection, but that role is NOLOGIN in the migrations. Whether an external LOGIN is provisioned and granted membership, or creds_owner is used, is not established by this repository snapshot.
+
+This is not proof that no deployment-specific role grant exists. It is a material repository evidence gap. Before release, document the exact management LOGIN, its membership/SET path, its secret owner, effective privileges and rotation/revocation process. Do not silently substitute a superuser or the high-privilege creds_owner for ordinary request handling.
+
+The per-tenant pool has a strong tenant identity gate: it checks session_user/current_user and resolve_tenant_id. However, the transaction gate does not also assert that the context productScope and resolve_product_id match the pool's configured productId. The registry key includes tenant/product, but the pool-level defense-in-depth check should cover both dimensions, and acquire() should be reviewed against the same contract.
 
 ### 2.6 ACL, policy composition and SECURITY DEFINER
 
@@ -149,16 +162,19 @@ All security acceptance tests must run on PostgreSQL 16 and 18 against the compl
 3. Direct table access and SECURITY DEFINER access are tested separately for each affected table and function.
 4. Actor claims that differ from the trusted request identity are rejected; one DB session cannot satisfy maker-checker by supplying two different human Actor strings.
 5. Audit must preserve authenticated database Principal and trusted human Actor as distinct, verifiable fields.
-6. Proposer cannot reject their own change; a different active Admin can reject with a mandatory reason.
-7. Concurrent last-Admin revocations and grant/revoke interleavings use deterministic barriers and two independent connections; final state retains at least one active Admin.
-8. Cancel is allowed only to the original proposer in proposed state; every other actor/state/scope fails closed.
-9. Same idempotency identity replay returns a stable response without another state transition or audit event; same key with different content conflicts.
-10. Cancel/Approve/Apply races use deterministic barriers; exactly one valid terminal transition wins and the audit remains consistent.
-11. Different Tenant/Product scopes do not block one another unnecessarily.
-12. The production composition root test proves the real HTTP route, verified session, TenantPoolRegistry, Runner, database LOGIN, role membership and function ACL chain.
-13. Payout worker/scheduler tests prove tenant identity for every claim, heartbeat, takeover, finish, retry and reconciliation path; stale or cross-tenant worker identity fails closed.
-14. Wrong Tenant/Product, wrong Role, expired approval, replay, rollback, partial failure and privilege escalation attempts fail closed.
-15. Migration upgrade tests start from supported prior schemas and prove privilege revocation, compatibility and rollback behavior without weakening the security boundary.
+6. Enumerate every LOGIN, NOLOGIN, direct/transitive role membership, ADMIN OPTION, SET option, function ACL, schema privilege and credential issuance/revocation path from the actual PostgreSQL catalog; compare with the migration-defined role graph.
+7. Prove the production management connection's actual session_user/current_user, allowed role assumptions, and least-privilege effective grants. A NOLOGIN group role is not a usable connection identity without an explicit trusted LOGIN/SET path.
+8. TenantCredentialPool must reject both tenant and product mismatch; test with the correct tenant/wrong product and wrong tenant/correct product, including direct pool calls and registry calls.
+9. Proposer cannot reject their own change; a different active Admin can reject with a mandatory reason.
+10. Concurrent last-Admin revocations and grant/revoke interleavings use deterministic barriers and two independent connections; final state retains at least one active Admin.
+11. Cancel is allowed only to the original proposer in proposed state; every other actor/state/scope fails closed.
+12. Same idempotency identity replay returns a stable response without another state transition or audit event; same key with different content conflicts.
+13. Cancel/Approve/Apply races use deterministic barriers; exactly one valid terminal transition wins and the audit remains consistent.
+14. Different Tenant/Product scopes do not block one another unnecessarily.
+15. The production composition root test proves the real HTTP route, verified session, management LOGIN, TenantPoolRegistry, Runner, per-tenant DB LOGIN, role membership and function ACL chain.
+16. Payout worker/scheduler tests prove tenant identity for every claim, heartbeat, takeover, finish, retry and reconciliation path; V11 batch worker must be separately wired or explicitly declared inactive.
+17. Wrong Tenant/Product, wrong Role, expired approval, replay, rollback, partial failure and privilege escalation attempts fail closed.
+18. Migration upgrade tests start from supported prior schemas and prove privilege revocation, compatibility and rollback behavior without weakening the security boundary.
 
 ## 5. Migration ordering and dependencies
 
