@@ -185,10 +185,15 @@ test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs t
 
     // Complete a privileged destination lifecycle for Tenant B while the
     // authenticated database principal remains Tenant A.
-    for (const event of ["verify", "approve", "revoke"]) {
+    const payoutSteps = [
+      { event: "verify", actor: "tenant-a-verifier" },
+      { event: "approve", actor: "tenant-a-approver" },
+      { event: "revoke", actor: "tenant-a-intruder" },
+    ];
+    for (const step of payoutSteps) {
       const result = await tenantClient.query(
         "SELECT private.apply_destination_transition($1, $2, $3, '{}'::jsonb) AS state",
-        [destinationId, event, "tenant-a-intruder"],
+        [destinationId, step.event, step.actor],
       );
       assert.ok(["pending_verification", "approved", "revoked"].includes(result.rows[0].state));
     }
