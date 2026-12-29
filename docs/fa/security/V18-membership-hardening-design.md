@@ -49,7 +49,7 @@ V30 به Roleهای ساخته‌شده برای Tenant مجوز EXECUTE توا�
 - همان Login متعلق به Tenant A با GUC جعلی Tenant B، تابع SECURITY DEFINER را فراخواند و مقصد Tenant B را Verify، Approve و Revoke کرد؛ سه رشتهٔ Actor متفاوت از همان Session دیتابیس ارائه شد.
 - مسیر Propose/Approve/Apply مربوط به Membership نیز یک Admin فعال در Tenant B ساخت، درحالی‌که Audit، session_user متعلق به Tenant A را نشان می‌داد.
 
-این یک شکست تأییدشده در مرز جداسازی Tenant دیتابیس در صورت Compromise/به‌دست‌آمدن Login یک Tenant است و Gate امنیتی انتشار محسوب می‌شود. PR #225 فقط تست تشخیصی دارد و هیچ اصلاح Runtime یا Migration در آن نیست.
+این یک شکست تأییدشده در مرز جداسازی Tenant دیتابیس در صورت Compromise/به‌دست‌آمدن Login یک Tenant است و Gate امنیتی انتشار محسوب می‌شود. PR #225 در وضعیت Draft است و فقط شامل تست تشخیصی، CI wiring و مستندات دوزبانه است؛ هیچ اصلاح Runtime یا Migration در آن پیاده‌سازی نشده است.
 
 ### ۲.۵ Composition فعلی Production و مرز Capability
 
