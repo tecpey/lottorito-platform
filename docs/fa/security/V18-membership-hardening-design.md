@@ -44,12 +44,14 @@ V30 به Roleهای ساخته‌شده برای Tenant مجوز EXECUTE توا�
 
 توابع مربوطه با SECURITY DEFINER و هویت ledger_owner اجرا می‌شوند. در PostgreSQL نوع پیش‌فرض Policy، permissive است و Policyهای permissive قابل‌اعمال با OR ترکیب می‌شوند؛ بنابراین Policy مبتنی بر session_user، Policy مالک مبتنی بر GUC را خنثی نمی‌کند. مستندات رسمی PostgreSQL 18 این رفتار را در CREATE POLICY و Row Security Policies توضیح می‌دهند.
 
-تست زنجیرهٔ کامل Migration در PR #225 هر دو مسیر را روی PostgreSQL 16.16 و 18.7 بازتولید کرد:
+تست زنجیرهٔ کامل Migration در PR #225 این مسیرها را روی PostgreSQL 16.16 و 18.7 بازتولید کرد:
 - خواندن مستقیم مقصد پرداخت Tenant B از Tenant A همچنان پنهان ماند.
 - همان Login متعلق به Tenant A با GUC جعلی Tenant B، تابع SECURITY DEFINER را فراخواند و مقصد Tenant B را Verify، Approve و Revoke کرد؛ سه رشتهٔ Actor متفاوت از همان Session دیتابیس ارائه شد.
-- مسیر Propose/Approve/Apply مربوط به Membership نیز یک Admin فعال در Tenant B ساخت، درحالی‌که Audit، session_user متعلق به Tenant A را نشان می‌داد.
+- مسیر Propose/Approve/Apply مربوط به Membership یک Admin فعال در Tenant B ساخت، درحالی‌که Audit، session_user متعلق به Tenant A را نشان می‌داد.
+- Login مربوط به محصول affiliate_agent در Tenant A، هویت Product حل‌شده در دیتابیس را affiliate_agent نگه داشت، اما app.product_id را به lottery جعل کرد و یک Admin فعال در محصول Lottery همان Tenant ساخت. بنابراین علاوه بر عبور بین Tenantها، عبور بین Productها نیز تأیید شد.
+- بررسی Catalog PostgreSQL نشان داد creds_owner به‌صورت خودکار در هر Role ساخته‌شده توسط خودش عضویت ADMIN-only دارد: admin_option=true، set_option=false و inherit_option=false؛ درحالی‌که createrole_self_grant خالی است. Login واقعی و غیر Superuser مربوط به creds_owner توانست برای خودش SET TRUE اعطا کند و سپس SET ROLE به Role یک Tenant انجام دهد. بنابراین توضیح V4 مبنی بر عدم عضویت creds_owner در Roleهای Tenant دقیق نیست. NOINHERIT مانع Inheritance خودکار می‌شود، اما ADMIN OPTION امکان اعطای SET به خود را فراهم می‌کند.
 
-این یک شکست تأییدشده در مرز جداسازی Tenant دیتابیس در صورت Compromise/به‌دست‌آمدن Login یک Tenant است و Gate امنیتی انتشار محسوب می‌شود. PR #225 در وضعیت Draft است و فقط شامل تست تشخیصی، CI wiring و مستندات دوزبانه است؛ هیچ اصلاح Runtime یا Migration در آن پیاده‌سازی نشده است.
+این موارد شکست تأییدشدهٔ مرز اعتماد Tenant/Product دیتابیس و یک Capability پرقدرت و تأییدشده برای Principal مدیریتی هستند. سوءاستفاده از Loginهای Tenant مستلزم Compromise/در اختیار داشتن Credential Tenant یا اجرای SQL دلخواه از طریق آن Connection است؛ مسیر creds_owner مستلزم Compromise شدن Credential مدیریتی است. این‌ها Gateهای امنیتی انتشارند. PR #225 در وضعیت Draft است و فقط تست تشخیصی، CI wiring و مستندات دوزبانه دارد؛ هیچ اصلاح Runtime یا Migration در آن پیاده‌سازی نشده است.
 
 ### ۲.۵ Composition Production، هویت Management و مرز Worker
 
@@ -64,6 +66,7 @@ Composition Root فعلی Production:
 هویت اتصال Management نیز حل‌نشده است:
 - V1/V2 نقش lottorito_app را NOLOGIN تعریف می‌کنند؛ V2 نقش ledger_executor را NOLOGIN تعریف می‌کند؛ V3 نقش outbox_executor را NOLOGIN تعریف می‌کند.
 - V4 نقش creds_owner را با LOGIN، NOINHERIT و CREATEROLE می‌سازد. این نقش مالک Map/Functionهای Credential است و برای Provision کردن Roleهای Tenant، Privilegeهای دارای GRANT OPTION دارد.
+- Catalog در PostgreSQL 16.16 و 18.7 نشان داد CREATEROLE به‌صورت خودکار عضویت ADMIN-only از creds_owner در هر Role ساخته‌شده ایجاد می‌کند: ADMIN OPTION فعال، SET غیرفعال و INHERIT غیرفعال؛ حتی زمانی که createrole_self_grant خالی است. Login واقعی creds_owner می‌تواند از ADMIN OPTION برای اعطای SET TRUE به خودش و سپس SET ROLE به Role یک Tenant استفاده کند. بنابراین Comment نسخه V4 که می‌گوید creds_owner عضو Roleهای Tenant نمی‌شود دقیق نیست. تا زمان NOLOGIN کردن این Principal و اصلاح طراحی Provisioning، آن را Credential ریشهٔ پلتفرم تلقی کنید.
 - Roleهای Tenant ابتدا با NOLOGIN ساخته می‌شوند و فقط از طریق صدور Credential در V25 به LOGIN تبدیل می‌شوند.
 - در بررسی تمام ۳۷ Migration فعلی، هیچ GRANT صریح عضویت Role پیدا نشد که به یک LOGIN واقعی اجازهٔ Assume کردن lottorito_app یا ledger_executor را بدهد.
 - production.ts یک Client مدیریتی را مستقیماً از databaseUrl می‌سازد و session_user/current_user را کنترل نمی‌کند و SET ROLE نیز انجام نمی‌دهد. Commentها اتصال Management با Scope مربوط به lottorito_app را انتظار دارند، اما این Role در Migrationها NOLOGIN است. مشخص نیست Login خارجی با عضویت Role مناسب Provision شده یا creds_owner استفاده می‌شود.
