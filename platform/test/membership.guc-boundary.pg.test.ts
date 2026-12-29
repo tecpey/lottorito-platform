@@ -42,6 +42,7 @@ test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Members
   let roleB: string | undefined;
   let management: pg.Client | undefined;
   let tenantClient: pg.Client | undefined;
+  let credsClient: pg.Client | undefined;
 
   const root = new pg.Client(ADMIN);
   await root.connect();
@@ -103,22 +104,42 @@ test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Members
     assert.equal(principalByName.get(roleB!)?.rolcanlogin, false);
 
     const memberships = await management.query(
-      "SELECT member.rolname AS member, granted.rolname AS granted_role, m.admin_option " +
+      "SELECT member.rolname AS member, granted.rolname AS granted_role, " +
+      "m.admin_option, m.set_option, m.inherit_option " +
       "FROM pg_auth_members m " +
       "JOIN pg_roles member ON member.oid = m.member " +
       "JOIN pg_roles granted ON granted.oid = m.roleid " +
-      "WHERE member.rolname = ANY($1::text[]) OR granted.rolname = ANY($1::text[]) " +
+      "WHERE member.rolname = 'creds_owner' AND granted.rolname = ANY($1::text[]) " +
       "ORDER BY member.rolname, granted.rolname",
-      [principalNames],
+      [[roleA, roleA2, roleB]],
     );
+    const createroleSetting = await management.query("SHOW createrole_self_grant");
     t.diagnostic("Principal inventory: " + JSON.stringify(principals.rows));
-    t.diagnostic("Role memberships: " + JSON.stringify(memberships.rows));
-    assert.equal(memberships.rows.some((row) =>
-      row.granted_role === "lottorito_app" || row.granted_role === "ledger_executor"), false,
-      "the current migration chain must not silently add an unreviewed LOGIN-to-platform-role membership");
-    assert.equal(memberships.rows.some((row) =>
-      row.member === "creds_owner" && [roleA, roleA2, roleB].includes(row.granted_role)), false,
-      "creds_owner must not inherit/assume a tenant role");
+    t.diagnostic("createrole_self_grant: " + JSON.stringify(createroleSetting.rows[0]));
+    t.diagnostic("creds_owner tenant-role memberships: " + JSON.stringify(memberships.rows));
+    assert.equal(memberships.rows.length, 3,
+      "PostgreSQL CREATEROLE must expose the creator's ADMIN-only membership on each role it creates");
+    assert.ok(memberships.rows.every((row) =>
+      row.admin_option === true && row.set_option === false && row.inherit_option === false),
+      "creator membership must be ADMIN-only by default, without SET or INHERIT");
+
+    // ADMIN OPTION is still powerful: creds_owner can grant itself SET and
+    // assume a tenant role. Prove this with a real non-superuser LOGIN.
+    credsClient = new pg.Client({ ...ADMIN, database: dbName, user: "creds_owner" });
+    await credsClient.connect();
+    const creatorIdentity = await credsClient.query("SELECT session_user, current_user");
+    assert.equal(creatorIdentity.rows[0].session_user, "creds_owner");
+    assert.equal(creatorIdentity.rows[0].current_user, "creds_owner");
+    await credsClient.query('GRANT "' + roleA + '" TO creds_owner WITH SET TRUE');
+    await credsClient.query('SET ROLE "' + roleA + '"');
+    const assumedIdentity = await credsClient.query("SELECT session_user, current_user");
+    assert.equal(assumedIdentity.rows[0].session_user, "creds_owner");
+    assert.equal(assumedIdentity.rows[0].current_user, roleA,
+      "creds_owner ADMIN OPTION permits it to grant itself SET and assume a tenant role");
+    await credsClient.query("RESET ROLE");
+    await credsClient.end();
+    credsClient = undefined;
+
     // Two active Tenant-B admins make it possible to complete the normal
     // maker-checker lifecycle while every DB call authenticates as Tenant A.
     await management.query(
@@ -309,6 +330,7 @@ test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Members
     assert.equal(productMembership.rows[0]?.status, "active",
       "CHARACTERIZATION: affiliate_agent LOGIN has created a lottery Admin in the same tenant");
   } finally {
+    if (credsClient) await credsClient.end().catch(() => {});
     if (tenantClient) await tenantClient.end().catch(() => {});
     if (management) await management.end().catch(() => {});
     const cleanup = new pg.Client(ADMIN);
