@@ -85,46 +85,16 @@ In the Reject function, after locking and reading the change row:
 
 ### 3.2 Tenant/Product-scoped serialization
 
-**Preferred option after initial review:** a persistent Guard Row for each `(tenant_id, product_id)` pair in the private schema.
+Current Main V23 uses a transaction-level Advisory Lock keyed by Tenant/Product for Membership mutation paths. This is the implemented baseline, not proof that every interleaving is safe. The current P23 concurrency test uses Promise.all without a deterministic two-session barrier; the concurrency proof remains open.
 
-Conceptual structure:
+Keep the current lock mechanism unchanged until deterministic PostgreSQL 16/18 tests establish:
+- all mutation paths acquire the same namespaced Tenant/Product lock;
+- lock acquisition precedes change-row locking and invariant checks;
+- same-scope operations serialize and re-read state after waiting;
+- independent scopes do not block one another;
+- rollback releases the lock and leaves no partial state or audit event.
 
-```sql
-CREATE TABLE private.membership_scope_guard (
-  tenant_id uuid NOT NULL,
-  product_id text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  PRIMARY KEY (tenant_id, product_id)
-);
-```
-
-Internal lock helper, within the same transaction:
-
-```sql
-INSERT INTO private.membership_scope_guard (tenant_id, product_id)
-VALUES (p_tenant_id, p_product_id)
-ON CONFLICT DO NOTHING;
-
-PERFORM 1
-FROM private.membership_scope_guard
-WHERE tenant_id = p_tenant_id
-  AND product_id = p_product_id
-FOR UPDATE;
-```
-
-This is a design sketch, not a final migration. The unique constraint coordinates concurrent first creation of a Guard Row; `SELECT ... FOR UPDATE` serializes transactions for the same scope. The row remains for each Tenant/Product; delete it only as part of Tenant/Product deletion after proving no active transaction can depend on it. The table should be owned by `ledger_owner`, with no direct PUBLIC or Executor access; only owner-executed SECURITY DEFINER functions should touch it.
-
-Required rules:
-
-1. Hold the row lock in the same transaction; Commit/Rollback releases it.
-2. Every Membership state-mutating function must lock the same Tenant/Product row: at minimum propose, approve, apply, reject, and cancel if approved.
-3. Acquire the Guard Row lock before any `FOR UPDATE` on a change row and before Actor authorization; then revalidate Actor in the same scope.
-4. In Apply, after acquiring the lock: validate the active Actor, lock the change row, validate approval/TTL, count active Admins, then mutate Membership and append Audit in the same transaction.
-5. Propose should also acquire the lock before its initial count and insertion to avoid creating proposals from inconsistent observations.
-6. Different Tenant/Product scopes have different Guard Rows and must not be globally serialized.
-7. Do not use `SKIP LOCKED` for the Guard Row; Membership operations must wait and then evaluate the new state, not skip a locked scope.
-
-**Alternative:** a transaction-level Advisory Lock with a deterministic namespaced Tenant/Product key. This avoids a persistent table, but a hash key can collide (which must only cause additional serialization), and every call path must explicitly obey the lock convention. PostgreSQL defines Advisory Locks as application-defined; the database does not ensure every path acquires them. Choose only after a prototype and two-session real-PostgreSQL tests.
+A persistent Guard Row is an alternative design, not the current implementation and not approved. It may avoid hash-key collisions but adds durable lifecycle state and deletion/retention rules. Compare it with the current Advisory Lock only through a reviewed ADR and real two-session tests. Do not add a Guard Row or change lock strategy merely to make a race test green.
 
 ### 3.3 Lock and authorization order
 
@@ -192,10 +162,11 @@ All security acceptance tests must run on PostgreSQL 16 and 18 against the compl
 
 ## 5. Migration ordering and dependencies
 
-- This design has no final migration number yet.
-- Preserve V17, V18, and V19 history.
-- PR #164's Payout Lane/Attempt candidate is based on an old Main and its V17 conflicts with current Main V17.
-- If Membership hardening requires the next migration, Lane Integration must be re-reviewed and placed after it; V20/V21 numbering is not final until the complete integration plan is reviewed.
+- The current Main baseline is daf0e5f91fd691ef55c0c3a740a708a815c65244 and already contains V20/V21, V30–V32 and V39–V42. The earlier note that V20/V21 numbering was still open is historical and superseded.
+- Preserve all existing migration history; never rewrite an applied migration to hide or repair a security defect.
+- No migration number is assigned for the GUC/SECURITY DEFINER remediation. First map all current migration files, migration runner behavior, database roles, function owners, ACLs and all live callers on the target branch.
+- The remediation migration must address both the permissive-policy composition and function-level tenant/actor binding. Revoking V30/V31 function grants, replacing owner policies or adding restrictive policies must be justified against every real LOGIN and scheduled-worker path.
+- Add forward-only changes with explicit rollback/recovery analysis, compatibility for existing pools/workers, and tests for upgrade from supported prior schemas.
 - No migration or runtime change is authorized before design approval and explicit permission.
 
 ## 6. Status and limitations
