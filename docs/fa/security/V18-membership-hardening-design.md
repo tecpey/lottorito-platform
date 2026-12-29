@@ -51,13 +51,26 @@ V30 به Roleهای ساخته‌شده برای Tenant مجوز EXECUTE توا�
 
 این یک شکست تأییدشده در مرز جداسازی Tenant دیتابیس در صورت Compromise/به‌دست‌آمدن Login یک Tenant است و Gate امنیتی انتشار محسوب می‌شود. PR #225 در وضعیت Draft است و فقط شامل تست تشخیصی، CI wiring و مستندات دوزبانه است؛ هیچ اصلاح Runtime یا Migration در آن پیاده‌سازی نشده است.
 
-### ۲.۵ Composition فعلی Production و مرز Capability
+### ۲.۵ Composition Production، هویت Management و مرز Worker
 
-Composition Root فعلی، TenantPoolRegistry را می‌سازد و Routeهای Payout را با Connectionهای Scope‌شده به Tenant Mount می‌کند. بنابراین Credentialهای اختصاصی هر Tenant بخشی از مسیر Payout شبیه Production هستند.
+Composition Root فعلی Production:
+- TenantPoolRegistry را می‌سازد؛
+- Routeهای Payout را روی Connectionهای اختصاصی Tenant Mount می‌کند؛
+- Scheduler مربوط به Rail Relay و Outbox Relay را از طریق همان Registry اتصال Tenant راه‌اندازی می‌کند؛
+- Routeهای Membership را Mount نمی‌کند و MembershipAdminService را نیز نمی‌سازد.
 
-همین Composition Root، Routeهای Membership را Mount نمی‌کند و MembershipAdminService را نیز نمی‌سازد. توابع دیتابیس و Routeهای Membership در Source/Test وجود دارند، اما Capability مربوط به HTTP Membership در این Composition Root فعال نشده است.
+هماهنگ‌کنندهٔ روزانهٔ Batch در V11 مؤلفه‌ای جداگانه است. خود PayoutBatchV11Service صریحاً می‌گوید که در این Slice به Scheduler یا Routeهای Server متصل نشده است. توابع SECURITY DEFINER مربوط به Batch نسخه V11 به ledger_executor اعطا شده‌اند؛ درحالی‌که ledger_executor در V2 از نوع NOLOGIN است. Production Root فعلی این V11 batch service را سیم‌کشی نمی‌کند و مسیر واقعی LOGIN/Assume کردن Role برای Worker هنوز اثبات نشده است. Rail/Outbox Relay متصل‌شده را با Worker روزانهٔ Batch نسخه V11 یکی نگیرید.
 
-تست عبور بین Tenantها به در اختیار داشتن Login اختصاصی دیتابیس Tenant نیاز دارد. این تست وجود Route عمومی برای اتصال مستقیم کاربر نهایی به PostgreSQL را نشان نمی‌دهد؛ اما نشان می‌دهد Credential افشاشده یا اجرای SQL دلخواه از طریق Connection یک Tenant می‌تواند با استفاده از توابع SECURITY DEFINER دارای مجوز، از مرز Tenant عبور کند. این پیش‌شرط باید در Threat Model صریح باشد.
+هویت اتصال Management نیز حل‌نشده است:
+- V1/V2 نقش lottorito_app را NOLOGIN تعریف می‌کنند؛ V2 نقش ledger_executor را NOLOGIN تعریف می‌کند؛ V3 نقش outbox_executor را NOLOGIN تعریف می‌کند.
+- V4 نقش creds_owner را با LOGIN، NOINHERIT و CREATEROLE می‌سازد. این نقش مالک Map/Functionهای Credential است و برای Provision کردن Roleهای Tenant، Privilegeهای دارای GRANT OPTION دارد.
+- Roleهای Tenant ابتدا با NOLOGIN ساخته می‌شوند و فقط از طریق صدور Credential در V25 به LOGIN تبدیل می‌شوند.
+- در بررسی تمام ۳۷ Migration فعلی، هیچ GRANT صریح عضویت Role پیدا نشد که به یک LOGIN واقعی اجازهٔ Assume کردن lottorito_app یا ledger_executor را بدهد.
+- production.ts یک Client مدیریتی را مستقیماً از databaseUrl می‌سازد و session_user/current_user را کنترل نمی‌کند و SET ROLE نیز انجام نمی‌دهد. Commentها اتصال Management با Scope مربوط به lottorito_app را انتظار دارند، اما این Role در Migrationها NOLOGIN است. مشخص نیست Login خارجی با عضویت Role مناسب Provision شده یا creds_owner استفاده می‌شود.
+
+این موضوع اثبات نبودن Grant اختصاصی در Deployment خارجی نیست؛ یک شکاف شواهدی مهم در مخزن است. پیش از انتشار باید LOGIN مدیریتی دقیق، مسیر Membership/SET، مالک Secret، Effective Privileges و چرخهٔ Rotation/Revocation مستند شوند. برای کار عادی درخواست‌ها، بدون تصمیم صریح از Superuser یا creds_owner پرقدرت استفاده نشود.
+
+Pool اختصاصی Tenant یک Gate هویت قوی دارد: session_user/current_user و resolve_tenant_id را کنترل می‌کند. بااین‌حال Gate تراکنش، تطبیق context.productScope و resolve_product_id با productId پیکربندی‌شدهٔ Pool را نیز بررسی نمی‌کند. Registry بر اساس Tenant/Product کلید می‌سازد، اما کنترل دفاع در عمق خود Pool باید هر دو بُعد را پوشش دهد و acquire() نیز با همین قرارداد بازبینی شود.
 
 ### ۲.۶ ACL، ترکیب Policyها و SECURITY DEFINER
 
@@ -154,25 +167,31 @@ Role مستقل NOLOGIN با نام membership_executor می‌تواند هم�
 
 ۵. Audit باید Principal دیتابیس احرازشده و Actor انسانی مورداعتماد را به‌صورت دو فیلد مستقل و قابل‌راستی‌آزمایی نگه دارد.
 
-۶. Proposer نتواند درخواست خودش را Reject کند؛ Admin فعال دیگری بتواند با Reason اجباری Reject کند.
+۶. تمام LOGINها، NOLOGINها، عضویت مستقیم/انتقالی Roleها، ADMIN OPTION، SET Optionها، ACL توابع، مجوز Schema و مسیر صدور/ابطال Credential از Catalog واقعی PostgreSQL استخراج و با گراف Roleهای تعریف‌شده در Migrationها مقایسه شوند.
 
-۷. رقابت هم‌زمان برای لغو آخرین Admin و Interleavingهای Grant/Revoke با Barrier قطعی و دو Connection مستقل اجرا شوند؛ State نهایی حداقل یک Admin فعال داشته باشد.
+۷. هویت واقعی اتصال Management در Production، session_user/current_user، Roleهای قابل Assume و Effective Grantهای حداقلی اثبات شوند. Role گروهی NOLOGIN بدون مسیر صریح و مورداعتماد LOGIN/SET، هویت اتصال قابل‌استفاده نیست.
 
-۸. Cancel فقط برای Proposer اصلی و فقط در Proposed مجاز باشد؛ تمام Actorها، Stateها و Scopeهای دیگر fail-closed شوند.
+۸. TenantCredentialPool هم اختلاف Tenant و هم اختلاف Product را رد کند؛ با Tenant درست/Product اشتباه و Tenant اشتباه/Product درست، هم در فراخوانی مستقیم Pool و هم Registry تست شود.
 
-۹. Replay با همان Idempotency Identity پاسخ پایدار برگرداند و State/Audit جدید نسازد؛ همان کلید با محتوای متفاوت باید Conflict ایجاد کند.
+۹. Proposer نتواند درخواست خودش را Reject کند؛ Admin فعال دیگری بتواند با Reason اجباری Reject کند.
 
-۱۰. Race میان Cancel/Approve/Apply با Barrier قطعی اجرا شود؛ دقیقاً یک Transition نهایی معتبر برنده شود و Audit سازگار بماند.
+۱۰. رقابت هم‌زمان برای لغو آخرین Admin و Interleavingهای Grant/Revoke با Barrier قطعی و دو Connection مستقل اجرا شوند؛ State نهایی حداقل یک Admin فعال داشته باشد.
 
-۱۱. Scopeهای متفاوت Tenant/Product بی‌دلیل یکدیگر را مسدود نکنند.
+۱۱. Cancel فقط برای Proposer اصلی و فقط در Proposed مجاز باشد؛ تمام Actorها، Stateها و Scopeهای دیگر fail-closed شوند.
 
-۱۲. تست Composition Root ثابت کند زنجیرهٔ واقعی HTTP Route، نشست تأییدشده، TenantPoolRegistry، Runner، DB Login، Role Membership و Function ACL چگونه به هم متصل‌اند.
+۱۲. Replay با همان Idempotency Identity پاسخ پایدار برگرداند و State/Audit جدید نسازد؛ همان کلید با محتوای متفاوت باید Conflict ایجاد کند.
 
-۱۳. تست Worker/Scheduler پرداخت، هویت Tenant را در تمام مسیرهای Claim، Heartbeat، Takeover، Finish، Retry و Reconciliation اثبات کند؛ هویت قدیمی یا بین‌Tenantی fail-closed شود.
+۱۳. Race میان Cancel/Approve/Apply با Barrier قطعی اجرا شود؛ دقیقاً یک Transition نهایی معتبر برنده شود و Audit سازگار بماند.
 
-۱۴. Wrong Tenant/Product، Wrong Role، Approval منقضی، Replay، Rollback، شکست جزئی و تلاش ارتقای Privilege fail-closed شوند.
+۱۴. Scopeهای متفاوت Tenant/Product بی‌دلیل یکدیگر را مسدود نکنند.
 
-۱۵. تست Upgrade از Schemaهای قبلی پشتیبانی‌شده، ابطال Privilege، سازگاری و Rollback را بدون تضعیف مرز امنیتی اثبات کند.
+۱۵. تست Composition Root ثابت کند زنجیرهٔ واقعی HTTP Route، نشست تأییدشده، Login مدیریتی، TenantPoolRegistry، Runner، DB Login اختصاصی Tenant، Role Membership و Function ACL چگونه به هم متصل‌اند.
+
+۱۶. تست Worker/Scheduler پرداخت، هویت Tenant را در تمام مسیرهای Claim، Heartbeat، Takeover، Finish، Retry و Reconciliation اثبات کند؛ Worker روزانهٔ Batch در V11 باید جداگانه سیم‌کشی شود یا صریحاً غیرفعال اعلام شود.
+
+۱۷. Wrong Tenant/Product، Wrong Role، Approval منقضی، Replay، Rollback، شکست جزئی و تلاش ارتقای Privilege fail-closed شوند.
+
+۱۸. تست Upgrade از Schemaهای قبلی پشتیبانی‌شده، ابطال Privilege، سازگاری و Rollback را بدون تضعیف مرز امنیتی اثبات کند.
 
 ## ۵. ترتیب Migration و وابستگی‌ها
 
