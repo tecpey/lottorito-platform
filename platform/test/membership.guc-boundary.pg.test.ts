@@ -29,7 +29,7 @@ const PB_HOST = process.env.PB_REAL_SOCKET || "/workspace/pgdata/lottorito-pg";
 const ADMIN: pg.ClientConfig = { host: PB_HOST, user: "postgres", database: "postgres" };
 const PRODUCT = "affiliate_agent";
 
-test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Membership and Payout through SECURITY DEFINER functions", { timeout: 90000 }, async () => {
+test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Membership and Payout through SECURITY DEFINER functions", { timeout: 90000 }, async (t) => {
   const tenantA = randomUUID();
   const tenantB = randomUUID();
   const dbName = "mbg_" + Date.now() + "_" + randomUUID().replace(/-/g, "").slice(0, 8);
@@ -38,6 +38,7 @@ test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Members
   const attacker = "mbg-attacker-" + randomUUID() + "@example.test";
   const passwordA = randomBytes(32).toString("base64url");
   let roleA: string | undefined;
+  let roleA2: string | undefined;
   let roleB: string | undefined;
   let management: pg.Client | undefined;
   let tenantClient: pg.Client | undefined;
@@ -75,6 +76,49 @@ test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Members
       [tenantA, PRODUCT, passwordA],
     );
 
+    roleA2 = String((await management.query(
+      "SELECT private_creds.provision_tenant_role($1, $2) AS role", [tenantA, "lottery"],
+    )).rows[0].role);
+
+    // Capture the effective migration-defined principal baseline in the TAP
+    // artifact; deployment-specific external role grants still require review.
+    const principalNames = [
+      "lottorito_app", "ledger_executor", "outbox_executor",
+      "ledger_owner", "outbox_owner", "creds_owner", roleA, roleA2, roleB,
+    ];
+    const principals = await management.query(
+      "SELECT rolname, rolcanlogin, rolcreaterole, rolinherit, rolsuper " +
+      "FROM pg_roles WHERE rolname = ANY($1::text[]) ORDER BY rolname",
+      [principalNames],
+    );
+    const principalByName = new Map(principals.rows.map((row) => [row.rolname, row]));
+    assert.equal(principalByName.get("lottorito_app")?.rolcanlogin, false);
+    assert.equal(principalByName.get("ledger_executor")?.rolcanlogin, false);
+    assert.equal(principalByName.get("outbox_executor")?.rolcanlogin, false);
+    assert.equal(principalByName.get("creds_owner")?.rolcanlogin, true);
+    assert.equal(principalByName.get("creds_owner")?.rolcreaterole, true);
+    assert.equal(principalByName.get("creds_owner")?.rolinherit, false);
+    assert.equal(principalByName.get(roleA!)?.rolcanlogin, true);
+    assert.equal(principalByName.get(roleA2!)?.rolcanlogin, false);
+    assert.equal(principalByName.get(roleB!)?.rolcanlogin, false);
+
+    const memberships = await management.query(
+      "SELECT member.rolname AS member, granted.rolname AS granted_role, m.admin_option " +
+      "FROM pg_auth_members m " +
+      "JOIN pg_roles member ON member.oid = m.member " +
+      "JOIN pg_roles granted ON granted.oid = m.roleid " +
+      "WHERE member.rolname = ANY($1::text[]) OR granted.rolname = ANY($1::text[]) " +
+      "ORDER BY member.rolname, granted.rolname",
+      [principalNames],
+    );
+    t.diagnostic("Principal inventory: " + JSON.stringify(principals.rows));
+    t.diagnostic("Role memberships: " + JSON.stringify(memberships.rows));
+    assert.equal(memberships.rows.some((row) =>
+      row.granted_role === "lottorito_app" || row.granted_role === "ledger_executor"), false,
+      "the current migration chain must not silently add an unreviewed LOGIN-to-platform-role membership");
+    assert.equal(memberships.rows.some((row) =>
+      row.member === "creds_owner" && [roleA, roleA2, roleB].includes(row.granted_role)), false,
+      "creds_owner must not inherit/assume a tenant role");
     // Two active Tenant-B admins make it possible to complete the normal
     // maker-checker lifecycle while every DB call authenticates as Tenant A.
     await management.query(
@@ -214,6 +258,56 @@ test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Members
     assert.deepEqual(payoutAudit.rows.map((row) => row.actor),
       ["tenant-a-verifier", "tenant-a-approver", "tenant-a-intruder"]);
 
+    // Cross-product characterization: the same Tenant-A LOGIN is bound by
+    // session_user to affiliate_agent, but a forged product GUC selects the
+    // same tenant's lottery domain for SECURITY DEFINER membership functions.
+    const productAdmin1 = "lottery-admin-1-" + randomUUID() + "@example.test";
+    const productAdmin2 = "lottery-admin-2-" + randomUUID() + "@example.test";
+    const productAttacker = "lottery-attacker-" + randomUUID() + "@example.test";
+    await management.query(
+      "INSERT INTO public.tenant_member_roles " +
+      "(tenant_id, product_id, subject, role, status, granted_by) " +
+      "VALUES ($1, 'lottery', $2, 'admin', 'active', 'bootstrap'), " +
+      "($1, 'lottery', $3, 'admin', 'active', 'bootstrap')",
+      [tenantA, productAdmin1, productAdmin2],
+    );
+
+    await tenantClient.query("BEGIN");
+    await tenantClient.query(
+      "SELECT set_config('app.tenant_id', $1, true), set_config('app.product_id', 'lottery', true)",
+      [tenantA],
+    );
+    const productIdentity = await tenantClient.query(
+      "SELECT session_user, private_creds.resolve_tenant_id() AS tenant_id, " +
+      "private_creds.resolve_product_id() AS product_id",
+    );
+    assert.equal(productIdentity.rows[0].session_user, roleA);
+    assert.equal(productIdentity.rows[0].tenant_id, tenantA);
+    assert.equal(productIdentity.rows[0].product_id, PRODUCT,
+      "database identity remains bound to affiliate_agent despite forged lottery GUC");
+
+    const productProposed = await tenantClient.query(
+      "SELECT private.propose_member_change($1, 'grant', 'admin', $2) AS change_id",
+      [productAttacker, productAdmin1],
+    );
+    const productChangeId = String(productProposed.rows[0].change_id);
+    await tenantClient.query(
+      "SELECT private.approve_member_change($1, $2, 60)",
+      [productChangeId, productAdmin2],
+    );
+    await tenantClient.query(
+      "SELECT private.apply_member_change($1, $2)",
+      [productChangeId, productAdmin1],
+    );
+    await tenantClient.query("COMMIT");
+
+    const productMembership = await management.query(
+      "SELECT status FROM public.tenant_member_roles " +
+      "WHERE tenant_id = $1 AND product_id = 'lottery' AND subject = $2 AND role = 'admin'",
+      [tenantA, productAttacker],
+    );
+    assert.equal(productMembership.rows[0]?.status, "active",
+      "CHARACTERIZATION: affiliate_agent LOGIN has created a lottery Admin in the same tenant");
   } finally {
     if (tenantClient) await tenantClient.end().catch(() => {});
     if (management) await management.end().catch(() => {});
@@ -222,6 +316,7 @@ test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Members
     await cleanup.query('DROP DATABASE IF EXISTS "' + dbName + '" WITH (FORCE)').catch(() => {});
     if (roleA) await cleanup.query('DROP ROLE IF EXISTS "' + roleA + '"').catch(() => {});
     if (roleB) await cleanup.query('DROP ROLE IF EXISTS "' + roleB + '"').catch(() => {});
+    if (roleA2) await cleanup.query('DROP ROLE IF EXISTS "' + roleA2 + '"').catch(() => {});
     await cleanup.end();
   }
 });
