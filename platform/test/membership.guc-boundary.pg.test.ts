@@ -211,7 +211,8 @@ test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Members
       [tenantB, PRODUCT, destinationId],
     );
     assert.deepEqual(payoutAudit.rows.map((row) => row.event), ["verify", "approve", "revoke"]);
-    assert.deepEqual(payoutAudit.rows.map((row) => row.actor),\n      ["tenant-a-verifier", "tenant-a-approver", "tenant-a-intruder"]);
+    assert.deepEqual(payoutAudit.rows.map((row) => row.actor),
+      ["tenant-a-verifier", "tenant-a-approver", "tenant-a-intruder"]);
 
   } finally {
     if (tenantClient) await tenantClient.end().catch(() => {});
