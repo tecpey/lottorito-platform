@@ -29,7 +29,7 @@ const PB_HOST = process.env.PB_REAL_SOCKET || "/workspace/pgdata/lottorito-pg";
 const ADMIN: pg.ClientConfig = { host: PB_HOST, user: "postgres", database: "postgres" };
 const PRODUCT = "affiliate_agent";
 
-test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs to grant a Tenant-B admin through SECURITY DEFINER membership functions", { timeout: 90000 }, async () => {
+test("TENANT-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can mutate Tenant-B Membership and Payout through SECURITY DEFINER functions", { timeout: 90000 }, async () => {
   const tenantA = randomUUID();
   const tenantB = randomUUID();
   const dbName = "mbg_" + Date.now() + "_" + randomUUID().replace(/-/g, "").slice(0, 8);
@@ -211,7 +211,7 @@ test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs t
       [tenantB, PRODUCT, destinationId],
     );
     assert.deepEqual(payoutAudit.rows.map((row) => row.event), ["verify", "approve", "revoke"]);
-    assert.ok(payoutAudit.rows.every((row) => row.actor === "tenant-a-intruder"));
+    assert.deepEqual(payoutAudit.rows.map((row) => row.actor),\n      ["tenant-a-verifier", "tenant-a-approver", "tenant-a-intruder"]);
 
   } finally {
     if (tenantClient) await tenantClient.end().catch(() => {});
