@@ -1,29 +1,27 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo/wordmark-dark.svg">
-    <img src="assets/logo/wordmark.svg" alt="Lottorito" width="280">
+    <img src="assets/logo/wordmark.svg" alt="Lottorito" width="300">
   </picture>
 </p>
 
-<div align="center">
+<h1 align="center">Lottorito Platform</h1>
 
-# Lottorito
+<p align="center"><b>Global, modular, API-first, multi-tenant infrastructure for Lottery & Affiliate products</b><br/>
+زیرساخت جهانی، ماژولار، API-first و چندمستاجری برای محصولات Lottery و Affiliate</p>
 
-### Global infrastructure for independent Lottery & Affiliate products
+<p align="center">
+  <a href="https://github.com/tecpey/lottorito-platform/actions/workflows/pb-real-postgres.yml"><img alt="CI — real PostgreSQL" src="https://img.shields.io/badge/CI-real%20PostgreSQL%20%2816%20%2B%2018%29-2ea44f"></a>
+  <a href="https://github.com/tecpey/lottorito-platform/actions/workflows/docs-governance.yml"><img alt="Docs governance" src="https://img.shields.io/badge/docs-bilingual%20parity%20checked-2ea44f"></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-81%20%2F%2017%20suites%20green-2ea44f">
+  <img alt="Migrations" src="https://img.shields.io/badge/PostgreSQL%20migrations-37%20versioned-blue">
+  <img alt="Formal" src="https://img.shields.io/badge/formal%20verification-TLA%2B%20%2B%20mutation%20models-8250df">
+  <img alt="Decision register" src="https://img.shields.io/badge/ADRs%2FLDRs-LDR--149-blue">
+</p>
 
-**One platform foundation. Two independent product domains. A connected ecosystem when needed.**
-
-</div>
-
-- Persian documentation: docs/fa/README.md
-- English documentation: docs/en/README.md
-- Agent operating guide: AGENTS.md
-- Verified project status: docs/en/engineering/project-status.md
-- Brand assets and usage rules: assets/logo/README.md
-
-[English](#english) · [فارسی](#فارسی) · [Product documentation](docs/en/README.md) · [Project status](docs/en/engineering/project-status.md)
-
-</div>
+<p align="center">
+  <b><a href="#english">English</a></b> · <b><a href="#فارسی">فارسی</a></b>
+</p>
 
 ---
 
@@ -31,177 +29,106 @@
 
 ## English
 
-### The platform vision
+### What Lottorito is
 
-Lottorito is being shaped as a **global, modular, API-first, multi-tenant infrastructure platform** for organizations that need to build, integrate, and operate Lottery and Affiliate products.
+Lottorito is a **partner-neutral platform foundation** for organizations that build, integrate and operate Lottery and Affiliate products. One platform core, two independent product domains (Affiliate & Agent, Lottery), explicitly governed integrations — adoptable Affiliate-only, Lottery-only, combined, API-only, white-label or embedded.
 
-The two product families are designed to be **adopted and commercialized independently** or combined through explicitly governed integrations. Neither product should depend on the other's business rules, release cycle, or commercial availability.
+The repository hosts the **platform core** (verified, tested) and the **product governance layer** (contracts, decisions, formal models, documentation). Product domains are documented as scoped proposals — the platform never claims shipped features without evidence.
 
-Lottorito is partner-neutral by design. It is not intended to be limited to one operator, provider, country, or distribution model. East Asia may be an initial commercial entry market; it does not define or constrain the platform's global geographic scope.
+### Verified engineering status (evidence-based)
 
-### Product architecture
-
-| Product domain | Intended capabilities | Current maturity |
+| Area | Status | Evidence |
 |---|---|---|
-| **Affiliate & Agent** | Partner programs; affiliate, publisher, creator and multi-level agent networks; campaign links and codes; tracking and attribution; configurable CPA, Revenue Share and Hybrid commission policies; approvals, statements, reconciliation and reporting | Initial domain and requirements are documented as proposals. Commercial rules and owner/partner decisions remain open. No executable product implementation is verified. |
-| **Lottery** | Provider-neutral catalog and game configuration; schedules and draw lifecycle; ticket/order lifecycle; result ingestion and verification; ticket validation; winner and prize workflows; claims, settlement, reconciliation and reporting | Strategic product scope only. Detailed requirements, provider evaluation, jurisdiction review and implementation approval remain outstanding. |
-| **Shared platform foundations** | Identity and memberships; tenant and organization boundaries; authorization; API and integration contracts; event processing; isolated financial books and controls; audit; notifications; reporting; localization; operations and observability | Architecture concepts are documented as proposals. Final ADRs and runtime implementation are not verified. |
+| Multi-tenancy & isolation | **Implemented & verified** | ALS tenant context (P0-audited), fail-closed identity plane, per-tenant DB credentials (V40 hardening), PostgreSQL RLS, tenant pool registry |
+| Financial integrity | **Implemented & verified** | Immutable double-entry ledger, atomic outbox transactions, destination maker-checker approval (V42), reconciliation control totals |
+| Event/outbox pipeline | **Implemented & verified** | V16 outbox + relay, at-least-once semantics, Standard Webhooks signing, per-endpoint secret rotation with overlap, delivery circuit breaker |
+| Observability & SRE | **Implemented & verified** | Prometheus `/metrics` (RED, bounded cardinality), SLO burn-rate alerts, on-call runbook (RB-1..RB-5), blameless postmortem protocol |
+| Resilience & capacity | **Verified by drill/test** | Backup/PITR restore drill — **RTO 103 s (PASSED)**; prod-shaped load test — **all SLO thresholds held through 2× peak** |
+| Formal verification | **Canonical models live** | TLA+ payout-lane fencing + mutation models + Projection-Congruence proofs (see `formal/`) |
+| Engineering governance | **LDR-149 decisions logged** | Bilingual decision register; 170 doc pairs / 222 links machine-checked every PR |
+| Product surfaces (UI) | **Proposal** | API-first; operator/affiliate/customer UX not started |
 
-Optional loyalty and reward capabilities may be considered as separate extensions. Their funding source, eligibility, liability, expiry, reversal and accounting rules must be defined before they enter an approved release scope.
-
-These are **product domains, not a claim of shipped features**. The exact first commercial release, module entitlements, supported markets and acceptance criteria require separate approval.
-
-### Who the platform is designed to serve
-
-- **Operators and B2B partners** — configure programs, products, integrations, policies, access and operational reporting.
-- **Affiliates, agents, publishers and creators** — manage participation, referrals, campaigns, performance and eligible earnings.
-- **Customers and end users** — access the customer-facing experiences offered by an enabled operator or tenant.
-
-The intended experience model includes distinct operator, agent/affiliate and customer surfaces. Their final journeys, permissions and release scope remain subject to product design and approval.
-
-### Product and delivery models
-
-The strategic direction supports several possible adoption models:
-
-- Affiliate-only
-- Lottery-only
-- Combined Affiliate + Lottery
-- API-only
-- White-label
-- Embedded experiences and SSO
-
-White-label configuration may adapt tenant-facing branding, domains and product presentation, while Lottorito's platform identity, ownership and technical traceability remain governed.
-
-These are target commercial and delivery models—not a statement that each mode is currently implemented, available, or contractually offered.
-
-### Platform principles
-
-1. **Independent product domains** — Affiliate and Lottery retain separate domain logic, lifecycle rules and release gates. Integration between them is explicit; shared infrastructure does not imply shared business rules.
-2. **Partner-neutral integration** — provider-specific behavior belongs in versioned adapters and contracts, not in the product core. No single provider or pilot partner is assumed to be exclusive.
-3. **Tenant isolation by design** — tenant context must be derived from authenticated membership or an authenticated machine connection, never trusted from an untrusted payload. Isolation must cover APIs, background jobs, data access, caches, files, reports and operational tooling. The isolation model may combine pooled, bridge and dedicated (silo) resources according to tenant risk, contractual commitments, workload and jurisdiction; no single topology is assumed for every tenant.
-4. **Financial integrity** — financial records are designed around exact amounts and currencies, immutable double-entry postings, atomicity, idempotency, linked reversals and reconciliation. Balances are derived from authoritative records, not edited as the source of truth. Corrections use traceable adjustment or reversal records rather than rewriting posted history. Product or tenant balances must not be implicitly pooled.
-5. **API-first interoperability** — versioned, documented and testable contracts define how products and external systems communicate.
-6. **Modularity without premature distribution** — clear domain boundaries come first. Separate services are introduced only when measured scale, isolation, reliability or operational needs justify them.
-7. **Security, privacy and compliance by design** — each regulated capability and market requires its own legal, risk, privacy and operational assessment before activation.
-8. **Global readiness** — localization, currencies, time zones, regional deployment and market-specific configuration are architectural concerns, not last-minute translations.
-9. **Evidence over claims** — proposed, implemented, tested, verified and production-approved are distinct states. Documentation alone does not prove working software.
-
-### Conceptual platform map
+### Architecture (modular monolith, API-first)
 
 ```mermaid
 flowchart TB
-    OP[Operator / B2B Partner] --> SURF
-    AG[Affiliate / Agent / Publisher] --> SURF
-    CU[Customer / End User] --> SURF
-
-    subgraph SURF[Experience and access layer]
-      OUI[Operator Console]
-      AUI[Affiliate and Agent Portal]
-      CUI[Customer Experience]
-      API[Public APIs / Embedded / SSO]
+    subgraph HTTP[HTTP layer — Fastify]
+        AUTH[Auth + fail-closed identity plane]
+        TENANT[Tenant context — AsyncLocalStorage]
+        API[Payout / Ledger / Webhook endpoints API]
     end
-
-    subgraph CORE[Independent product domains]
-      AFF[Affiliate and Agent Domain]
-      LOT[Lottery Domain]
+    subgraph CORE[Domain modules]
+        PAYOUT[Payout — instructions, rail, maker-checker]
+        LEDGER[Ledger — immutable double-entry]
+        COMM[Commission engine]
     end
-
-    SURF --> AFF
-    SURF --> LOT
-    AFF --> AAD[Affiliate Partner Adapters]
-    LOT --> LAD[Lottery Provider Adapters]
-
-    AFF -. shared platform capabilities .-> SHARED
-    LOT -. shared platform capabilities .-> SHARED
-
-    subgraph SHARED[Cross-cutting platform capabilities]
-      IAM[Identity, Tenant and Authorization]
-      FIN[Financial Controls and Isolated Ledgers]
-      EVT[Event Processing and Contracts]
-      OPS[Audit, Reporting, Notifications and Observability]
-      LOC[Localization and Configuration]
+    subgraph DATA[Data & delivery]
+        PG[(PostgreSQL — RLS, per-tenant roles)]
+        OUTBOX[(Outbox — V16)]
+        RELAY[Relay + delivery guard]
+        WH[Standard Webhooks — signed]
     end
-
-    AAD --> EXT1[External Affiliate Partners]
-    LAD --> EXT2[External Lottery Providers]
+    subgraph OPS[Operations]
+        METRICS[/metrics — Prometheus/]
+        SCHED[Schedulers — lease + fencing]
+        KMS[Seal-key provider — KMS envelope / env / file]
+    end
+    HTTP --> CORE --> DATA
+    OPS -.-> HTTP
+    RELAY --> WH
 ```
 
-This is a **target conceptual model**, not an approved deployment diagram or final service decomposition. The shared capabilities are platform services; they do not merge the two product domains or create automatic shared balances.
+**Key guarantees**
 
-### Architecture and engineering direction
+- **Tenant isolation by design** — tenant context only from authenticated membership; isolation across APIs, background jobs, connections and caches; negative + concurrency tests prove it.
+- **Financial integrity** — exact amounts/currencies, immutable postings, atomicity, idempotency, traceable reversals; unknown provider outcomes are never interpreted as success.
+- **Fail-closed everywhere** — unknown identity, missing seal key, unwrapped KMS key, open breaker: every failure mode denies or skips, never silently proceeds.
+- **Evidence over claims** — proposed / implemented / tested / verified are distinct states, enforced by the docs-governance check.
 
-The current architecture proposal favors explicit domain boundaries and a modular starting point. Technology selection, database topology, deployment model, service boundaries, event infrastructure, availability targets and recovery objectives must be settled through reviewed Architecture Decision Records (ADRs).
+### Quick start
 
-The engineering baseline is intended to include:
+```bash
+git clone https://github.com/tecpey/lottorito-platform.git
+cd lottorito-platform/platform
+npm install
 
-- Authenticated tenant context and enforceable isolation at every execution boundary.
-- Tenant-aware quotas and fair-use controls for shared queues, workers, connection pools and other capacity bottlenecks, alongside platform-wide limits.
-- Versioned API and event contracts with documented compatibility and deprecation policies, plus provider-specific adapters.
-- Durable event intake, idempotent processing and controlled replay.
-- Immutable financial history with traceable adjustments and reversals.
-- Automated tests for authorization, tenant isolation, concurrency, duplicate delivery, financial invariants and recovery.
-- Structured logs, metrics, traces, audit trails, backup and disaster-recovery procedures.
-- Reproducible delivery with security review and bilingual documentation parity.
+# build + unit suites
+npm run build && npm test
 
-### Design references
+# full regression: 17 suites (14 on fresh per-suite PostgreSQL, chain V1..V42 applied)
+TENANT_CRED_TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/regress \
+PG_BIN=psql bash ../scripts/run-regression.sh
+```
 
-The following public frameworks inform the platform's design criteria; they are reference material, not certifications or evidence of implementation:
+Requirements: Node 22+, PostgreSQL 14+ (16/18 in CI). The regression runner creates and drops its own throwaway databases.
 
-- [AWS SaaS Lens — Silo, Pool and Bridge isolation models](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html)
-- [OWASP — Multi-Tenant Application Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html)
-- [Google Cloud — API Design Guide](https://docs.cloud.google.com/apis/design)
-- [CNCF — Platform Engineering Maturity Model](https://tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/)
+### Repository map
 
-### Trust, regulation and product boundaries
+| Path | Contents |
+|---|---|
+| `platform/src` | Domain modules: payout, ledger, commission, outbox, tenants, observability, health |
+| `platform/db/migrations` | 37 versioned SQL migrations (V1..V42) |
+| `platform/test` | 17 regression suites — 81 tests incl. negative, concurrency and RLS isolation suites |
+| `platform/bench` | Prod-shaped load-test harness + SLO baseline policy |
+| `formal` | TLA+ canonical models, mutation configs, Projection-Congruence proofs |
+| `contracts` | Versioned API/event contracts |
+| `docs/en` · `docs/fa` | Full bilingual documentation (governance-checked for parity) |
+| `docs/{en,fa}/engineering/decision-register.md` | LDR decision register (LDR-149) |
+| `ops` | Backup/PITR drill, operational scripts |
+| `AGENTS.md` | Operating guide for AI development agents |
 
-Lottery, gaming, payments, custody, financial services, marketing and personal-data requirements vary by jurisdiction and business model. No capability should be enabled in a market solely because it appears in the product vision. Legal classification, licensing, age and identity controls, responsible-play requirements where applicable, AML/KYC obligations, privacy, tax, payment and partner responsibilities must be assessed for the specific operating model.
+### Documentation
 
-The platform vision does not itself assert that Lottorito holds customer funds, operates a lottery, executes payouts, possesses a provider license, or is authorized to launch in any jurisdiction.
+- English index: [docs/en/README.md](docs/en/README.md)
+- Persian index: [docs/fa/README.md](docs/fa/README.md)
+- Project status: [docs/en/engineering/project-status.md](docs/en/engineering/project-status.md)
+- On-call runbook: [docs/en/ops/oncall-runbook-v1.md](docs/en/ops/oncall-runbook-v1.md)
+- Load test & baselines: [docs/en/ops/load-test-v1.md](docs/en/ops/load-test-v1.md)
+- Security policy: [SECURITY.md](SECURITY.md)
 
-### Verified project status
+### Engineering practices
 
-**As of 24 November 2026, the repository is in the product-definition, domain-design and documentation-foundation stage.**
-
-The default branch contains project documentation. The following have **not** been verified as implemented or operational:
-
-- An executable application or production runtime.
-- A finalized database schema or applied migrations.
-- A working provider or partner API integration.
-- An authorized and verified provider sandbox.
-- Live commission calculation, financial posting, wallet balances or payouts.
-- Automated CI workflows or bilingual-parity enforcement.
-- A production deployment or operational service-level commitment.
-
-Open or draft pull requests are review candidates; they are not merged baseline capabilities. This README describes the intended platform and the evidence-backed project stage—it does not claim production readiness or commercial availability.
-
-### Documentation map
-
-- [English documentation index](docs/en/README.md)
-- [Persian documentation index](docs/fa/README.md)
-- [Agent operating guide](AGENTS.md)
-- [Affiliate-led product requirements draft (Lottery PRD pending)](docs/en/product/vision-and-prd.md)
-- [Initial architecture proposal (Lottery domain expansion pending)](docs/en/architecture/system-architecture.md)
-- [Project status and continuation point](docs/en/engineering/project-status.md)
-- [Proposed roadmap](docs/en/engineering/roadmap.md)
-- [Wallet and ledger principles (draft)](docs/en/finance/wallet-and-ledger.md)
-- [Affiliate partner event contract (Lottery provider contract pending)](docs/en/partners/integration-contract.md)
-- [Initial security baseline](docs/en/security/security-baseline.md)
-- [Lottery product requirements (proposed)](docs/en/product/lottery-prd.md)
-- [Lottery provider lifecycle contract (proposed)](docs/en/partners/lottery-provider-contract.md)
-- [Agent operating manual](docs/en/engineering/agent-operating-manual.md)
-- [Decision register](docs/en/engineering/decision-register.md)
-- [Cross-product domain model and logical ERD (proposed)](docs/en/architecture/domain-model-and-erd.md)
-- [Tenant isolation model (proposed)](docs/en/architecture/tenant-isolation-model.md)
-- [Canonical event contract (proposed)](docs/en/engineering/canonical-event-contract.md)
-
-### Governance and contribution
-
-- Read [AGENTS.md](AGENTS.md) and the relevant Persian and English domain documents before making changes.
-- Work on a dedicated branch and submit a reviewable pull request.
-- Update Persian and English counterparts in the same change; verify semantic parity, not just file existence.
-- Record assumptions, unresolved decisions, acceptance criteria and evidence.
-- Never commit credentials, secrets, personal data or production exports.
-- Do not merge, deploy, change repository settings or perform destructive operations without explicit owner authorization.
+Every change lands via PR with three required checks (real PostgreSQL 16, real PostgreSQL 18, bilingual docs parity). Migrations are additive and reviewed for rollback safety. Formal models are protected: runtime changes may not weaken canonical proofs without owner approval. Load tests and PITR drills are developer-run gates, re-run before releases.
 
 ---
 
@@ -209,192 +136,109 @@ Open or draft pull requests are review candidates; they are not merged baseline 
 
 ## فارسی
 
-### چشم‌انداز پلتفرم
+### لوتوریتو چیست
 
-Lottorito با هدف ایجاد یک **زیرساخت جهانی، ماژولار، API-first و چندمستاجری** برای سازمان‌هایی تعریف می‌شود که به ساخت، اتصال و اداره محصولات Lottery و Affiliate نیاز دارند.
+لوتوریتو یک **بستر پلتفرمی بی‌طرف نسبت به شرکا** برای سازمان‌هایی است که محصولات Lottery و Affiliate را می‌سازند، یکپارچه می‌کنند و بهره‌برداری می‌کنند. یک هستهٔ پلتفرمی، دو دامنهٔ محصول مستقل (Affiliate و Agent، Lottery)، یکپارچه‌سازی‌های حاکمیت‌شدهٔ صریح — قابل پذیرش به‌صورت Affiliate-only، Lottery-only، ترکیبی، API-only، وایت‌لیبل یا embedded.
 
-این دو خانواده محصول باید بتوانند **به‌صورت مستقل مورد استفاده و عرضه تجاری قرار بگیرند** یا در صورت نیاز، از طریق یکپارچه‌سازی‌های صریح و تحت حاکمیت مشخص به یک اکوسیستم متصل شوند. هیچ‌یک نباید از قواعد تجاری، چرخه انتشار یا امکان عرضه دیگری وابستگی اجباری داشته باشد.
+این مخزن میزبان **هستهٔ پلتفرم** (پیاده‌سازی‌شده و آزموده‌شده) و **لایهٔ حاکمیت محصول** (قراردادها، تصمیمات، مدل‌های صوری، مستندات) است. دامنه‌های محصول به‌صورت پیشنهاد دامنه‌دار مستند شده‌اند — پلتفرم هرگز بدون شواهد، قابلیت تحویل‌شده ادعا نمی‌کند.
 
-لوتوریتو از ابتدا مستقل از ارائه‌دهنده طراحی می‌شود و قرار نیست به یک اپراتور، تأمین‌کننده، کشور یا مدل توزیع خاص محدود باشد. شرق آسیا می‌تواند بازار اولیه ورود تجاری باشد؛ اما محدوده جغرافیایی جهانی پلتفرم را تعریف یا محدود نمی‌کند.
+### وضعیت مهندسی تأییدشده (مبتنی بر شواهد)
 
-### معماری خانواده محصولات
-
-| دامنه محصول | قابلیت‌های موردنظر | بلوغ فعلی |
+| حوزه | وضعیت | شواهد |
 |---|---|---|
-| **Affiliate و Agent** | برنامه‌های همکاری با شرکا؛ شبکه‌های چندسطحی افیلیت، ناشر، تولیدکننده محتوا و ایجنت؛ لینک و کد کمپین؛ رهگیری و انتساب؛ سیاست‌های کمیسیون CPA، Revenue Share و Hybrid؛ تأییدها، صورت‌حساب، تطبیق و گزارش | دامنه اولیه و نیازمندی‌ها به‌صورت پیشنهاد مستند شده‌اند. قواعد تجاری و تصمیم‌های مالک و شریک باز هستند. پیاده‌سازی اجرایی محصول تأیید نشده است. |
-| **Lottery** | کاتالوگ و پیکربندی بازی مستقل از ارائه‌دهنده؛ زمان‌بندی و چرخه قرعه‌کشی؛ چرخه بلیت و سفارش؛ دریافت و راستی‌آزمایی نتایج؛ اعتبارسنجی بلیت؛ فرایند تعیین برنده و جایزه؛ مطالبه جایزه، تسویه، تطبیق و گزارش | فعلاً در سطح چشم‌انداز راهبردی است. نیازمندی تفصیلی، ارزیابی ارائه‌دهندگان، بررسی مقررات بازارها و مجوز پیاده‌سازی همچنان باقی است. |
-| **زیرساخت‌های مشترک پلتفرم** | هویت و عضویت؛ مرز Tenant و سازمان؛ مجوزدهی؛ قراردادهای API و یکپارچه‌سازی؛ پردازش رویداد؛ دفترکل‌ها و کنترل‌های مالی تفکیک‌شده؛ ممیزی؛ اعلان؛ گزارش؛ بومی‌سازی؛ عملیات و مشاهده‌پذیری | مفاهیم معماری به‌صورت پیشنهاد مستند شده‌اند. ADRهای نهایی و پیاده‌سازی اجرایی هنوز تأیید نشده‌اند. |
+| چندمستاجری و جداسازی | **پیاده‌سازی‌شده و تأییدشده** | Context ی tenant با ALS (ممیزی P0)، صفحهٔ هویت fail-closed، اعتبارنامهٔ دیتابیسی per-tenant (سخت‌سازی V40)، RLS ی PostgreSQL، registry ی pool ی tenant |
+| صحت مالی | **پیاده‌سازی‌شده و تأییدشده** | دفترکل دوطرفهٔ تغییرناپذیر، تراکنش‌های اتمیک outbox، تأیید maker-checker ی مقصد (V42)، کنترل‌توتال‌های reconciliation |
+| خط لولهٔ رویداد/outbox | **پیاده‌سازی‌شده و تأییدشده** | outbox ی V16 + relay، معناشناسی at-least-once، امضای Standard Webhooks، چرخش راز per-endpoint با overlap، circuit breaker ی تحویل |
+| قابلیت مشاهده و SRE | **پیاده‌سازی‌شده و تأییدشده** | Prometheus ی `/metrics` ی (ی RED، ی cardinality ی محدود)، alert های burn-rate ی SLO، ی runbook ی on-call ی (RB-1 تا RB-5)، پروتکل postmortem ی blameless |
+| تاب‌آوری و ظرفیت | **تأییدشده با drill/تست** | drill ی بازیابی Backup/PITR — ی **RTO ی ۱۰۳ ثانیه (PASSED)**؛ تست بار prod-shaped — ی **تمام آستانه‌های SLO تا ۲× ی peak حفظ شدند** |
+| راستی‌آزمایی صوری | **مدل‌های canonical ی زنده** | مدل‌های TLA+ ی fencing ی خط ی payout + مدل‌های جهش‌یافته + اثبات‌های Projection-Congruence (ی `formal/`) |
+| حاکمیت مهندسی | **LDR-149 ی تصمیمات ثبت‌شده** | دفترچهٔ تصمیم دوزبانه؛ ۱۷۰ جفت سند / ۲۲۲ لینک با بررسی ماشینی در هر PR |
+| سطوح محصول (UI) | **پیشنهاد** | API-first؛ ی UX ی اپراتور/همکار/مشتری آغاز نشده |
 
-قابلیت‌های وفاداری و پاداش می‌توانند به‌عنوان توسعه‌های اختیاری و مستقل بررسی شوند. منبع تأمین اعتبار، شرایط احراز، مسئولیت مالی، انقضا، برگشت و قواعد حسابداری آن‌ها باید پیش از ورود به محدوده یک انتشار مصوب مشخص شود.
-
-این موارد **دامنه‌های هدف محصول هستند، نه ادعای قابلیت‌های منتشرشده**. اولین نسخه تجاری، امکانات فعال هر ماژول، بازارهای پشتیبانی‌شده و معیارهای پذیرش باید جداگانه تصویب شوند.
-
-### پلتفرم برای چه کسانی طراحی می‌شود؟
-
-- **اپراتورها و شرکای B2B** — پیکربندی برنامه‌ها، محصولات، اتصال‌ها، سیاست‌ها، دسترسی‌ها و گزارش عملیاتی.
-- **افیلیت‌ها، ایجنت‌ها، ناشران و تولیدکنندگان محتوا** — مدیریت مشارکت، معرفی، کمپین، عملکرد و درآمدهای واجد شرایط.
-- **مشتریان و کاربران نهایی** — استفاده از تجربه‌های مشتری‌محوری که اپراتور یا Tenant فعال کرده است.
-
-مدل تجربه موردنظر شامل سطوح مستقل اپراتور، ایجنت/افیلیت و مشتری است. مسیرهای کاربری، مجوزها و محدوده انتشار نهایی آن‌ها همچنان نیازمند طراحی و تصویب محصول هستند.
-
-### مدل‌های عرضه و استفاده
-
-جهت‌گیری راهبردی، مدل‌های زیر را پشتیبانی می‌کند:
-
-- فقط Affiliate
-- فقط Lottery
-- ترکیب Affiliate و Lottery
-- عرضه صرفاً API
-- White-label
-- تجربه Embedded و ورود یکپارچه SSO
-
-پیکربندی White-label می‌تواند برند، دامنه و نحوه نمایش محصول برای هر Tenant را متناسب کند؛ در عین حال هویت پلتفرمی، مالکیت و قابلیت ردیابی فنی Lottorito باید تحت حاکمیت مشخص باقی بماند.
-
-این موارد مدل‌های هدف عرضه و تجاری‌سازی هستند؛ نه ادعای پیاده‌سازی، دسترس‌پذیری فعلی یا تعهد قراردادی برای هرکدام.
-
-### اصول بنیادین پلتفرم
-
-۱. **استقلال دامنه‌های محصول** — Affiliate و Lottery منطق دامنه، قواعد چرخه عمر و دروازه انتشار مستقل دارند. ارتباط آن‌ها صریح است؛ زیرساخت مشترک به‌معنای قواعد تجاری مشترک نیست.
-
-۲. **یکپارچه‌سازی مستقل از شریک** — رفتار اختصاصی هر ارائه‌دهنده در Adapter و قرارداد نسخه‌بندی‌شده قرار می‌گیرد، نه در هسته محصول. هیچ ارائه‌دهنده یا شریک پایلوتی به‌عنوان شریک انحصاری فرض نمی‌شود.
-
-۳. **جداسازی Tenant از ابتدا** — زمینه Tenant باید از عضویت احرازشده یا اتصال ماشینی معتبر استخراج شود، نه از داده ورودی غیرقابل‌اعتماد. این جداسازی باید APIها، پردازش‌های پس‌زمینه، دسترسی داده، Cache، فایل‌ها، گزارش‌ها و ابزارهای عملیاتی را پوشش دهد. مدل جداسازی می‌تواند با توجه به ریسک Tenant، تعهدات قراردادی، بار کاری و حوزه قضایی، ترکیبی از منابع اشتراکی (Pool)، پل (Bridge) و اختصاصی (Silo) باشد؛ برای همه Tenantها یک توپولوژی واحد فرض نمی‌شود.
-
-۴. **سلامت و تمامیت مالی** — سوابق مالی بر مبنای مبالغ و ارزهای دقیق، ثبت دوطرفه تغییرناپذیر، اتمیک بودن، idempotency، اسناد معکوس مرتبط و تطبیق طراحی می‌شوند. موجودی باید از سوابق معتبر به دست آید، نه اینکه منبع حقیقت با ویرایش مستقیم باشد. اصلاحات باید با ثبت تعدیل یا سند معکوس قابل‌ردیابی انجام شوند، نه با بازنویسی تاریخچه ثبت‌شده. موجودی Tenantها یا محصولات نباید به‌طور ضمنی با یکدیگر ادغام شود.
-
-۵. **یکپارچه‌پذیری API-first** — قراردادهای نسخه‌بندی‌شده، مستند و قابل‌آزمون، نحوه ارتباط محصولات و سامانه‌های بیرونی را مشخص می‌کنند.
-
-۶. **ماژولار بودن بدون توزیع زودهنگام** — ابتدا مرزهای روشن دامنه؛ سرویس‌های مستقل فقط زمانی ایجاد می‌شوند که مقیاس اندازه‌گیری‌شده، جداسازی، قابلیت اطمینان یا نیاز عملیاتی آن را توجیه کند.
-
-۷. **امنیت، حریم خصوصی و انطباق از ابتدا** — هر قابلیت قانون‌گذاری‌شده و هر بازار به ارزیابی حقوقی، ریسک، حریم خصوصی و عملیات مخصوص خود نیاز دارد.
-
-۸. **آمادگی جهانی** — بومی‌سازی، ارزها، منطقه زمانی، استقرار منطقه‌ای و پیکربندی متناسب با هر بازار، ملاحظات معماری هستند؛ نه ترجمه‌ای که در پایان اضافه شود.
-
-۹. **شواهد مهم‌تر از ادعاها** — وضعیت‌های پیشنهادی، پیاده‌سازی‌شده، تست‌شده، راستی‌آزمایی‌شده و تأییدشده برای Production از یکدیگر جدا هستند. وجود مستند به‌تنهایی نرم‌افزار عملیاتی را اثبات نمی‌کند.
-
-### نقشه مفهومی پلتفرم
+### معماری (Monolith ی ماژولار، ی API-first)
 
 ```mermaid
 flowchart TB
-    OP[اپراتور / شریک B2B] --> SURF
-    AG[افیلیت / ایجنت / ناشر] --> SURF
-    CU[مشتری / کاربر نهایی] --> SURF
-
-    subgraph SURF[لایه تجربه و دسترسی]
-      OUI[پنل اپراتور]
-      AUI[پنل افیلیت و ایجنت]
-      CUI[تجربه مشتری]
-      API[API عمومی / Embedded / SSO]
+    subgraph HTTP[لایهٔ HTTP — Fastify]
+        AUTH[احراز هویت + صفحهٔ هویت fail-closed]
+        TENANT[Context ی tenant — ی AsyncLocalStorage]
+        API[API ی Payout / Ledger / Webhook endpoints]
     end
-
-    subgraph CORE[دامنه‌های مستقل محصول]
-      AFF[دامنه Affiliate و Agent]
-      LOT[دامنه Lottery]
+    subgraph CORE[ماژول‌های دامنه]
+        PAYOUT[Payout — ی دستورالعمل‌ها، ی rail، ی maker-checker]
+        LEDGER[دفترکل — ی دوطرفهٔ تغییرناپذیر]
+        COMM[موتور Commission]
     end
-
-    SURF --> AFF
-    SURF --> LOT
-    AFF --> AAD[Adapterهای شرکای Affiliate]
-    LOT --> LAD[Adapterهای ارائه‌دهندگان Lottery]
-
-    AFF -. استفاده از قابلیت‌های مشترک پلتفرم .-> SHARED
-    LOT -. استفاده از قابلیت‌های مشترک پلتفرم .-> SHARED
-
-    subgraph SHARED[قابلیت‌های مشترک و سراسری]
-      IAM[هویت، Tenant و مجوزدهی]
-      FIN[کنترل‌های مالی و دفترکل‌های تفکیک‌شده]
-      EVT[پردازش رویداد و قراردادها]
-      OPS[ممیزی، گزارش، اعلان و مشاهده‌پذیری]
-      LOC[بومی‌سازی و پیکربندی]
+    subgraph DATA[داده و تحویل]
+        PG[(PostgreSQL — ی RLS، ی نقش‌های per-tenant)]
+        OUTBOX[(Outbox — ی V16)]
+        RELAY[Relay + delivery y guard]
+        WH[Standard y Webhooks — ی امضاشده]
     end
-
-    AAD --> EXT1[شرکای بیرونی Affiliate]
-    LAD --> EXT2[ارائه‌دهندگان بیرونی Lottery]
+    subgraph OPS[عملیات]
+        METRICS[/metrics — ی Prometheus/]
+        SCHED[زمان‌بندها — ی lease + fencing]
+        KMS[Provider ی کلید ی seal — ی KMS ی envelope / env / file]
+    end
+    HTTP --> CORE --> DATA
+    OPS -.-> HTTP
+    RELAY --> WH
 ```
 
-این نمودار یک **مدل مفهومی هدف** است؛ نه نمودار استقرار تأییدشده یا تفکیک نهایی سرویس‌ها. قابلیت‌های مشترک، خدمات پلتفرم هستند و دو دامنه محصول را ادغام نمی‌کنند یا موجودی مشترک خودکار ایجاد نمی‌کنند.
+**تضمین‌های کلیدی**
 
-### جهت‌گیری معماری و مهندسی
+- **جداسازی tenant ی از پایه** — ی context ی tenant ی فقط از عضویت احرازشده؛ ی جداسازی ی سراسر ی APIها، ی کارهای ی پس‌زمینه، ی اتصال‌ها و ی کش‌ها؛ ی تست‌های ی منفی ی و ی هم‌زمانی ی آن ی را ی اثبات ی می‌کنند.
+- **صحت ی مالی** — ی مبالغ ی و ی ارزهای ی دقیق، ی ثبت‌های ی تغییرناپذیر، ی اتمی‌بودن، ی idempotency، ی برگشت‌های ی قابل ی ردیابی؛ ی نتیجهٔ ی نامشخص ی provider ی هرگز ی «موفقیت» ی تفسیر ی نمی‌شود.
+- **Fail-closed ی در ی همه‌جا** — ی هویت ی ناشناس، ی کلید ی seal ی ناموجود، ی کلید ی KMS ی باز ی نشده، ی breaker ی باز: ی هر ی حالت ی خرابی ی رد ی می‌شود ی یا ی skip ی می‌شود، ی هرگز ی بی‌صدا ی ادامه ی نمی‌یابد.
+- **شواهد ی به‌جای ی ادعا** — ی proposed / implemented / tested / verified ی وضعیت‌های ی متمایزی ی هستند ی و ی بررسی ی حاکمیت ی مستندات ی آن ی را ی الزامی ی می‌کند.
 
-پیشنهاد فعلی معماری بر مرزهای صریح دامنه و شروع ماژولار تأکید دارد. انتخاب فناوری، توپولوژی پایگاه داده، مدل استقرار، مرز سرویس‌ها، زیرساخت رویداد، اهداف دسترس‌پذیری و اهداف بازیابی باید از طریق Architecture Decision Record (ADR) بازبینی و تصویب شوند.
+### شروع سریع
 
-خط مبنای مهندسی موردنظر شامل این موارد است:
+```bash
+git clone https://github.com/tecpey/lottorito-platform.git
+cd lottorito-platform/platform
+npm install
 
-- زمینه Tenant احرازشده و جداسازی قابل‌اعمال در تمام مرزهای اجرایی.
-- سهمیه‌بندی متناسب با Tenant و کنترل استفاده منصفانه از صف‌ها، Workerها، Connection Poolها و سایر گلوگاه‌های ظرفیت مشترک، در کنار محدودیت‌های سراسری پلتفرم.
-- قراردادهای نسخه‌بندی‌شده API و رویداد، همراه با سیاست‌های مستند سازگاری و منسوخ‌سازی و Adapterهای اختصاصی ارائه‌دهندگان.
-- دریافت پایدار رویداد، پردازش idempotent و بازپخش کنترل‌شده.
-- تاریخچه مالی تغییرناپذیر با اصلاحات و اسناد معکوس قابل‌ردیابی.
-- تست خودکار برای مجوزدهی، جداسازی Tenant، هم‌زمانی، دریافت تکراری، قواعد مالی و بازیابی خطا.
-- لاگ ساختاریافته، metrics، tracing، ردپای ممیزی، پشتیبان‌گیری و رویه بازیابی بحران.
-- تحویل تکرارپذیر همراه با بازبینی امنیتی و همگامی مستندات فارسی و انگلیسی.
+# build + ی سوئیت‌های واحد
+npm run build && npm test
 
-### مراجع طراحی و معماری
+# رگرسیون کامل: ی ۱۷ ی سوئیت ی (۱۴ ی سوئیت ی روی ی PostgreSQL ی تازه، ی زنجیرهٔ V1..V42)
+TENANT_CRED_TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/regress \
+PG_BIN=psql bash ../scripts/run-regression.sh
+```
 
-چارچوب‌های عمومی زیر در تدوین معیارهای طراحی پلتفرم مورد استفاده قرار می‌گیرند؛ این مراجع به‌معنای دریافت گواهی، انطباق رسمی یا اثبات پیاده‌سازی نیستند:
+پیش‌نیازها: ی Node ی ۲۲+، ی PostgreSQL ی ۱۴+ ی (ی در ی CI ی نسخه‌های ی ۱۶/۱۸). ی runner ی رگرسیون ی دیتابیس‌های ی موقتی ی خودش ی را ی می‌سازد ی و ی پاک ی می‌کند.
 
-- [AWS SaaS Lens — مدل‌های جداسازی Silo، Pool و Bridge](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html)
-- [OWASP — راهنمای امنیت برنامه‌های چندمستاجری](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html)
-- [Google Cloud — راهنمای طراحی API](https://docs.cloud.google.com/apis/design)
-- [CNCF — مدل بلوغ مهندسی پلتفرم](https://tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/)
+### نقشهٔ مخزن
 
-### اعتماد، مقررات و مرزهای محصول
+| مسیر | محتوا |
+|---|---|
+| `platform/src` | ی ماژول‌های ی دامنه: ی payout، ی ledger، ی commission، ی outbox، ی tenants، ی observability، ی health |
+| `platform/db/migrations` | ی ۳۷ ی migration ی SQL ی نسخه‌دار ی (ی V1..V42) |
+| `platform/test` | ی ۱۷ ی سوئیت ی رگرسیون — ی ۸۱ ی تست ی شامل ی سوئیت‌های ی منفی، ی هم‌زمانی ی و ی جداسازی ی RLS |
+| `platform/bench` | ی harness ی تست ی بار ی prod-shaped + ی policy ی خط ی پایهٔ ی SLO |
+| `formal` | ی مدل‌های ی canonical ی TLA+، ی پیکربندی‌های ی جهش، ی اثبات‌های ی Projection-Congruence |
+| `contracts` | ی قراردادهای ی نسخه‌دار ی API/رویداد |
+| `docs/fa` · `docs/en` | ی مستندات ی کامل ی دوزبانه ی (ی با ی بررسی ی ماشینی ی پاریتی) |
+| `docs/{fa,en}/engineering/decision-register.md` | ی دفترچهٔ ی تصمیم ی LDR ی (ی LDR-149) |
+| `ops` | ی drill ی Backup/PITR، ی اسکریپت‌های ی عملیاتی |
+| `AGENTS.md` | ی راهنمای ی عملیاتی ی ایجنت‌های ی توسعه ی AI |
 
-الزامات Lottery، بازی، پرداخت، نگهداری دارایی، خدمات مالی، بازاریابی و داده‌های شخصی با توجه به حوزه قضایی و مدل کسب‌وکار متفاوت‌اند. فعال‌سازی یک قابلیت در یک بازار صرفاً به دلیل حضور آن در چشم‌انداز محصول مجاز نمی‌شود. طبقه‌بندی حقوقی، مجوزها، کنترل سن و هویت، الزامات بازی مسئولانه در صورت کاربرد، AML/KYC، حریم خصوصی، مالیات، پرداخت و مسئولیت شرکا باید برای مدل عملیاتی مشخص بررسی شوند.
+### مستندات
 
-چشم‌انداز پلتفرم به‌خودی‌خود به‌معنای نگهداری وجوه مشتریان، اداره قرعه‌کشی، اجرای پرداخت، داشتن مجوز ارائه‌دهنده یا مجاز بودن عرضه در هیچ حوزه قضایی نیست.
+- ی فهرست ی فارسی: ی [docs/fa/README.md](docs/fa/README.md)
+- ی فهرست ی انگلیسی: ی [docs/en/README.md](docs/en/README.md)
+- ی وضعیت ی پروژه: ی [docs/fa/engineering/project-status.md](docs/fa/engineering/project-status.md)
+- ی Runbook ی on-call: ی [docs/fa/ops/oncall-runbook-v1.md](docs/fa/ops/oncall-runbook-v1.md)
+- ی تست ی بار ی و ی خطوط ی پایه: ی [docs/fa/ops/load-test-v1.md](docs/fa/ops/load-test-v1.md)
+- ی سیاست ی امنیتی: ی [SECURITY.md](SECURITY.md)
 
-### وضعیت تأییدشده پروژه
+### شیوه‌های مهندسی
 
-**تا تاریخ ۲۴ نوامبر ۲۰۲۶، مخزن در مرحله تعریف محصول، طراحی دامنه و ایجاد پایه مستندات قرار دارد.**
-
-شاخه پیش‌فرض شامل مستندات پروژه است. موارد زیر هنوز به‌عنوان قابلیت پیاده‌سازی‌شده یا عملیاتی راستی‌آزمایی نشده‌اند:
-
-- برنامه اجرایی یا Runtime عملیاتی.
-- Schema نهایی پایگاه داده یا Migrationهای اعمال‌شده.
-- اتصال عملیاتی API شریک یا ارائه‌دهنده.
-- Sandbox مجاز و راستی‌آزمایی‌شده ارائه‌دهنده.
-- محاسبه زنده کمیسیون، ثبت مالی، موجودی کیف پول یا پرداخت.
-- گردش‌کار خودکار CI یا کنترل خودکار همگامی زبان‌ها.
-- استقرار Production یا تعهد سطح خدمت عملیاتی.
-
-Pull Requestهای باز یا Draft صرفاً گزینه‌های در حال بازبینی هستند و قابلیت‌های موجود در شاخه اصلی محسوب نمی‌شوند. این README چشم‌انداز هدف و مرحله پروژه مبتنی بر شواهد را توضیح می‌دهد؛ نه آمادگی Production یا عرضه تجاری را.
-
-### نقشه مستندات
-
-- [فهرست مستندات فارسی](docs/fa/README.md)
-- [فهرست مستندات انگلیسی](docs/en/README.md)
-- [راهنمای فعالیت ایجنت‌ها](AGENTS.md)
-- [پیش‌نویس نیازمندی‌های اولیه Affiliate (سند PRD مربوط به Lottery در انتظار تدوین)](docs/fa/product/vision-and-prd.md)
-- [پیشنهاد اولیه معماری (تکمیل دامنه Lottery باقی مانده)](docs/fa/architecture/system-architecture.md)
-- [وضعیت پروژه و نقطه ادامه کار](docs/fa/engineering/project-status.md)
-- [نقشه راه پیشنهادی](docs/fa/engineering/roadmap.md)
-- [اصول کیف پول و دفترکل (پیش‌نویس)](docs/fa/finance/wallet-and-ledger.md)
-- [قرارداد رویداد شریک Affiliate (قرارداد ارائه‌دهنده Lottery در انتظار تدوین)](docs/fa/partners/integration-contract.md)
-- [خط مبنای اولیه امنیت](docs/fa/security/security-baseline.md)
-- [نیازمندی‌های محصول Lottery (پیشنهادی)](docs/fa/product/lottery-prd.md)
-- [قرارداد چرخه عمر Provider Lottery (پیشنهادی)](docs/fa/partners/lottery-provider-contract.md)
-- [راهنمای عملیاتی ایجنت‌ها](docs/fa/engineering/agent-operating-manual.md)
-- [دفتر ثبت تصمیم‌ها](docs/fa/engineering/decision-register.md)
-- [مدل دامنه و ERD منطقی بین‌محصولی (پیشنهادی)](docs/fa/architecture/domain-model-and-erd.md)
-- [مدل جداسازی Tenant (پیشنهادی)](docs/fa/architecture/tenant-isolation-model.md)
-- [قرارداد رویداد canonical (پیشنهادی)](docs/fa/engineering/canonical-event-contract.md)
-
-### حاکمیت و مشارکت
-
-- پیش از هر تغییر، [AGENTS.md](AGENTS.md) و اسناد مرتبط دامنه را به هر دو زبان مطالعه کنید.
-- روی شاخه مستقل کار کنید و تغییرات را در Pull Request قابل‌بازبینی ارائه دهید.
-- نسخه‌های فارسی و انگلیسی را در همان تغییر به‌روزرسانی کنید و هم‌ارزی معنایی را بررسی کنید؛ وجود دو فایل کافی نیست.
-- فرض‌ها، تصمیم‌های باز، معیارهای پذیرش و شواهد را ثبت کنید.
-- اعتبارنامه، Secret، داده شخصی یا خروجی Production را در مخزن Commit نکنید.
-- بدون مجوز صریح مالک، Merge، Deploy، تغییر تنظیمات مخزن یا عملیات مخرب انجام ندهید.
+هر ی تغییر ی با ی PR ی و ی سه ی چک ی الزامی ی فرود ی می‌آید ی (ی PostgreSQL ی واقعی ی ۱۶، ی PostgreSQL ی واقعی ی ۱۸، ی پاریتی ی مستندات ی دوزبانه). ی Migration ها ی additive ی هستند ی و ی از ی نظر ی ایمنی ی rollback ی بازبینی ی می‌شوند. ی مدل‌های ی صوری ی محافظت ی می‌شوند: ی تغییرات ی runtime ی بدون ی تأیید ی مالک ی نمی‌توانند ی اثبات‌های ی canonical ی را ی تضعیف ی کنند. ی تست‌های ی بار ی و ی drill های ی PITR ی گیت‌های ی developer-run ی هستند ی و ی پیش ی از ی release ی دوباره ی اجرا ی می‌شوند.
 
 ---
 
-<div align="center">
-
-**Lottorito — Independent products. Shared foundations. Global by design.**
-
-**لوتوریتو — محصولات مستقل، زیرساخت مشترک، طراحی‌شده برای جهان.**
-
-</div>
+<p align="center">
+  <sub>Lottorito™ — TecPey · Evidence-based engineering · مهندسی مبتنی بر شواهد</sub>
+</p>
