@@ -1,8 +1,8 @@
 # طرح سخت‌سازی چرخهٔ Membership در V18
 
-**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۵ | **وضعیت:** پیشنهاد طراحی؛ تصویب‌نشده  
-**Baseline:** `main` در SHA `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
-**مرتبط:** PR #169، Issue #170، Issue #171، Issue #144
+**شناسه سند:** LOT-SEC-V18-HARDENING-001 | **نسخه:** ۰.۱.۶ | **وضعیت:** طرح پیشنهادی؛ قابلیت عبور بین Tenantها در Main فعلی بازتولید شده؛ اصلاح تصویب نشده است  
+**Baseline:** `main` در SHA `daf0e5f91fd691ef55c0c3a740a708a815c65244`  
+**مرتبط:** PR #225، PR #169، Issue #170، Issue #171، Issue #144
 
 ## ۱. هدف و مرز
 
@@ -16,45 +16,60 @@
 
 ## ۲. واقعیت‌های تأییدشده در Main
 
-### ۲.۱ Four-Eyes در Reject ناقص است
+### ۲.۱ Four-Eyes و Serialization آخرین Admin: پیاده‌سازی جلو رفته، اما پوشش اثبات ناقص است
 
-در `private.reject_member_change`، مقدار `proposed_by` خوانده می‌شود، اما با `p_actor` مقایسه نمی‌شود. تست P13-01 این رفتار را روی PostgreSQL واقعی بازتولید کرده است.
+Migration نسخه V23 اکنون Guard جلوگیری از Reject توسط Proposer و Serialization تراکنشی در Scope مربوط به Tenant/Product را در چرخهٔ Membership دارد. فایل تست P23 سناریوهای Self-Reject، حفاظت هم‌زمان از آخرین Admin و ثبت session_user در Audit را پوشش می‌دهد.
 
-### ۲.۲ Lockout Guard زیر رقابت اتمیک نیست
+بااین‌حال تست رقابت P23 از Promise.all و بدون Barrier قطعی استفاده می‌کند و برای تمام Interleavingها شاهد کافی نیست. مهم‌تر اینکه Workflow فعلی PB/P-13 همچنان Fixture تاریخی مبتنی بر V18 را اجرا می‌کند؛ نتیجهٔ ۱۴/۱۴ آن، توابع V23 را روی زنجیرهٔ کامل Migration فعلی اعتبارسنجی نمی‌کند. فایل تست V23 نیز در Unified Regression Runner یا Workflow مربوط به PB PostgreSQL واقعی وارد نشده است.
 
-در `private.apply_member_change` شمارش Adminهای فعال بدون قفل مشترک Tenant/Product انجام می‌شود. دو تراکنش می‌توانند هر دو Admin فعال دیگر را مشاهده کنند و سپس ردیف‌های متفاوت را لغو کنند. P13-03 این وضعیت را با دو Connection واقعی و Barrier مخصوص تست بازتولید کرده است.
+بنابراین پیاده‌سازی V23 در Source موجود است، اما Gate اثبات هم‌زمانی تا اجرای تست دو Session قطعی روی زنجیرهٔ کامل Migration باز می‌ماند.
 
-### ۲.۳ Actor در API از Session معتبر می‌آید؛ Binding دیتابیس هنوز اثبات نشده است
+### ۲.۲ Cancel: پیاده‌سازی V24 وجود دارد؛ قرارداد Idempotency کامل نیست
 
-- `tenantFromSession`، مقدار `TenantContext.subject` را از Claim تأییدشدهٔ `sub` می‌سازد.
-- Routeهای Membership، Actor را از `request.tenant.subject` می‌گیرند و Schema بدنه، فیلد Actor اضافی را نمی‌پذیرد.
-- اما توابع V18 پارامتر متنی Actor می‌پذیرند و عضویت همان Subject را بررسی می‌کنند؛ خود تابع اثبات نمی‌کند Subject ارسالی همان Principal احراز‌شدهٔ دیتابیس است.
-- `ledger_executor` در V2 از نوع NOLOGIN است؛ V2 به آن USAGE روی Schema خصوصی `private` می‌دهد و V18 توابع مدیریت Membership را به آن GRANT می‌کند. در تمام ۱۸ Migration موجود در Main (V1–V10 و V12–V19؛ V11 در Main وجود ندارد)، هیچ `GRANT ledger_executor TO ...` برای Login واقعی پیدا نشد. این بررسی، Grantهای خارج از Migration را رد نمی‌کند.
-- P13-02 فقط نشان می‌دهد Login مصنوعی که در دیتابیس ایزوله به `ledger_executor` عضویت داده شده، قادر به ارسال Actor متفاوت است. این تست، دسترسی Production را اثبات نمی‌کند.
-- مسیر واقعی Runner، Credential و Mount شدن Route در Composition Root هنوز اثبات نشده است.
+V24 اکنون تابع لغو دیتابیس، Service، Route و تست‌های PostgreSQL را اضافه کرده است. قاعدهٔ اجراشده این است که فقط Proposer و فقط در وضعیت proposed می‌تواند لغو کند؛ پس از Approval لغو رد می‌شود. این با semantics مصوب محصول منطبق است.
 
-### ۲.۴ قرارداد Cancel با پیاده‌سازی ناسازگار است
+اما پیاده‌سازی هنوز Idempotency Identity پایدار را دریافت نمی‌کند و پاسخ Replay با همان کلید را به‌صورت پایدار تعریف نکرده است. تست P24-03 رقابت Cancel و Approve را با Promise.all و بدون Barrier قطعی اجرا می‌کند. Issue #171 باید تا تکمیل Replay، تعارض کلید یکسان با Payload متفاوت و اثبات Race قطعی باز بماند. Composition Root فعلی Production نیز Routeهای Membership را Mount نمی‌کند.
 
-Header در V18، لغو توسط پیشنهاددهنده پیش از Approval را ذکر می‌کند؛ اما تابع، Service، Route و تستی برای Cancel وجود ندارد. این مورد در Issue #171 جداگانه ثبت شده است.
+### ۲.۳ منشأ Actor: اعتبارسنجی API مرز اعتماد دیتابیس نیست
 
-### ۲.۵ مسیر Runner و Composition Root هنوز اثبات نشده است
+Route مربوط به Membership، Actor را از Subject نشست تأییدشده می‌گیرد و فیلد Actor ارسالی در Body را رد می‌کند. این کنترل API مفید است، اما پارامتر Actor در تابع دیتابیس را به Principal احرازشدهٔ دیتابیس متصل نمی‌کند.
 
-بازبینی کد Main این شواهد را نشان می‌دهد:
+V23 مقدار session_user را در جزئیات Audit ثبت می‌کند، اما اختلاف session_user و Actor ارسالی را رد نمی‌کند. V31 به Roleهای LOGIN هر Tenant مجوز EXECUTE توابع SECURITY DEFINER چرخهٔ Membership را می‌دهد. بنابراین دارندهٔ Login دیتابیس Tenant A می‌تواند مستقیماً توابع را فراخوانی کند و Subject مدیران Tenant B را به‌عنوان Actor اعلام کند، اگر Policyهای مالک Definer به GUC قابل‌تغییر اعتماد کنند.
 
-- `MembershipAdminService` یک `MembershipRunner` تزریق‌شده می‌پذیرد؛ خود سرویس Runner تولیدی نمی‌سازد. `setScope` فقط `app.product_id` را تنظیم می‌کند و صریحاً Tenant GUC و DB Role را مسئولیت Runner می‌داند.
-- `TenantPool.withTenantTransaction` تراکنش READ COMMITTED باز می‌کند و `app.tenant_id` را با `SET LOCAL` تنظیم می‌کند؛ در پیاده‌سازی فعلی، `SET ROLE ledger_executor` یا اتصال به `resolveTenantRole`/Credential Broker دیده نمی‌شود.
-- Credential Broker در V4 نقش Tenant را با `NOLOGIN` می‌سازد؛ صدور Password را صریحاً به Secret Manager خارج از این Slice موکول می‌کند. کد `credential-broker.ts` نقش را resolve می‌کند، اما خودش Password یا Login قابل‌استفاده در Pool صادر نمی‌کند.
-- `platform/src/server.ts` فقط `buildServer` را export می‌کند. Mount کردن Routeها از طریق آرایهٔ اختیاری `authenticatedPlugins` انجام می‌شود؛ خود این فایل `membershipRoutes` را mount نمی‌کند. علاوه بر این، `platform/tsconfig.json` مقدار `rootDir` را `.` و `outDir` را `dist` قرار داده و فقط `src/**/*.ts` و `test/**/*.ts` را کامپایل می‌کند؛ بنابراین `src/server.ts` به `dist/src/server.js` خروجی می‌دهد، نه `dist/server.js`. در مخزن، `platform/server.ts` یا Entry Point ریشه‌ای متناظر پیدا نشد، درحالی‌که `platform/package.json` فرمان `start` را به `node dist/server.js` متصل کرده است. این یک ناسازگاری قابل‌اثبات میان Script و مسیر خروجی TypeScript است؛ مسیر اعلام‌شدهٔ Start با فایل Server بررسی‌شده منطبق نیست.
-- تست Membership، Runner مصنوعی PGlite را می‌سازد و در آن `SET LOCAL ROLE ledger_executor` و GUCها را تنظیم می‌کند. این شاهد رفتار تستی است، نه اثبات Login، Role Membership، Secret، Pool یا Route wiring در Production.
-- در نتیجه، از سورس بررسی‌شده هنوز نمی‌توان تعیین کرد کدام Login واقعی به Membership Executor دسترسی خواهد داشت، چه کسی مجاز به Assume کردن آن است، یا درخواست HTTP چگونه به همان Runner متصل می‌شود.
+PR #225 یک Characterization روی زنجیرهٔ کامل Migration را اضافه کرده است. در زنجیرهٔ فعلی Main، Login مربوط به Tenant A توانست Propose/Approve/Apply را با معرفی دو مدیر Tenant B به‌عنوان Actor تکمیل کند و یک عضویت Admin فعال در Tenant B بسازد. Audit، session_user متعلق به Tenant A را در کنار Actorهای ادعاشدهٔ Tenant B ثبت کرد. این یک قابلیت عبور بین Tenantها در سطح دیتابیس است که روی PostgreSQL واقعی بازتولید شده؛ پیش‌شرط آن در اختیار داشتن یا Compromise شدن Login اختصاصی Tenant است و به‌معنای اتصال مستقیم کاربر نهاییِ بدون احراز هویت به PostgreSQL نیست.
 
-این یافته **اثبات Exploit یا اثبات نبودن هرگونه Deployment خارجی نیست**؛ یک شکاف شواهدی در مخزن فعلی است. پیش از تصویب فنی ACL و قبل از فعال‌سازی، باید Composition Root، Listener، Route mount، Runner واقعی، Pool/Connection factory، Login و زنجیرهٔ Role Membership با یک تست یکپارچهٔ واقعی اثبات شوند.
+### ۲.۴ عبور GUC بین Tenantها: V30–V32 مسیر SECURITY DEFINER را نمی‌بندند
 
-### ۲.۶ ACL و SECURITY DEFINER
+V30 به Roleهای ساخته‌شده برای Tenant مجوز EXECUTE توابع تغییر وضعیت مقصد پرداخت و دستور پرداخت می‌دهد. V31 همین دسترسی را برای توابع چرخهٔ Membership اضافه می‌کند. V32 سیاست‌های RLS سمت Tenant را به هویت مبتنی بر session_user متصل می‌کند، اما Policyهای قدیمی Owner در V6، V17 و V18 را حذف یا محدود نمی‌کند؛ این Policyها همچنان به GUCهای app.tenant_id و app.product_id متکی‌اند.
 
-V18 توابع SECURITY DEFINER را به `ledger_executor` می‌دهد. PostgreSQL به‌طور پیش‌فرض EXECUTE را به PUBLIC اعطا می‌کند، ولی در این Migration، Schema خصوصی از PUBLIC سلب دسترسی شده و USAGE فقط به Executor داده شده است؛ بنابراین نباید از PUBLIC EXECUTE به‌تنهایی نتیجهٔ دسترسی‌پذیری مستقیم گرفت. با این حال، سخت‌سازی باید ACL را صریح و حداقلی کند.
+توابع مربوطه با SECURITY DEFINER و هویت ledger_owner اجرا می‌شوند. در PostgreSQL نوع پیش‌فرض Policy، permissive است و Policyهای permissive قابل‌اعمال با OR ترکیب می‌شوند؛ بنابراین Policy مبتنی بر session_user، Policy مالک مبتنی بر GUC را خنثی نمی‌کند. مستندات رسمی PostgreSQL 18 این رفتار را در CREATE POLICY و Row Security Policies توضیح می‌دهند.
 
-V17 و V18 از `search_path = public, private` استفاده می‌کنند. V2، CREATE در public را از PUBLIC می‌گیرد و private متعلق به `ledger_owner` است؛ این موضوع ریسک را محدود می‌کند، اما الگوی پیشنهادی PostgreSQL برای SECURITY DEFINER، محدودکردن مسیر به Schemaهای مورداعتماد و قرار دادن `pg_temp` در انتهای مسیر است. در اصلاح، ارجاع‌ها باید schema-qualified بمانند و search_path به مسیر حداقلی و قابل‌ممیزی تغییر کند.
+تست زنجیرهٔ کامل Migration در PR #225 هر دو مسیر را روی PostgreSQL 16.16 و 18.7 بازتولید کرد:
+- خواندن مستقیم مقصد پرداخت Tenant B از Tenant A همچنان پنهان ماند.
+- همان Login متعلق به Tenant A با GUC جعلی Tenant B، تابع SECURITY DEFINER را فراخواند و مقصد Tenant B را Verify، Approve و Revoke کرد؛ سه رشتهٔ Actor متفاوت از همان Session دیتابیس ارائه شد.
+- مسیر Propose/Approve/Apply مربوط به Membership نیز یک Admin فعال در Tenant B ساخت، درحالی‌که Audit، session_user متعلق به Tenant A را نشان می‌داد.
+
+این یک شکست تأییدشده در مرز جداسازی Tenant دیتابیس در صورت Compromise/به‌دست‌آمدن Login یک Tenant است و Gate امنیتی انتشار محسوب می‌شود. PR #225 فقط تست تشخیصی دارد و هیچ اصلاح Runtime یا Migration در آن نیست.
+
+### ۲.۵ Composition فعلی Production و مرز Capability
+
+Composition Root فعلی، TenantPoolRegistry را می‌سازد و Routeهای Payout را با Connectionهای Scope‌شده به Tenant Mount می‌کند. بنابراین Credentialهای اختصاصی هر Tenant بخشی از مسیر Payout شبیه Production هستند.
+
+همین Composition Root، Routeهای Membership را Mount نمی‌کند و MembershipAdminService را نیز نمی‌سازد. توابع دیتابیس و Routeهای Membership در Source/Test وجود دارند، اما Capability مربوط به HTTP Membership در این Composition Root فعال نشده است.
+
+تست عبور بین Tenantها به در اختیار داشتن Login اختصاصی دیتابیس Tenant نیاز دارد. این تست وجود Route عمومی برای اتصال مستقیم کاربر نهایی به PostgreSQL را نشان نمی‌دهد؛ اما نشان می‌دهد Credential افشاشده یا اجرای SQL دلخواه از طریق Connection یک Tenant می‌تواند با استفاده از توابع SECURITY DEFINER دارای مجوز، از مرز Tenant عبور کند. این پیش‌شرط باید در Threat Model صریح باشد.
+
+### ۲.۶ ACL، ترکیب Policyها و SECURITY DEFINER
+
+V30/V31 به Roleهای Tenant مجوز EXECUTE توابع حساس SECURITY DEFINER را می‌دهند. V32، Policyهای permissive مبتنی بر session_user می‌سازد، اما Policyهای قدیمی Owner مبتنی بر GUC را حذف یا محدود نمی‌کند. تحلیل ACL و RLS مؤثر باید مالک تابع، تمام Policyهای قابل‌اعمال، عضویت مستقیم و انتقالی Roleها، SET Optionها، Schema USAGE و همهٔ LOGINها را پوشش دهد؛ بررسی Grant مستقیم جدول کافی نیست.
+
+مستندات PostgreSQL 18 تصریح می‌کند Policyهای permissive پیش‌فرض‌اند و با OR ترکیب می‌شوند؛ Policyهای restrictive با AND ترکیب می‌شوند. در SECURITY DEFINER، current_user به مالک تابع تغییر می‌کند، اما session_user همان کاربر آغازکنندهٔ اتصال باقی می‌ماند. منابع رسمی:
+- https://www.postgresql.org/docs/18/sql-createpolicy.html
+- https://www.postgresql.org/docs/18/ddl-rowsecurity.html
+- https://www.postgresql.org/docs/18/functions-info.html
+- https://www.postgresql.org/docs/18/sql-createfunction.html
+
+search_path فعلی از public و private استفاده می‌کند. V2 مجوز CREATE در public را از PUBLIC می‌گیرد و private تحت کنترل ledger_owner است؛ این موضوع ریسک Search Path را کم می‌کند، اما بازبینی SECURITY DEFINER همچنان باید ارجاع‌های schema-qualified و search_path حداقلی و مورداعتماد را حفظ کند. این موضوع از دورزدن GUC/Policy که بازتولید شده، مستقل است.
 
 ## ۳. طرح پیشنهادی
 
@@ -119,18 +134,19 @@ FOR UPDATE;
 
 این ترتیب باید با تمام توابع Membership و Lockهای Payout بررسی شود. هیچ مسیر Mutation نباید قبل از گرفتن Scope Lock، Change Row را قفل کند.
 
-### ۳.۴ تفکیک Executor
+### ۳.۴ تفکیک Executor و اتصال Tenant Context
 
-**گزینهٔ طراحی برای بررسی:** Role مستقل `membership_executor` با NOLOGIN و حداقل Capability:
+Role مستقل NOLOGIN با نام membership_executor می‌تواند هم‌پوشانی Capabilityها را کم کند، اما **تفکیک Role به‌تنهایی مسیر عبور GUC بازتولیدشده را اصلاح نمی‌کند**.
 
-- فقط USAGE روی Schema خصوصی؛
-- فقط EXECUTE روی توابع عمومی چرخهٔ Membership؛
-- بدون DML مستقیم روی جدول‌های Membership؛
-- بدون Capabilityهای مالی و Payout که متعلق به `ledger_executor` هستند.
+پیش از تصویب طراحی Executor:
+- هیچ Tenant LOGIN غیرمورداعتماد نباید EXECUTE توابع SECURITY DEFINER با قابلیت عبور بین Tenantها را داشته باشد.
+- هر تابع باید Scope مؤثر Tenant/Product را به هویت دیتابیسی احرازشده و غیرقابل‌جعل یا Capability مستقل و قابل‌راستی‌آزمایی متصل کند. GUC قابل‌تغییر به‌تنهایی مدرک هویت نیست.
+- Guard مبتنی بر session_user و از نوع restrictive ممکن است برای LOGIN اختصاصی هر Tenant مناسب باشد، اما باید در برابر تمام مسیرهای واقعی Executor مشترک و Worker زمان‌بندی‌شده بررسی شود. پیش از اثبات هویت Tenant در ledger_executor، کورکورانه AS RESTRICTIVE اضافه نکنید و Policyهای Owner را حذف نکنید.
+- اگر Backend LOGIN مشترک حفظ می‌شود، Tenant Context باید به‌صورت رمزنگاری‌شده یا روش غیرقابل‌جعل به درخواست متصل و درون تابع دیتابیس اعتبارسنجی شود؛ Trust Root و چرخهٔ عمر کلید باید مشخص باشد.
+- هویت Actor بُعد جداگانه‌ای است: session_user معمولاً Login دیتابیس Tenant را مشخص می‌کند، نه انسان را. Actor ارسالی باید به Claim نشست تأییدشده یا Capability امضاشده متصل شود، نه اینکه صرفاً در Audit ثبت شود.
+- تمام LOGINها، عضویت مستقیم/انتقالی Roleها، ADMIN OPTION، SET Option، ACL توابع، مجوز Schema و مسیر صدور/ابطال Credential در PostgreSQL 16 و 18 فهرست شوند.
 
-سپس یک Login مورداعتماد Backend، فقط از طریق مسیر Credential و Role Membership ممیزی‌شده، بتواند این Role را Assume کند. قبل از انتخاب این مدل باید مشخص شود Runner واقعی با کدام Login متصل می‌شود و زنجیرهٔ عضویت Roleها و SET Optionها چیست. به هیچ Tenant Login نباید این Capability داده شود.
-
-این طرح جایگزین اثبات مسیر Production نیست. اگر معماری Shared Backend انتخاب شود، اعتماد به API باید صریحاً در Threat Model ثبت و دسترسی مستقیم به Executor از کلاینت غیرقابل‌دسترسی اثبات شود. GUC قابل‌تغییر به‌تنهایی اثبات هویت Actor نیست.
+تصمیم هویت Worker پرداخت و ledger_executor را تا زمان ردیابی Scheduler واقعی و تمام Call Pathهای Production باز نگه دارید. اصلاح Membership و Payout باید از یک مدل منسجم Tenant Context استفاده کنند.
 
 ### ۳.۵ ACL و search_path
 
@@ -156,23 +172,37 @@ FOR UPDATE;
 
 ## ۴. تست‌های پذیرش لازم
 
-تمام تست‌های بحرانی روی PostgreSQL واقعی 16 و 18 اجرا شوند؛ PGlite فقط مکمل است.
+تمام تست‌های پذیرش امنیتی باید روی PostgreSQL 16 و 18 و با زنجیرهٔ کامل Migration فعلی اجرا شوند. PGlite فقط مکمل است.
 
-1. Proposer نتواند درخواست خودش را Reject کند.
-2. Admin مستقل با Reason اجباری بتواند Reject کند.
-3. دو Session هم‌زمان نتوانند آخرین دو Admin را حذف کنند؛ State نهایی حداقل یک Admin فعال داشته باشد.
-4. Grant/Revoke هم‌زمان، Revoke/Revoke، Retry و درخواست تکراری رفتار مشخص و پایدار داشته باشند.
-5. دو Tenant مستقل، قفل Membership یکدیگر را بی‌دلیل نگیرند.
-6. Actor جعلی از API، Query، Header و Body پذیرفته نشود.
-7. Login عادی Tenant نتواند Role مدیریتی Membership یا Payout Executor را Assume کند.
-8. Login مورداعتماد Backend فقط Capability موردنیاز خود را داشته باشد.
-9. Wrong Tenant/Product، Wrong Role، Approval منقضی، Replay و Rollback fail-closed باشند.
-10. Audit کامل، append-only و با ترتیب صحیح رویدادها بازسازی‌پذیر باشد.
-11. Cancel طبق تصمیم مصوب: فقط Proposer و فقط در Proposed؛ Actor متفاوت، Scope نادرست و تمام Stateهای دیگر رد شوند.
-13. Replay با همان Idempotency Identity نباید Audit event یا State transition تکراری بسازد؛ همان کلید با محتوای متفاوت باید Conflict بدهد.
-14. Cancel و Apply/Approve هم‌زمان با Scope Guard و دو Session واقعی بررسی شوند؛ دقیقاً یک برندهٔ معتبر و Audit سازگار باقی بماند.
-15. تست یکپارچهٔ واقعی از HTTP route تا Composition Root، Runner، Pool و PostgreSQL با Login و Role Membership واقعی اجرا شود؛ مسیر Secret/credential و Route mount نیز قابل‌ردیابی باشد.
-12. تست Race با Barrier قطعی و دو Connection مستقل باشد؛ `Promise.all` ساده یا Sleep به‌تنهایی شاهد کافی نیست.
+۱. Tenant A با Login واقعی نتواند پس از جعل تمام GUCهای مرتبط، State مربوط به Payout، Membership، Ledger، Outbox، Reconciliation یا Batch در Tenant B را بخواند، درج کند، تغییر دهد یا حتی از آن استنتاج کند.
+
+۲. Tenant A نتواند با فراخوانی توابع SECURITY DEFINER مربوط به Membership یا Payout، Tenant B را تغییر دهد؛ تست باید نبود هرگونه تغییر State، Audit، Outbox یا اثر مالی را ثابت کند.
+
+۳. دسترسی مستقیم به جدول و دسترسی از مسیر SECURITY DEFINER برای هر جدول و تابع حساس جداگانه تست شود.
+
+۴. Actor متفاوت از هویت درخواست مورداعتماد رد شود؛ یک Session دیتابیس نباید بتواند با ارائهٔ دو رشتهٔ Actor متفاوت، Maker-Checker را دور بزند.
+
+۵. Audit باید Principal دیتابیس احرازشده و Actor انسانی مورداعتماد را به‌صورت دو فیلد مستقل و قابل‌راستی‌آزمایی نگه دارد.
+
+۶. Proposer نتواند درخواست خودش را Reject کند؛ Admin فعال دیگری بتواند با Reason اجباری Reject کند.
+
+۷. رقابت هم‌زمان برای لغو آخرین Admin و Interleavingهای Grant/Revoke با Barrier قطعی و دو Connection مستقل اجرا شوند؛ State نهایی حداقل یک Admin فعال داشته باشد.
+
+۸. Cancel فقط برای Proposer اصلی و فقط در Proposed مجاز باشد؛ تمام Actorها، Stateها و Scopeهای دیگر fail-closed شوند.
+
+۹. Replay با همان Idempotency Identity پاسخ پایدار برگرداند و State/Audit جدید نسازد؛ همان کلید با محتوای متفاوت باید Conflict ایجاد کند.
+
+۱۰. Race میان Cancel/Approve/Apply با Barrier قطعی اجرا شود؛ دقیقاً یک Transition نهایی معتبر برنده شود و Audit سازگار بماند.
+
+۱۱. Scopeهای متفاوت Tenant/Product بی‌دلیل یکدیگر را مسدود نکنند.
+
+۱۲. تست Composition Root ثابت کند زنجیرهٔ واقعی HTTP Route، نشست تأییدشده، TenantPoolRegistry، Runner، DB Login، Role Membership و Function ACL چگونه به هم متصل‌اند.
+
+۱۳. تست Worker/Scheduler پرداخت، هویت Tenant را در تمام مسیرهای Claim، Heartbeat، Takeover، Finish، Retry و Reconciliation اثبات کند؛ هویت قدیمی یا بین‌Tenantی fail-closed شود.
+
+۱۴. Wrong Tenant/Product، Wrong Role، Approval منقضی، Replay، Rollback، شکست جزئی و تلاش ارتقای Privilege fail-closed شوند.
+
+۱۵. تست Upgrade از Schemaهای قبلی پشتیبانی‌شده، ابطال Privilege، سازگاری و Rollback را بدون تضعیف مرز امنیتی اثبات کند.
 
 ## ۵. ترتیب Migration و وابستگی‌ها
 
@@ -184,7 +214,12 @@ FOR UPDATE;
 
 ## ۶. وضعیت و محدودیت
 
-تصمیم محصولی Cancel در بند ۳.۶ تصویب شده است؛ سایر اجزای این سند همچنان پیشنهاد طراحی‌اند و تا بازبینی و تصویب فنی، ADR نهایی محسوب نمی‌شوند. این سند مجوز پیاده‌سازی نیست. PR #169 صرفاً شاهد تشخیصی باقی می‌ماند و نباید به‌عنوان اصلاح امنیتی Merge شود. Issue #144 برای اثبات هویت Executor و مسیر Production باز است.
+- semantics محصول برای Cancel تصویب شده است؛ پیاده‌سازی V24 وجود دارد، اما Idempotency/Replay و اثبات Race قطعی هنوز کامل نیست.
+- V23 تغییرات Self-Reject و Serialization را در Source دارد، اما سوئیت P13 فعلی CI از Fixture قدیمی V18 استفاده می‌کند؛ نتیجهٔ ۱۴/۱۴ آن اثبات رفتار V23 در Main فعلی نیست.
+- قابلیت عبور GUC/SECURITY DEFINER بین Tenantها در V30–V32 در PR تشخیصی #225 روی PostgreSQL 16.16 و 18.7 بازتولید شده است. PR هنوز Draft و فقط شامل تست است؛ هیچ اصلاحی پیاده‌سازی یا تصویب نشده است.
+- Issueهای #144 و #170 باز می‌مانند. هویت Worker پرداخت Production و مرز اعتماد Executor مشترک حل نشده‌اند.
+- Routeهای Membership در Composition Root فعلی Production Mount نشده‌اند.
+- این سند ارزیابی امنیتی جاری و طرح پیشنهادی است، نه ADR تصویب‌شدهٔ اصلاح. هیچ تغییر Runtime/Migration، Merge، Deployment در Production یا فعال‌سازی Scheduler را مجاز نمی‌کند.
 
 ## ۷. منابع رسمی
 
