@@ -44,12 +44,14 @@ V30 grants provisioned Tenant roles EXECUTE on the payout destination and payout
 
 The affected functions execute as ledger_owner under SECURITY DEFINER. PostgreSQL's default policy type is permissive: applicable permissive policies combine with OR, so the session_user policy does not negate an applicable owner GUC policy. The official PostgreSQL 18 documentation describes this behavior in CREATE POLICY and Row Security Policies.
 
-The full-migration test in PR #225 reproduced both paths on PostgreSQL 16.16 and 18.7:
+The full-migration test in PR #225 reproduced these paths on PostgreSQL 16.16 and 18.7:
 - Direct Tenant-A SELECT of a Tenant-B payout destination remained hidden.
 - The same Tenant-A LOGIN used forged Tenant-B GUCs to invoke the SECURITY DEFINER transition function and verify, approve and revoke Tenant B's destination, supplying distinct claimed Actor strings from the same DB session.
 - The Membership propose/approve/apply path created an active Tenant-B admin, with the audit showing the Tenant-A session_user.
+- A Tenant-A affiliate_agent LOGIN kept its database-resolved product identity as affiliate_agent, forged app.product_id to lottery, and created an active lottery Admin in the same Tenant. This confirms a cross-product GUC bypass as well as the cross-tenant bypass.
+- PostgreSQL catalog inspection showed creds_owner has automatic ADMIN-only membership in each role it creates: admin_option=true, set_option=false, inherit_option=false, while createrole_self_grant is empty. As a real non-superuser LOGIN, creds_owner successfully granted itself SET TRUE and then SET ROLE to a tenant role. The V4 comment that creds_owner is never a member of tenant roles is therefore inaccurate. NOINHERIT prevents automatic inheritance, but ADMIN OPTION allows the principal to self-grant SET.
 
-This is a confirmed failure of the database tenant-isolation boundary for a compromised/obtained Tenant LOGIN. It is a release-blocking security finding. No runtime or migration remediation is included in PR #225.
+These are confirmed failures of the database tenant/product trust boundary and a confirmed high-privilege management-principal capability. The tenant-role exploits are conditional on possession/compromise of a Tenant LOGIN or arbitrary SQL execution through that connection; the creds_owner path is conditional on compromise of the management credential. They are release-blocking security findings. PR #225 contains diagnostic tests, CI wiring and bilingual documentation only; no runtime or migration remediation has been implemented or approved.
 
 ### 2.5 Production composition, management identity and worker boundary
 
@@ -64,6 +66,7 @@ The V11 daily batch coordinator is a different component. PayoutBatchV11Service 
 The management connection is also unresolved:
 - V1/V2 define lottorito_app as NOLOGIN; V2 defines ledger_executor as NOLOGIN; V3 defines outbox_executor as NOLOGIN.
 - V4 defines creds_owner as LOGIN NOINHERIT CREATEROLE. It owns the credential map/functions and has grant-option privileges needed to provision tenant roles.
+- PostgreSQL 16.16 and 18.7 catalog results show that CREATEROLE automatically creates an ADMIN-only membership from creds_owner to each role it creates: ADMIN OPTION true, SET false and INHERIT false, even with createrole_self_grant empty. A real creds_owner LOGIN can use ADMIN OPTION to grant itself SET TRUE and then SET ROLE to a tenant role. The V4 comment claiming it is never a member of tenant roles is inaccurate. Treat creds_owner as a platform-root credential unless it is made non-login and the provisioning design is changed.
 - Tenant roles are provisioned NOLOGIN and become LOGIN only through V25 issuance.
 - A scan of all 37 current migration files found no explicit role-membership GRANT that lets a real LOGIN assume lottorito_app or ledger_executor.
 - production.ts creates a management Client directly from databaseUrl and does not assert session_user/current_user or SET ROLE. The comments expect an lottorito_app-scoped management connection, but that role is NOLOGIN in the migrations. Whether an external LOGIN is provisioned and granted membership, or creds_owner is used, is not established by this repository snapshot.
