@@ -166,8 +166,8 @@ test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs t
     const fingerprint = "c".repeat(64);
     await management.query(
       "INSERT INTO public.payout_destinations " +
-      "(tenant_id, product_id, destination_id, holder_ref, kind, network, currency_code, details, fingerprint, status, verified_at) " +
-      "VALUES ($1, $2, $3, 'holder-b', 'bank', 'ACH', 'USD', $4::jsonb, $5, 'approved', clock_timestamp())",
+      "(tenant_id, product_id, destination_id, holder_ref, kind, network, currency_code, details, fingerprint) " +
+      "VALUES ($1, $2, $3, 'holder-b', 'bank', 'ACH', 'USD', $4::jsonb, $5)",
       [tenantB, PRODUCT, destinationId, JSON.stringify({ account: "test-only" }), fingerprint],
     );
 
@@ -183,11 +183,15 @@ test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs t
     assert.equal(directPayoutRead.rows.length, 0,
       "V32 direct payout RLS must hide Tenant-B destinations from Tenant-A");
 
-    const transitioned = await tenantClient.query(
-      "SELECT private.apply_destination_transition($1, 'revoke', $2, '{}'::jsonb) AS state",
-      [destinationId, "tenant-a-intruder"],
-    );
-    assert.equal(transitioned.rows[0].state, "revoked");
+    // Complete a privileged destination lifecycle for Tenant B while the
+    // authenticated database principal remains Tenant A.
+    for (const event of ["verify", "approve", "revoke"]) {
+      const result = await tenantClient.query(
+        "SELECT private.apply_destination_transition($1, $2, $3, '{}'::jsonb) AS state",
+        [destinationId, event, "tenant-a-intruder"],
+      );
+      assert.ok(["pending_verification", "approved", "revoked"].includes(result.rows[0].state));
+    }
     await tenantClient.query("COMMIT");
 
     const destinationAfter = await management.query(
@@ -195,14 +199,15 @@ test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs t
       [tenantB, PRODUCT, destinationId],
     );
     assert.equal(destinationAfter.rows[0]?.status, "revoked",
-      "CHARACTERIZATION: Tenant-A LOGIN has revoked Tenant-B's approved payout destination");
+      "CHARACTERIZATION: Tenant-A LOGIN has verified, approved, and revoked Tenant-B's destination");
     const payoutAudit = await management.query(
       "SELECT event, actor FROM public.payout_destination_transitions " +
-      "WHERE tenant_id = $1 AND product_id = $2 AND destination_id = $3",
+      "WHERE tenant_id = $1 AND product_id = $2 AND destination_id = $3 ORDER BY seq",
       [tenantB, PRODUCT, destinationId],
     );
-    assert.deepEqual(payoutAudit.rows.map((row) => row.event), ["revoke"]);
-    assert.deepEqual(payoutAudit.rows.map((row) => row.actor), ["tenant-a-intruder"]);
+    assert.deepEqual(payoutAudit.rows.map((row) => row.event), ["verify", "approve", "revoke"]);
+    assert.ok(payoutAudit.rows.every((row) => row.actor === "tenant-a-intruder"));
+
   } finally {
     if (tenantClient) await tenantClient.end().catch(() => {});
     if (management) await management.end().catch(() => {});
