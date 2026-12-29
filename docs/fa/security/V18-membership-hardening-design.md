@@ -85,46 +85,16 @@ search_path فعلی از public و private استفاده می‌کند. V2 م�
 
 ### ۳.۲ Serialization در سطح Tenant/Product
 
-**گزینهٔ ترجیحی پس از بازبینی اولیه:** یک Guard Row پایدار برای هر زوج `(tenant_id, product_id)` در Schema خصوصی.
+Main فعلی در V23 برای مسیرهای Mutation مربوط به Membership از Transaction-level Advisory Lock با کلید Tenant/Product استفاده می‌کند. این مکانیزم، خط مبنای پیاده‌سازی فعلی است؛ نه اثبات ایمنی تمام Interleavingها. تست رقابت P23 از Promise.all و بدون Barrier قطعی دو Session استفاده می‌کند؛ بنابراین اثبات هم‌زمانی همچنان باز است.
 
-ساختار مفهومی:
+مکانیزم فعلی تا زمانی بدون تغییر بماند که تست قطعی روی PostgreSQL 16 و 18 ثابت کند:
+- تمام مسیرهای Mutation دقیقاً همان Lock Namespaced مربوط به Tenant/Product را می‌گیرند؛
+- Lock پیش از قفل Change Row و پیش از بررسی Invariantها گرفته می‌شود؛
+- عملیات هم‌Scope سریال می‌شوند و پس از انتظار، State جدید را دوباره می‌خوانند؛
+- Scopeهای مستقل یکدیگر را مسدود نمی‌کنند؛
+- Rollback قفل را آزاد می‌کند و هیچ State یا Audit ناقصی باقی نمی‌گذارد.
 
-```sql
-CREATE TABLE private.membership_scope_guard (
-  tenant_id uuid NOT NULL,
-  product_id text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  PRIMARY KEY (tenant_id, product_id)
-);
-```
-
-تابع داخلی قفل‌گذاری در همان Transaction:
-
-```sql
-INSERT INTO private.membership_scope_guard (tenant_id, product_id)
-VALUES (p_tenant_id, p_product_id)
-ON CONFLICT DO NOTHING;
-
-PERFORM 1
-FROM private.membership_scope_guard
-WHERE tenant_id = p_tenant_id
-  AND product_id = p_product_id
-FOR UPDATE;
-```
-
-این قطعه فقط طرح مفهومی است؛ Migration نهایی نیست. Unique Constraint، ایجاد هم‌زمان اولین Guard Row را هماهنگ می‌کند و `SELECT ... FOR UPDATE` تراکنش‌ها را روی همان Scope سریال می‌کند. Guard Row برای هر Tenant/Product باقی می‌ماند؛ حذف آن فقط در چرخهٔ حذف Tenant/Product و پس از اطمینان از نبود تراکنش فعال مجاز است. جدول باید مالک `ledger_owner` داشته باشد و هیچ دسترسی مستقیم به Executorها یا PUBLIC ندهد؛ فقط توابع SECURITY DEFINER مالک جدول آن را لمس کنند.
-
-قواعد الزامی:
-
-1. قفل Row در همان Transaction نگه داشته شود و در Commit/Rollback آزاد شود.
-2. تمام توابع تغییردهندهٔ State عضویت، قفل همان Tenant/Product را بگیرند: حداقل propose، approve، apply، reject و در صورت تصویب cancel.
-3. Guard Row باید پیش از هر `FOR UPDATE` روی Change Row و پیش از بررسی نقش Actor قفل شود؛ سپس Actor در همان Scope دوباره اعتبارسنجی شود.
-4. در Apply، پس از گرفتن قفل: Actor فعال بررسی شود، Change Row قفل شود، Approval/TTL بررسی شود، شمارش Admin فعال انجام شود، سپس تغییر Membership و Audit در همان Transaction ثبت شود.
-5. در Propose نیز قفل پیش از شمارش اولیه و ثبت درخواست گرفته شود تا پیشنهادهای ناسازگار تولید نشوند.
-6. Tenant/Productهای متفاوت Guard Row متفاوت دارند و نباید به‌صورت سراسری یکدیگر را متوقف کنند.
-7. Guard Row نباید با `SKIP LOCKED` خوانده شود؛ عملیات Membership نیازمند انتظار و سپس ارزیابی State جدید است، نه عبور از Scope قفل‌شده.
-
-**گزینهٔ جایگزین:** Transaction-level Advisory Lock با کلید Namespaced و قطعی برای زوج Tenant/Product. این گزینه جدول دائمی نمی‌خواهد، اما کلید Hash می‌تواند Collision داشته باشد (که باید فقط Serialization اضافی ایجاد کند) و رعایت آن کاملاً به تمام Call Pathها وابسته است. PostgreSQL Advisory Lock را به‌عنوان قفل Application-defined تعریف می‌کند و خود دیتابیس تضمین نمی‌کند همهٔ مسیرها آن را بگیرند. انتخاب نهایی فقط پس از Prototype و تست دو Session واقعی انجام شود.
+Guard Row پایدار یک گزینهٔ جایگزین طراحی است؛ نه پیاده‌سازی فعلی و نه گزینهٔ تصویب‌شده. این گزینه ممکن است Collision کلید Hash را حذف کند، اما State پایدار و قواعد چرخهٔ عمر/حذف اضافه می‌کند. مقایسه با Advisory Lock فقط از طریق ADR بازبینی‌شده و تست دو Session واقعی انجام شود. صرفاً برای سبز کردن تست Race، Guard Row اضافه نکنید و راهبرد قفل را تغییر ندهید.
 
 ### ۳.۳ ترتیب قفل و مجوز
 
@@ -206,11 +176,12 @@ Role مستقل NOLOGIN با نام membership_executor می‌تواند هم�
 
 ## ۵. ترتیب Migration و وابستگی‌ها
 
-- این طرح هنوز شماره Migration نهایی ندارد.
-- V17، V18 و V19 باید بدون حذف یا بازنویسی تاریخچه حفظ شوند.
-- PR #164 برای Payout Lane/Attempt از Base قدیمی آمده و V17 آن با V17 فعلی Main تعارض نسخه‌ای دارد.
-- اگر Membership Hardening به Migration بعدی نیاز داشته باشد، Lane Integration باید بعد از بازبینی مجدد روی نسخهٔ بعدی قرار گیرد؛ تعیین V20/V21 تا زمان طرح ادغام کامل، قطعی نیست.
-- هیچ Migration یا Runtime تا تصویب طرح و اجازهٔ صریح اجرا نمی‌شود.
+- خط مبنای Main فعلی برابر daf0e5f91fd691ef55c0c3a740a708a815c65244 است و Migrationهای V20/V21، V30 تا V32 و V39 تا V42 را در خود دارد. یادداشت قبلی دربارهٔ باز بودن شماره‌گذاری V20/V21 تاریخی است و دیگر معتبر نیست.
+- تمام تاریخچهٔ Migrationها حفظ شود؛ Migration اعمال‌شده برای پنهان‌کردن یا اصلاح نقص امنیتی بازنویسی نشود.
+- برای اصلاح GUC/SECURITY DEFINER هنوز شماره Migration تعیین نمی‌شود. ابتدا تمام Migrationهای موجود، رفتار Migration Runner، Roleهای دیتابیس، مالکان توابع، ACLها و تمام Call Siteهای فعال در Branch هدف فهرست شوند.
+- Migration اصلاحی باید هم ترکیب Policyهای permissive و هم اتصال Tenant/Actor در سطح تابع را حل کند. لغو Grantهای V30/V31، جایگزینی Policyهای Owner یا افزودن Policyهای restrictive باید در برابر تمام LOGINهای واقعی و مسیرهای Worker زمان‌بندی‌شده توجیه شود.
+- تغییرات افزایشی و forward-only با تحلیل صریح Rollback/Recovery، سازگاری Poolها و Workerهای موجود و تست Upgrade از Schemaهای قبلی پشتیبانی‌شده اضافه شوند.
+- هیچ Migration یا Runtime پیش از تصویب طراحی و اجازهٔ صریح اعمال نشود.
 
 ## ۶. وضعیت و محدودیت
 
