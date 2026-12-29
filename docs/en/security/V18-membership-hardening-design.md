@@ -202,7 +202,7 @@ All security acceptance tests must run on PostgreSQL 16 and 18 against the compl
 
 - Product semantics for cancellation are approved; V24 implementation exists, but idempotency/replay and deterministic race proof remain incomplete.
 - V23 contains self-reject and serialization changes, but current CI's P13 suite uses an older V18-only fixture; do not treat its 14/14 result as current-main V23 proof.
-- The V30–V32 GUC/SECURITY DEFINER cross-tenant capability is reproduced on PostgreSQL 16.16 and 18.7 in diagnostic PR #225. The PR is Draft and test-only; no fix has been implemented or approved.
+- The V30–V32 GUC/SECURITY DEFINER cross-tenant capability is reproduced on PostgreSQL 16.16 and 18.7 in diagnostic PR #225. The PR is Draft and contains diagnostic tests, CI wiring and bilingual documentation only; no runtime or migration remediation has been implemented or approved.
 - Issues #144 and #170 remain open. The production payout worker identity and shared Executor trust boundary remain unresolved.
 - The Membership routes are not mounted in the current production composition root.
 - This document is a current security assessment and proposed design, not an approved remediation ADR. It authorizes no runtime/migration change, merge, production deployment or scheduler activation.
