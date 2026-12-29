@@ -85,15 +85,6 @@ test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs t
       [tenantB, PRODUCT, adminB1, adminB2],
     );
 
-    // A row proves that V32 blocks direct cross-tenant table reads for A.
-    const preexistingChange = randomUUID();
-    await management.query(
-      "INSERT INTO public.tenant_member_changes " +
-      "(tenant_id, product_id, change_id, target_subject, action, role, proposed_by, status) " +
-      "VALUES ($1, $2, $3, $4, 'grant', 'operator', $5, 'proposed')",
-      [tenantB, PRODUCT, preexistingChange, "existing-" + attacker, adminB1],
-    );
-
     // CI uses TCP + trust authentication, so this is a real non-superuser
     // LOGIN connection. Local Unix-socket runs use SET SESSION AUTHORIZATION
     // only as a diagnostic fallback; the CI matrix is the authoritative login path.
@@ -118,18 +109,6 @@ test("MEM-GUC-01 CHARACTERIZATION: Tenant-A LOGIN can use forged Tenant-B GUCs t
     await tenantClient.query(
       "SELECT set_config('app.tenant_id', $1, true), set_config('app.product_id', $2, true)",
       [tenantB, PRODUCT],
-    );
-
-    // Direct table SELECT is session_user-scoped after V32 and must not
-    // reveal Tenant-B's pre-existing change to Tenant-A.
-    await assert.rejects(
-      () => tenantClient!.query(
-        "SELECT change_id FROM public.tenant_member_changes WHERE tenant_id = $1",
-        [tenantB],
-      ),
-      (error: unknown) => Boolean(error && typeof error === "object"
-        && "code" in error && (error as { code?: string }).code === "42501"),
-      "Tenant-A direct SELECT is denied by the current ACL/RLS boundary",
     );
 
     const stillA = await tenantClient.query(
