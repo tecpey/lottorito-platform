@@ -1,0 +1,78 @@
+name: Production Tenant Registry Wiring (Real PostgreSQL)
+
+on:
+  push:
+    paths:
+      - "platform/src/production.ts"
+      - "platform/src/tenants/**"
+      - "platform/test/production.wiring.e2e.pg.test.ts"
+      - "platform/db/migrations/**"
+      - ".github/workflows/production-wiring-postgres.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-wiring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres-version: ["16.16", "18.7"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres-version }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+
+      - name: Install and build
+        working-directory: platform
+        run: |
+          npm ci
+          npm run build
+
+      - name: Capture runtime provenance
+        working-directory: platform
+        run: |
+          node --version
+          npm --version
+          npm ls pg --depth=0
+          psql "postgres://postgres:postgres@localhost:5432/postgres" -tAc "SHOW server_version"
+
+      - name: Run production wiring integration test
+        working-directory: platform
+        env:
+          TENANT_CRED_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/lottorito_production_wiring
+        run: |
+          set -o pipefail
+          createdb -h localhost -U postgres lottorito_production_wiring
+          node --test --test-reporter=tap --test-timeout=90000 dist/test/production.wiring.e2e.pg.test.js | tee production-wiring.tap
+
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-wiring-postgres-${{ matrix.postgres-version }}-${{ github.sha }}
+          path: platform/production-wiring.tap
+          if-no-files-found: warn
+          retention-days: 30
