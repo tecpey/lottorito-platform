@@ -31,10 +31,14 @@ declare module 'fastify' {
   }
 }
 
-export interface TenantDbPluginOptions extends TenantPoolRegistryOptions {}
+export interface TenantDbPluginOptions extends TenantPoolRegistryOptions {
+  /** Optional process-level registry shared with schedulers and other adapters. */
+  registry?: TenantPoolRegistry;
+}
 
 const tenantDbPluginImpl: FastifyPluginAsync<TenantDbPluginOptions> = async (scope, opts) => {
-  const registry = new TenantPoolRegistry(opts);
+  const { registry: sharedRegistry, ...registryOptions } = opts;
+  const registry = sharedRegistry ?? new TenantPoolRegistry(registryOptions);
   // bind the registry to the authenticated scope — handlers call
   // request.tenantDb(fn) and the registry reads the ALS context itself
   scope.addHook('onRequest', async (request) => {
