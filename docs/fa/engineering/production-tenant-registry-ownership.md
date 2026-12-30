@@ -38,3 +38,7 @@
 - Issue شمارهٔ ۲۲۷ — ریسک Registry تکراری و چرخش Credential.
 - PR شمارهٔ ۱۸۱ — Primitive اولیه TenantPoolRegistry.
 - LOT-OPS-009 / LDR-136 — ترکیب‌بندی Production.
+
+## دروازه CI
+
+فایل `.github/workflows/production-wiring-postgres.yml` پلتفرم را Build می‌کند و تست `production.wiring.e2e.pg.test.ts` را روی PostgreSQL نسخه‌های ۱۶.۱۶ و ۱۸.۷ اجرا می‌کند. Workflow شواهد نسخه Runtime را ثبت و خروجی TAP را به‌عنوان Artifact بارگذاری می‌کند. اجرای موفق، Assertion ساختاری Registry مشترک و سناریوهای موجود Production Wiring را اعتبارسنجی می‌کند؛ اما مرز Credential واقعی Production یا رفتار Secret Manager خارجی را اثبات نمی‌کند.
