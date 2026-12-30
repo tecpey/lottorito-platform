@@ -38,7 +38,7 @@ import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import type { PoolClient } from "pg";
 import { Client } from "pg";
 import { buildServer, type BuildOptions } from "./server.js";
-import { makeTenantDbPlugin, closeTenantDbs } from "./tenants/tenant-db-plugin.js";
+import { makeTenantDbPlugin } from "./tenants/tenant-db-plugin.js";
 import { TenantPoolRegistry } from "./tenants/pool-registry.js";
 import { createIdentityResolver, type IdentityResolverHandle } from "./outbox/identity-resolver-cache.js";
 import { OutboxRelay, type OutboxClaim } from "./outbox/relay.js";
@@ -139,6 +139,9 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
       host: parsed.host!,
       port: Number(parsed.port || 5432),
       database: parsed.database!,
+      // Inject the exact registry used by Rail/Outbox. Constructing a second
+      // registry would independently rotate the same tenant role password.
+      registry,
     }),
     async (scope) => {
       await scope.register(payoutRoutes, {
@@ -288,8 +291,8 @@ export async function buildProductionServer(opts: ProductionWiringOptions): Prom
     shutdown: async () => {
       if (stopDbMetricsLoop) stopDbMetricsLoop();
     await identity.close();
+      // HTTP and both schedulers share this one registry; drain it once.
       await registry.closeAll();
-      await closeTenantDbs(app);
       await app.close();
     },
   };
