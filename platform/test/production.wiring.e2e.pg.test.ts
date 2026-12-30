@@ -72,6 +72,13 @@ test("G19-01: buildProductionServer wires identity + rail + outbox; identity enf
   });
   assert.equal(wired.rail.started, false, "rail disabled via option");
   assert.equal(wired.outbox.scheduler, null, "outbox disabled via option");
+  // The HTTP plugin and schedulers must share exactly one credential/pool
+  // registry; a second registry would independently rotate the same DB role.
+  assert.equal(
+    (wired.app as unknown as { tenantRegistry?: unknown }).tenantRegistry,
+    wired.registry,
+    "HTTP tenant plugin must use the process-level scheduler registry",
+  );
   // active, anchored subject passes
   const ok = await wired.app.inject({ method: "GET", url: "/whoami", headers: { authorization: "Bearer tok-known" } });
   assert.equal(ok.statusCode, 200, ok.body);
