@@ -158,3 +158,8 @@ Read repository-root [AGENTS.md](../../AGENTS.md). Use a working branch and pull
 ## Operational readiness and verification
 
 - [P-10F — Operational Readiness, Verification and Release Acceptance Framework](engineering/prototypes/p10f-operational-readiness-verification-framework.md): evidence taxonomy, control maturity, release gates, high-risk acceptance and exception governance; not release authorization.
+
+
+## Database security architecture
+
+- [LOT-SEC-TB-001 — Database Trust-Boundary Architecture](security/database-trust-boundary-architecture.md): evidence-led inventory of database principals, role memberships, SECURITY DEFINER capabilities, Tenant/Product identity, management credentials and worker paths; A/B/C remain proposed, with no remediation or production change authorized.
