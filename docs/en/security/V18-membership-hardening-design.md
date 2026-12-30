@@ -1,8 +1,8 @@
 # V18 Membership Lifecycle Hardening Design
 
-**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.5 | **Status:** Proposed design; not approved  
-**Baseline:** `main` at `96e62dc7cab08725eb49808cff8737fce0a4bb60`  
-**Related:** PR #169, Issue #170, Issue #171, Issue #144
+**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.7 | **Status:** Proposed design; current-main cross-tenant capability reproduced; remediation not approved  
+**Baseline:** `main` at `daf0e5f91fd691ef55c0c3a740a708a815c65244`  
+**Related:** PR #225, PR #169, Issue #170, Issue #171, Issue #144, Issue #226, Issue #154
 
 ## 1. Objective and boundary
 
@@ -16,45 +16,76 @@ This document proposes a hardening design for the Membership lifecycle. It does 
 
 ## 2. Verified facts on Main
 
-### 2.1 Reject Four-Eyes is incomplete
+### 2.1 Four-Eyes and last-Admin serialization: implementation advanced; proof coverage is incomplete
 
-`private.reject_member_change` reads `proposed_by` but never compares it with `p_actor`. P13-01 reproduced this behavior on real PostgreSQL.
+Migration V23 now contains a self-reject guard and Tenant/Product-scoped transaction serialization in the Membership lifecycle. The P23 test file contains tests for self-reject, concurrent last-Admin protection and session_user audit provenance.
 
-### 2.2 The lockout guard is not atomic under concurrency
+However, the P23 concurrency test uses Promise.all without a deterministic barrier. It is not sufficient evidence for every interleaving. More importantly, the existing PB/P-13 workflow still runs its historical V18-only fixture; its 14/14 result does not validate the V23 functions on the current full migration chain. The V23 test file is not included in the unified regression runner or the PB real-PostgreSQL workflow.
 
-`private.apply_member_change` counts active Admins without a shared Tenant/Product lock. Two transactions can both observe the other active Admin and then revoke different rows. P13-03 reproduced the final zero-Admin state using two real connections and a test-only barrier.
+Treat the V23 implementation as present in source, but keep the concurrency proof gate open until deterministic two-session tests run against the complete current migration chain.
 
-### 2.3 The API derives Actor from the verified session; database binding remains unproven
+### 2.2 Cancellation: V24 implementation exists; idempotency contract remains incomplete
 
-- `tenantFromSession` builds `TenantContext.subject` from the verified `sub` claim.
-- Membership routes derive Actor from `request.tenant.subject` and reject extra Actor fields in request bodies.
-- V18 functions nevertheless accept a text Actor parameter and validate membership for that supplied subject; the function itself does not prove that the supplied subject is the authenticated database Principal.
-- V2 creates `ledger_executor` as NOLOGIN, grants it USAGE on private schema, and V18 grants the Membership administration functions to it. A scan of all 18 migrations present on Main (V1–V10 and V12–V19; V11 is absent from Main) found no `GRANT ledger_executor TO ...` for a real Login. This does not rule out out-of-migration grants.
-- P13-02 proves only that a synthetic Login granted `ledger_executor` membership inside an isolated database can supply a different Actor. It does not prove Production reachability.
-- The actual runner, credential path, and production composition-root mounting of the routes have not been established by repository evidence.
+V24 now adds the database cancellation function, service method, route and PostgreSQL tests. The implemented state rule is proposer-only cancellation while the change remains proposed; cancellation after approval is rejected. This matches the approved product semantics.
 
-### 2.4 Cancellation contract does not match implementation
+The implementation does not yet accept a durable idempotency identity or define stable same-key replay responses. P24-03 races cancellation against approval with Promise.all rather than a deterministic barrier. Issue #171 must remain open until replay semantics, same-key/different-payload conflict behavior and deterministic race proof are complete. The current production composition root also does not mount the Membership routes.
 
-The V18 header describes proposer cancellation before approval, but no cancellation function, service method, route, or test exists. This is tracked separately in Issue #171.
+### 2.3 Actor provenance: API validation is not a database trust boundary
 
-### 2.5 Runner and composition-root path is not yet proven
+The HTTP Membership route derives Actor from the verified session subject and rejects caller-supplied Actor fields. That is a useful API control, but it does not bind the database function's Actor parameter to the authenticated database Principal.
 
-The Main source review produced the following evidence:
+V23 records session_user in Membership audit detail, but it does not reject a mismatch between session_user and the supplied Actor. V31 provisions Tenant LOGIN roles with EXECUTE on Membership SECURITY DEFINER functions. A holder of a Tenant-A database LOGIN can therefore call those functions directly and supply Tenant-B administrator subjects if the function's definer-owned row policies trust mutable GUC context.
 
-- `MembershipAdminService` accepts an injected `MembershipRunner`; it does not construct a production Runner. Its `setScope` method sets only `app.product_id` and explicitly assigns the tenant GUC and DB role to the Runner.
-- `TenantPool.withTenantTransaction` opens a READ COMMITTED transaction and sets `app.tenant_id` with transaction-local configuration. The inspected implementation does not execute `SET ROLE ledger_executor` or connect to `resolveTenantRole` / the Credential Broker.
-- V4's Credential Broker creates tenant roles as `NOLOGIN`; password issuance is explicitly deferred to an out-of-band Secret Manager. `credential-broker.ts` resolves a role binding but does not itself issue a usable Password/Login credential for a Pool.
-- `platform/src/server.ts` exports only `buildServer`. Route mounting is supplied through the optional `authenticatedPlugins` array; this file does not itself mount `membershipRoutes`. In addition, `platform/tsconfig.json` sets `rootDir` to `.` and `outDir` to `dist`, compiling only `src/**/*.ts` and `test/**/*.ts`; therefore `src/server.ts` emits to `dist/src/server.js`, not `dist/server.js`. No `platform/server.ts` or corresponding root entrypoint was found, while `platform/package.json` maps `start` to `node dist/server.js`. This is a directly verifiable mismatch between the start script and TypeScript output path; the declared start target does not match the inspected server source.
-- The Membership test constructs a synthetic PGlite Runner and executes `SET LOCAL ROLE ledger_executor` plus GUC setup inside that test harness. This proves test behavior, not Production Login, Role Membership, Secret, Pool, or Route wiring.
-- Therefore, the inspected source does not establish which real Login can reach the Membership Executor, who may assume it, or how an HTTP request is connected to that Runner.
+PR #225 adds a full-migration real-PostgreSQL characterization. On the current Main migration chain, a Tenant-A LOGIN successfully completed propose/approve/apply while claiming two Tenant-B administrators and created an active Tenant-B administrator membership. The audit recorded Tenant-A session_user alongside the claimed Tenant-B actors. This is a reproduced cross-tenant database capability, conditional on possession or compromise of a Tenant-specific database LOGIN; it is not evidence that an unauthenticated end user can connect to PostgreSQL.
 
-This is **not proof of an exploit or proof that no external deployment exists**. It is an evidence gap in the repository as inspected. Before technical approval of ACLs or activation, prove the Composition Root, listener, route mount, concrete Runner, Pool/connection factory, Login, and Role Membership chain with a real integration test.
+### 2.4 Cross-tenant GUC bypass: V30–V32 do not close SECURITY DEFINER paths
 
-### 2.6 ACL and SECURITY DEFINER
+V30 grants provisioned Tenant roles EXECUTE on the payout destination and payout instruction transition functions. V31 extends those roles with Membership lifecycle function access. V32 changes the tenant-facing RLS policies to derive identity from session_user, but leaves the older owner policies from V6, V17 and V18 in place; those owner policies still use app.tenant_id and app.product_id GUCs.
 
-V18 grants its SECURITY DEFINER functions to `ledger_executor`. PostgreSQL grants EXECUTE to PUBLIC by default for new functions, but this migration revokes PUBLIC access to the private schema and grants schema USAGE only to the Executor; PUBLIC EXECUTE alone must therefore not be misrepresented as direct reachability. Still, the remediation should make ACLs explicit and least-privileged.
+The affected functions execute as ledger_owner under SECURITY DEFINER. PostgreSQL's default policy type is permissive: applicable permissive policies combine with OR, so the session_user policy does not negate an applicable owner GUC policy. The official PostgreSQL 18 documentation describes this behavior in CREATE POLICY and Row Security Policies.
 
-V17 and V18 use `search_path = public, private`. V2 revokes CREATE on public from PUBLIC, and private is owned by `ledger_owner`, which limits the risk. PostgreSQL's recommended SECURITY DEFINER pattern is nevertheless to restrict the path to trusted schemas and put `pg_temp` last. The remediation should retain schema-qualified references and use a minimal, auditable search path.
+The full-migration test in PR #225 reproduced these paths on PostgreSQL 16.16 and 18.7:
+- Direct Tenant-A SELECT of a Tenant-B payout destination remained hidden.
+- The same Tenant-A LOGIN used forged Tenant-B GUCs to invoke the SECURITY DEFINER transition function and verify, approve and revoke Tenant B's destination, supplying distinct claimed Actor strings from the same DB session.
+- The Membership propose/approve/apply path created an active Tenant-B admin, with the audit showing the Tenant-A session_user.
+- A Tenant-A affiliate_agent LOGIN kept its database-resolved product identity as affiliate_agent, forged app.product_id to lottery, and created an active lottery Admin in the same Tenant. This confirms a cross-product GUC bypass as well as the cross-tenant bypass.
+- PostgreSQL catalog inspection showed creds_owner has automatic ADMIN-only membership in each role it creates: admin_option=true, set_option=false, inherit_option=false, while createrole_self_grant is empty. As a real non-superuser LOGIN, creds_owner successfully granted itself SET TRUE and then SET ROLE to a tenant role. The V4 comment that creds_owner is never a member of tenant roles is therefore inaccurate. NOINHERIT prevents automatic inheritance, but ADMIN OPTION allows the principal to self-grant SET.
+
+These are confirmed failures of the database tenant/product trust boundary and a confirmed high-privilege management-principal capability. The tenant-role exploits are conditional on possession/compromise of a Tenant LOGIN or arbitrary SQL execution through that connection; the creds_owner path is conditional on compromise of the management credential. They are release-blocking security findings. PR #225 contains diagnostic tests, CI wiring and bilingual documentation only; no runtime or migration remediation has been implemented or approved.
+
+### 2.5 Production composition, management identity and worker boundary
+
+The current production composition root:
+- constructs TenantPoolRegistry;
+- mounts payout routes on tenant-scoped database connections;
+- wires the rail relay and outbox relay schedulers through the same tenant-pool registry;
+- does not mount Membership routes or instantiate MembershipAdminService.
+
+The V11 daily batch coordinator is a different component. PayoutBatchV11Service explicitly states that it is not wired to the scheduler or server routes in this slice. V11 batch SECURITY DEFINER functions are granted to ledger_executor, which is NOLOGIN in V2. The current production root does not wire that V11 batch service; the concrete worker LOGIN/role-assumption path remains unproven. Do not confuse the wired rail/outbox relays with the V11 daily payout batch worker.
+
+The management connection is also unresolved:
+- V1/V2 define lottorito_app as NOLOGIN; V2 defines ledger_executor as NOLOGIN; V3 defines outbox_executor as NOLOGIN.
+- V4 defines creds_owner as LOGIN NOINHERIT CREATEROLE. It owns the credential map/functions and has grant-option privileges needed to provision tenant roles.
+- PostgreSQL 16.16 and 18.7 catalog results show that CREATEROLE automatically creates an ADMIN-only membership from creds_owner to each role it creates: ADMIN OPTION true, SET false and INHERIT false, even with createrole_self_grant empty. A real creds_owner LOGIN can use ADMIN OPTION to grant itself SET TRUE and then SET ROLE to a tenant role. The V4 comment claiming it is never a member of tenant roles is inaccurate. Treat creds_owner as a platform-root credential unless it is made non-login and the provisioning design is changed.
+- Tenant roles are provisioned NOLOGIN and become LOGIN only through V25 issuance.
+- A scan of all 37 current migration files found no explicit role-membership GRANT that lets a real LOGIN assume lottorito_app or ledger_executor.
+- production.ts creates a management Client directly from databaseUrl and does not assert session_user/current_user or SET ROLE. The comments expect an lottorito_app-scoped management connection, but that role is NOLOGIN in the migrations. Whether an external LOGIN is provisioned and granted membership, or creds_owner is used, is not established by this repository snapshot.
+
+This is not proof that no deployment-specific role grant exists. It is a material repository evidence gap. Before release, document the exact management LOGIN, its membership/SET path, its secret owner, effective privileges and rotation/revocation process. Do not silently substitute a superuser or the high-privilege creds_owner for ordinary request handling.
+
+The per-tenant pool has a strong tenant identity gate: it checks session_user/current_user and resolve_tenant_id. However, the transaction gate does not also assert that the context productScope and resolve_product_id match the pool's configured productId. The registry key includes tenant/product, but the pool-level defense-in-depth check should cover both dimensions, and acquire() should be reviewed against the same contract.
+
+### 2.6 ACL, policy composition and SECURITY DEFINER
+
+V30/V31 grant tenant-role EXECUTE on sensitive SECURITY DEFINER functions. V32 creates session_user-derived permissive policies but does not remove or constrain the older owner GUC policies. Effective ACL and RLS analysis must include the function owner, every applicable policy, direct and transitive role membership, SET options, schema USAGE, and all LOGIN roles—not just direct table grants.
+
+PostgreSQL 18 states that permissive policies are the default and are combined with OR; restrictive policies combine with AND. SECURITY DEFINER changes current_user to the function owner while session_user remains the initiating database user. See the official references:
+- https://www.postgresql.org/docs/18/sql-createpolicy.html
+- https://www.postgresql.org/docs/18/ddl-rowsecurity.html
+- https://www.postgresql.org/docs/18/functions-info.html
+- https://www.postgresql.org/docs/18/sql-createfunction.html
+
+The existing search_path uses public, private. V2 revokes CREATE on public from PUBLIC and private is controlled by ledger_owner, which reduces search-path risk; nevertheless the SECURITY DEFINER review must retain schema-qualified references and a minimal trusted search_path. This is a separate concern from the confirmed GUC/tenant-policy bypass.
 
 ## 3. Proposed design
 
@@ -70,46 +101,16 @@ In the Reject function, after locking and reading the change row:
 
 ### 3.2 Tenant/Product-scoped serialization
 
-**Preferred option after initial review:** a persistent Guard Row for each `(tenant_id, product_id)` pair in the private schema.
+Current Main V23 uses a transaction-level Advisory Lock keyed by Tenant/Product for Membership mutation paths. This is the implemented baseline, not proof that every interleaving is safe. The current P23 concurrency test uses Promise.all without a deterministic two-session barrier; the concurrency proof remains open.
 
-Conceptual structure:
+Keep the current lock mechanism unchanged until deterministic PostgreSQL 16/18 tests establish:
+- all mutation paths acquire the same namespaced Tenant/Product lock;
+- lock acquisition precedes change-row locking and invariant checks;
+- same-scope operations serialize and re-read state after waiting;
+- independent scopes do not block one another;
+- rollback releases the lock and leaves no partial state or audit event.
 
-```sql
-CREATE TABLE private.membership_scope_guard (
-  tenant_id uuid NOT NULL,
-  product_id text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  PRIMARY KEY (tenant_id, product_id)
-);
-```
-
-Internal lock helper, within the same transaction:
-
-```sql
-INSERT INTO private.membership_scope_guard (tenant_id, product_id)
-VALUES (p_tenant_id, p_product_id)
-ON CONFLICT DO NOTHING;
-
-PERFORM 1
-FROM private.membership_scope_guard
-WHERE tenant_id = p_tenant_id
-  AND product_id = p_product_id
-FOR UPDATE;
-```
-
-This is a design sketch, not a final migration. The unique constraint coordinates concurrent first creation of a Guard Row; `SELECT ... FOR UPDATE` serializes transactions for the same scope. The row remains for each Tenant/Product; delete it only as part of Tenant/Product deletion after proving no active transaction can depend on it. The table should be owned by `ledger_owner`, with no direct PUBLIC or Executor access; only owner-executed SECURITY DEFINER functions should touch it.
-
-Required rules:
-
-1. Hold the row lock in the same transaction; Commit/Rollback releases it.
-2. Every Membership state-mutating function must lock the same Tenant/Product row: at minimum propose, approve, apply, reject, and cancel if approved.
-3. Acquire the Guard Row lock before any `FOR UPDATE` on a change row and before Actor authorization; then revalidate Actor in the same scope.
-4. In Apply, after acquiring the lock: validate the active Actor, lock the change row, validate approval/TTL, count active Admins, then mutate Membership and append Audit in the same transaction.
-5. Propose should also acquire the lock before its initial count and insertion to avoid creating proposals from inconsistent observations.
-6. Different Tenant/Product scopes have different Guard Rows and must not be globally serialized.
-7. Do not use `SKIP LOCKED` for the Guard Row; Membership operations must wait and then evaluate the new state, not skip a locked scope.
-
-**Alternative:** a transaction-level Advisory Lock with a deterministic namespaced Tenant/Product key. This avoids a persistent table, but a hash key can collide (which must only cause additional serialization), and every call path must explicitly obey the lock convention. PostgreSQL defines Advisory Locks as application-defined; the database does not ensure every path acquires them. Choose only after a prototype and two-session real-PostgreSQL tests.
+A persistent Guard Row is an alternative design, not the current implementation and not approved. It may avoid hash-key collisions but adds durable lifecycle state and deletion/retention rules. Compare it with the current Advisory Lock only through a reviewed ADR and real two-session tests. Do not add a Guard Row or change lock strategy merely to make a race test green.
 
 ### 3.3 Lock and authorization order
 
@@ -119,18 +120,19 @@ Proposed order for all mutations:
 
 Review this order against all Membership and Payout locks. No mutation path may lock a change row before acquiring the scope lock.
 
-### 3.4 Executor separation
+### 3.4 Executor separation and tenant-context binding
 
-**Design option to evaluate:** a dedicated NOLOGIN `membership_executor` role with minimum capability:
+A dedicated NOLOGIN membership_executor role may reduce capability overlap, but **role separation alone does not fix the reproduced GUC bypass**.
 
-- USAGE on the private schema only;
-- EXECUTE only on public Membership lifecycle functions;
-- no direct DML on Membership tables;
-- no financial or Payout capabilities owned by `ledger_executor`.
+Before approving an Executor design:
+- No untrusted Tenant LOGIN may receive EXECUTE on tenant-crossing SECURITY DEFINER functions.
+- Every function must bind its effective Tenant/Product scope to an authenticated, non-forgeable database identity or a separately verified tenant capability. Mutable GUC values alone are not proof.
+- A session_user-derived restrictive tenant guard may be appropriate for per-tenant LOGINs, but must be evaluated against all real shared Executor and scheduled-worker paths. Do not blindly add AS RESTRICTIVE or remove owner policies before proving how ledger_executor obtains a tenant-bound identity.
+- If a shared backend LOGIN is retained, the tenant context must be cryptographically or otherwise unforgeably bound to the request and verified inside the database function; the trust root and key lifecycle must be specified.
+- Actor identity is a separate dimension: session_user identifies the database LOGIN (usually a Tenant role), not the human user. The supplied Actor must be bound to a verified session claim or signed capability, not merely recorded in audit.
+- Enumerate every LOGIN, direct/transitive role membership, ADMIN OPTION, SET option, function ACL, schema privilege and credential issuance/revocation path on PostgreSQL 16 and 18.
 
-A trusted Backend Login may assume this role only through a reviewed Credential and Role Membership path. Before selecting this model, identify the actual Runner Login and enumerate direct/transitive role memberships and SET options. No Tenant Login may receive this capability.
-
-This option does not replace proof of the Production path. If a shared-backend model is selected, the API trust boundary must be explicit in the Threat Model, and direct Executor access by untrusted clients must be disproven. A mutable GUC alone is not identity proof.
+Keep the payout worker/ledger_executor identity decision open until the real scheduler and all production call paths are traced. The Membership and Payout fixes must share one coherent tenant-context model.
 
 ### 3.5 ACL and search_path
 
@@ -156,35 +158,44 @@ This decision approves product semantics only. It does **not** authorize impleme
 
 ## 4. Required acceptance tests
 
-All critical tests must run on real PostgreSQL 16 and 18; PGlite is supplementary.
+All security acceptance tests must run on PostgreSQL 16 and 18 against the complete current migration chain. PGlite remains supplementary.
 
-1. Proposer cannot reject their own change.
-2. A different Admin can reject with a mandatory reason.
-3. Two sessions cannot revoke the last two Admins concurrently; final state retains at least one active Admin.
-4. Concurrent grant/revoke, revoke/revoke, retries, and duplicate requests have defined stable behavior.
-5. Independent Tenant/Product scopes do not block one another unnecessarily.
-6. Forged Actor values from API, query, header, or body are rejected or ignored.
-7. Ordinary Tenant Logins cannot assume Membership or Payout Executor roles.
-8. The trusted Backend Login has only the required capability.
-9. Wrong Tenant/Product, wrong Role, expired approval, replay, and rollback fail closed.
-10. The full append-only Audit chain is reconstructable and correctly ordered.
-11. Approved cancellation contract: only the proposer may cancel only a Proposed change; a different Actor, wrong scope, and every other state fail closed.
-13. Replay with the same idempotency identity must not create a duplicate Audit event or state transition; the same key with different content must conflict.
-14. Race Cancel against Apply/Approve using the Scope Guard and two real sessions; exactly one valid winner and a consistent Audit trail must remain.
-15. Run a real integration test from the HTTP route through the Composition Root, Runner, Pool, and PostgreSQL using the actual Login and Role Membership; make the Secret/credential path and route mount traceable.
-12. Race tests use a deterministic barrier and two independent connections; `Promise.all` or Sleep alone is not sufficient evidence.
+1. Tenant A with a real LOGIN cannot read, insert, update, transition or infer Tenant-B payout, Membership, Ledger, Outbox, Reconciliation or Batch state after forging every relevant GUC.
+2. Tenant A cannot call Membership or Payout SECURITY DEFINER functions to mutate Tenant B; the test must prove no state, audit, outbox or financial side effect.
+3. Direct table access and SECURITY DEFINER access are tested separately for each affected table and function.
+4. Actor claims that differ from the trusted request identity are rejected; one DB session cannot satisfy maker-checker by supplying two different human Actor strings.
+5. Audit must preserve authenticated database Principal and trusted human Actor as distinct, verifiable fields.
+6. Enumerate every LOGIN, NOLOGIN, direct/transitive role membership, ADMIN OPTION, SET option, function ACL, schema privilege and credential issuance/revocation path from the actual PostgreSQL catalog; compare with the migration-defined role graph.
+7. Prove the production management connection's actual session_user/current_user, allowed role assumptions, and least-privilege effective grants. A NOLOGIN group role is not a usable connection identity without an explicit trusted LOGIN/SET path.
+8. TenantCredentialPool must reject both tenant and product mismatch; test with the correct tenant/wrong product and wrong tenant/correct product, including direct pool calls and registry calls.
+9. Proposer cannot reject their own change; a different active Admin can reject with a mandatory reason.
+10. Concurrent last-Admin revocations and grant/revoke interleavings use deterministic barriers and two independent connections; final state retains at least one active Admin.
+11. Cancel is allowed only to the original proposer in proposed state; every other actor/state/scope fails closed.
+12. Same idempotency identity replay returns a stable response without another state transition or audit event; same key with different content conflicts.
+13. Cancel/Approve/Apply races use deterministic barriers; exactly one valid terminal transition wins and the audit remains consistent.
+14. Different Tenant/Product scopes do not block one another unnecessarily.
+15. The production composition root test proves the real HTTP route, verified session, management LOGIN, TenantPoolRegistry, Runner, per-tenant DB LOGIN, role membership and function ACL chain.
+16. Payout worker/scheduler tests prove tenant identity for every claim, heartbeat, takeover, finish, retry and reconciliation path; V11 batch worker must be separately wired or explicitly declared inactive.
+17. Wrong Tenant/Product, wrong Role, expired approval, replay, rollback, partial failure and privilege escalation attempts fail closed.
+18. Migration upgrade tests start from supported prior schemas and prove privilege revocation, compatibility and rollback behavior without weakening the security boundary.
 
 ## 5. Migration ordering and dependencies
 
-- This design has no final migration number yet.
-- Preserve V17, V18, and V19 history.
-- PR #164's Payout Lane/Attempt candidate is based on an old Main and its V17 conflicts with current Main V17.
-- If Membership hardening requires the next migration, Lane Integration must be re-reviewed and placed after it; V20/V21 numbering is not final until the complete integration plan is reviewed.
+- The current Main baseline is daf0e5f91fd691ef55c0c3a740a708a815c65244 and already contains V20/V21, V30–V32 and V39–V42. The earlier note that V20/V21 numbering was still open is historical and superseded.
+- Preserve all existing migration history; never rewrite an applied migration to hide or repair a security defect.
+- No migration number is assigned for the GUC/SECURITY DEFINER remediation. First map all current migration files, migration runner behavior, database roles, function owners, ACLs and all live callers on the target branch.
+- The remediation migration must address both the permissive-policy composition and function-level tenant/actor binding. Revoking V30/V31 function grants, replacing owner policies or adding restrictive policies must be justified against every real LOGIN and scheduled-worker path.
+- Add forward-only changes with explicit rollback/recovery analysis, compatibility for existing pools/workers, and tests for upgrade from supported prior schemas.
 - No migration or runtime change is authorized before design approval and explicit permission.
 
 ## 6. Status and limitations
 
-The product semantics for cancellation in §3.6 are approved. The remaining design elements are still proposals and are not a final approved ADR until technical review. This document does not authorize implementation. PR #169 remains diagnostic evidence only and must not be merged as a security fix. Issue #144 remains open for Executor identity and Production-path proof.
+- Product semantics for cancellation are approved; V24 implementation exists, but idempotency/replay and deterministic race proof remain incomplete.
+- V23 contains self-reject and serialization changes, but current CI's P13 suite uses an older V18-only fixture; do not treat its 14/14 result as current-main V23 proof.
+- The V30–V32 GUC/SECURITY DEFINER cross-tenant capability is reproduced on PostgreSQL 16.16 and 18.7 in diagnostic PR #225. The PR is Draft and contains diagnostic tests, CI wiring and bilingual documentation only; no runtime or migration remediation has been implemented or approved.
+- Issues #144 and #170 remain open. The production payout worker identity and shared Executor trust boundary remain unresolved.
+- The Membership routes are not mounted in the current production composition root.
+- This document is a current security assessment and proposed design, not an approved remediation ADR. It authorizes no runtime/migration change, merge, production deployment or scheduler activation.
 
 ## 7. Official references
 

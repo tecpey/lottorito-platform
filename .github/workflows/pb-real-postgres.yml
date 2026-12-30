@@ -69,7 +69,8 @@ jobs:
           PB_REAL_SOCKET: localhost
         run: |
           set -o pipefail
-          node --test --test-reporter=tap --test-timeout=30000 dist/test/pb.real-pg.test.js | tee p13-real-postgres.tap
+                    node --test --test-reporter=tap --test-timeout=30000 dist/test/pb.real-pg.test.js | tee p13-real-postgres.tap
+          node --test --test-reporter=tap --test-timeout=90000 dist/test/membership.guc-boundary.pg.test.js | tee -a p13-real-postgres.tap
 
       - name: Upload real-PostgreSQL test evidence
         if: always()
