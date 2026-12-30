@@ -1,6 +1,6 @@
 # V18 Membership Lifecycle Hardening Design
 
-**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.6 | **Status:** Proposed design; current-main cross-tenant capability reproduced; remediation not approved  
+**Document ID:** LOT-SEC-V18-HARDENING-001 | **Version:** 0.1.7 | **Status:** Proposed design; current-main cross-tenant capability reproduced; remediation not approved  
 **Baseline:** `main` at `daf0e5f91fd691ef55c0c3a740a708a815c65244`  
 **Related:** PR #225, PR #169, Issue #170, Issue #171, Issue #144, Issue #226, Issue #154
 
