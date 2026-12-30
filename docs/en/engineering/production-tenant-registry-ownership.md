@@ -38,3 +38,7 @@ The production wiring PostgreSQL integration test asserts object identity betwee
 - Issue #227 — duplicate registry / credential rotation risk.
 - PR #181 — original TenantPoolRegistry primitive.
 - LOT-OPS-009 / LDR-136 — production composition.
+
+## CI gate
+
+`.github/workflows/production-wiring-postgres.yml` builds the platform and runs `production.wiring.e2e.pg.test.ts` against PostgreSQL 16.16 and 18.7. The workflow records runtime provenance and uploads the TAP output. A passing run validates the structural shared-registry assertion and existing production-wiring scenarios; it does not prove a live production credential boundary or external secret-manager behavior.
