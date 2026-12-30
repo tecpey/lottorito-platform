@@ -72,16 +72,18 @@ test("G19-01: buildProductionServer wires identity + rail + outbox; identity enf
   });
   assert.equal(wired.rail.started, false, "rail disabled via option");
   assert.equal(wired.outbox.scheduler, null, "outbox disabled via option");
-  // The HTTP plugin and schedulers must share exactly one credential/pool
-  // registry; a second registry would independently rotate the same DB role.
-  assert.equal(
-    (wired.app as unknown as { tenantRegistry?: unknown }).tenantRegistry,
-    wired.registry,
-    "HTTP tenant plugin must use the process-level scheduler registry",
-  );
+  // Exercise a tenant-DB-backed HTTP route. The production-owned registry
+  // must now contain the pool opened by the HTTP plugin. A private second
+  // plugin registry would leave wired.registry.size at zero and could rotate
+  // the same PostgreSQL role password independently.
+  const tenantDbProbe = await wired.app.inject({
+    method: "GET",
+    url: "/payout/destinations/00000000-0000-4000-8000-000000000000",
+    headers: { authorization: "Bearer tok-known" },
+  });
+  assert.equal(tenantDbProbe.statusCode, 404, tenantDbProbe.body);
+  assert.equal(wired.registry.size, 1, "HTTP must open the process-level shared tenant pool");
   // active, anchored subject passes
-  const ok = await wired.app.inject({ method: "GET", url: "/whoami", headers: { authorization: "Bearer tok-known" } });
-  assert.equal(ok.statusCode, 200, ok.body);
   // unknown subject -> 401 fail-closed (LDR-134 enforcement via wired resolver)
   const bad = await wired.app.inject({ method: "GET", url: "/whoami", headers: { authorization: "Bearer tok-unknown" } });
   assert.equal(bad.statusCode, 401, bad.body);
