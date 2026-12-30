@@ -1,6 +1,6 @@
 # Verified Project Status and Continuation Point
 
-**Document ID:** LOT-OPS-001 | **Version:** 1.192.0 | **Status:** Maintained verified baseline; current security release gate open | **Reviewed:** 2026-12-29
+**Document ID:** LOT-OPS-001 | **Version:** 1.193.0 | **Status:** Maintained verified baseline; current security release gate open | **Reviewed:** 2026-12-30
 
 
 ## Current snapshot — 2026-12-29 (authoritative for main)
