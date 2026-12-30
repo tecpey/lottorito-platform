@@ -159,3 +159,8 @@ Validator ساختاری در [scripts/check_docs.py](../../scripts/check_docs.p
 ## آمادگی عملیاتی و راستی‌آزمایی
 
 - [P-10F — چارچوب آمادگی عملیاتی، راستی‌آزمایی و پذیرش انتشار](engineering/prototypes/p10f-operational-readiness-verification-framework.md): طبقه‌بندی Evidence، بلوغ کنترل، Gateهای انتشار، پذیرش دامنه‌های پرریسک و حاکمیت Exception؛ فاقد مجوز انتشار.
+
+
+## معماری امنیت دیتابیس
+
+- [LOT-SEC-TB-001 — معماری مرز اعتماد دیتابیس](security/database-trust-boundary-architecture.md): موجودی مبتنی بر شواهد از Principalهای دیتابیس، عضویت Roleها، قابلیت‌های SECURITY DEFINER، هویت Tenant/Product، اعتبارنامه مدیریت و مسیرهای Worker؛ گزینه‌های A/B/C همچنان پیشنهادی‌اند و هیچ اصلاح یا تغییر Production مجاز نشده است.
